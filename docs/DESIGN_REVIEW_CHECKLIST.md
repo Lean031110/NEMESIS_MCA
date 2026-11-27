@@ -93,9 +93,10 @@ Referencia: `docs/review/TECHNICAL_AUDIT.md` (hallazgos), `docs/review/CLOSURE_R
 
 | Estado | Nº |
 |---|---:|
-| APROBADO | 30 |
+| APROBADO | 32 |
 | APROBADO (diseño, sin ejecución) | 5 |
 | PENDIENTE | 5 |
 | NO VERIFICADO | 2 |
+| **Total** | **44** |
 
 **Lectura:** el diseño está aprobado como documento; lo que no está verificado es su comportamiento (fuga, licencias) y lo que está pendiente es la decisión del propietario y la medición. Ningún punto «NO VERIFICADO» se usa como si estuviera resuelto en `DESIGN_REVIEW`.

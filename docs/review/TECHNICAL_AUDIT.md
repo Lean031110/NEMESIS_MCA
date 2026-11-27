@@ -26,9 +26,9 @@ Este informe audita el diseño, no la implementación. No se ha ejecutado ningú
 | Severidad | Encontrados | Corregidos en el diseño | Diferidos con condición |
 |---|---:|---:|---:|
 | Crítica | 13 | 13 | 0 |
-| Alta | 16 | 14 | 2 |
+| Alta | 17 | 15 | 2 |
 | Media | 14 | 12 | 2 |
-| Baja | 3 | 3 | 0 |
+| Baja | 2 | 2 | 0 |
 | **Total** | **46** | **42** | **4** |
 
 Ningún hallazgo crítico queda abierto. Los cuatro diferidos son decisiones que dependen de medición (calibración fina de `MU`, tamaño de la ventana de replay, número máximo de módulos y umbral exacto de crecimiento) y están declarados como tales en `docs/planning/MVP_AND_ROADMAP.md` §7.
@@ -297,4 +297,4 @@ Lo que **no** se pudo verificar y se declara: los DOI de varias entradas no se c
 | Sin contradicciones importantes | Cumplido en los documentos canónicos | revisión cruzada |
 | Entregables en rutas canónicas | Cumplido | ver `README.md` |
 | Checklist completada | Cumplido | `DESIGN_REVIEW_CHECKLIST.md` |
-| PR con el paquete | Pendiente de publicación | rama `audit/design-corrections-01` |
+| PR con el paquete | Publicado en borrador | [PR #2](https://github.com/Lean031110/NEMESIS_MCA/pull/2), rama `audit/design-corrections-01` |
