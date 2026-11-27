@@ -12,7 +12,7 @@ through experience while keeping computational cost bounded and controlled.
 
 ## Current status
 
-**Phase 2 complete: technical audit, correction, and design consolidation.**
+**Phase 2: internal consistency audit, correction and consolidation — residual review delivered, phase NOT closed.**
 **Implementation is not authorized.** No code, no simulation, no training script exists in this
 repository, and none may be added until the project owner explicitly approves the design and
 authorizes implementation.
@@ -21,16 +21,32 @@ What changed in phase 2: the preliminary delivery had three conflicting hypothes
 schemes, a perceptual contract that leaked semantic labels and hidden state, an unmeasurable
 metabolic budget, and a six-week MVP that contradicted a 38-week development plan. Those were
 corrected, the scope was reduced, and everything was moved to the canonical paths required by
-`docs/DELIVERABLES.md`. Start with the audit and the closure report.
+`docs/DELIVERABLES.md`.
+
+The owner's review of PR #2 found twelve further contradictions between documents. They are
+corrected on the same branch and listed in [`docs/review/RESIDUAL_REVIEW.md`](docs/review/RESIDUAL_REVIEW.md):
+severity counts reconciled by identifier (13/17/14/2), the neural total fixed at **10,499**
+parameters (encoder 2,768 + predictor 7,731, novelty autoencoder removed), the statistical design
+rebuilt around two primary comparisons in fixed sequence, H1 restated so that active cost per
+decision is bounded while storage grows to a declared limit, CPU and wall latency split into two
+independent budgets, one H2 success rule, a non-Bayesian calibrated confidence, a four-arm
+provenance ablation, a physical payload lifecycle, one time-scale definition, and two bibliography
+entries completed.
+
+What has **not** been done: nothing has been measured or run; 33 of 35 sources still lack a
+verified DOI; no licence has been checked at a commit; and no patent search has been made.
+Novelty is therefore **not** established. The audit is **internal** — written by the same agent
+that produced the documents — not independent and not peer review.
 
 ## Review entry points
 
 | Document | What it answers |
 |---|---|
-| [Technical audit](docs/review/TECHNICAL_AUDIT.md) | 46 findings, severity, correction, status |
+| [Technical audit](docs/review/TECHNICAL_AUDIT.md) | 46 findings (13/17/14/2), severity, correction, status |
+| [Residual review](docs/review/RESIDUAL_REVIEW.md) | the twelve contradictions from the owner's review and their corrections |
 | [Closure report](docs/review/CLOSURE_REPORT.md) | what was fixed, removed, kept; open risks; owner decisions |
 | [Design review](docs/DESIGN_REVIEW.md) | updated ten-question defense and verdict |
-| [Design review checklist](docs/DESIGN_REVIEW_CHECKLIST.md) | approved / pending / unverified |
+| [Design review checklist](docs/DESIGN_REVIEW_CHECKLIST.md) | seven states: by definition / designed / calculated / sourced / measured / owner / unverified |
 | [Hypothesis matrix](docs/experiments/HYPOTHESIS_MATRIX.md) | the only valid H1–H6 definitions |
 
 ## Core research question
@@ -86,7 +102,7 @@ and superseded, in [`docs/archive/preliminary-v0.1/README.md`](docs/archive/prel
 │   ├── design/          ARCHITECTURE.md · COGNITIVE_SYSTEMS.md · VIRTUAL_WORLD.md · RESOURCE_BUDGET.md
 │   ├── experiments/     EXPERIMENT_PLAN.md · HYPOTHESIS_MATRIX.md
 │   ├── planning/        MVP_AND_ROADMAP.md
-│   ├── review/          TECHNICAL_AUDIT.md · CLOSURE_REPORT.md
+│   ├── review/          TECHNICAL_AUDIT.md · CLOSURE_REPORT.md · RESIDUAL_REVIEW.md
 │   └── archive/         preliminary-v0.1/README.md
 └── .github/
     └── pull_request_template.md
@@ -95,9 +111,9 @@ and superseded, in [`docs/archive/preliminary-v0.1/README.md`](docs/archive/prel
 ## How to review this proposal
 
 1. Read `docs/review/CLOSURE_REPORT.md` §11 — the decisions that need the owner.
-2. Read `docs/experiments/HYPOTHESIS_MATRIX.md` — whether the claims are falsifiable.
+2. Read `docs/experiments/HYPOTHESIS_MATRIX.md` §2 and §5 — whether the claims are falsifiable and whether the sample size supports them.
 3. Read `docs/design/ARCHITECTURE.md` §4 — whether the perceptual contract is clean.
-4. Read `docs/design/RESOURCE_BUDGET.md` §2 — whether the numbers add up.
+4. Read `docs/design/RESOURCE_BUDGET.md` §2 — whether the numbers add up (10,499 = 2,768 + 7,731).
 5. Read `docs/planning/MVP_AND_ROADMAP.md` §3 — whether the schedule is credible.
 
 If any of those five is wrong, the design is wrong; say so before implementation.

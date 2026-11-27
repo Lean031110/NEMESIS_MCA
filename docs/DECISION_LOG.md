@@ -152,3 +152,21 @@ a correction that the audit demonstrated was necessary.
 - **Evidence:** `STATE_OF_THE_ART` §7; `SOURCE_REGISTER` gaps.
 - **Consequences:** publication of novelty claims is blocked until the protocol is executed.
 - **Owner approval:** Pending (authorize patent and DOI verification).
+
+### DEC-013 — Residual corrections after the owner's review of PR #2
+
+- **Status:** Accepted (correction); owner confirmation requested where noted
+- **Date:** 2026-11-27
+- **Context:** The owner's review found twelve contradictions still present after phase 2 (severity counts, neural total, statistical design, H1 horizon and cost claim, metabolism constraints, H2 criteria, confidence model, provenance ablation, curiosity inputs, memory lifecycle, time scale and calendar, bibliography, checklist).
+- **Decision:** all twelve are corrected on `audit/design-corrections-01` and itemised in `docs/review/RESIDUAL_REVIEW.md` (R-01 to R-13).
+- **Key corrections:**
+  - Neural total of the MVP is **10,499** (encoder 2,768 + predictor 7,731); the novelty autoencoder is removed from every total. Reference configuration: 132,500.
+  - H1 now claims a bounded **active cost per decision** and a **linear, capped storage**, not a bounded total cost. Horizons: 50 h (E5), 100 h (confirmatory campaign F5).
+  - Statistics: two primary comparisons (H1; H2 only if H1 is rejected) at α = 0.05 in fixed sequence; H3–H6 form a Holm-corrected secondary family that n = 34 does not power (0.61).
+  - CPU per cycle (`B_cpu` = 40 ms) and wall latency (`B_wall`, p95 120 ms) are separate constraints.
+  - Cost is a feasibility constraint, not a term in the utility; the `λ` penalty is removed.
+  - Confidence is a Beta model over **deduplicated** pseudo-counts, explicitly not Bayesian, calibrated empirically.
+  - One time-scale definition: 1× = 1 virtual second per real second; 60× = 1 s per virtual hour.
+- **Evidence:** `docs/review/RESIDUAL_REVIEW.md` §2.
+- **Consequences:** the phase is **not closed**; no approval verdict is issued. The owner must decide the items in `CLOSURE_REPORT` §11.
+- **Owner approval:** Pending.

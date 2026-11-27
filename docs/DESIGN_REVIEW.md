@@ -65,7 +65,7 @@ Tres partes y una advertencia:
 
 - **Externalizar conocimiento** evita almacenarlo en pesos (SRC-0028, SRC-0029).
 - **No ejecutar lo innecesario** ahorra CPU (SRC-0011), cuando la activación es realmente dispersa.
-- **Redes pequeñas** reducen RAM y latencia, pero en este régimen el modelo de 11 k parámetros ocupa 44 KB: el coste lo domina el runtime.
+- **Redes pequeñas** reducen RAM y latencia, pero en este régimen el modelo de 10.499 parámetros ocupa 42 KB: el coste lo domina el runtime.
 
 **Advertencia (corregida respecto a la v0.1):** la memoria estructurada y la recuperación también cuestan CPU, RAM y disco. Si el índice crece, el ahorro puede desaparecer. **NÉMESIS podría ser más caro que una red pequeña con replay.** Ese es el resultado que E4 y E9 deben detectar, y por eso el proyecto incluye la posibilidad de eliminarse por partes. La v0.1 afirmaba la eficiencia como consecuencia de diseño; aquí es una hipótesis con métrica.
 
@@ -75,8 +75,8 @@ Tres partes y una advertencia:
 
 Con la matriz canónica (`HYPOTHESIS_MATRIX.md`):
 
-1. **H1:** +30 % relativo en la batería, con parámetros ≤ +20 %, RSS ≤ 1 GB y CPU por decisión no creciente, en n = 34, con IC y corrección.
-2. **H2:** ≥ 10 % más capacidad que «ejecutar todo» y que presupuesto fijo a p95 igualado, o ≥ 15 % menos CPU con capacidad igual.
+1. **H1 (primaria):** +30 % relativo en la batería, con parámetros constantes (10.499), RSS ≤ 700 MB, CPU por decisión sin pendiente positiva y p95 ≤ 120 ms, en n = 34 a α = 0,05 bilateral, con IC. El horizonte es 50 h en E5 y 100 h en la campaña confirmatoria.
+2. **H2 (primaria, probada solo si H1 se rechaza):** ≥ 10 puntos de batería sobre «ejecutar todo» y sobre presupuesto fijo con p95 de pared igualado, **o** ≥ 25 % menos CPU por decisión con capacidad no inferior en más de 5 puntos.
 3. **H3:** ≥ 25 % más affordances por hora que novedad/azar, con coste ≤ 120 %, y sin perseguir el estímulo ruidoso.
 4. **H4:** +10 puntos de retención y ≥ 70 % de contradicciones resueltas frente a memoria plana.
 5. **H5:** +10 % de retención sin aumentar la CPU de vigilia.
@@ -100,7 +100,7 @@ Si solo se cumple H1 y H2, hay una contribución defendible: «la asignación ad
 
 ## 8. ¿Qué deberíamos construir primero?
 
-El MVP del §`MVP_AND_ROADMAP`, sin añadir nada: 3 zonas, 14 objetos, 3 personajes, 8 acciones, 11.051 parámetros, 25 corridas de 10 h, **240 h de trabajo (12 semanas a 20 h/semana)**.
+El MVP del §`MVP_AND_ROADMAP`, sin añadir nada: 3 zonas, 14 objetos, 3 personajes, 8 acciones, 10.499 parámetros neuronales (predictor 7.731 + encoder 2.768), 25 corridas de 10 h, **240 h de trabajo (12 semanas a 20 h/semana, una sola persona, en serie)**.
 
 Orden: medidor y manifiesto → mundo mínimo → contrato `obs/2` y T-identidad → memoria episódica → predictor → semántica → metabolismo/curiosidad → campaña.
 
@@ -112,7 +112,7 @@ El MVP no construye la visión: construye el instrumento que dice si la visión 
 
 | Descartar del MVP | Motivo |
 |---|---|
-| Ensemble neuronal | 4× coste; 3–4 no está justificado por la literatura de calibración |
+| Ensemble neuronal | 4× coste; la fuente de calibración evaluó 5 y 15 miembros, no 3–4 |
 | Embeddings | 48 tipos y FTS5 disponible |
 | Autoencoder de novedad | distancia al vecino basta con 5.000 perceptos |
 | Pizarra global | límite de atención sin componente |
@@ -155,11 +155,14 @@ Se declaran para que nadie las confunda con resultados:
 
 1. **Ninguna cifra está medida.** Todo coste es [EST] salvo los cálculos de parámetros, potencia y tamaños, marcados [CALC]. No se ha ejecutado ningún experimento.
 2. **La novedad no está establecida.** La búsqueda de patentes no se ejecutó y la bibliográfica no es sistemática. Las cuatro «combinaciones no encontradas» son hipótesis de trabajo.
-3. **29 de 35 fuentes tienen DOI pendiente.** Título, autores, año y venue están comprobados; el identificador estable no, en todos los casos.
-4. **La auditoría es interna.** La firma el mismo agente que escribió el diseño. No sustituye una revisión por pares ni una revisión externa del propietario.
-5. **El MVP es exploratorio.** 5 semillas no permiten decisiones por valor p; solo detectan efectos grandes y fallos.
+3. **33 de 35 fuentes están en N2** (metadatos comprobados, DOI pendiente). Solo SRC-0014 y SRC-0015 están en N3. Ninguna tiene licencia de código verificada en un commit (N4) ni resultado replicado (N5).
+4. **La auditoría es interna.** La firma el mismo agente que escribió el diseño y se declara como revisión interna de consistencia, no como auditoría independiente. No sustituye una revisión por pares ni la revisión del propietario.
+5. **El MVP es exploratorio.** 5 semillas no permiten decisiones por valor p; el efecto mínimo detectable es `d_z ≈ 1,25`.
 6. **La memoria externa es costosa.** Externalizar conocimiento no es gratuito y el cálculo de eficiencia ahora lo incluye, pero no lo mide.
 7. **El mundo es un banco de pruebas, no una sociedad.** No se afirma desarrollo infantil, conciencia ni emociones.
+8. **La incertidumbre no se descompone en el MVP.** Solo hay cuantiles del residuo; la separación epistémico/aleatorio pasa a F1.
+9. **El almacenamiento crece.** H1 acota el coste activo por decisión; los bytes de memoria crecen linealmente con los episodios retenidos.
+10. **n = 34 justifica las comparaciones primarias, no una familia de seis con Holm.** Para las secundarias harían falta 45–49.
 
 ---
 
@@ -180,8 +183,8 @@ En una frase: **NÉMESIS merece investigarse como pregunta sobre asignación de 
 
 ## 13. Veredicto de la fase
 
-**APROBADO CON OBSERVACIONES**
+**REVISIÓN RESIDUAL ENTREGADA — FASE NO CERRADA**
 
-Motivos: el diseño es internamente coherente, la hipótesis central es falsable, el contrato de percepción tiene pruebas bloqueantes y el MVP cabe en 240 h. Las observaciones son las siete limitaciones del §11 y, en particular, que la novedad no está establecida y que ninguna cifra ha sido medida.
+Las contradicciones detectadas en la revisión del propietario (recuento de hallazgos, recuento neuronal, diseño estadístico, horizonte de H1, metabolismo, criterio de H2, confianza y procedencia, curiosidad, ciclo de vida físico, tiempo y calendario, bibliografía, checklist) están corregidas en la rama `audit/design-corrections-01`; el detalle está en `docs/review/RESIDUAL_REVIEW.md`.
 
-**Este veredicto no autoriza a programar.** La implementación requiere la aprobación explícita del propietario y, antes, las decisiones del §`docs/review/CLOSURE_REPORT.md`.
+No se emite veredicto de aprobación. **Este documento no cierra la revisión ni autoriza a programar.** La fase queda abierta a la revisión explícita del propietario, y las decisiones del §`docs/review/CLOSURE_REPORT.md` §11 siguen sin tomarse. Lo que sigue sin resolverse son las diez limitaciones del §11, en particular que la novedad no está establecida, que ninguna cifra ha sido medida y que 33 de 35 fuentes no tienen DOI verificado.
