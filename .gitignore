@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Godot generated/cache data
+.godot/
+.import/
+
+# Experiment outputs (keep source configs and documented results)
+artifacts/
+checkpoints/
+runs/
+logs/
+tensorboard/
+wandb/
+*.prof
+*.coverage
+
+# Local databases and temporary data
+*.sqlite
+*.sqlite3
+*.db
+*.tmp
+*.bak
