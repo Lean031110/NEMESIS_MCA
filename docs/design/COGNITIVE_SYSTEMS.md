@@ -72,6 +72,55 @@ Si dos creencias con el mismo `(sujeto, predicado)` tienen valores incompatibles
 
 Nunca se borra una creencia `OBS`: se marca `RETIRED` con su historial.
 
+### 2.3 Reidentificación: cómo sabe el agente que es el mismo (F3-08)
+
+`obs/2` no da identidad estable, y eso es deliberado. Pero sin algún mecanismo de reidentificación, la memoria social y la episódica no pueden funcionar: la fiabilidad de una persona se estima a lo largo de episodios y el recuerdo de un objeto tiene que sobrevivir a que su `ref` cambie. La solución **no** es un identificador que el mundo entregue; es una inferencia del agente, con puntuación y con error declarado.
+
+#### 2.3.1 La clave: `iid` generado por el agente
+
+`iid = (contador_local, hash_de_la_primera_observación)`. Se crea cuando una observación no se asocia con ninguna instancia conocida y **nunca** se deriva del `ref`, del id del simulador ni de una etiqueta. Vive en `instances`/`agents`; el mundo no la conoce ni puede condicionar nada a ella.
+
+#### 2.3.2 Puntuación de asociación
+
+`match_conf = 0,45·A + 0,35·C + 0,20·F`, con los tres términos en `[0,1]` (pesos pre-registrados; se reporta su sensibilidad, igual que los de la batería):
+
+| Término | Definición | Fuente observable |
+|---|---|---|
+| `A` apariencia | `1 − d_normalizada(f, f_i)` sobre el fingerprint `(color, tamaño, ocupación 3×3, densidad de bordes, altura)`, excluyendo la posición egocéntrica | 24 dims de `PerceptFrame` |
+| `C` continuidad | `exp(−‖p_obs − p̂‖ / σ_c)` con `p̂` = última posición conocida + velocidad estimada, más prior de lugar (`place_ref`) y de hora | geometría y `t_obs` |
+| `F` firma | similitud de estadísticos de movimiento (velocidad media, varianza, tiempo de permanencia) acumulados por instancia | secuencia de observaciones |
+
+Umbrales: `θ_open = 0,45` (por debajo, instancia nueva), `θ_match = 0,75` (por encima, asociación), banda intermedia `ID_UNCERTAIN`. La asignación entre ≤ 7 candidatos se resuelve por emparejamiento greedy sobre `match_conf` con la restricción de que una instancia no puede asociarse a dos observaciones del mismo frame.
+
+`match_conf` **no es una probabilidad calibrada**: es una puntuación con umbrales declarados. No se reporta como «probabilidad de que sea la misma persona».
+
+#### 2.3.3 Personas
+
+| Pregunta | Respuesta del MVP |
+|---|---|
+| ¿Cómo reconoce al mismo NPC en episodios distintos? | Por `iid`: apariencia + continuidad espaciotemporal + firma de movimiento. El `ref` cambia; el `iid` no. |
+| ¿Cómo asocia varias intervenciones lingüísticas a la misma persona? | Cada `TOLD` se atribuye al `iid` de la entidad que el agente tiene enfrente al oírlo. Dentro de un episodio, el `src_ref` auditivo enlaza las frases de una misma fuente; entre episodios, el enlace lo hace el `iid`, no el `src_ref`. |
+| ¿Cómo mantiene las estadísticas de confianza? | `agents(iid, trust_a, trust_b)` con Beta `(a+1)/(a+b+2)`. Cada `TOLD` cuenta **una unidad por `(iid, ventana de 1 h virtual)`**, la misma deduplicación de §2.1.1: decir diez veces lo mismo no multiplica la evidencia. |
+| ¿Cómo distingue dos personas visualmente parecidas? | Solo con `C` y `F`: dos figuras con apariencia casi idéntica se separan por trayectoria, horario y firma de movimiento. Si los tres términos coinciden, el agente **no** las distingue y lo declara (abajo). |
+| ¿Qué hace si la reidentificación es errónea? | Se detecta por contradicción interna: el mismo `iid` no puede estar en dos lugares a la vez ni en dos episodios solapados. Se ejecuta `split`, las estadísticas vuelven al prior y las creencias que dependían de esa identidad se marcan para reverificación. Si el error se descubre tarde, `n_splits` lo registra. |
+
+**Fusión.** Cuando dos `iid` resultan ser la misma persona: se suman los contadores Beta, se añaden **dos pseudo-fallos** como penalización por la incertidumbre acumulada, se reapuntan las creencias afectadas a la instancia superviviente y se registra `n_merges`. Fusionar no es gratis: un `trust` alto construido sobre una fusión equivocada tiene que poder degradarse.
+
+**Tasa de error.** El evaluador conoce la identidad real (capa 4 de `VIRTUAL_WORLD` §4) y calcula `id_error_rate` = (fusiones falsas + separaciones falsas) / asociaciones. Es una **métrica de evaluación**, no una señal en línea: el agente no la recibe. Se reporta en E5 y E8 junto a la retención, porque un `trust` aprendido sobre identidades mal asociadas no significa nada.
+
+**Limitación declarada.** El MVP no tiene rasgos biométricos ni voz: dos personajes con la misma geometría, el mismo color y la misma rutina son indistinguibles para el agente, y eso se reporta como tal en lugar de fingir que se resuelve. Tampoco hay memoria de «quién dijo qué» más allá de la ventana de deduplicación.
+
+#### 2.3.4 Objetos
+
+| Pregunta | Respuesta del MVP |
+|---|---|
+| ¿Cómo recuerda una instancia que desaparece y vuelve? | `instances(status='MISSING', last_seen_t, last_seen_place_ref, last_seen_pose, fingerprint)`. Al reaparecer, se aplica la misma puerta `match_conf`; si supera `θ_match`, se recupera la instancia y su historia. |
+| ¿Cómo diferencia dos objetos visualmente idénticos? | Por posición y contexto: si dos copias están en lugares distintos, la continuidad las separa. Si están en el mismo lugar y son indistinguibles, la asociación es ambigua por construcción. |
+| ¿Cómo representa la incertidumbre de la reidentificación? | `match_conf` en la instancia; en las creencias derivadas, procedencia `INF` con `κ = 0,2` mientras la instancia esté `ID_UNCERTAIN`, nunca `OBS`. |
+| ¿Cómo recupera recuerdos cuando los `ref` han cambiado? | La recuperación no usa `ref`: usa `(fingerprint, place_ref, ventana temporal, participantes)`. Los episodios guardan el `fingerprint` junto a la observación, de modo que un `ref` caducado no rompe ninguna consulta. |
+
+**Ambigüedad no resuelta.** Con dos candidatos indistinguibles el agente mantiene un conjunto, no una instancia: las creencias sobre «cuál de los dos» se registran como `HYP` y no sostienen acciones irreversibles. Puede reducir la ambigüedad con `look_at` (más detalle) o `take` (propiedad), que son acciones observables y no etiquetas. Si aun así no la resuelve, la batería no le exige distinguir: T2 pregunta por el objeto-clase («¿dónde estaba la taza cuando…?»), no por la copia número dos.
+
 ---
 
 ## 3. Memoria
@@ -95,17 +144,17 @@ Estados, en orden, sin retorno salvo `ARCHIVED → GIST` por relectura:
 | Estado | Qué se guarda | Qué se pierde | Disparador |
 |---|---|---|---|
 | `RAW` | cabecera + eventos completos | nada | creación |
-| `GIST` | resumen + referencias a eventos | detalle literal de eventos triviales | consolidación |
-| `SCHEMA_REF` | referencia al esquema que lo explica | resumen propio | esquema con soporte ≥ 5 |
+| `GIST` | eventos con payload comprimido (`payload_z`) + resumen | bytes, no contenido | consolidación |
+| `SCHEMA_REF` | referencia al esquema que lo explica + gist | nada más | esquema con soporte ≥ 5 |
 | `ARCHIVED` | payload movido a fichero frío | acceso rápido | saliencia < θ y sin acceso en `T` |
-| `PURGED` | hash + agregados | payload | política de retención |
+| `PURGED` | hash + agregados por tipo de evento | payload y filas de evento | política de retención |
 
 Invariantes:
 
 - **El contenido de la fila de `episodes` nunca se reescribe.** Solo cambian columnas de residencia y punteros (`state`, `archive_ref`, `gist`, `schema_id`), y cada cambio deja su fila en `episode_lifecycle`. `content_hash` y `created_at` son inmutables. La formulación anterior («la fila nunca se reescribe») era incompatible con tener `state` en la tabla; esta separa contenido de residencia sin ambigüedad.
 - `content_hash` se calcula al crear y se conserva en todos los estados: se puede auditar qué se perdió.
 - `PURGED` no borra la creencia `OBS` que el episodio sostenía; borra el detalle.
-- Cada transición registra `at`, `reason` y `hash_before/hash_after`.
+- Cada transición registra `at`, `reason`, `content_hash_before`, `content_hash_after` y, cuando hay fichero, `archive_sha256`. Nunca se comparan hashes de representaciones distintas (§3.2.1).
 
 Así, «inmutable» se refiere al contenido original y «olvido» a la residencia. No hay contradicción.
 
@@ -115,30 +164,56 @@ La versión anterior no decía dónde vive el contenido ni cómo se mueve, de mo
 
 ```
 episodes(id, t0, t1, place_ref, participants, valence, salience,
-         gist, schema_id, content_hash, state, archive_ref, purge_hash,
-         bytes_hot, bytes_cold, hash_verifiable, created_at)
-events(id, episode_id, t, kind, payload, payload_sha256, surprise)
+         gist, schema_id, content_hash, state, archive_ref, archive_sha256,
+         purge_hash, bytes_hot, bytes_cold, hash_verifiable, event_counts,
+         created_at)
+events(id, episode_id, t, kind, payload, payload_z, payload_sha256, surprise,
+       detail_level)
 episode_lifecycle(episode_id, from_state, to_state, at, reason,
-                  hash_before, hash_after, bytes_moved, actor)
+                  content_hash_before, content_hash_after, archive_sha256,
+                  bytes_moved, actor)
 belief_sources(belief_id, kind, ref, source_lost)
 archive_manifest(archive_ref, path, bytes, sha256, created_at, verified_at)
 ```
 
-| Estado | Dónde está el payload | `events.payload` | Archivo frío | Recuperable | Hash verificable |
-|---|---|---|---|---|---|
-| `RAW` | `events.payload` (SQLite) | contenido | no | sí | sí: recomputable |
-| `GIST` | `events.payload` (SQLite) | contenido | no | sí | sí: recomputable |
-| `SCHEMA_REF` | `events.payload` (SQLite) | contenido | no | sí | sí: recomputable |
-| `ARCHIVED` | fichero `<archive_ref>.jsonl.zst` | `NULL` | sí, con `sha256` en `archive_manifest` | sí, leyendo y verificando hash | sí: contra `content_hash` |
-| `PURGED` | **ninguno** | `NULL` | borrado, tras registrar `purge_hash` | **no** | solo el hash registrado; `hash_verifiable = 0` |
+| Estado | Dónde está el payload | `events` | Archivo frío | Bytes calientes liberados | Recuperable | `hash_verifiable` |
+|---|---|---|---|---|---|---|
+| `RAW` | `events.payload` (TEXT) | texto original | no | 0 | sí | 1: `content_hash` recomputable |
+| `GIST` | `events.payload_z` (BLOB zstd) | original comprimido + `payload_sha256` | no | 60–75 % del payload [EST], medido | sí | 1: descomprimir y recomputar |
+| `SCHEMA_REF` | `events.payload_z` | igual que `GIST` | no | 0 adicional | sí | 1 |
+| `ARCHIVED` | `<archive_ref>.jsonl.zst` | metadatos + `payload_sha256`; `payload` y `payload_z` = `NULL` | sí, con `archive_sha256` | **todos** los del payload, en el paso (d) | sí, restaurando | 1: `restore_hash = content_hash` |
+| `PURGED` | **ninguno** | **filas borradas**; solo agregados en `episodes.event_counts` | borrado, tras registrar `purge_hash` | filas de evento (≈ 1,2–1,6 kB) + resto del payload | **no** | 0 |
 
-Reglas de transición (cada una en una transacción, con su fila en `episode_lifecycle`):
+**Los tres hashes, y qué se compara con qué (F3-11).**
 
-1. `RAW → GIST`: se escribe `episodes.gist` y se marcan `events.detail_level = 'gist'`; el payload **no** se copia ni se borra.
-2. `GIST → SCHEMA_REF`: se rellena `schema_id` y se conserva el gist (es barato). No se toca `events`.
-3. `SCHEMA_REF → ARCHIVED`: (a) se serializa el episodio completo y se escribe el fichero frío; (b) `fsync` y `sha256`; (c) se inserta en `archive_manifest`; (d) **solo entonces** `UPDATE events SET payload = NULL WHERE episode_id = ?`; (e) fila de ciclo de vida con `hash_before = content_hash` y `hash_after = sha256` del fichero. El orden importa: si el proceso cae antes de (d), el payload está duplicado y se detecta; si cayera después de (d) sin (c), el payload se habría perdido y la auditoría lo marcaría como pérdida inesperada. Nunca se hace (d) antes de (c).
-4. `ARCHIVED → GIST` (relectura): se restaura `events.payload` desde el fichero verificado y se elimina la entrada de `archive_manifest` tras confirmar la restauración. Vuelve a haber una sola sede.
-5. `ARCHIVED → PURGED`: se verifica el fichero, se registra `purge_hash`, se borra el fichero y se elimina su fila de manifiesto. En `events` quedan `kind`, `t` y `surprise` (agregados sin contenido), `payload = NULL`.
+| Hash | Se calcula sobre | Cuándo | Se compara con |
+|---|---|---|---|
+| `content_hash` | serialización canónica del episodio lógico (JSONL, claves ordenadas, UTF-8, LF) | al crear (`RAW`) | consigo mismo, recomputado tras descomprimir o restaurar |
+| `payload_sha256` | texto original de **cada** evento | al crear | con el payload restaurado de ese evento |
+| `archive_sha256` | **bytes del fichero comprimido** (contenedor zstd) | al archivar | con el fichero leído del disco |
+| `restore_hash` | serialización canónica del episodio **restaurado** | al leer de frío | **solo** con `content_hash` |
+
+Comparar `archive_sha256` con `content_hash` está prohibido: son representaciones distintas del mismo contenido y nunca coinciden. La versión anterior escribía `hash_after = sha256` del fichero junto a `hash_before = content_hash`, lo que sugería una comparación imposible.
+
+**Transiciones (cada una en una transacción, con fila en `episode_lifecycle`):**
+
+1. `RAW → GIST`: se escribe `gist`, se comprime cada `payload` a `payload_z` (zstd nivel 3), se conserva `payload_sha256` y se marca `detail_level='gist'`. **Aquí sí se libera espacio caliente**: el `UPDATE` sustituye el TEXT por el BLOB y el ahorro se mide con `page_count × page_size` antes y después del checkpoint. Antes la transición creaba un resumen y dejaba el payload intacto: no reducía nada y se llamaba compactación sin serlo.
+2. `GIST → SCHEMA_REF`: se rellena `schema_id`; no se toca `events` ni se liberan bytes.
+3. `SCHEMA_REF → ARCHIVED`: (a) serializar el episodio completo y escribir el fichero frío; (b) `fsync` y `archive_sha256`; (c) insertar en `archive_manifest` y en `episodes.archive_sha256`; (d) **solo entonces** `UPDATE events SET payload_z = NULL WHERE episode_id = ?`; (e) fila de ciclo de vida con `content_hash_before`, `content_hash_after` (igual, porque el contenido no cambia) y `archive_sha256`. El orden importa: si el proceso cae antes de (d), el payload está duplicado y se detecta; si cayera después de (d) sin (c), el payload se habría perdido y la auditoría lo marcaría como pérdida inesperada. Nunca se hace (d) antes de (c).
+4. `ARCHIVED → GIST` (relectura): se restaura `payload_z` desde el fichero, se calcula `restore_hash` y **se compara con `content_hash`**; solo si coincide se elimina la entrada de `archive_manifest`. Vuelve a haber una sola sede.
+5. `ARCHIVED → PURGED`: se verifica el fichero (`archive_sha256`), se registra `purge_hash = content_hash`, se borra el fichero y su fila de manifiesto, y **se borran las filas de `events`**, dejando en `episodes.event_counts` el número de eventos por `kind`. La versión anterior solo ponía `payload = NULL` y conservaba seis filas por episodio con `id`, `episode_id`, `t`, `kind`, `payload_sha256` y `surprise`: unos 0,9 kB de una huella de 2 kB, de modo que «purgar» liberaba menos de la mitad y la estimación del archivo frío no contaba esas filas.
+
+**Qué queda tras purgar, contado.** Por episodio purgado sobreviven: cabecera 250–400 B + `event_counts` ≈ 120 B + `content_hash`/`purge_hash` 64 B ≈ **0,4–0,6 kB** (se adopta 0,5 kB [EST]), frente a los ~2 kB originales. La purga libera ≈ 75 %, no el 100 %. A 50 h (2.500 episodios) el residuo máximo sería 1,25 MB si se purgara todo.
+
+**¿Son compatibles 120 MB calientes a 50 h y 1 GB fríos a 100 h?**
+
+| Magnitud | Proyección [EST] | Límite declarado | Factor |
+|---|---:|---:|---:|
+| `nemo.db` a 50 h (2.500 episodios × 2 kB + índices) | ≈ 7 MB | 120 MB | 17× |
+| `nemo.db` a 100 h (5.000 episodios × 2 kB + índices) | ≈ 14 MB | — (el techo de 120 MB es a 50 h) | — |
+| Archivo frío a 100 h (5.000 × ≈1,2 kB comprimido) | ≈ 6 MB | 1 GB | 170× |
+
+Sí son compatibles, pero **solo como techos de seguridad**, no como proyecciones: con estos tamaños por episodio no hay ninguna transición que se acerque a ellos, y presentarlos como «el almacenamiento esperado» era un error de dos órdenes de magnitud. Para que sean operativos se añade un **disparador**: si el tamaño caliente supera **2× la proyección** (14 MB a 50 h, comprobado cada checkpoint), se fuerza `GIST → SCHEMA_REF → ARCHIVED` sobre los episodios de menor saliencia y se registra el incidente si no baja. Superar el techo de 120 MB es siempre un defecto (duplicación de eventos, índice mal definido, payload en dos sedes), no crecimiento normal.
 
 **Procedencia después de la purga.** `belief_sources` guarda `ref` como `episode:<id>` o `archive:<ref>`. Si la fuente fue purgada, se marca `source_lost = 1`, la creencia conserva su `conf` pero queda **congelada** para acciones irreversibles hasta que otra `OBS` la sostenga. La creencia nunca queda sin referencia: si no hay fuente, se marca como `INF` sin soporte y su confianza se reduce a la prior.
 
@@ -261,7 +336,9 @@ Entrada `[e_t(32); a_{t−1}(8)]` = 40 dims; GRU-32; salidas: 16 clases de event
 
 Pérdida: `L = CE + 0,5·MSE(symlog(v)) + 0,1·MSE(Δp)`.
 
-Entrenamiento: lote de 64 transiciones cada 200 ciclos, Adam `lr = 1e-3`, recorte de gradiente 1,0, 30 % replay priorizado, 1 época por lote. Coste [EST] 1–3 s por lote en CPU; se mide y se reporta separado del coste de inferencia.
+Entrenamiento: lote de 64 transiciones cada 200 ciclos, Adam `lr = 1e-3`, recorte de gradiente 1,0, 30 % replay priorizado, 1 época por lote. Coste [EST] 1–3 s por lote en CPU.
+
+**Cuándo y cómo se contabiliza (F3-13).** El lote se ejecuta en la ventana de mantenimiento de `ARCHITECTURE` §5.3: entre ciclos, con la cola vacía o en frontera de episodio, nunca dentro de `B_cpu` ni de `B_wall`. Eso no lo hace gratis: 1–3 s por lote sobre 200 ciclos son **5–15 ms por ciclo amortizados** (12–37 % del presupuesto medio de 40 ms). La métrica de eficiencia es el coste **amortizado** por decisión, que incluye entrenamiento y consolidación; la CPU de ciclo se reporta aparte y nunca se usa sola para afirmar eficiencia. Si la ventana no cabe en el tiempo real disponible, la frecuencia de entrenamiento baja y se registra `train_deferred`; no se recorta la cognición para entrenar.
 
 Incertidumbre: cuantiles empíricos del residuo absoluto por clase de evento, `q50` y `q90`, actualizados por ventana **sobre la reserva temporal de §4.1.1**. **No se afirma** que sean epistémicos; el MVP no descompone la incertidumbre (§4.2).
 

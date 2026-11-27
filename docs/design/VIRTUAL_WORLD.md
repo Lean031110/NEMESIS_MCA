@@ -25,21 +25,34 @@ El mundo es el banco de pruebas, no el producto: genera experiencias observables
 - El cerebro no corre a 20 Hz: recibe observaciones y decide. El personaje ejecuta la acción en curso mientras decide.
 - Modo turbo: N ticks por frame sin render. El puente entrega observaciones en lote, pero cada `obs/2` conserva su `tick`.
 
+**Frecuencia de observación (F3-14).** 20 Hz virtuales son 72.000 ticks por hora virtual; a 60× eso es **1.200 ticks por segundo real**, mientras el cerebro sostiene como máximo ≈ 8 ciclos/s (p95 de pared de 120 ms). El puente, por tanto, **no** entrega un `obs/2` por tick:
+
+| Parámetro | Valor | Motivo |
+|---|---|---|
+| `OBS_RATE_MAX` | 8 observaciones/s reales (una cada 125 ms) | Es la capacidad del ciclo cognitivo a p95; por encima se acumula cola |
+| Coalescencia | por entidad: la última observación sustituye a la anterior; los eventos auditivos y de acción se agregan, no se descartan | el estado percibido es un instantáneo, no un historial |
+| Cola | profundidad 1 con fusión; si llega una observación mientras el ciclo está ocupado, se fusiona con la pendiente | no crece sin límite |
+| Desbordamiento | contador `dropped_obs` con motivo y `tick` | métrica de E9; si supera el 1 % de los ticks, la corrida se declara inválida |
+
+El ciclo cognitivo es **dirigido por disparadores con un mínimo de 125 ms reales entre ciclos**; no es un bucle de 20 Hz virtuales ejecutado a 60×. A 60×, un ciclo corresponde a **7,5 s virtuales** como máximo, y el personaje sigue ejecutando su acción mientras tanto.
+
 ### 2.2 Escala de tiempo (definición única)
 
 `1×` significa **1 segundo virtual por segundo real**. De ahí se derivan todas las demás escalas; no hay ninguna otra definición en el proyecto.
 
-| Escala | Segundos reales por hora virtual | Día virtual (24 h) | Uso |
-|---|---:|---:|---|
-| 1× | 60 | 24 min | observación y depuración |
-| 10× | 6 | 2,4 min | pruebas de integración |
-| 60× | 1 | 24 s | **campañas**: E1–E8, E10 |
-| 600× | 0,1 | 2,4 s | barridos de humo, no resultados |
-| `turbo` | — | — | sin cadencia: el mundo avanza tanto como permita el cómputo; el throughput medido se reporta y no se usa para comparar brazos |
+Regla de conversión, única: `t_real = t_virtual / escala`. Una hora virtual son 3.600 s virtuales; un día virtual, 86.400 s virtuales.
 
-Consecuencia aritmética: 10 h virtuales a 60× son **10 minutos de pared** si el mundo marca el paso. Si el cerebro es el cuello de botella, el tiempo real es mayor y se reporta el throughput medido; nunca se acelera el mundo por encima de lo que la cognición sostiene.
+| Escala | Segundos reales por hora virtual | Día virtual (24 h virtuales) | 10 h virtuales | Uso |
+|---|---:|---:|---:|---|
+| 1× | 3.600 | **24 h** | 10 h | observación y depuración |
+| 10× | 360 | 2 h 24 min | 1 h | pruebas de integración |
+| 60× | 60 | **24 min** | **10 min** | **campañas**: E1–E8, E10 |
+| 600× | 6 | 2 min 24 s | 1 min | barridos de humo, no resultados |
+| `turbo` | — | — | — | sin cadencia: el mundo avanza tanto como permita el cómputo; el throughput medido se reporta y no se usa para comparar brazos |
 
-**Corrección (R-10).** El MVP declaraba «1 h virtual = 30 s reales» (120×) mientras E9 medía a 60×. Ambas cifras no podían ser ciertas. Se adopta la tabla anterior y se elimina la de 30 s.
+Consecuencia aritmética: 10 h virtuales a 60× son **10 minutos de pared** si el mundo marca el paso (36.000 s virtuales / 60). Si el cerebro es el cuello de botella, el tiempo real es mayor y se reporta el throughput medido; nunca se acelera el mundo por encima de lo que la cognición sostiene.
+
+**Corrección (F3-02).** La tabla anterior desplazaba todas las escalas un factor 60: llamaba «1×» a lo que en realidad era 60×, y por eso afirmaba que un día virtual duraba 24 min «a 1×» y que «1 min real = 1 h virtual». Con la definición canónica, **1 min real = 1 h virtual solo a 60×**; a 1× un día virtual dura 24 h reales y una campaña de 10 h virtuales dura 10 h. Esto no cambia el coste de pared de las campañas (siguen a 60×: 10 min por 10 h virtuales) ni ninguna estimación de CPU; cambia la etiqueta y la aritmética de todo lo que se expresaba en 1× y 10×. La frase «1 h virtual = 30 s reales» (120×) se había eliminado ya en R-10.
 
 ### 2.3 Determinismo (alcance corregido)
 
@@ -61,7 +74,7 @@ Regla corregida:
 
 - Casa del protagonista con 4 habitaciones; 3 casas de vecinos (1 visitable); escuela con 2 aulas y patio; tienda; parque con 3 zonas; calles sin coches.
 - 48 tipos de objeto, 12 NPC, 6 animales reactivos.
-- Día virtual = 24 min reales a 1× (1 min = 1 h virtual). Amanecer 7:00, anochecer 20:00; sueño 21:30–7:00.
+- Día virtual = 24 min reales **a 60×** (2 h 24 min a 10×; 24 h a 1×). Amanecer 7:00, anochecer 20:00; sueño 21:30–7:00.
 - Clima: despejado, nublado, lluvia, frío; 2 estaciones.
 
 ### 3.2 Mundo del MVP «El Patio»
@@ -71,7 +84,7 @@ Regla corregida:
 | Zonas | cocina + salón (6×6 tiles cada una) + patio 6×6 |
 | Objetos | 10 tipos, 14 instancias, posiciones variables por semilla |
 | Personajes | madre (fiabilidad 0,80), hermano (0,55), protagonista |
-| Tiempo | ciclo día/noche simplificado; escala de §2.2 (1 h virtual = 60 s reales a 1×; 1 s a 60×) |
+| Tiempo | ciclo día/noche simplificado; escala única de §2.2 (a 1×, 1 h virtual = 3.600 s reales; a 60×, 60 s; día virtual = 24 min a 60×) |
 | Acciones | 8: `move_to`, `look_at`, `take`, `drop`, `use`, `greet`, `ask`, `wait` |
 | Percepción | FOV 120°, radio 6, audición 4, oclusión |
 
@@ -156,6 +169,15 @@ Si el NPC no tiene la creencia, responde «No lo sé» y no inventa. Con probabi
 
 **El texto llega al cerebro ya transcrito.** Esto prueba grounding palabra-referente, no reconocimiento del habla; se declara en todo informe del MVP.
 
+**Resolución de la referencia en el MVP (F3-09).** «Esto es una taza» no dice a qué entidad visible se refiere. El MVP no añade un campo de deixis al contrato `obs/2` (sería una etiqueta disfrazada si el mundo la resolviera), sino que **restringe la escena de enseñanza**:
+
+1. El guion del mundo solo emite una frase de enseñanza cuando **existe exactamente un referente candidato** en el campo visual compartido del NPC y del agente, y ese referente es el más cercano a la mirada del NPC. La condición la comprueba el evaluador, no el cerebro.
+2. Si en la escena hay dos o más candidatos compatibles, el mundo usa una plantilla no referencial («hay algo aquí») o no habla. El agente no recibe ninguna pista sobre cuál es.
+3. El agente puede reducir la ambigüedad con sus propias acciones (`look_at` para acercar el objeto al centro del FOV, `take` para sostenerlo). Si aun así hay más de un candidato, **se abstiene**: registra una `HYP` con `κ = 0,2`, no crea una creencia `OBS` y no actúa de forma irreversible sobre esa asociación.
+4. **Limitación declarada:** con esta regla el MVP no mide resolución de referencia en escenas ambiguas. Un señalamiento perceptible (gesto de brazo con dirección observable) o la dirección de mirada del NPC exigen ampliar `obs/2` con magnitudes geométricas nuevas y quedan para F1, donde se validarían con una prueba de identidad propia. No se usa ninguna etiqueta oculta de objeto como solución.
+
+La misma regla se aplica a T1: el evaluador presenta un objeto por vez y el agente debe producirlo, no elegir entre varios.
+
 ### 5.4 Relaciones
 
 Grafo dirigido con aristas tipadas (familia, amistad, vecindad, alumno–profesor, cliente–tendero). Cada interacción modifica afecto y familiaridad con un delta acotado. Sin romance ni conflicto grave en v1: variables no medibles con rigor aquí.
@@ -197,13 +219,37 @@ Se construyen parejas de mundos idénticos en todo lo observable y distintos en 
 
 Criterio: `sha256(stream_A) == sha256(stream_B)` para la secuencia completa. Un solo byte distinto invalida la campaña. No depende de entrenar un espía.
 
+**Construcción de los pares (F3-10).** Que dos mundos generen un stream byte-idéntico no es automático: los tokens opacos (`ref`), los identificadores de episodio y el orden de las entidades también tienen que coincidir. Reglas de construcción, obligatorias:
+
+1. **Misma clave de episodio y misma enumeración de instancias.** Los dos mundos comparten `episode_key` y el orden de enumeración de entidades; `ref = HMAC(episode_key, instancia)` se calcula sobre el índice de instancia, no sobre su etiqueta ni su estado oculto. Así el par 1 (etiqueta distinta) produce los mismos tokens.
+2. **Aleatoriedad observable compartida, aleatoriedad oculta separada.** `rng.clima`, `rng.npc`, `rng.eventos` se siembran igual en ambos mundos y **ningún RNG observable consume números por un estado oculto**. La variable oculta del par vive en un `rng.hidden` propio del evaluador o en un campo que no altera ninguna trayectoria observable.
+3. **El estado oculto no puede cambiar el texto ni el horario.** Por eso el par 1 se ejecuta con el **texto de enseñanza congelado**: el NPC no pronuncia la etiqueta en la ventana de la prueba. Si la pronunciara, el par dejaría de ser observablemente idéntico y la prueba no mediría fuga, mediría enseñanza.
+4. **Ventana de comparación.** Se comparan los primeros `N = 600` ticks virtuales de cada mundo (30 s virtuales), con el agente en modo guionizado (sin aprendizaje) para que ninguna decisión propia introduzca divergencia. Se repite con el agente en modo activo usando la misma política congelada y la misma semilla de decisión.
+5. **Registro.** Se guardan ambos streams, sus hashes, la diferencia de primer byte y el manifiesto de ambos mundos.
+
 ### 7.2 T-espía
 
-Clasificador simple (regresión logística) por variable oculta sobre el stream. AUC ≤ 0,55 con IC 95 %. Es secundaria: detecta fugas sutiles que la identidad no cubre, pero un AUC bajo no prueba ausencia.
+Clasificador simple (regresión logística) por variable oculta sobre el stream. **Criterio: el límite superior del IC 95 % del AUC ≤ 0,55**, no el valor puntual: un AUC de 0,52 con IC [0,35; 0,69] no es evidencia de ausencia. El IC se obtiene por bootstrap sobre episodios (10.000 remuestreos, unidad = episodio, nunca tick).
+
+Modelos espía: (a) regresión logística sobre las 24 dimensiones agregadas por entidad y por ventana; (b) árbol de decisión de profundidad 4; (c) gradient boosting de 100 árboles como sensibilidad. Los tres se reportan; el criterio se aplica al mejor de los tres. Un AUC bajo en los tres **no prueba ausencia**: reduce la sospecha hasta donde alcanza la familia de modelos.
+
+Variables ocultas evaluadas: etiqueta de T1, lugar de un objeto no visible, necesidad del NPC, `reliability` del NPC, clima, evento futuro, y la identidad real de instancia. Se añaden las variables que use cada tarea (T2: lugar/participante; T3: siguiente evento).
 
 ### 7.3 T-permutación
 
 Se permutan las etiquetas de T1 entre instancias. Si la exactitud no cae al azar, el agente estaba usando una etiqueta. Cubre T1; para T2 y T3 se perturban lugar/participante y orden de eventos y se exige caída correspondiente.
+
+**Qué se permuta (F3-10), en tres pruebas separadas:**
+
+| Prueba | Verdad del evaluador | Texto enseñado por el NPC | Qué mide |
+|---|---|---|---|
+| P-verdad | permutada | intacto | ¿usó el agente una etiqueta que no podía observar? (fuga) |
+| P-texto | intacta | permutado entre instancias | ¿aprendió el agente la asociación que se le enseñó? (aprendizaje lingüístico intencionado) |
+| P-ambos | permutada | permutado con la misma permutación | control conjunto: la caída debe ser la misma que en P-texto |
+
+Criterio de fuga: en **P-verdad**, la exactitud de T1 no debe superar `1/10 + 0,10` (azar + margen). Criterio de aprendizaje: en **P-texto**, la exactitud **debe** caer al azar, porque el agente aprendió una asociación que ya no es válida; si no cae, está usando otra fuente que la enseñanza y hay que investigarla. Mezclar ambas pruebas en una sola columna impedía distinguir fuga de aprendizaje legítimo.
+
+**Lo que estas pruebas establecen y lo que no.** Establecen que el diseño **puede detectar** una fuga determinista (identidad) y una fuga aprendible por modelos simples (espía). No establecen que no exista una fuga no lineal que ninguno de los tres espías encuentre; por eso no se escribe en ningún documento que la fuga esté «eliminada».
 
 ---
 

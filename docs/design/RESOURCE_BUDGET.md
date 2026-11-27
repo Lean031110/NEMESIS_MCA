@@ -100,9 +100,20 @@ Techo del MVP: **700 MB RSS** para el proceso cerebro. El mundo headless se mide
 |---|---|
 | Reposo (sin disparador, `select` con timeout) | < 1 % de un núcleo |
 | Activo a 60× | 12–30 % de un núcleo |
-| Entrenamiento (cada 200 ciclos, lote de 64) | pico 100 % durante 1–3 s |
+| Entrenamiento (cada 200 ciclos, lote de 64) | pico 100 % durante 1–3 s, en ventana de mantenimiento |
 
-**El coste de entrenamiento se reporta separado del de inferencia.** Un sistema que aprende gastando 3 s cada 200 ciclos no es «gratuito»; el total por hora virtual debe incluir ese tiempo.
+**El coste de entrenamiento se reporta separado del de inferencia, y además se suma (F3-13).** Un sistema que aprende gastando 3 s cada 200 ciclos no es «gratuito». La contabilidad es doble y obligatoria:
+
+| Magnitud | Fórmula | Dónde se reporta |
+|---|---|---|
+| CPU de ciclo | solo el ciclo cognitivo (`B_cpu`) | tabla de operaciones, E9 |
+| CPU de mantenimiento | entrenamiento por lotes + consolidación | tabla separada, E9 |
+| **CPU total de sesión** | `cpu_ciclos + cpu_entrenamiento + cpu_consolidacion` | obligatoria en todo informe de eficiencia |
+| **CPU amortizada por decisión** | `cpu_total / n_decisiones` | **métrica de eficiencia de H1 y H2** |
+
+Aritmética: un lote de 1–3 s cada 200 ciclos añade **5–15 ms por ciclo** de media (12–37 % del presupuesto de 40 ms). No se descuenta porque «no sea inferencia»: H2 compara brazos por CPU amortizada por decisión, y un brazo que ejecute menos operaciones pero entrene más no es más eficiente.
+
+**Dónde se ejecuta.** En la ventana de mantenimiento (`ARCHITECTURE` §5.3): entre ciclos, con la cola de observaciones vacía o en frontera de episodio; nunca dentro de `B_wall`. Si no hay hueco, el lote se aplaza (`train_deferred`) y se acumula; no se interrumpe un ciclo. La frecuencia baja antes que la latencia de decisión.
 
 ---
 
@@ -127,6 +138,10 @@ Un ciclo puede consumir 20 ms de CPU y tardar 200 ms de pared (contención, WAL,
 | `ASK` (plantilla + selección) | 0,1–0,4 ms | constante |
 | `EXPERIMENT` (propuesta de curiosidad) | 0,3–1 ms | nº celdas |
 | `WRITE_EPISODE` | 1–5 ms | nº eventos + checkpoint |
+
+Estas cotas son las del **régimen del MVP** (≤ 5.000 episodios, 100 h virtuales). La tabla de §5.3 muestra que a 50.000 episodios una recuperación indexada puede llegar a 20 ms: el estimador `ĉ` se reajusta con los registros reales y el knapsack deja de financiar otras operaciones cuando el coste sube. Ningún presupuesto se fija con la cifra de un régimen distinto.
+
+**El entrenamiento no aparece en esta tabla a propósito**: no es una operación del ciclo y no compite por `B_cpu`. Se contabiliza aparte (§3) y se suma en la CPU amortizada por decisión.
 
 Calibración: al inicio de cada campaña se ejecuta un microbenchmark fijo (1.000 iteraciones de una GRU-32 y 1.000 consultas FTS5 sobre una base sintética). `1 MU = 1 ms` de ese benchmark. Si la máquina de referencia cambia o el benchmark deriva > 20 % respecto a la calibración anterior, la campaña se invalida y se repite.
 
@@ -163,6 +178,8 @@ El techo del MVP es 40 MB tras 10 h, es decir, 28× la proyección. Es holgado a
 
 En régimen estacionario (E5, 50 h) el límite es **≤ 120 MB en caliente** (`nemo.db` tras compactación) y **≤ 1 GB de archivo frío** en 100 h. Si se supera, la política de retención se aplica antes de continuar: se archiva y después se purga, en ese orden, nunca al revés.
 
+**Qué son esos dos límites (F3-11).** Son **techos de seguridad**, no proyecciones. Con 2 kB por episodio, 50 h son ≈ 7 MB calientes y 100 h ≈ 6 MB fríos: los techos están 17× y 170× por encima. Presentarlos en la misma tabla que la proyección mezclaba dos cosas distintas. Para que sean operativos se añade un **disparador** de compactación a **2× la proyección** (14 MB a 50 h), comprobado en cada checkpoint: si se cruza, se fuerza `GIST → SCHEMA_REF → ARCHIVED` sobre los episodios de menor saliencia. La aritmética completa, incluido lo que queda tras purgar (≈ 0,5 kB por episodio, no cero), está en `COGNITIVE_SYSTEMS` §3.2.1.
+
 ### 5.3 Coste de operaciones sobre la base
 
 | Operación | 500 ep. | 5.000 ep. | 50.000 ep. |
@@ -170,11 +187,25 @@ En régimen estacionario (E5, 50 h) el límite es **≤ 120 MB en caliente** (`n
 | Inserción de episodio (WAL) | 0,1–0,5 ms | 0,1–0,6 ms | 0,2–1 ms |
 | Consulta indexada p50 | < 1 ms | 1–2 ms | 2–5 ms |
 | Consulta indexada p95 | 2 ms | 5 ms | 10–20 ms |
-| FTS5 top-50 | 3–10 ms | 10–25 ms | 25–60 ms |
+| FTS5 top-50 sobre el corpus completo | 3–10 ms | 10–25 ms | 25–60 ms |
 | Checkpoint WAL | 5–20 ms | 10–40 ms | 20–80 ms |
 | Consolidación de una noche (scan + agregados) | 0,1 s | 1 s | 10 s |
 
 Todos son **[EST]**; E9 los mide. La afirmación «nunca se recorre la base completa» es una intención de diseño, no un hecho medido.
+
+**La discrepancia de los 20 ms (F3-12).** H1 exige consultas con **p95 ≤ 20 ms a 50.000 episodios**, y esta tabla proyecta 25–60 ms para un FTS5 top-50 en ese tamaño. No son la misma consulta, y la documentación anterior las trataba como si lo fueran. Se separan dos niveles:
+
+| Nivel | Qué consulta | Presupuesto | Dónde se ejecuta |
+|---|---|---|---|
+| **T1, en ciclo** | filtro por índice SQL (`place_ref`, `t0`, participantes) y re-ranking sobre **≤ 50 candidatos** | **p95 ≤ 20 ms a 50.000 episodios** (la cifra de H1) | dentro de `B_cpu` |
+| **T2, fuera de ciclo** | búsqueda léxica FTS5 top-50 sobre el corpus completo, sin prefiltro | sin presupuesto de ciclo: se ejecuta en consolidación o en segundo plano | fuera de `B_cpu` y de `B_wall` |
+
+Reglas que se derivan:
+
+1. `RECALL` en el ciclo es siempre T1. El p95 de 20 ms se mide sobre T1, no sobre T2.
+2. Si una consulta léxica necesita respuesta en ciclo, se prefiltra primero por índice y el FTS5 solo ve ≤ 50 filas; su coste se mide y se suma al ciclo. **No se afirma** que el FTS5 top-50 sobre 50.000 episodios quepa en 20 ms: se excluye del ciclo.
+3. Si T1 supera el p95 de 20 ms en E9, se reduce `k` o se añade índice; no se cambia el umbral.
+4. Las cifras de 50.000 episodios son un requisito hacia adelante (≈ 1.000 h virtuales), tres órdenes por encima del horizonte de E5. El knapsack usa el `ĉ` medido, de modo que en el régimen real del MVP (≤ 5.000 episodios, p95 5 ms) el coste es menor.
 
 ### 5.4 El coste de externalizar
 
@@ -192,13 +223,24 @@ Esta tabla es la definición operativa de «coste acotado» en H1 y sustituye cu
 |---|---|---|---|---|
 | Parámetros neuronales | **Sí, fijo** | 10.499 | nada crece: no hay módulos en el MVP | `sum(p.numel())` constante entre fases |
 | RSS del cerebro | **Sí** | ≤ 700 MB, pendiente ≤ 2 MB por 10 h | índice en caché acotado; payload archivado fuera de RAM | muestreo cada 100 ms |
-| CPU por decisión | **Sí** | media ≤ 40 ms; p95 ≤ 60 ms; pendiente ≤ +10 % por 10 h | knapsack acotado, `k ≤ 50` candidatos, sin recorrido completo | `budget_log`, regresión de CPU vs. horas |
+| CPU por decisión | **Sí** | media ≤ 40 ms; p95 ≤ 60 ms; pendiente ≤ +10 % por 10 h (CPU **amortizada**, con entrenamiento) | knapsack acotado, `k ≤ 50` candidatos, sin recorrido completo | `budget_log`, regresión de CPU vs. horas |
 | Latencia p95 de pared | **Sí** | ≤ 120 ms | ciclo con plazo y descarte de trabajo no esencial | `perf_counter_ns` por ciclo |
 | Índices (FTS5, SQL) | **Sí en coste de consulta**, no en bytes | p95 de consulta ≤ 20 ms a 50.000 episodios | filtro por índice antes del re-ranking; `k ≤ 50` | percentiles por consulta |
 | Bytes de `nemo.db` en caliente | **No**: crece linealmente hasta la compactación | ≤ 120 MB a 50 h | `GIST → SCHEMA_REF → ARCHIVED` | `page_count × page_size` por checkpoint |
 | Bytes de archivo frío | **No**: crece con los episodios conservados | ≤ 1 GB a 100 h; después, purga | retención por saliencia y edad | `du` del directorio de archivo |
 
 **Lo que H1 afirma y lo que no.** H1 afirma que el **coste activo por decisión** (CPU, latencia, RSS, parámetros) no crece con la experiencia, y que el **almacenamiento** crece de forma lineal y acotada por una política declarada. H1 **no** afirma que el almacenamiento permanezca constante: sería falso mientras se conserven episodios. La formulación anterior («el coste total no crece proporcionalmente») se retira porque mezclaba ambas cosas. **Corregido (R-04).**
+
+**Cómo se estiman las pendientes (F3-07).** Las dos columnas «pendiente» no se leen a ojo en un gráfico:
+
+| Pendiente | Estimador | Datos | Límite que la invalida |
+|---|---|---|---|
+| CPU amortizada por decisión | regresión lineal de `cpu_total/n_decisiones` por bloque de 200 ciclos sobre las horas virtuales; pendiente con IC 95 % (bootstrap por bloques, no por ciclo) | 5 puntos (0, 10, 20, 35, 50 h) | IC 95 % del cambio por 10 h ≥ +10 % |
+| Bytes calientes | regresión de `page_count × page_size` tras checkpoint sobre las horas | mismos 5 puntos | pendiente positiva sin compactación asociada, o disparador de 2× superado |
+| Bytes fríos | `du` del directorio de archivo | mismos 5 puntos | > 1 GB a 100 h |
+| RSS | pico por fase | 5 puntos | pendiente > 2 MB por 10 h o pico > 700 MB |
+
+La unidad de la regresión es el **bloque pre-registrado**, nunca el ciclo: agregar ciclos como réplicas inflaría la muestra igual que contar ventanas como semillas.
 
 ---
 
