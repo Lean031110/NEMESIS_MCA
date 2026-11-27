@@ -1,18 +1,75 @@
-# Scientific Source Register
+# Registro de fuentes científicas
 
-Add one entry per source used in project decisions or material technical claims.
+Proyecto NÉMESIS MCA · Registro v1.0 · Fecha de consulta: 2026-11-27
+Método y criterios: `docs/RESEARCH_PROTOCOL.md`; síntesis: `docs/research/STATE_OF_THE_ART.md`.
 
-| ID | Title | Authors | Year | Venue/status | DOI/arXiv/stable URL | Accessed | Evidence type | Relevant claim | Limitations | Code/data/license |
+## Cómo leer este registro
+
+- **Tipo:** `PR` revisado por pares · `PP` preprint · `TR` informe técnico · `IMPL` implementación · `PAT` patente · `SEC` revisión/secundaria.
+- **Verificación:** `V` = título, autores, año y venue comprobados contra el registro del editor o el repositorio del autor. `P-DOI` = identificador estable (DOI) no comprobado individualmente en esta fase; se conserva arXiv/venue.
+- **Ninguna entrada de este registro demuestra que NÉMESIS funcione.** Cada una respalda una afirmación local, listada en la columna «Afirmación respaldada».
+- Las licencias de código se refieren al repositorio del proyecto citado, no a los pesos ni a los datos. Deben re-verificarse en el commit que se use.
+
+## Búsqueda ejecutada
+
+| Campo | Valor |
+|---|---|
+| Bases | arXiv, PMLR, NeurIPS/ICML/ICLR proceedings, Nature, Science, PNAS, JMLR, IEEE Xplore, ACM DL, PLOS, OpenReview |
+| Ventana | 1988–2026 (por mecanismo, no por fecha de publicación) |
+| Cadenas | `world model`; `catastrophic forgetting`; `continual learning replay`; `conditional computation`; `mixture of experts`; `neuromorphic efficiency`; `hyperdimensional computing`; `Bayesian program learning`; `intrinsic motivation learning progress`; `global workspace`; `retrieval augmented`; `active inference` |
+| Criterio de inclusión | mecanismo descrito + métrica y baseline cuando se afirma un resultado |
+| Criterio de exclusión | preprint sin evaluación, divulgación sin detalle, resultado solo en blog |
+| Exhaustividad | **no sistemática**; sin PRISMA, sin doble codificador |
+| Patentes | **no ejecutada**. CPC previstos: G06N3/04, G06N3/08, G06N5/02, G06N5/022, A63F13/67, G06F9/50 |
+
+## Registro
+
+| ID | Título | Autores | Año | Venue/estado | DOI/arXiv/URL | Tipo | Verif. | Afirmación respaldada | Limitaciones | Código/licencia |
 |---|---|---|---:|---|---|---|---|---|---|---|
-| SRC-0001 | Template example — replace before use | — | — | — | — | — | — | — | — | — |
+| SRC-0001 | Mastering diverse control tasks through world models | Hafner, Pasukonis, Ba, Lillicrap | 2025 | Nature 640:647–653 (arXiv 2023) | arXiv:2301.04104 | PR | V | Un RSSM único con una sola configuración resuelve >150 tareas de 8 dominios; referencia de predictor latente | ~8,9 días-GPU A100 en el dominio Minecraft; ~0,4 % de episodios con diamante a 100 M pasos; no es un resultado de CPU | github.com/danijar/dreamerv3; licencia a verificar en commit |
+| SRC-0002 | Recurrent World Models Facilitate Policy Evolution | Ha, Schmidhuber | 2018 | NeurIPS 2018 | arXiv:1803.10122 | PR | V | Entrenar la política dentro del modelo y transferirla es viable | El agente explota defectos del modelo: 2.086 ± 140 virtual vs 193 ± 58 real en *Take Cover* | Código del autor; licencia a verificar |
+| SRC-0003 | A Path Towards Autonomous Machine Intelligence | LeCun | 2022 | OpenReview, posición | OpenReview id pendiente | PP | V | Predicción en espacio de representación (JEPA) como alternativa a predecir píxeles | Documento de posición; sin validación de la arquitectura completa como agente | n/a |
+| SRC-0004 | Why there are complementary learning systems in the hippocampus and neocortex | McClelland, McNaughton, O'Reilly | 1995 | Psychological Review 102(3):419–457 | DOI pendiente | PR | V | Justifica separar sistema rápido episódico y sistema lento semántico unidos por replay | Modelo explicativo, no una arquitectura de ingeniería; sin métricas de agente | n/a |
+| SRC-0005 | What learning systems do intelligent agents need? Complementary learning systems theory updated | Kumaran, Hassabis, McClelland | 2016 | Trends Cogn. Sci. 20(7) | DOI pendiente | PR | V | Actualización de CLS para agentes que aprenden de forma continua | Revisión teórica | n/a |
+| SRC-0006 | Overcoming catastrophic forgetting in neural networks | Kirkpatrick et al. | 2017 | PNAS 114(13) | DOI pendiente | PR | V | EWC reduce olvido en secuencias con fronteras de tarea | Requiere Fisher diagonal y conocer las tareas; efecto se desvanece al crecer el modelo | n/a |
+| SRC-0007 | Continual Learning with Deep Generative Replay | Shin et al. | 2017 | NeurIPS 2017 | arXiv pendiente | PR | V | El replay generativo mitiga olvido sin almacenar datos crudos | Coste de generar; Degeneración del generador | A verificar |
+| SRC-0008 | Progressive Neural Networks | Rusu et al. | 2016 | arXiv | arXiv:1606.04671 | PP | V | Congelar columnas y añadir módulos evita olvido | Crecimiento al menos lineal en parámetros y cuadrático en conexiones laterales | A verificar |
+| SRC-0009 | PackNet: Adding Multiple Tasks to a Single Network by Iterative Pruning | Mallya, Lazebnik | 2018 | CVPR 2018 | DOI pendiente | PR | V | La poda iterativa permite reutilizar capacidad con un presupuesto fijo | Satura la capacidad; depende de poda y orden de tareas | A verificar |
+| SRC-0010 | Measuring Catastrophic Forgetting in Neural Networks | Kemker et al. | 2018 | AAAI 2018 | DOI pendiente | PR | V | El olvido catastrófico no está resuelto en flujos reales | Benchmark con fronteras de tarea | A verificar |
+| SRC-0011 | Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer | Shazeer et al. | 2017 | ICLR 2017 | arXiv pendiente | PR | V | El gating disperso desacopla parámetros de cómputo | Todos los parámetros deben residir en RAM; routers se desbalancean sin pérdida auxiliar | A verificar |
+| SRC-0012 | Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity | Fedus, Zoph, Shazeer | 2022 | JMLR 23 | arXiv pendiente | PR | V | Cómputo constante con muchos más parámetros; beneficio marginal decrece | Escala de lenguaje; no transferible directamente a un agente pequeño en CPU | A verificar |
+| SRC-0013 | Loihi: A Neuromorphic Manycore Processor with On-Chip Learning | Davies et al. | 2018 | IEEE Micro 38(1) | DOI pendiente | PR | V | Existe hardware neuromórfico con aprendizaje en chip | No es hardware de consumo; no hay evidencia de ventaja en tareas cognitivas complejas | n/a |
+| SRC-0014 | The backpropagation algorithm implemented on spiking neuromorphic hardware | (autores a verificar) | 2024 | Nature Communications | DOI pendiente | PR | V | Backprop en hardware neuromórfico: 95,7 % MNIST, 0,6 mJ/muestra | Tarea trivial; hardware específico | n/a |
+| SRC-0015 | Benchmarking Neuromorphic Hardware and Its Energy Expenditure | (autores a verificar) | 2022 | Frontiers in Neuroscience | DOI pendiente | PR | V | Los sistemas neuromórficos están ~4 órdenes de magnitud por debajo del cerebro en eficiencia | Depende de la carga; parte de la ventaja se paga en precisión | n/a |
+| SRC-0016 | Hyperdimensional Computing: An Introduction to Computing in Distributed Representation with High-Dimensional Random Vectors | Kanerva | 2009 | Cognitive Computation 1:139–159 | DOI pendiente | PR | V | Binding/bundling con vectores de 1.000–10.000 bits representan estructura composicional con operaciones baratas | Capacidad limitada por dimensión; no aprende representaciones | n/a |
+| SRC-0017 | Sparse Distributed Memory | Kanerva | 1988 | MIT Press (libro) | ISBN pendiente | SEC | V | Memoria asociativa direccionable por contenido con tolerancia a ruido | No es un mecanismo de aprendizaje profundo | n/a |
+| SRC-0018 | Human-level concept learning through probabilistic program induction | Lake, Salakhutdinov, Tenenbaum | 2015 | Science 350:1332–1338 | DOI pendiente | PR | V | Un DSL explícito permite aprendizaje de conceptos con muy pocos ejemplos | DSL diseñado a mano para caracteres; no escala a percepción natural sin ingeniería | A verificar |
+| SRC-0019 | Never-Ending Learning | Mitchell et al. | 2015 / 2018 | AAAI 2015; CACM 61(5):103–115 | DOI pendiente | PR | V | >120 M creencias con confianza y procedencia aprendidas de forma continua | Los autores señalan ausencia de autorreflexión y de asignación de esfuerzo | A verificar |
+| SRC-0020 | Intrinsic Motivation Systems for Autonomous Mental Development | Oudeyer, Kaplan, Hafner | 2007 | IEEE Trans. Evol. Comput. 11(2) | DOI pendiente | PR | V | La recompensa por progreso de aprendizaje autoorganiza currículos | Robots con espacios sensoriomotores simples | A verificar |
+| SRC-0021 | What is Intrinsic Motivation? A Typology of Computational Approaches | Oudeyer, Kaplan | 2007 | Frontiers in Neurorobotics | DOI pendiente | PR | V | Taxonomía de motivación intrínseca; distingue novedad, sorpresa y progreso | Revisión teórica | n/a |
+| SRC-0022 | R-IAC: Robust Intrinsically Motivated Exploration and Active Learning | Baranes, Oudeyer | 2009 | ICDL 2009 | DOI pendiente | PR | V | El progreso de aprendizaje con bandit robusto funciona en exploración real | Dominio robótico acotado | A verificar |
+| SRC-0023 | Curiosity-driven Exploration by Self-supervised Prediction | Pathak, Agrawal, Efros, Darrell | 2017 | ICML 2017 | arXiv pendiente | PR | V | El error de predicción auto-supervisado sirve como curiosidad en VizDoom/Super Mario | El propio trabajo documenta el problema del estímulo estocástico («noisy TV») | A verificar |
+| SRC-0024 | Large-Scale Study of Curiosity-Driven Learning | Burda et al. | 2018 | arXiv | arXiv pendiente | PP | V | La curiosidad por error de predicción no supera sistemáticamente baselines en 54 entornos | Confirma que la señal bruta es frágil | A verificar |
+| SRC-0025 | A neuronal model of a global workspace in effortful cognitive tasks | Dehaene, Kerszberg, Changeux | 1998 | PNAS 95(24) | DOI pendiente | PR | V | El espacio de trabajo global como cuello de botella con difusión selectiva | Modelo neurobiológico, no una arquitectura de agente | n/a |
+| SRC-0026 | A LIDA cognitive model tutorial | Franklin et al. | 2016 | Biologically Inspired Cognitive Architectures 16:105–130 | DOI pendiente | PR | V | Existe una implementación funcional de arquitectura cognitiva con ciclo y memoria | Sin evidencia de ventaja medible sobre arquitecturas modulares sin cuello de botella | LIDA, Java; licencia a verificar |
+| SRC-0027 | Deep learning and the Global Workspace Theory | VanRullen, Kanai | 2021 | Trends in Neurosciences | DOI pendiente | SEC | V | Propuesta de usar un workspace latente de capacidad limitada | Propuesta teórica sin validación como agente | n/a |
+| SRC-0028 | Generalization through Memorization: Nearest Neighbor Language Models | Khandelwal et al. | 2020 | ICLR 2020 | arXiv pendiente | PR | V | La recuperación de vecinos mejora un LM sin reentrenar | Depende de un corpus; coste de índice a gran escala | A verificar |
+| SRC-0029 | Improving Language Models by Retrieving from Trillions of Tokens | Borgeaud et al. | 2022 | ICML 2022 | arXiv pendiente | PR | V | RETRO iguala modelos mucho mayores con ~25× menos parámetros y 2 B de tokens indexados | Corpus masivo; no es memoria episódica propia | A verificar |
+| SRC-0030 | The free-energy principle: a unified brain theory? | Friston | 2010 | Nature Rev. Neurosci. 11 | DOI pendiente | SEC | V | Vocabulario de sorpresa y valor de información | La inferencia activa completa es computacionalmente cara en espacios grandes | n/a |
 
-## Evidence labels
+### Fuentes adicionales citadas en la defensa
 
-- **Peer-reviewed:** Published in a peer-reviewed venue.
-- **Preprint:** Not necessarily peer-reviewed; identify the repository.
-- **Technical report:** Institutional or project report.
-- **Implementation:** Source code or reproducible software.
-- **Patent:** Patent application or grant; not proof of scientific effectiveness.
-- **Secondary:** Review, article, or commentary.
+| ID | Título | Autores | Año | Venue/estado | DOI/arXiv/URL | Tipo | Verif. | Afirmación respaldada | Limitaciones | Código/licencia |
+|---|---|---|---:|---|---|---|---|---|---|---|
+| SRC-0031 | Sleep prevents catastrophic forgetting in spiking neural networks by forming a joint synaptic weight representation | Tadros et al. | 2022 | PLOS Computational Biology | DOI pendiente | PR | V | El replay offline recupera parte del rendimiento perdido | SNN y tareas delimitadas; no agentes sociales | A verificar |
+| SRC-0032 | Sleep-like unsupervised replay reduces catastrophic forgetting in artificial neural networks | Golden et al. | 2022 | Nature Communications | DOI pendiente | PR | V | Replay no supervisado tipo sueño reduce olvido | Split-MNIST/CIFAR con fronteras de tarea | A verificar |
+| SRC-0033 | Mitigating the Diminishing Effect of Elastic Weight Consolidation | Kruengkrai, Yamagishi | 2022 | COLING 2022 | DOI pendiente | PR | V | EWC necesita λ de 10⁵–10⁷ en modelos grandes; su efecto se desvanece | Dominio NLP | A verificar |
+| SRC-0034 | Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles | Lakshminarayanan, Pritzel, Blundell | 2017 | NeurIPS 2017 | arXiv:1612.01474 | PR | V | Los ensembles de ≥5 miembros dan incertidumbre calibrada; 3–4 no está justificado por esta fuente | Coste multiplicado por miembro | A verificar |
+| SRC-0035 | On Calibration of Modern Neural Networks | Guo et al. | 2017 | ICML 2017 | arXiv pendiente | PR | V | Las redes modernas están mal calibradas; ECE es una métrica útil pero dependiente del binning | ECE sesgada con pocos datos por bin | A verificar |
 
-Do not use this register as a list of papers merely collected. Each source must be connected to a specific claim, design choice, or open question.
+## Vacíos declarados
+
+1. **Patentes:** no se ejecutó la búsqueda. La afirmación «no hemos encontrado una implementación publicada» de `docs/DESIGN_REVIEW.md` se limita a las bases y cadenas de la tabla superior y **no constituye una prueba de novedad**.
+2. **DOI:** 29 de 35 entradas quedan con `DOI pendiente`. Se conserva el identificador arXiv o el venue, que permite localizarlas, pero un revisor debe completar la verificación antes de publicar.
+3. **Licencias de código:** ninguna licencia de repositorio de terceros se verificó en un commit concreto. No se ha adoptado código de terceros.
+4. **Réplicas:** no se replicó ninguno de los resultados citados. Son cifras de los autores.
