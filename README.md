@@ -12,7 +12,7 @@ through experience while keeping computational cost bounded and controlled.
 
 ## Current status
 
-**Phase 2: internal consistency audit, correction and consolidation — residual review delivered, phase NOT closed.**
+**Phase 3: final coherence and experimental-validity audit — review delivered, phase NOT closed.**
 **Implementation is not authorized.** No code, no simulation, no training script exists in this
 repository, and none may be added until the project owner explicitly approves the design and
 authorizes implementation.
@@ -33,6 +33,20 @@ independent budgets, one H2 success rule, a non-Bayesian calibrated confidence, 
 provenance ablation, a physical payload lifecycle, one time-scale definition, and two bibliography
 entries completed.
 
+The owner's second review found eighteen further problems of coherence and experimental validity.
+They are corrected on the same branch and listed in
+[`docs/review/FINAL_COHERENCE_REVIEW.md`](docs/review/FINAL_COHERENCE_REVIEW.md): the H2 success
+rule now compares capacity, CPU per decision, p95/p99 latency and RSS jointly (equal latency no
+longer licenses extra CPU); the time scale is derived from 1× = 1 virtual second per real second
+(a virtual day is 24 real hours at 1× and 24 minutes at 60×); power is computed with the
+noncentral t (n = 34 gives 0.808, and the five-seed pilot can only detect `d_z ≈ 1.68`); Holm is
+simulated rather than inferred, so H3–H6 are **exploratory** at n = 34; H1 has an operational
+definition with C1/C2 thresholds; perceptual re-identification is specified with agent-generated
+keys; E10's accidental pairs and its three permutation tests are defined; compaction actually
+frees bytes and keeps three separate hashes; training cost is charged to the amortised CPU
+budget; MVP conditions are mapped to the E4/E8 arms; and the calendar has a single sum of 48
+person-weeks.
+
 What has **not** been done: nothing has been measured or run; 33 of 35 sources still lack a
 verified DOI; no licence has been checked at a commit; and no patent search has been made.
 Novelty is therefore **not** established. The audit is **internal** — written by the same agent
@@ -43,7 +57,8 @@ that produced the documents — not independent and not peer review.
 | Document | What it answers |
 |---|---|
 | [Technical audit](docs/review/TECHNICAL_AUDIT.md) | 46 findings (13/17/14/2), severity, correction, status |
-| [Residual review](docs/review/RESIDUAL_REVIEW.md) | the twelve contradictions from the owner's review and their corrections |
+| [Final coherence review](docs/review/FINAL_COHERENCE_REVIEW.md) | the eighteen problems of the final audit: severity, file, correction, check, open items |
+| [Residual review](docs/review/RESIDUAL_REVIEW.md) | the thirteen contradictions from the owner's first review and their corrections |
 | [Closure report](docs/review/CLOSURE_REPORT.md) | what was fixed, removed, kept; open risks; owner decisions |
 | [Design review](docs/DESIGN_REVIEW.md) | updated ten-question defense and verdict |
 | [Design review checklist](docs/DESIGN_REVIEW_CHECKLIST.md) | seven states: by definition / designed / calculated / sourced / measured / owner / unverified |
@@ -102,7 +117,7 @@ and superseded, in [`docs/archive/preliminary-v0.1/README.md`](docs/archive/prel
 │   ├── design/          ARCHITECTURE.md · COGNITIVE_SYSTEMS.md · VIRTUAL_WORLD.md · RESOURCE_BUDGET.md
 │   ├── experiments/     EXPERIMENT_PLAN.md · HYPOTHESIS_MATRIX.md
 │   ├── planning/        MVP_AND_ROADMAP.md
-│   ├── review/          TECHNICAL_AUDIT.md · CLOSURE_REPORT.md · RESIDUAL_REVIEW.md
+│   ├── review/          TECHNICAL_AUDIT.md · CLOSURE_REPORT.md · RESIDUAL_REVIEW.md · FINAL_COHERENCE_REVIEW.md
 │   └── archive/         preliminary-v0.1/README.md
 └── .github/
     └── pull_request_template.md

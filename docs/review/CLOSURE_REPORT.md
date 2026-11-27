@@ -1,7 +1,7 @@
-# Informe de cierre — Fase 2
+# Informe de cierre — Fases 2 y 3
 
 **NÉMESIS MCA** · Auditoría interna, corrección y consolidación del diseño · 2026-11-27
-Versión 1.1 (revisión residual incorporada) · Rama: `audit/design-corrections-01`
+Versión 1.2 (revisión residual y auditoría final de coherencia incorporadas) · Rama: `audit/design-corrections-01`
 **Este documento no cierra la fase y no autoriza implementación.**
 
 ---
@@ -9,6 +9,8 @@ Versión 1.1 (revisión residual incorporada) · Rama: `audit/design-corrections
 ## 0. Estado del documento
 
 La versión 1.0 emitió el veredicto «APROBADO CON OBSERVACIONES». La revisión del propietario encontró doce contradicciones residuales entre documentos que ese veredicto no podía sostener. Se corrigieron, y el veredicto se retira: **la fase queda abierta** hasta la revisión explícita del propietario. El detalle de cada corrección residual está en `docs/review/RESIDUAL_REVIEW.md`.
+
+La **fase 3** (auditoría final de coherencia) encontró dieciocho problemas más, incluidos dos que invalidaban cifras que la fase 2 había publicado como correctas: el efecto mínimo detectable del piloto (`d_z = 1,25` era 1,68 con t no central) y la potencia de Holm (0,61 era el primer paso, no el procedimiento). También encontró que la tabla de escala de tiempo estaba desplazada un factor 60, que la compactación `RAW → GIST` no liberaba espacio, que el criterio de H2 permitía ganar capacidad gastando más CPU, y que la suma de 48–58 semanas contaba F5 dos veces. El detalle está en `docs/review/FINAL_COHERENCE_REVIEW.md`.
 
 La auditoría es **interna**: la realizó el mismo agente que redactó los documentos originales. No es una revisión independiente ni una revisión por pares.
 
@@ -32,7 +34,7 @@ A ellos se suman la compuerta de crecimiento que convertía megabytes en unidade
 
 ## 2. ¿Cuáles corregí?
 
-**42 de 46** hallazgos originales (los 13 críticos, todos), más **12 correcciones residuales** R-01 a R-12 detectadas en la revisión del propietario.
+**42 de 46** hallazgos originales (los 13 críticos, todos), más **13 correcciones residuales** R-01 a R-13 detectadas en la revisión del propietario, más **18 correcciones de coherencia** F3-01 a F3-18 de la auditoría final.
 
 | Área | Corrección | Tipo |
 |---|---|---|
@@ -108,7 +110,7 @@ El autoencoder de novedad tiene una consecuencia aritmética que la versión 1.0
 
 Sí permite medir si la capacidad (T1–T3) crece con 10.499 parámetros fijos, si la memoria semántica aporta sobre episodios (A5), si la asignación adaptativa aporta sobre presupuesto fijo (A6) y si la curiosidad por VoI aporta sobre azar (A7).
 
-No permite decidir H1 con potencia estadística: con 5 semillas el efecto mínimo detectable es `d_z ≈ 1,25`, y el semiancho del IC es ≈ 1,24 `d_z`. El MVP es un **instrumento de señal**, no una confirmación.
+No permite decidir H1 con potencia estadística: con 5 semillas el efecto mínimo detectable es **`d_z ≈ 1,68`** (t no central), la potencia para `d_z = 0,5` es 0,141 y el semiancho del IC es ≈ 1,24 `d_z`. El MVP es un **instrumento de señal**, no una confirmación.
 
 Condiciones para que la prueba sea válida:
 
@@ -122,7 +124,7 @@ Condiciones para que la prueba sea válida:
 | Recurso | Cantidad | Estado |
 |---|---|---|
 | Trabajo del MVP | 240 h (12 semanas a 20 h/semana) | estimación ascendente |
-| Programa completo | 48–58 semanas-persona | estimación |
+| Programa completo | **48 semanas-persona** = MVP 12 + F1–F5 36 | suma única (F3-16); el «48–58» anterior contaba F5 dos veces |
 | Hardware | 4 núcleos, 8 GB, sin GPU | mínimo de validación |
 | RAM en ejecución | 250–400 MB (cerebro) | [EST] |
 | Disco | < 1 GB para 10 h; 20 GB libres | [EST] |
@@ -134,8 +136,8 @@ Condiciones para que la prueba sea válida:
 ## 9. ¿Cuánto tiempo de desarrollo requiere?
 
 - **MVP:** 240 h. 12 semanas a tiempo parcial, 6 a jornada completa.
-- **Campaña confirmatoria:** ~200 h adicionales para las dos comparaciones primarias; más si se dimensionan las secundarias a 45–49 semillas.
-- **Programa hasta H1:** 48–58 semanas-persona.
+- **Campaña confirmatoria:** ~200 h adicionales para las dos comparaciones primarias (dentro de las 10 semanas de F5); más si se dimensionan las secundarias a 50 o 56 semillas.
+- **Programa hasta H1:** **48 semanas-persona** (12 + 36). No hay una segunda suma: las 10 semanas de F5 ya están en las 36.
 - **Ruta crítica:** medidor → mundo → contrato → memoria episódica → predictor → campaña, en serie.
 
 Las semanas de la tabla de etapas sumaban 13 aunque el total declaraba 12. Ahora son horas/20 y suman 12,0. Los hitos caen a mitad de semana: el compromiso se expresa **en horas**.
@@ -172,14 +174,20 @@ Ninguna de estas se toma por defecto:
 8. **Aprobar la política de retención** (qué detalle se archiva y qué se purga) y los límites de 120 MB en caliente y 1 GB en frío.
 9. **Autorizar (o no) la búsqueda de patentes** y la verificación de los 33 DOI antes de cualquier publicación.
 10. **Autorizar (o no) la implementación** cuando el PR se revise. Esta fase no lo hace.
+11. **Aprobar la regla conjunta de H2** (`G1 ∧ G2 ∧ (S1 ∨ S2)`: capacidad, CPU amortizada, p95/p99 y RSS a la vez), que sustituye a la regla de una sola frase y exige que igualar latencia no cueste más CPU.
+12. **Aprobar el mecanismo de reidentificación** (claves `iid` generadas por el agente, puntuación con umbrales, abstención ante ambigüedad) y su limitación declarada: el MVP no resuelve referencias en escenas con varios candidatos.
+13. **Decidir el estatus de la familia secundaria:** exploratoria a n = 34 (recomendado) o campaña propia con 50 (m = 4) o 56 (m = 6) semillas para «rechazar toda la familia» con 0,80.
+14. **Aprobar que el entrenamiento se contabilice en la CPU amortizada** por decisión y que su frecuencia baje antes que la latencia de decisión.
+15. **Decidir si E4 se ejecuta con el brazo A (ejecutar todo) en el piloto** —5 corridas adicionales de 10 h— o solo en F5.
+16. **Aprobar la separación E5 (50 h, piloto) / F5 (100 h, confirmatorio)** y el endpoint primario `S(100)`.
 
 ---
 
 ## 12. Veredicto
 
-**REVISIÓN RESIDUAL ENTREGADA — FASE NO CERRADA**
+**AUDITORÍA FINAL DE COHERENCIA ENTREGADA — FASE NO CERRADA**
 
-No se emite «aprobado»: las doce contradicciones de la revisión del propietario están corregidas, pero el paquete no ha sido revisado de nuevo por el propietario y quedan las limitaciones del §6 y las decisiones del §11. La documentación es ahora internamente coherente en los puntos revisados; eso no la convierte en validada.
+No se emite «aprobado». Las trece contradicciones de la revisión del propietario y los dieciocho problemas de la auditoría final están corregidos, pero el paquete no ha sido revisado de nuevo por el propietario, quedan las limitaciones del §6 y las decisiones del §11 (16 puntos, seis nuevos). La documentación es ahora internamente coherente en los puntos revisados; eso no la convierte en validada, y ninguno de sus umbrales ha sido medido.
 
 **No es autorización para programar.** Tras la revisión explícita del propietario, el siguiente paso sería P0 del MVP: medidor, manifiesto y puente, con E10 como primera prueba bloqueante.
 
@@ -192,6 +200,7 @@ No se emite «aprobado»: las doce contradicciones de la revisión del propietar
 | `docs/review/TECHNICAL_AUDIT.md` | 46 hallazgos, reconciliación por ID, estado |
 | `docs/review/CLOSURE_REPORT.md` | este informe |
 | `docs/review/RESIDUAL_REVIEW.md` | tabla problema → corrección → evidencia de la revisión residual |
+| `docs/review/FINAL_COHERENCE_REVIEW.md` | auditoría final de coherencia: 13 problemas, severidad, archivo, corrección, comprobación, pendientes |
 | `docs/research/STATE_OF_THE_ART.md` | estado del arte corregido |
 | `docs/research/SOURCE_REGISTER.md` | 35 fuentes con escala N1–N5 |
 | `docs/design/ARCHITECTURE.md` | arquitectura, `obs/2`, metabolismo de dos presupuestos |

@@ -46,7 +46,7 @@ Método:
 | R-08 | Curiosidad: `c₀` sin definir, `rel(z)` sin normalizar, error por celda sin reserva, riesgo de premiar la última observación fácil, separación epistémico/aleatorio inexistente con un solo predictor | `COGNITIVE_SYSTEMS` §4.1–4.2, §5 | `c₀` = coste de preparar una comprobación (0,2 ms [EST], calibrado en E9); `rel(z)` normalizado a [0,1] con pesos declarados; `e_z` sobre **reserva temporal** de episodios no usados en la actualización vigente; media de ventana con contracción; exigencia de dos ventanas consecutivas; `n_z < 3` sin `LP`. **Se retira la descomposición epistémico/aleatorio del MVP**: solo cuantiles del residuo, sin nombre epistémico; la descomposición pasa a F1 con E11 | `COGNITIVE_SYSTEMS` §4.1.1 y §4.2 | Corregido | **Sí** (§11.7: aceptar la reducción de la afirmación) |
 | R-08b | Estímulo impredecible | `COGNITIVE_SYSTEMS` §4.3, `EXPERIMENT_PLAN` E3b | Se conserva E3b; el control no depende de un ensemble sino de la pendiente del error y del techo de intentos | E3b | Sin cambios (ya correcto) | No |
 | R-09 | Ciclo de vida físico de la memoria indefinido: dónde está el payload, cómo se mueve, qué queda en `events` | `COGNITIVE_SYSTEMS` §3.2.1, `ARCHITECTURE` §7 | Esquema con **una sola sede** del payload por estado; transición a `ARCHIVED` en orden estricto (fichero → fsync → sha256 → manifiesto → `payload = NULL` → fila de ciclo de vida); `PURGED` borra fichero y conserva hash con `hash_verifiable = 0`; `belief_sources` con `source_lost`; `reason` en conjunto cerrado que distingue olvido deliberado de `LOSS_UNEXPECTED`; E2/E5 repiten la batería tras compactar | `COGNITIVE_SYSTEMS` §3.2.1, tabla de estados | Corregido | **Sí** (§11.8: política de retención) |
-| R-10 | Escala de tiempo contradictoria (1 h virtual = 30 s reales frente a E9 a 60×) | `VIRTUAL_WORLD` §1, §2.2, §3.2, §11, `MVP_AND_ROADMAP` §2.1, §5, `EXPERIMENT_PLAN` E9 | Definición única: **1× = 1 s virtual por s real**; 1 h virtual = 60 s reales a 1×, 6 s a 10×, 1 s a 60×, 0,1 s a 600×; `turbo` sin cadencia y con throughput medido, no usado para comparar brazos. 10 h a 60× = 10 min nominales | Tabla de `VIRTUAL_WORLD` §2.2 | Corregido | No |
+| R-10 | Escala de tiempo contradictoria (1 h virtual = 30 s reales frente a E9 a 60×) | `VIRTUAL_WORLD` §1, §2.2, §3.2, §11, `MVP_AND_ROADMAP` §2.1, §5, `EXPERIMENT_PLAN` E9 | Definición única: **1× = 1 s virtual por s real**; `turbo` sin cadencia y con throughput medido, no usado para comparar brazos. 10 h a 60× = 10 min nominales. **La conversión de esta fila estaba desplazada un factor 60** («60 s a 1×» es en realidad 60×); corregida en §6 y en `VIRTUAL_WORLD` §2.2 | Tabla de `VIRTUAL_WORLD` §2.2 | Corregido en fase 3 | No |
 | R-10b | Calendario: etapas suman 13 semanas, total declara 12; solapamiento presupuesto sin justificar | `MVP_AND_ROADMAP` §3, `RESIDUAL_REVIEW` §2, `CLOSURE_REPORT` §9 | Semanas = horas/20 (0,8+2,0+1,0+1,4+1,4+1,4+1,6+1,6+0,8 = **12,0**). Se retira el solapamiento P5/P6: una persona, trabajo **secuencial**. El compromiso se expresa en horas; los hitos caen a mitad de semana | Tabla de etapas | Corregido | **Sí** (§11.2: 20 o 40 h/semana) |
 | R-11 | SRC-0014 y SRC-0015 con autores «a verificar»; SRC-0034 sobreafirmaba un mínimo de cinco miembros | `SOURCE_REGISTER.md` (leyenda, SRC-0014, SRC-0015, SRC-0034, vacíos), `RESOURCE_BUDGET` §2.4, `ARCHITECTURE` §9, `DESIGN_REVIEW` §9, §11 | SRC-0014 = Renner, Sheldon, Zlotnik, Tao, Sornborger, Nat. Commun. 15:9691 (2024), DOI **10.1038/s41467-024-53827-9**, 96,3 % MNIST y 0,59 mJ/muestra. SRC-0015 = Ostrau, Klarhorst, Thies, Rückert, Front. Neurosci. 16:873935 (2022), DOI **10.3389/fnins.2022.873935**, «al menos cuatro órdenes de magnitud». SRC-0034 se reescribe: evaluaron 5 y 15 miembros, **no 3 ni 4**; no se cita como requisito. Escala N1–N5: 33/35 en N2, 2 en N3, 0 en N4/N5 | Filas del registro y leyenda | Corregido | **Sí** (§11.9: autorizar la verificación de los 33 DOI restantes y las patentes) |
 | R-12 | La checklist marcaba «APROBADO» lo que solo estaba descrito | `DESIGN_REVIEW_CHECKLIST.md` (completa) | Siete estados: A-DEF, DIS, CALC, FUENTE, EXP, PROPIETARIO, NO VERIF. Recuento contado sobre las filas: 28 / 11 / 4 / 1 / **0** / 3 / 1 = 48. Se revisan los seis puntos señalados: muestra (CALC), coste de memoria (CALC), calendario (CALC), fuentes (FUENTE parcial), medición del metabolismo (DIS), contrato de percepción (DIS) | `DESIGN_REVIEW_CHECKLIST.md` §Resumen | Corregido | No |
@@ -81,7 +81,7 @@ Método:
 |---|---|
 | Aritmética de parámetros del MVP | encoder 1.200 + 1.568 = 2.768; GRU 3·(32·40 + 32·32 + 64) = 7.104; cabezas 528 + 33 + 66 = 627; predictor 7.731; **total 10.499** |
 | Aritmética de la referencia | 4 × 31.619 = 126.476; + 5.760 + 264 = **132.500** |
-| Potencia (normal, bilateral) | n = 34: 0,83 a α = 0,05; 0,66 a α/4; 0,61 a α/6 para d_z = 0,5 |
+| Potencia (normal, bilateral) — **cifra de la fase 2, corregida en §6** | n = 34: 0,83 a α = 0,05; 0,66 a α/4; 0,61 a α/6 para d_z = 0,5 (t no central: 0,808 / 0,610 / 0,549) |
 | Semanas del calendario | 0,8 + 2,0 + 1,0 + 1,4 + 1,4 + 1,4 + 1,6 + 1,6 + 0,8 = 12,0; horas = 240 |
 | Escala de tiempo | 1 h virtual a 60× = 1 s real; 10 h = 600 s = 10 min |
 | Coherencia de cifras entre documentos | `grep` de 10.499, 7.731, 2.768, 132.500 y 11.051 en todo `docs/` y README |
@@ -98,14 +98,31 @@ Método:
 | Licencias de terceros | Ninguna se comprobó en un commit; no se adoptó código ajeno | `RESOURCE_BUDGET` §6, checklist |
 | Búsqueda de patentes | No autorizada y no ejecutada; la novedad sigue sin establecerse | `STATE_OF_THE_ART` §7 |
 | Ninguna medición | Fase de diseño; todo coste es [EST] o [CALC] | cabeceras de los documentos |
-| n = 34 para las secundarias | **No se corrige inflando la muestra**: se declara que la potencia es 0,61 y que harían falta 45–49 | `HYPOTHESIS_MATRIX` §5.3 |
+| n = 34 para las secundarias | **No se corrige inflando la muestra**: la familia se declara exploratoria; con Holm simulado la potencia marginal es 0,76 (m = 4) y 0,73 (m = 6), y para rechazar toda la familia harían falta 50 o 56 semillas | `HYPOTHESIS_MATRIX` §5.3 y §5.6 |
 | Descomposición de incertidumbre | Fuera del MVP por falta de mecanismo defendible con un solo predictor | `COGNITIVE_SYSTEMS` §4.2 |
 
 ---
 
-## 6. Estado final
+## 6. Correcciones de la fase 3 sobre este informe
+
+La revisión de coherencia posterior (fase 3) encontró tres afirmaciones de **este mismo informe** que no se sostenían. Se corrigen aquí para que no queden como fuente de error:
+
+| Fila de este informe | Lo que decía | Lo correcto (fase 3) |
+|---|---|---|
+| R-03 / R-03b | potencia 0,83 con n = 34 y 0,20 con n = 5 (aproximación normal) | t no central: **0,808** y **0,141**; el tamaño para 0,80 con `d_z = 0,5` es 34, no 32 |
+| R-03c | efecto mínimo detectable del piloto `d_z ≈ 1,25` | **`d_z ≈ 1,68`** con t no central; 1,25 era la cifra normal |
+| R-06 | regla de H2 en una frase, sin comparar CPU y latencia a la vez | regla conjunta G1 ∧ G2 ∧ (S1 ∨ S2) en `ARCHITECTURE` §5.8; la rama de capacidad exige ahora CPU no superior |
+| R-10 | «1 h virtual = 60 s reales a 1×, 6 s a 10×, 1 s a 60×» | **desplazado un factor 60**: a 1× son 3.600 s; 60 s corresponden a 60×. El coste de pared de las campañas no cambia |
+| R-11 (SRC-0014) | 96,3 % MNIST y 0,59 mJ/muestra como cifras únicas | cuatro cifras separadas (95,7 media / 96,3 mejor / 97,3 media y 97,5 mejor en top-1 previo al umbral) y ≈0,6 mJ por muestra |
+| R-11 | potencia de la familia secundaria ≈ 0,61 a n = 34 | Holm simulado: 0,76 (m = 4) y 0,73 (m = 6) marginales; 0,61 era el primer paso α/4 |
+
+El resto de R-01 a R-13 sigue vigente. El detalle de la fase 3 está en `docs/review/FINAL_COHERENCE_REVIEW.md`.
+
+---
+
+## 7. Estado final
 
 - **Rama:** `audit/design-corrections-01`. `main` no se tocó.
 - **PR:** #2, **en borrador**. No se solicita revisión de implementación ni aprobación.
-- **Veredicto:** no se emite. La fase **no está cerrada**; queda a la espera de la revisión explícita del propietario y de las diez decisiones del `CLOSURE_REPORT` §11.
+- **Veredicto:** no se emite. La fase **no está cerrada**; queda a la espera de la revisión explícita del propietario y de las decisiones del `CLOSURE_REPORT` §11.
 - **Código:** ninguno. Sin prototipos, scripts, workflows ni infraestructura.

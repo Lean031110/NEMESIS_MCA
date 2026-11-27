@@ -1,7 +1,7 @@
 # NÉMESIS MCA — Informe de auditoría técnica
 
-**Fase 2 — auditoría interna de consistencia, corrección y consolidación del diseño**
-Versión: 1.1 (revisión residual incorporada) · Fecha: 27 de noviembre de 2026 · Rama: `audit/design-corrections-01`
+**Fases 2–3 — auditoría interna de consistencia, corrección y consolidación del diseño**
+Versión: 1.2 (revisión residual y auditoría final de coherencia incorporadas) · Fecha: 27 de noviembre de 2026 · Rama: `audit/design-corrections-01`
 Alcance: documentos P1–P8 de la entrega preliminar (ver `docs/archive/preliminary-v0.1/README.md`), `PROJECT_CHARTER.md`, `RESEARCH_PROTOCOL.md`, `DELIVERABLES.md`, `DESIGN_REVIEW_CHECKLIST.md`, `DECISION_LOG.md`, `SOURCE_REGISTER.md`.
 
 Este informe audita el diseño, no la implementación. No se ha ejecutado ningún experimento. Todas las cifras de recursos siguen siendo estimaciones y están marcadas **[EST]**; las que son cálculo aritmético exacto (recuento de parámetros, potencia estadística, tamaños de tabla) están marcadas **[CALC]** y su fórmula se muestra.
@@ -234,19 +234,22 @@ Reversión: tras dos ventanas de evaluación, si la contribución marginal medid
 
 ### 4.7 Estadística (AUD-10)
 
-Cálculo [CALC] con la aproximación normal para prueba pareada bilateral, potencia 0,80, α = 0,05:
-`n ≈ (1,96 + 0,8416)² / d_z² = 7,849 / d_z²`.
+**Cálculo corregido (F3-03).** La versión 1.1 usaba la aproximación normal `n ≈ (z_{1−α/2}+z_{1−β})²/d_z² = 7,849/d_z²` y de ahí salían 0,83 con n = 34 y `d_z ≈ 1,25` como efecto mínimo detectable del piloto. Ambas cifras eran optimistas. El mínimo exigible para comparaciones pareadas es la **t no central** bilateral. Calculado por cuadratura numérica:
 
-| `d_z` | n necesario | n = 5 | n = 10 | n = 34 |
-|---:|---:|---|---|---|
-| 1,3 | 5 | 0,83 | ≈ 1,00 | ≈ 1,00 |
-| 0,9 | 10 | 0,52 | 0,81 | ≈ 1,00 |
-| 0,5 | 32 | 0,20 | 0,35 | 0,83 |
-| 0,3 | 88 | 0,10 | 0,16 | 0,42 |
+| `d_z` | n para 0,80 (α = 0,05) | Potencia n = 5 | n = 10 | n = 34 |
+|---:|---:|---:|---:|---:|
+| 1,3 | 7 | 0,594 | 0,954 | ≈ 1,000 |
+| 0,9 | 12 | 0,339 | 0,717 | 0,999 |
+| 0,5 | **34** | 0,141 | 0,293 | **0,808** |
+| 0,3 | 90 | 0,082 | 0,136 | 0,397 |
 
-Consecuencia: el MVP con 5 semillas solo detecta efectos enormes (`d_z ≈ 1,25` con potencia 0,80; semiancho del IC ≈ 1,24 `d_z`). Se redefine como **estudio piloto exploratorio**: produce estimaciones e intervalos, no decisiones por valor p.
+Con α corregido: n = 48 para α/4 y n = 52 para α/6 con `d_z = 0,5`; con n = 34 y esos mismos α la potencia es 0,610 y 0,549.
 
-**Corrección del diseño estadístico (R-03).** La versión 1.0 afirmaba que n = 34 conservaba 0,80 de potencia «con Holm-Bonferroni dentro de familia». No es cierto para una familia de seis: con α/6 = 0,0083 y `d_z = 0,5`, la potencia con n = 34 es ≈ **0,61**, y harían falta **n ≈ 49** (o 45 para una familia de cuatro). Además, la tabla anterior subestimaba la potencia en efectos pequeños (daba 0,10 con n = 5 y `d_z = 0,5`; el valor correcto es 0,20). El diseño corregido está en `HYPOTHESIS_MATRIX` §5: **dos comparaciones primarias en secuencia fija a α = 0,05** (H1 y, solo si H1 se rechaza, H2), una familia secundaria H3–H6 con Holm que no se usa para afirmar la tesis, endpoints separados, semillas pareadas y regla de fallo técnico predefinida. n = 34 se conserva como hipótesis de planificación **solo para las primarias**.
+Consecuencia: el MVP con 5 semillas solo detecta efectos enormes: **`d_z ≈ 1,68`** con potencia 0,80 (no 1,25), 0,141 de potencia para `d_z = 0,5`, y semiancho del IC ≈ 1,24 `d_z`. Se redefine como **estudio piloto exploratorio**: produce `SD_diff`, estimaciones e intervalos, no decisiones por valor p.
+
+**Holm, simulado (F3-04).** No se afirma la potencia de la familia secundaria con α/4 o α/6. La simulación del procedimiento completo (20.000 réplicas, `d_z = 0,5`, ρ = 0,2 y 0,5, escenarios de ninguna/todas/una con efecto) da, con n = 34: FWER 0,040–0,048; potencia marginal 0,761 (m = 4) y 0,726 (m = 6); probabilidad de rechazar **toda** la familia 0,50 y 0,38. A n = 34 la familia H3–H6 queda **exploratoria**. Detalle en `HYPOTHESIS_MATRIX` §5.6.
+
+**Corrección del diseño estadístico (R-03).** La versión 1.0 afirmaba que n = 34 conservaba 0,80 de potencia «con Holm-Bonferroni dentro de familia». No es cierto para una familia de seis: con α/6 = 0,0083 y `d_z = 0,5`, la potencia de ese primer contraste con n = 34 es ≈ **0,61**, y harían falta **n ≈ 52** (o 48 para α/4). Además, la tabla anterior subestimaba la potencia en efectos pequeños. *(Las cifras de esta fila son el registro de la fase 2; la fase 3 las sustituyó por t no central y por la simulación de Holm: ver §4.7 y F3-03/F3-04 en `FINAL_COHERENCE_REVIEW`.)* El diseño corregido está en `HYPOTHESIS_MATRIX` §5: **dos comparaciones primarias en secuencia fija a α = 0,05** (H1 y, solo si H1 se rechaza, H2), una familia secundaria H3–H6 con Holm que no se usa para afirmar la tesis, endpoints separados, semillas pareadas y regla de fallo técnico predefinida. n = 34 se conserva como hipótesis de planificación **solo para las primarias**.
 
 ### 4.8 Calendario (AUD-11)
 
@@ -321,7 +324,14 @@ Lo que **no** se pudo verificar y se declara: los DOI de varias entradas no se c
 | Experimentos falsables | Cumplido | `EXPERIMENT_PLAN.md` |
 | Registro científico completo y trazable | Cumplido con limitaciones declaradas | `SOURCE_REGISTER.md` |
 | MVP con alcance y calendario realistas | Cumplido | `MVP_AND_ROADMAP.md` |
-| Sin contradicciones importantes | Cumplido en los documentos canónicos | revisión cruzada |
+| Sin contradicciones importantes | Cumplido en los documentos canónicos tras la fase 3 | `docs/review/FINAL_COHERENCE_REVIEW.md` |
+| Escala temporal derivada de una definición única | Cumplido (fase 3) | `VIRTUAL_WORLD` §2.2; F3-02 |
+| Criterio H2 conjunto (capacidad, CPU, latencia, RSS) | Cumplido (fase 3) | `ARCHITECTURE` §5.8; F3-01 |
+| Reidentificación perceptiva especificada | Cumplido en diseño (fase 3) | `COGNITIVE_SYSTEMS` §2.3; F3-08 |
+| Compactación que libera espacio y hashes separados | Cumplido en diseño (fase 3) | `COGNITIVE_SYSTEMS` §3.2.1; F3-11 |
+| Entrenamiento contabilizado y ciclo limitado | Cumplido (fase 3) | `ARCHITECTURE` §5.3, §6; F3-13 y F3-14 |
+| MVP y brazos experimentales con correspondencia | Cumplido (fase 3) | `EXPERIMENT_PLAN` §3.3; F3-15 |
+| Suma única del calendario | Cumplido (fase 3) | `MVP_AND_ROADMAP` §8; F3-16 |
 | Entregables en rutas canónicas | Cumplido | ver `README.md` |
 | Checklist completada | Cumplido | `DESIGN_REVIEW_CHECKLIST.md` |
 | PR con el paquete | Publicado en borrador | [PR #2](https://github.com/Lean031110/NEMESIS_MCA/pull/2), rama `audit/design-corrections-01` |

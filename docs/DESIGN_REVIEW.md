@@ -75,12 +75,12 @@ Tres partes y una advertencia:
 
 Con la matriz canónica (`HYPOTHESIS_MATRIX.md`):
 
-1. **H1 (primaria):** +30 % relativo en la batería, con parámetros constantes (10.499), RSS ≤ 700 MB, CPU por decisión sin pendiente positiva y p95 ≤ 120 ms, en n = 34 a α = 0,05 bilateral, con IC. El horizonte es 50 h en E5 y 100 h en la campaña confirmatoria.
-2. **H2 (primaria, probada solo si H1 se rechaza):** ≥ 10 puntos de batería sobre «ejecutar todo» y sobre presupuesto fijo con p95 de pared igualado, **o** ≥ 25 % menos CPU por decisión con capacidad no inferior en más de 5 puntos.
-3. **H3:** ≥ 25 % más affordances por hora que novedad/azar, con coste ≤ 120 %, y sin perseguir el estímulo ruidoso.
-4. **H4:** +10 puntos de retención y ≥ 70 % de contradicciones resueltas frente a memoria plana.
-5. **H5:** +10 % de retención sin aumentar la CPU de vigilia.
-6. **H6:** ≥ 70 % de módulos con IC > 0 y mejora no reproducible con memoria/replay.
+1. **H1 (primaria):** dos condiciones conjuntas: `(S(50) − S(0))/S(0) ≥ 0,30` **y** `S(50) − S_B4(50) ≥ +10 puntos`, con parámetros constantes (10.499), RSS ≤ 700 MB, CPU **amortizada** por decisión sin pendiente > +10 % por 10 h y p95 ≤ 120 ms; batería conservada tras compactar (≤ 5 puntos). n = 34 con t no central: potencia **0,808** para `d_z = 0,5`. Horizonte 50 h en E5 y 100 h (endpoint primario) en F5.
+2. **H2 (primaria, probada solo si H1 se rechaza):** regla conjunta — puertas de latencia (p95 ≤ 120 ms, p99 ≤ 250 ms, p95 no peor que B en +10 ms) y de memoria (RSS ≤ 700 MB y ≤ RSS_B + 10 %) cerradas, y **o** ≥ 10 puntos de batería **con CPU no superior en más de 5 %**, **o** ≥ 25 % menos CPU con capacidad no inferior en más de 5 puntos. Igualar latencia no basta: H2 es una afirmación de eficiencia.
+3. **H3:** ≥ 25 % más affordances por hora que novedad/azar, con coste ≤ 120 %, y sin perseguir el estímulo ruidoso. **Exploratoria a n = 34.**
+4. **H4:** +10 puntos de retención y ≥ 70 % de contradicciones resueltas frente a **memoria estructurada sin procedencia**, no frente a memoria plana; retención medida en los cuatro brazos. **Exploratoria a n = 34.**
+5. **H5:** +10 % de retención sin aumentar la CPU de vigilia. **Exploratoria a n = 34.**
+6. **H6:** ≥ 70 % de módulos con IC > 0 y mejora no reproducible con memoria/replay. **Exploratoria y fuera del MVP.**
 
 Si solo se cumple H1 y H2, hay una contribución defendible: «la asignación adaptativa con coste medido mejora la eficiencia de un agente que aprende». Si no se cumple ninguna, el resultado negativo también es útil.
 
@@ -100,7 +100,7 @@ Si solo se cumple H1 y H2, hay una contribución defendible: «la asignación ad
 
 ## 8. ¿Qué deberíamos construir primero?
 
-El MVP del §`MVP_AND_ROADMAP`, sin añadir nada: 3 zonas, 14 objetos, 3 personajes, 8 acciones, 10.499 parámetros neuronales (predictor 7.731 + encoder 2.768), 25 corridas de 10 h, **240 h de trabajo (12 semanas a 20 h/semana, una sola persona, en serie)**.
+El MVP del §`MVP_AND_ROADMAP`, sin añadir nada: 3 zonas, 14 objetos, 3 personajes, 8 acciones, 10.499 parámetros neuronales (predictor 7.731 + encoder 2.768), 25 corridas de 10 h, **240 h de trabajo (12 semanas a 20 h/semana, una sola persona, en serie)**. A 60×, 10 h virtuales son 10 min de pared nominales; un día virtual dura 24 min a 60× y 24 h a 1×.
 
 Orden: medidor y manifiesto → mundo mínimo → contrato `obs/2` y T-identidad → memoria episódica → predictor → semántica → metabolismo/curiosidad → campaña.
 
@@ -157,12 +157,14 @@ Se declaran para que nadie las confunda con resultados:
 2. **La novedad no está establecida.** La búsqueda de patentes no se ejecutó y la bibliográfica no es sistemática. Las cuatro «combinaciones no encontradas» son hipótesis de trabajo.
 3. **33 de 35 fuentes están en N2** (metadatos comprobados, DOI pendiente). Solo SRC-0014 y SRC-0015 están en N3. Ninguna tiene licencia de código verificada en un commit (N4) ni resultado replicado (N5).
 4. **La auditoría es interna.** La firma el mismo agente que escribió el diseño y se declara como revisión interna de consistencia, no como auditoría independiente. No sustituye una revisión por pares ni la revisión del propietario.
-5. **El MVP es exploratorio.** 5 semillas no permiten decisiones por valor p; el efecto mínimo detectable es `d_z ≈ 1,25`.
+5. **El MVP es exploratorio.** 5 semillas no permiten decisiones por valor p; con t no central el efecto mínimo detectable es **`d_z ≈ 1,68`** y la potencia para `d_z = 0,5` es 0,141.
 6. **La memoria externa es costosa.** Externalizar conocimiento no es gratuito y el cálculo de eficiencia ahora lo incluye, pero no lo mide.
 7. **El mundo es un banco de pruebas, no una sociedad.** No se afirma desarrollo infantil, conciencia ni emociones.
 8. **La incertidumbre no se descompone en el MVP.** Solo hay cuantiles del residuo; la separación epistémico/aleatorio pasa a F1.
 9. **El almacenamiento crece.** H1 acota el coste activo por decisión; los bytes de memoria crecen linealmente con los episodios retenidos.
-10. **n = 34 justifica las comparaciones primarias, no una familia de seis con Holm.** Para las secundarias harían falta 45–49.
+10. **n = 34 justifica las comparaciones primarias, no la familia secundaria.** Holm simulado da 0,76 (m = 4) y 0,73 (m = 6) marginales y solo 0,50/0,38 de rechazar toda la familia; con n = 34 las secundarias quedan exploratorias. Para convertirlas en confirmatorias harían falta 50 o 56 semillas (criterio de familia) o 36/40 (criterio marginal).
+11. **El MVP no resuelve referencias ambiguas ni distingue personas idénticas.** La reidentificación se apoya en apariencia, continuidad y firma de movimiento, con abstención cuando la puntuación cae en la banda incierta; dos personajes idénticos en el mismo lugar y con la misma rutina son indistinguibles para el agente y así se reporta.
+12. **Ninguna medida de eficiencia incluye aún el entrenamiento.** El diseño exige contabilizarlo en la CPU amortizada por decisión; medirlo es trabajo de E9.
 
 ---
 
@@ -183,8 +185,8 @@ En una frase: **NÉMESIS merece investigarse como pregunta sobre asignación de 
 
 ## 13. Veredicto de la fase
 
-**REVISIÓN RESIDUAL ENTREGADA — FASE NO CERRADA**
+**AUDITORÍA FINAL DE COHERENCIA ENTREGADA — FASE NO CERRADA**
 
-Las contradicciones detectadas en la revisión del propietario (recuento de hallazgos, recuento neuronal, diseño estadístico, horizonte de H1, metabolismo, criterio de H2, confianza y procedencia, curiosidad, ciclo de vida físico, tiempo y calendario, bibliografía, checklist) están corregidas en la rama `audit/design-corrections-01`; el detalle está en `docs/review/RESIDUAL_REVIEW.md`.
+Las contradicciones detectadas en la revisión del propietario (recuento de hallazgos, recuento neuronal, diseño estadístico, horizonte de H1, metabolismo, criterio de H2, confianza y procedencia, curiosidad, ciclo de vida físico, tiempo y calendario, bibliografía, checklist) están corregidas en la rama `audit/design-corrections-01`; el detalle está en `docs/review/RESIDUAL_REVIEW.md`. La auditoría final de coherencia añadió dieciocho correcciones más —criterio conjunto de H2, escala temporal derivada de 1×, potencia con t no central y Holm simulado, definición operativa de H1, reidentificación, refuerzo de E10, compactación que libera bytes, presupuestos de entrenamiento y de tasa de eventos, correspondencia MVP-brazos, suma única del calendario y SRC-0014— en `docs/review/FINAL_COHERENCE_REVIEW.md`.
 
-No se emite veredicto de aprobación. **Este documento no cierra la revisión ni autoriza a programar.** La fase queda abierta a la revisión explícita del propietario, y las decisiones del §`docs/review/CLOSURE_REPORT.md` §11 siguen sin tomarse. Lo que sigue sin resolverse son las diez limitaciones del §11, en particular que la novedad no está establecida, que ninguna cifra ha sido medida y que 33 de 35 fuentes no tienen DOI verificado.
+No se emite veredicto de aprobación. **Este documento no cierra la revisión ni autoriza a programar.** La fase queda abierta a la revisión explícita del propietario, y las decisiones del `docs/review/CLOSURE_REPORT.md` §11 siguen sin tomarse. Lo que sigue sin resolverse son las limitaciones del §11, en particular que la novedad no está establecida, que ninguna cifra ha sido medida, que la referencia ambigua no se resuelve en el MVP y que 33 de 35 fuentes no tienen DOI verificado.
