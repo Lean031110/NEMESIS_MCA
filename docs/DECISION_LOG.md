@@ -34,3 +34,121 @@ Use this format:
 - **Decision:** No paid API, cloud compute, subscription, or hosted inference service may be a mandatory dependency.
 - **Consequences:** Optional accelerators may be discussed, but a CPU-only path must be designed.
 - **Owner approval:** Project owner requirement.
+
+---
+
+## Phase 2 audit decisions
+
+All entries below were made during the technical audit (`docs/review/TECHNICAL_AUDIT.md`).
+They are **Proposed** where owner approval is required, and **Accepted** where they merely record
+a correction that the audit demonstrated was necessary.
+
+### DEC-003 — One canonical hypothesis set (supersedes charter numbering)
+
+- **Status:** Accepted (correction); owner confirmation requested for the H1 definition
+- **Date:** 2026-11-27
+- **Context:** Charter, experiment plan, and defense used the same identifiers H1–H6 for different claims.
+- **Decision:** `docs/experiments/HYPOTHESIS_MATRIX.md` is the only valid definition. Charter H2 (event-driven) becomes design property P-01.
+- **Alternatives:** keep per-document numbering with prefixes (rejected: still ambiguous in prose).
+- **Evidence:** audit AUD-01.
+- **Consequences:** every document must cite the matrix; changing a hypothesis requires editing one file.
+- **Owner approval:** Pending (definition of the central hypothesis).
+
+### DEC-004 — Perceptual contract without semantic labels or stable identity
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** `obs/1` delivered `type`, stable `id`, `occluded`, absolute event positions, and the true clock.
+- **Decision:** `obs/2` carries only non-semantic perceptual magnitudes; references are random per episode; absence is not reported; time/weather are sensory magnitudes only.
+- **Alternatives:** keep labels and evaluate T1 on held-out classes (rejected: the label is the answer; held-out classes do not remove the shortcut).
+- **Evidence:** audit AUD-02 to AUD-05; `ARCHITECTURE` §4.
+- **Consequences:** T2 becomes harder; the agent must bind identity by appearance and memory.
+- **Owner approval:** Pending (changes what T2 can measure).
+
+### DEC-005 — Physical cost accounting and calibrated MU
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** MU was undefined and the knapsack assumed negligible cost.
+- **Decision:** primary metrics are CPU-seconds, RSS, latency, and database bytes; MU is defined as 1 ms of CPU on a declared reference machine; the knapsack is solved exactly by enumeration for n ≤ 12.
+- **Alternatives:** keep greedy with declared ratio (rejected: no justification, and exact is cheaper at n ≤ 12).
+- **Evidence:** audit AUD-06, AUD-39; `RESOURCE_BUDGET` §4.
+- **Consequences:** calibration must be re-run per campaign; drift > 20 % invalidates results.
+- **Owner approval:** Not required (measurement correction).
+
+### DEC-006 — No arbitrary conversion between memory and error
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** Growth gate used `Δ > error per MU + MB` with a `tasa_declarada`.
+- **Decision:** growth uses separate constraints (effect size with CI, latency, RAM, module cap) and a Pareto-admissible region. No scalarization.
+- **Alternatives:** pre-register the exchange rate and report sensitivity (rejected: still an arbitrary preference disguised as a measurement).
+- **Evidence:** audit AUD-07.
+- **Consequences:** C4 leaves the MVP; its criterion is pre-registered for E6.
+- **Owner approval:** Pending (accepting that growth is deferred).
+
+### DEC-007 — One predictor in the MVP, ensemble as ablation
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** 4 members in the reference, 3 in the MVP, no justification; calibration literature uses ≥ 5.
+- **Decision:** MVP uses one GRU-32 (7,731 parameters) plus empirical residual quantiles; E11 tests the ensemble.
+- **Alternatives:** 3 members (rejected: same cost problem, no calibration guarantee).
+- **Evidence:** audit AUD-14, AUD-15; SRC-0034.
+- **Consequences:** epistemic uncertainty is not decomposed in the MVP; E3 estimates it by repetition.
+- **Owner approval:** Not required (scope reduction).
+
+### DEC-008 — Episodes are append-only records with separate residency state
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** Documents called episodes immutable and also deleted them.
+- **Decision:** `episodes` rows are never rewritten; `RAW→GIST→SCHEMA_REF→ARCHIVED→PURGED` is recorded in `episode_lifecycle`; purge removes payload, keeps hash and aggregates.
+- **Alternatives:** allow in-place compaction (rejected: destroys auditability).
+- **Evidence:** audit AUD-13.
+- **Consequences:** storage cost is slightly higher; every loss is auditable.
+- **Owner approval:** Not required.
+
+### DEC-009 — Exploratory pilot separated from confirmatory campaign
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** n = 5/10 could not detect the 10–15 % effects used as decision thresholds.
+- **Decision:** MVP is an exploratory pilot with 5 seeds and no decisive p-values; confirmation uses n = 34 with pre-registration.
+- **Alternatives:** keep 10 seeds and soften thresholds (rejected: post-hoc threshold adjustment).
+- **Evidence:** audit AUD-10; power calculation in `HYPOTHESIS_MATRIX` §5.
+- **Consequences:** the MVP cannot confirm H1; it can only justify a campaign.
+- **Owner approval:** Pending (accepting a pilot MVP).
+
+### DEC-010 — 240-hour MVP
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** 6-week MVP conflicted with a 29 person-week component estimate.
+- **Decision:** bottom-up estimate of 240 h; 12 weeks at 20 h/week, 6 weeks full-time.
+- **Alternatives:** cut features until 6 weeks part-time (rejected: would remove the metabolism condition, i.e. H2).
+- **Evidence:** audit AUD-11; `MVP_AND_ROADMAP` §3.
+- **Consequences:** the schedule nearly doubles; the scope is honest.
+- **Owner approval:** Pending (time commitment).
+
+### DEC-011 — Phase-1 documents are archived by reference, not reproduced
+
+- **Status:** Accepted with limitation
+- **Date:** 2026-11-27
+- **Context:** The eight preliminary documents were never committed; only artifact identifiers exist.
+- **Decision:** `docs/archive/preliminary-v0.1/README.md` records provenance and the mapping to canonical files; verbatim copies are not created.
+- **Alternatives:** reproduce the full texts (rejected: creates two apparently current versions, which is the defect being corrected).
+- **Evidence:** audit AUD-12.
+- **Consequences:** a reader cannot diff the old text in-repo; the artifact IDs are the trace.
+- **Owner approval:** Pending (whether to export the originals verbatim).
+
+### DEC-012 — Novelty remains unestablished
+
+- **Status:** Accepted
+- **Date:** 2026-11-27
+- **Context:** No patent search was run; the literature review is not systematic.
+- **Decision:** no document may claim primacy; allowed wording is "we did not find in the sources searched on 2026-11-27".
+- **Alternatives:** run a shallow patent search and claim novelty (rejected: a shallow search cannot support the claim).
+- **Evidence:** `STATE_OF_THE_ART` §7; `SOURCE_REGISTER` gaps.
+- **Consequences:** publication of novelty claims is blocked until the protocol is executed.
+- **Owner approval:** Pending (authorize patent and DOI verification).

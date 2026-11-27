@@ -14,14 +14,32 @@ Can an agent with a small initial computational footprint learn incrementally fr
 
 These are hypotheses to test, not established facts:
 
-- H1 — Adaptive computation: an agent that learns when and where to allocate computation can reduce measured resource use while maintaining task performance against an appropriate baseline.
-- H2 — Event-driven processing: processing only relevant state changes can reduce unnecessary computation in environments with long periods of low novelty.
-- H3 — Structured episodic-to-semantic consolidation: a memory system that extracts reusable knowledge while retaining provenance can improve retrieval and generalization under bounded storage.
-- H4 — Selective curiosity: choosing exploratory actions by expected learning value relative to computational and environmental cost can improve learning efficiency.
-- H5 — Modular growth: adding or specializing small modules only when justified by persistent capability gaps can improve capacity per unit of resource cost.
-- H6 — Offline consolidation: selective replay and counterfactual simulation during low-activity periods can improve retention or planning without requiring continuous full-world simulation.
+The single canonical definition of every hypothesis is
+[`docs/experiments/HYPOTHESIS_MATRIX.md`](experiments/HYPOTHESIS_MATRIX.md). This charter does not
+restate them: duplicating definitions is what produced three conflicting H1–H6 numbering schemes in
+the preliminary delivery (audit finding AUD-01).
 
-Each hypothesis must have measurable outcomes, competing explanations, baselines, ablations, and explicit failure criteria.
+Summary only:
+
+- **H1 — Cumulative capability at bounded cost.** Capability grows over development while total cost
+  (parameters, memory, CPU per decision) stays bounded and does not grow proportionally.
+- **H2 — Adaptive computation.** Learning which operations to fund yields more capability per
+  resource than executing everything or using a fixed budget.
+- **H3 — Learning-progress curiosity.** Selecting experience by learning progress yields more
+  capability per hour than novelty, surprise, or chance.
+- **H4 — Structured memory with provenance.** Episodic-to-semantic consolidation that retains typed
+  provenance improves retention and contradiction handling over flat episodic memory.
+- **H5 — Offline consolidation.** Selective replay and schema extraction improve retention without
+  increasing wake-time CPU or latency.
+- **H6 — Justified modular growth.** Modules created only when a persistent gain pays declared
+  latency and memory constraints add capability that memory or replay cannot provide.
+
+Event-driven processing is **not** a separate hypothesis: the design is event-driven by
+construction, so there is no control condition without events. It is design property P-01 and is
+measured inside H2's cost budget.
+
+Each hypothesis must have measurable outcomes, competing explanations, baselines, ablations, and
+explicit failure criteria. Those live in the matrix, not here.
 
 ## Non-goals
 

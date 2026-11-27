@@ -1,47 +1,72 @@
 # NÉMESIS MCA
 
-**Metabolic Cognitive Architecture — research and development project**
+**Metabolic Cognitive Architecture — research and design project**
 
-NÉMESIS MCA is an experimental research project investigating whether an artificial agent can develop increasingly capable cognition through experience while keeping computational cost low and controlled.
+NÉMESIS MCA investigates whether an artificial agent can develop increasingly capable cognition
+through experience while keeping computational cost bounded and controlled.
 
-The project combines research into:
-- Event-driven and sparse computation.
-- Adaptive computational budgeting ("metabolic" resource management).
-- Continual learning and memory consolidation.
-- Curiosity-driven exploration and world models.
-- Modular cognitive systems with controlled growth.
-- A persistent 2D virtual world in which an agent can learn through limited perception and interaction.
-
-> **Scientific caution:** NÉMESIS is a research hypothesis, not a demonstrated new form of intelligence. Similar mechanisms already exist in the literature. Novelty must be established through a careful state-of-the-art and prior-art review, and claims must be supported by reproducible experiments. Human-like behavior does not establish consciousness or subjective experience.
+> **Scientific caution:** NÉMESIS is a research hypothesis, not a demonstrated new form of
+> intelligence. Similar mechanisms exist in the literature. Novelty has **not** been established:
+> the patent search has not been run and the literature review is not systematic. Human-like
+> behaviour would not establish consciousness or subjective experience.
 
 ## Current status
 
-**Phase: research and architecture design only.**
+**Phase 2 complete: technical audit, correction, and design consolidation.**
+**Implementation is not authorized.** No code, no simulation, no training script exists in this
+repository, and none may be added until the project owner explicitly approves the design and
+authorizes implementation.
 
-The initial task is to investigate the field and deliver a technically defensible design. Do not begin implementation until the project owner explicitly approves the design phase deliverables.
+What changed in phase 2: the preliminary delivery had three conflicting hypothesis numbering
+schemes, a perceptual contract that leaked semantic labels and hidden state, an unmeasurable
+metabolic budget, and a six-week MVP that contradicted a 38-week development plan. Those were
+corrected, the scope was reduced, and everything was moved to the canonical paths required by
+`docs/DELIVERABLES.md`. Start with the audit and the closure report.
 
-## Start here
+## Review entry points
 
-1. Read [AGENTS.md](AGENTS.md) before doing any work.
-2. Read [docs/PROJECT_CHARTER.md](docs/PROJECT_CHARTER.md).
-3. Follow [docs/RESEARCH_PROTOCOL.md](docs/RESEARCH_PROTOCOL.md).
-4. Produce the deliverables listed in [docs/DELIVERABLES.md](docs/DELIVERABLES.md).
-5. Record major choices in [docs/DECISION_LOG.md](docs/DECISION_LOG.md).
+| Document | What it answers |
+|---|---|
+| [Technical audit](docs/review/TECHNICAL_AUDIT.md) | 46 findings, severity, correction, status |
+| [Closure report](docs/review/CLOSURE_REPORT.md) | what was fixed, removed, kept; open risks; owner decisions |
+| [Design review](docs/DESIGN_REVIEW.md) | updated ten-question defense and verdict |
+| [Design review checklist](docs/DESIGN_REVIEW_CHECKLIST.md) | approved / pending / unverified |
+| [Hypothesis matrix](docs/experiments/HYPOTHESIS_MATRIX.md) | the only valid H1–H6 definitions |
 
 ## Core research question
 
-Can a small artificial cognitive system begin with limited capabilities, learn progressively from a persistent world, and acquire useful new skills without computational cost or model size growing proportionally with its experience?
+> Can an artificial cognitive system learn progressively from a persistent world, keep useful
+> capabilities, and allocate its computation so that total cost does not grow in proportion to
+> everything it learns?
+
+## Canonical documents
+
+| Ref. | Path |
+|---|---|
+| D1 | [`docs/research/STATE_OF_THE_ART.md`](docs/research/STATE_OF_THE_ART.md) |
+| D2 | [`docs/design/ARCHITECTURE.md`](docs/design/ARCHITECTURE.md) |
+| D3 | [`docs/design/COGNITIVE_SYSTEMS.md`](docs/design/COGNITIVE_SYSTEMS.md) |
+| D4 | [`docs/design/VIRTUAL_WORLD.md`](docs/design/VIRTUAL_WORLD.md) |
+| D5 | [`docs/experiments/EXPERIMENT_PLAN.md`](docs/experiments/EXPERIMENT_PLAN.md) |
+| D6 | [`docs/design/RESOURCE_BUDGET.md`](docs/design/RESOURCE_BUDGET.md) |
+| D7 | [`docs/planning/MVP_AND_ROADMAP.md`](docs/planning/MVP_AND_ROADMAP.md) |
+| D8 | [`docs/DESIGN_REVIEW.md`](docs/DESIGN_REVIEW.md) |
+| — | [`docs/research/SOURCE_REGISTER.md`](docs/research/SOURCE_REGISTER.md) |
+
+There are no duplicate live versions. The preliminary phase-1 delivery is recorded, by reference
+and superseded, in [`docs/archive/preliminary-v0.1/README.md`](docs/archive/preliminary-v0.1/README.md).
 
 ## Principles
 
-- Evidence before novelty claims.
-- Measure capability and resource use together.
-- Prefer the simplest mechanism that works.
+- Evidence before novelty claims; "we did not find" is not "it does not exist".
+- Measure capability and resource use together, in physical units.
+- Prefer the simplest mechanism that works; complexity must pay for itself.
 - Separate programmed priors from acquired knowledge.
 - Preserve provenance and uncertainty in memory.
-- Respect the agent's perceptual limits.
+- Respect perceptual limits: the agent never receives hidden world state.
 - Reproducibility over impressive demonstrations.
-- Local-first, offline-capable, and free-to-use tooling wherever practical.
+- Local-first, offline-capable, no paid service.
+- Publish negative results.
 
 ## Repository structure
 
@@ -55,10 +80,29 @@ Can a small artificial cognitive system begin with limited capabilities, learn p
 │   ├── DELIVERABLES.md
 │   ├── DESIGN_REVIEW_CHECKLIST.md
 │   ├── DECISION_LOG.md
-│   └── research/
-│       └── SOURCE_REGISTER.md
+│   ├── DESIGN_REVIEW.md
+│   ├── AGENT_START_HERE.md
+│   ├── research/        STATE_OF_THE_ART.md · SOURCE_REGISTER.md
+│   ├── design/          ARCHITECTURE.md · COGNITIVE_SYSTEMS.md · VIRTUAL_WORLD.md · RESOURCE_BUDGET.md
+│   ├── experiments/     EXPERIMENT_PLAN.md · HYPOTHESIS_MATRIX.md
+│   ├── planning/        MVP_AND_ROADMAP.md
+│   ├── review/          TECHNICAL_AUDIT.md · CLOSURE_REPORT.md
+│   └── archive/         preliminary-v0.1/README.md
 └── .github/
     └── pull_request_template.md
 ```
 
-The structure may evolve after the design is approved.
+## How to review this proposal
+
+1. Read `docs/review/CLOSURE_REPORT.md` §11 — the decisions that need the owner.
+2. Read `docs/experiments/HYPOTHESIS_MATRIX.md` — whether the claims are falsifiable.
+3. Read `docs/design/ARCHITECTURE.md` §4 — whether the perceptual contract is clean.
+4. Read `docs/design/RESOURCE_BUDGET.md` §2 — whether the numbers add up.
+5. Read `docs/planning/MVP_AND_ROADMAP.md` §3 — whether the schedule is credible.
+
+If any of those five is wrong, the design is wrong; say so before implementation.
+
+## Approval gate
+
+The owner must explicitly approve the design before any implementation. This repository defines
+constraints and proposals; it does not authorize code.
