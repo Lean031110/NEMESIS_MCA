@@ -9,9 +9,9 @@ El mundo es el banco de pruebas, no el producto: genera experiencias observables
 ## 1. Principios
 
 1. **La lógica manda; el píxel es presentación.** Todo lo que consume el cerebro existe como datos antes de dibujarse.
-2. **Tiempo virtual independiente del real**: 1×, 10×, 60×, 600× sin render.
+2. **Tiempo virtual independiente del real**, con una escala definida una sola vez (**§2.2**) y usada igual en todos los documentos: 1×, 10×, 60×, 600× y `turbo`.
 3. **Persistencia total**: cerrar y reabrir restaura el estado.
-4. **Determinismo con semilla**, con el alcance declarado en §2.2.
+4. **Determinismo con semilla**, con el alcance declarado en §2.3.
 5. **Percepción limitada y explícita**: el cerebro no consulta el estado global.
 6. **Coste cognitivo de los NPC ≈ 0**: utilidad simple, sin LLM.
 
@@ -25,7 +25,23 @@ El mundo es el banco de pruebas, no el producto: genera experiencias observables
 - El cerebro no corre a 20 Hz: recibe observaciones y decide. El personaje ejecuta la acción en curso mientras decide.
 - Modo turbo: N ticks por frame sin render. El puente entrega observaciones en lote, pero cada `obs/2` conserva su `tick`.
 
-### 2.2 Determinismo (alcance corregido)
+### 2.2 Escala de tiempo (definición única)
+
+`1×` significa **1 segundo virtual por segundo real**. De ahí se derivan todas las demás escalas; no hay ninguna otra definición en el proyecto.
+
+| Escala | Segundos reales por hora virtual | Día virtual (24 h) | Uso |
+|---|---:|---:|---|
+| 1× | 60 | 24 min | observación y depuración |
+| 10× | 6 | 2,4 min | pruebas de integración |
+| 60× | 1 | 24 s | **campañas**: E1–E8, E10 |
+| 600× | 0,1 | 2,4 s | barridos de humo, no resultados |
+| `turbo` | — | — | sin cadencia: el mundo avanza tanto como permita el cómputo; el throughput medido se reporta y no se usa para comparar brazos |
+
+Consecuencia aritmética: 10 h virtuales a 60× son **10 minutos de pared** si el mundo marca el paso. Si el cerebro es el cuello de botella, el tiempo real es mayor y se reporta el throughput medido; nunca se acelera el mundo por encima de lo que la cognición sostiene.
+
+**Corrección (R-10).** El MVP declaraba «1 h virtual = 30 s reales» (120×) mientras E9 medía a 60×. Ambas cifras no podían ser ciertas. Se adopta la tabla anterior y se elimina la de 30 s.
+
+### 2.3 Determinismo (alcance corregido)
 
 La v0.1 prometía «misma semilla ⇒ mismo mundo» sin calificar. Con física de Godot y coma flotante eso no es cierto entre máquinas.
 
@@ -55,7 +71,7 @@ Regla corregida:
 | Zonas | cocina + salón (6×6 tiles cada una) + patio 6×6 |
 | Objetos | 10 tipos, 14 instancias, posiciones variables por semilla |
 | Personajes | madre (fiabilidad 0,80), hermano (0,55), protagonista |
-| Tiempo | ciclo día/noche simplificado; 1 h virtual = 30 s reales |
+| Tiempo | ciclo día/noche simplificado; escala de §2.2 (1 h virtual = 60 s reales a 1×; 1 s a 60×) |
 | Acciones | 8: `move_to`, `look_at`, `take`, `drop`, `use`, `greet`, `ask`, `wait` |
 | Percepción | FOV 120°, radio 6, audición 4, oclusión |
 
@@ -241,6 +257,7 @@ Reanudación: se carga `world.save`, se valida el tick, se pide `obs/2` completo
 | Elemento | Coste |
 |---|---|
 | Godot headless, 60×, 40 entidades | 8–15 % de un núcleo |
+| 10 h virtuales a 60× | 10 min de pared nominales (medido en E9) |
 | Godot con render, 1× | 15–25 % de un núcleo, 200–300 MB |
 | 12 NPC con utilidad simple | < 2 % de un núcleo |
 | Paquetes `obs/2` | 1–6 KB × 20 Hz = 20–120 KB/s |

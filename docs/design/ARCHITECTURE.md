@@ -194,34 +194,56 @@ Cada operación ejecutada registra:
 
 Error de estimación tolerado: si `cpu_real / ĉ > 1,4` en más del 10 % de las operaciones de una ventana, C1 entra en modo conservador (usa el percentil 95 durante 100 ciclos) y lo registra.
 
-### 5.3 Presupuesto
+### 5.3 Dos presupuestos independientes
 
-`B_t` se expresa en milisegundos de CPU por ciclo cognitivo, con techo `B_max = 120 ms` en el MVP (coincide con el p95 objetivo). No se repone con tiempo virtual: se repone con el ciclo siguiente. Un ciclo barato no «ahorra» para el siguiente; el presupuesto es por ciclo, no acumulativo, para evitar que el agente acumule y gaste en ráfaga.
+La versión anterior usaba «120 ms» como presupuesto de CPU y como objetivo de latencia al mismo tiempo. **No son la misma magnitud** y no se pueden presentar como equivalentes. Se separan:
 
-Presupuesto de sueño/consolidación: separado, en CPU-s por hora virtual, nunca como fracción del tiempo real (§`COGNITIVE_SYSTEMS` 8.4).
+| Presupuesto | Magnitud | Instrumento | Límite | Enforce |
+|---|---|---|---|---|
+| `B_cpu` | CPU acumulada por el ciclo cognitivo | `time.process_time_ns` | media móvil (100 ciclos) ≤ **40 ms**; p95 de CPU ≤ **60 ms** | el planificador deja de financiar operaciones al llegar a `B_cpu` |
+| `B_wall` | tiempo de pared `obs/2 → act/2` | `time.perf_counter_ns` | p95 ≤ **120 ms**; p99 ≤ **250 ms** | plazo del ciclo: se emite la mejor acción disponible y se registra `timeout` |
+
+`B_cpu = 40 ms` es 2× la suma de las cotas superiores de las ocho operaciones (≈ 20 ms), con margen para encoder, planificación y sobrecarga. `B_wall` es mayor porque incluye espera de E/S, checkpoints WAL y contención del sistema; ninguno de los dos se deriva del otro.
+
+Ningún presupuesto se repone con tiempo virtual: `B_cpu` se repone con el ciclo siguiente. Un ciclo barato no «ahorra» para el siguiente, para evitar ráfagas.
+
+Presupuesto de sueño/consolidación: separado, en CPU-s por hora virtual, nunca como fracción del tiempo real (§`COGNITIVE_SYSTEMS` 8.1).
 
 ### 5.4 Asignación exacta
 
 `n ≤ 12` operaciones candidatas ⇒ 4.096 subconjuntos. Enumeración con poda:
 
 ```
-PROCEDIMIENTO asignar(ops, B):
+PROCEDIMIENTO asignar(ops, B_cpu, R_max):
   esenciales ← {o ∈ ops : o.es_esencial}
+  si costo(esenciales) > B_cpu:            # no cabe ni el suelo
+      devolver degradar_esenciales(esenciales, B_cpu)   # orden fijo, registra deficit
   resto ← ops \ esenciales
+  admisibles ← {S ⊆ resto : S es cerrado bajo prerequisitos(S)}   # dependencias
   mejor ← ∅ ; mejor_valor ← -∞
-  para cada S ⊆ resto:                     # 2^|resto| ≤ 4096
-      si costo(esenciales ∪ S) > B: continuar
+  para cada S ⊆ admisibles:                # 2^|resto| ≤ 4096
+      si costo(esenciales ∪ S) > B_cpu: continuar
       si rss_proyectado(esenciales ∪ S) > R_max: continuar
-      v ← Σ u_i
-      si v > mejor_valor: mejor ← S ; mejor_valor ← v
+      v ← Σ u_i ; c ← costo(esenciales ∪ S)
+      si (v, -c) > (mejor_valor, -mejor_costo): mejor ← S ; mejor_valor ← v ; mejor_costo ← c
   devolver esenciales ∪ mejor
 ```
 
-Coste [EST] < 0,5 ms por ciclo con n = 12; se mide en E9. No se usa greedy: con n ≤ 12 la solución exacta es más simple de auditar y no requiere justificar el ratio `u/c`.
+Coste [EST] < 0,5 ms por ciclo con n = 12; se mide en E9. No se usa greedy: con n ≤ 12 la solución exacta es más simple de auditar y no requiere justificar un ratio `u/c`.
+
+**Dependencias.** Una operación solo puede financiarse si sus prerequisitos también lo están (`PREDICT` requiere el contexto de `S2`; `BELIEF_QUERY` requiere `RECALL` si la creencia no está en memoria de trabajo; `EXPERIMENT` requiere `ASK` o una acción física). El knapsack enumera solo subconjuntos cerrados bajo prerequisitos, de modo que nunca se paga una operación huérfana.
+
+**Costes no aditivos.** `costo(conjunto)` no es exactamente `Σ c_i`: dos recuperaciones comparten el mismo cursor SQLite y una predicción puede reutilizar el encoder del ciclo. El planificador usa la suma como **cota superior** y aplica la guarda de §5.2 (si `real/ĉ > 1,4` en más del 10 % de las operaciones, modo conservador). El error de la hipótesis de aditividad se reporta en E9; si supera el 20 %, el presupuesto se recalcula con la tabla de pares medida.
+
+**Si el suelo esencial no cabe.** Se degrada en un orden fijo declarado (`PERCEIVE` → `WRITE_EPISODE` → `PREDICT` → resto), se registra `budget_deficit` con el déficit en ms y se emite la acción segura. Es un fallo de calibración del presupuesto, no una decisión económica: se reporta y se recorta alcance.
 
 ### 5.5 Utilidad
 
-`u_i = rel_i · [w₁·V_tarea + w₂·VoI + w₃·LP] − λ·c_i`, con `w = (0,5; 0,3; 0,2)` y `λ` calibrado para que la escala de utilidad y la de coste sean comparables en la unidad declarada. Los pesos se fijan antes de la campaña y se reporta su análisis de sensibilidad.
+`u_i = rel_i · [w₁·V_tarea + w₂·VoI + w₃·LP]`, con `w = (0,5; 0,3; 0,2)`. Los pesos se fijan antes de la campaña y se reporta su análisis de sensibilidad.
+
+**El coste no aparece en la utilidad.** La versión anterior usaba `u_i = … − λ·c_i`, es decir, penalizaba el coste en la función objetivo *y* lo imponía como restricción en el knapsack. Era una doble penalización: el mismo milisegundo se restaba del valor y además impedía seleccionar el conjunto. Y `λ` no tenía escala definida, de modo que cualquier resultado dependía de un número elegido a mano.
+
+Regla corregida: **el coste es una restricción, no una penalización.** El knapsack maximiza valor sujeto a `costo ≤ B_cpu` y `RSS ≤ R_max`; los empates se rompen por menor coste (lexicográfico, no suma ponderada). Así no hay `λ` que calibrar y la frontera coste–valor se explora con las curvas de E4, no dentro de la utilidad.
 
 **No se convierte RAM en utilidad.** La RAM es restricción de factibilidad.
 
@@ -234,17 +256,19 @@ Solución: **atribución contrafactual offline**.
 1. En el ciclo `t`, para cada operación ejecutada `o_i`, se registra su salida `y_i` (vecinos recuperados, distribución predicha, etc.).
 2. Cuando llega el resultado a horizonte `H = 5` eventos, se recalcula la pérdida `L` del predictor/decisor **con** y **sin** `y_i`, sobre el mismo flujo registrado.
 3. `ΔL_i = L_sin − L_con`. Si `ΔL_i > 0`, la operación ayudó.
-4. `R_i = ΔL_i / L_ref − λ·(c_i / B_max)`, con `L_ref` la pérdida media de la ventana.
+4. `R_i = (ΔL_i / L_ref) / max(ĉ_i, ε)`, es decir, **reducción de pérdida por milisegundo de CPU**. Es una razón medida, no una resta con peso arbitrario; su unidad es «pérdida relativa por ms» y se reporta como tal. Si `ΔL_i ≤ 0`, la recompensa es negativa y la operación pierde prioridad.
 5. Las recompensas se encolan y se aplican con descuento `γ^d` cuando maduran.
 
-Sesgo declarado: es una aproximación de primer orden sobre un flujo no estacionario; no es un efecto causal exacto. Se reporta la correlación entre `R_i` y el efecto medido en ablación.
+**Operaciones sin recompensa observable.** Las operaciones con efecto en el mundo (`ASK`, `EXPERIMENT`, `WRITE_EPISODE`) no se pueden re-ejecutar sobre un flujo grabado sin alterar el mundo. Para ellas no hay `ΔL_i` y el bandit usa la media de su contexto con intervalo, más la exploración forzada de §5.7. Se declara como sesgo: el valor de esas operaciones se estima con menos información que el de las operaciones internas.
+
+**El oráculo retrospectivo no es una prueba causal.** `D` elige, para cada ciclo y con la pérdida ya observada, el mejor subconjunto de operaciones; es una **cota superior** del valor alcanzable con información perfecta sobre ese mismo flujo. No demuestra que una operación causara la mejora, porque no hay contrafactual ejecutado: la pérdida «sin `y_i`» se recalcula sobre un flujo que ya fue influido por `y_i`. La afirmación causal del proyecto descansa en la comparación aleatorizada entre brazos A/B/C, no en `D`. Si `D` no supera a `B`, el problema no ofrece señal explotable y H2 se declara **no testable en este mundo**.
 
 ### 5.7 Evitar los dos fallos clásicos
 
 | Fallo | Mecanismo |
 |---|---|
 | Aprender a no hacer nada | Suelo de servicio: esenciales siempre financiadas. Además, la métrica de decisión es capacidad a latencia igualada; ahorrar sin capacidad no puntúa. |
-| Gastar todo en lo inútil | Presupuesto por ciclo no acumulativo + `λ` sobre coste + comparación con oráculo retrospectivo. |
+| Gastar todo en lo inútil | Presupuesto por ciclo no acumulativo + coste como restricción + comparación con oráculo retrospectivo declarado como cota superior. |
 | Inanición de una operación | Cota `K = 20`: si una operación con valor estimado positivo lleva 20 ciclos sin financiarse, se ejecuta una vez. |
 | Recompensas retrasadas | Cola con horizonte `H` y descuento; las operaciones sin resultado maduro no se actualizan. |
 | Estimaciones malas | Percentil 80; modo conservador si el ratio real/estimado > 1,4. |
@@ -271,7 +295,7 @@ PROCEDIMIENTO ciclo(trigger, obs):
   1. pf ← S1.validar_y_proyectar(obs)          # rechaza obs/2 mal formado
   2. ctx ← S2.seleccionar(pf, M1, k_ent=7, k_cre=3)
   3. ops ← C1.proponer(ctx)                    # ≤ 12, con ĉ_i
-  4. plan ← C1.asignar(ops, B=120 ms)
+  4. plan ← C1.asignar(ops, B_cpu=40 ms, R_max=700 MB)
   5. para op ∈ plan (orden: esenciales, luego u/ĉ):
         y ← ejecutar(op)                       # RECALL/PREDICT/ASK/EXPERIMENT
         registrar(op, cpu_ns, wall_ns, rss)
@@ -285,7 +309,7 @@ PROCEDIMIENTO ciclo(trigger, obs):
 
 Reglas:
 
-- **Latencia máxima:** si el ciclo supera 120 ms, se emite la mejor acción disponible y se registra `timeout`. No se bloquea el mundo.
+- **Latencia máxima:** si el ciclo supera `B_wall` (p95 ≤ 120 ms; p99 ≤ 250 ms), se emite la mejor acción disponible y se registra `timeout`. No se bloquea el mundo. `B_cpu` se comprueba por separado con `process_time_ns`; un ciclo puede agotar `B_cpu` sin agotar `B_wall` y viceversa.
 - **Acción obsoleta:** el mundo rechaza `act/2` con `tick` anterior al actual y lo registra como señal de aprendizaje.
 - **Sin acción segura:** si A1 no valida nada, se emite `wait` y se registra; no se improvisa.
 
@@ -297,19 +321,24 @@ Reglas:
 
 ```
 episodes(id, t0, t1, place_ref, participants, valence, salience,
-         level, gist, content_hash, created_at)
-episode_lifecycle(episode_id, state, at, reason, hash_before, hash_after)
-events(id, episode_id, t, kind, payload, surprise)
-beliefs(id, s, p, o, value, conf, prov, t_created, t_last,
-        supports, refutes, status)      -- ACTIVE|DISPUTED|RETIRED
-belief_sources(belief_id, kind, ref, weight)
+         gist, schema_id, content_hash, state, archive_ref, purge_hash,
+         bytes_hot, bytes_cold, hash_verifiable, created_at)
+events(id, episode_id, t, kind, payload, payload_sha256, surprise)
+episode_lifecycle(episode_id, from_state, to_state, at, reason,
+                  hash_before, hash_after, bytes_moved, actor)
+archive_manifest(archive_ref, path, bytes, sha256, created_at, verified_at)
+beliefs(id, s, p, o, value, a, r, conf, prov, t_created, t_last, status)
+                                         -- ACTIVE|DISPUTED|RETIRED
+belief_sources(belief_id, kind, ref, source_lost)
 contradictions(id, b1, b2, t, resolved)
 skills(id, name, pre, post, stats, origin, frozen)
 agents(id, name, trust_a, trust_b)       -- Beta, estimada por observación
-budget_log(t, op, cpu_ns, wall_ns, rss, cost_est, utility, reward)
+budget_log(t, op, cpu_ns, wall_ns, rss, cost_est, utility, reward, deficit)
 trace(id, tick, trigger, plan, spent, decision, outcome)
 schema_version(v)
 ```
+
+Este esquema es el único válido; la semántica de cada estado y el orden obligatorio de las transiciones están en `docs/design/COGNITIVE_SYSTEMS.md` §3.2.1. `episodes.state` guarda la residencia actual y `episode_lifecycle` guarda el historial: la fila del episodio no se reescribe por cambiar de estado.
 
 - Escritura transaccional por ciclo; `PRAGMA wal_checkpoint(TRUNCATE)` cada 200 episodios o 60 s virtuales.
 - El mundo guarda su estado por separado; el cerebro guarda su tick de referencia.
@@ -325,7 +354,8 @@ schema_version(v)
 | Mundo no responde | timeout 500 ms | reintentar 3×; modo offline (solo consolidación) |
 | `obs/2` inválido | validación de esquema | descartar, registrar, no inventar |
 | Acción rechazada | respuesta del mundo | degradar confianza de la habilidad; no repetir 2× |
-| Ciclo > 120 ms | cronómetro | emitir mejor acción, marcar `timeout`, subir `ĉ` |
+| Ciclo > `B_wall` (p95 120 ms) | `perf_counter_ns` | emitir mejor acción, marcar `timeout`, subir `ĉ` |
+| CPU del ciclo > `B_cpu` (40 ms) | `process_time_ns` | dejar de financiar operaciones, registrar `cpu_exhausted` |
 | Presupuesto agotado | `B_t < mínimo` | solo reflejos |
 | Base corrupta | `integrity_check` | restaurar backup |
 | Deriva de calibración | ratio > 1,4 | modo conservador, registrar |
@@ -340,7 +370,7 @@ schema_version(v)
 | Alternativa | Por qué se rechaza |
 |---|---|
 | Pizarra global con difusión (GWT/LIDA) | sin evidencia de ventaja medible; el límite de atención se conserva como `k` |
-| Ensemble de 4 en el MVP | 3–4× coste; la fuente de calibración usa ≥ 5; se prueba en E11 |
+| Ensemble en el MVP | 4× coste; la fuente de calibración evaluó 5 y 15 miembros, no 3–4; se prueba en E11 |
 | Embeddings 64-d | 48 tipos y FTS5 disponible; coste sin beneficio demostrado |
 | Autoencoder de novedad | con 5.000 perceptos, la distancia al vecino más cercano es suficiente |
 | Knapsack greedy | la solución exacta con n ≤ 12 es más simple y más barata de auditar |
@@ -363,8 +393,9 @@ Detalle y cálculo en `docs/design/RESOURCE_BUDGET.md`. Resumen:
 
 | Recurso | Límite MVP | Nota |
 |---|---|---|
-| Parámetros neuronales | 11.051 [CALC] | techo declarado 30 k, no 300 k |
+| Parámetros neuronales | 10.499 [CALC]: predictor 7.731 + encoder 2.768 | techo declarado 30 k, no 300 k |
 | RAM pico (RSS) | ≤ 700 MB | dominada por el runtime, no por el modelo |
 | CPU media | ≤ 35 % de un núcleo | a 60× |
-| Latencia p95 por ciclo | ≤ 120 ms | presupuesto `B_max` |
+| CPU por ciclo | media ≤ 40 ms; p95 ≤ 60 ms | presupuesto `B_cpu` |
+| Latencia p95 de pared | ≤ 120 ms (p99 ≤ 250 ms) | presupuesto `B_wall` |
 | `nemo.db` tras 10 h | ≤ 40 MB | proyección, se mide en E9 |

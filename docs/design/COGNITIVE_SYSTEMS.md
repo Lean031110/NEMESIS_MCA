@@ -33,22 +33,30 @@ creencia = (sujeto, predicado, objeto, valor,
             fuentes[], t_creado, t_último, apoyos, refutaciones, estado)
 ```
 
-Procedencias y peso probatorio:
+Procedencias y **pseudo-conteos** (no razones de verosimilitud):
 
-| Código | Significado | Peso `w` |
+| Código | Significado | Pseudo-conteo `κ_f` |
 |---|---|---:|
 | `OBS` | percibido directamente | 1,0 |
-| `TOLD` | dicho por un agente | `trust` del agente ∈ [0,1] |
+| `TOLD` | dicho por un agente | `trust` estimado del agente ∈ [0,1] |
 | `INF` | inducido por regularidad o por P1 | 0,5 |
 | `HYP` | hipótesis de curiosidad o contrafactual | 0,2 |
-| `CONTRA` | registro de conflicto, no creencia de mundo | −0,5 |
+| `CONTRA` | registro de conflicto, no creencia de mundo | 1,0 como refutación |
 
-Confianza como log-odds con decaimiento:
+### 2.1.1 La confianza no es bayesiana en el MVP
 
-`logit(conf) = logit(conf₀) + Σ_f w_f · 1[fuente f apoya] − Σ_f w_f · 1[fuente f refuta]`
-`conf ← σ(logit)`, con `conf₀ = 0,5`.
+La versión anterior escribía `logit(conf) = logit(conf₀) + Σ w_apoyo − Σ w_refutación` y lo llamaba actualización bayesiana. **No lo era:** `w_f` son pesos heurísticos, no razones de verosimilitud, y sumar log-odds exige que cada término sea `log P(dato|H₁)/P(dato|H₀)`. Sin esa justificación, el nombre estaba mal puesto. **Corregido (R-07).**
 
-Decaimiento temporal solo para `TOLD` e `INF`: `w(t) = w · exp(−Δt / τ)`, `τ = 30 días virtuales` **[EST]**. `OBS` no decae; se refuta, no se olvida por tiempo.
+Regla del MVP, explícita y calibrable:
+
+- Cada creencia mantiene dos contadores de **evidencia independiente**: `a` (apoyo) y `r` (refutación).
+- `a = Σ_f κ_f` sobre fuentes que apoyan; `r = Σ_f κ_f` sobre fuentes que refutan.
+- `conf = (a + 1)/(a + r + 2)`, es decir, una media Beta con prior `Beta(1,1)` **bajo el supuesto declarado de que las unidades contadas son independientes**. Es un modelo Beta-Bernoulli con pseudo-conteos, no una inferencia bayesiana completa: no hay likelihood modelado y la independencia es un supuesto que puede fallar.
+- Los `κ_f` son heurísticos iniciales [EST]; se **calibran empíricamente** por regresión isotónica sobre episodios reservados, y se reporta ECE y Brier. Si la calibración no mejora el ECE frente a `κ` uniformes, se declara que la tipificación no aporta a la confianza.
+
+**Deduplicación (evita contar la misma afirmación N veces).** Una fuente no puede apoyar dos veces el mismo `(s,p,o,valor)`: se cuenta como máximo **una unidad por `(fuente, ventana)`**, con ventana `τ_dedup = 1 h virtual`. Repetir «es una taza» diez veces en la misma ventana no multiplica la evidencia; sí lo hace en ventanas distintas, y ese refuerzo se reporta como «apoyo repetido», no como evidencia nueva.
+
+Decaimiento temporal solo para `TOLD` e `INF`: `κ_f(t) = κ_f · exp(−Δt / τ)`, `τ = 30 días virtuales` **[EST]**. `OBS` no decae; se refuta, no se olvida por tiempo.
 
 **Regla de acción:** ninguna `HYP` puede sostener una acción que cambie el mundo; solo una acción de comprobación. `DISPUTED` no sostiene acciones irreversibles.
 
@@ -57,10 +65,10 @@ Decaimiento temporal solo para `TOLD` e `INF`: `w(t) = w · exp(−Δt / τ)`, `
 Si dos creencias con el mismo `(sujeto, predicado)` tienen valores incompatibles:
 
 1. Se crea una fila en `contradictions` con ambas fuentes.
-2. Ambas confianzas se reducen: `conf ← conf · (1 − κ)`, `κ = 0,2` **[EST]**.
+2. Se añade **una unidad de refutación** a cada creencia (`r ← r + 1`, `κ_CONTRA = 1,0`) y se recalcula `conf` con la fórmula de §2.1.1. No se usa un factor multiplicativo `(1−κ)`: no tenía justificación y castigaba de forma no monótona (dos creencias con la misma evidencia recibían el mismo castigo aunque una tuviera diez veces más apoyo).
 3. Estado `DISPUTED`.
 4. C2 recibe una propuesta `VERIFICAR` de prioridad alta.
-5. Se resuelve solo con `OBS` directa o con dos `TOLD` independientes concordantes. Si no se resuelve en `n = 5` intentos, permanece `DISPUTED` y el agente verbaliza la duda; no actúa sobre ese predicado.
+5. Se resuelve solo con `OBS` directa o con dos `TOLD` independientes concordantes. Si no se resuelve en `n = 5` intentos, permanece `DISPUTED`, la confianza se **capa a 0,5 para decidir** (regla explícita de acción, no una probabilidad) y el agente verbaliza la duda; no actúa sobre ese predicado.
 
 Nunca se borra una creencia `OBS`: se marca `RETIRED` con su historial.
 
@@ -94,12 +102,49 @@ Estados, en orden, sin retorno salvo `ARCHIVED → GIST` por relectura:
 
 Invariantes:
 
-- La fila de `episodes` **nunca se reescribe**; el estado vive en `episode_lifecycle`.
+- **El contenido de la fila de `episodes` nunca se reescribe.** Solo cambian columnas de residencia y punteros (`state`, `archive_ref`, `gist`, `schema_id`), y cada cambio deja su fila en `episode_lifecycle`. `content_hash` y `created_at` son inmutables. La formulación anterior («la fila nunca se reescribe») era incompatible con tener `state` en la tabla; esta separa contenido de residencia sin ambigüedad.
 - `content_hash` se calcula al crear y se conserva en todos los estados: se puede auditar qué se perdió.
 - `PURGED` no borra la creencia `OBS` que el episodio sostenía; borra el detalle.
 - Cada transición registra `at`, `reason` y `hash_before/hash_after`.
 
 Así, «inmutable» se refiere al contenido original y «olvido» a la residencia. No hay contradicción.
+
+### 3.2.1 Esquema físico: dónde está el payload
+
+La versión anterior no decía dónde vive el contenido ni cómo se mueve, de modo que «append-only» y «purga» podían implementarse de forma incompatible. **Corregido (R-09).** El payload tiene **una sola sede a la vez**; nunca hay copia en `events` y en el archivo frío simultáneamente.
+
+```
+episodes(id, t0, t1, place_ref, participants, valence, salience,
+         gist, schema_id, content_hash, state, archive_ref, purge_hash,
+         bytes_hot, bytes_cold, hash_verifiable, created_at)
+events(id, episode_id, t, kind, payload, payload_sha256, surprise)
+episode_lifecycle(episode_id, from_state, to_state, at, reason,
+                  hash_before, hash_after, bytes_moved, actor)
+belief_sources(belief_id, kind, ref, source_lost)
+archive_manifest(archive_ref, path, bytes, sha256, created_at, verified_at)
+```
+
+| Estado | Dónde está el payload | `events.payload` | Archivo frío | Recuperable | Hash verificable |
+|---|---|---|---|---|---|
+| `RAW` | `events.payload` (SQLite) | contenido | no | sí | sí: recomputable |
+| `GIST` | `events.payload` (SQLite) | contenido | no | sí | sí: recomputable |
+| `SCHEMA_REF` | `events.payload` (SQLite) | contenido | no | sí | sí: recomputable |
+| `ARCHIVED` | fichero `<archive_ref>.jsonl.zst` | `NULL` | sí, con `sha256` en `archive_manifest` | sí, leyendo y verificando hash | sí: contra `content_hash` |
+| `PURGED` | **ninguno** | `NULL` | borrado, tras registrar `purge_hash` | **no** | solo el hash registrado; `hash_verifiable = 0` |
+
+Reglas de transición (cada una en una transacción, con su fila en `episode_lifecycle`):
+
+1. `RAW → GIST`: se escribe `episodes.gist` y se marcan `events.detail_level = 'gist'`; el payload **no** se copia ni se borra.
+2. `GIST → SCHEMA_REF`: se rellena `schema_id` y se conserva el gist (es barato). No se toca `events`.
+3. `SCHEMA_REF → ARCHIVED`: (a) se serializa el episodio completo y se escribe el fichero frío; (b) `fsync` y `sha256`; (c) se inserta en `archive_manifest`; (d) **solo entonces** `UPDATE events SET payload = NULL WHERE episode_id = ?`; (e) fila de ciclo de vida con `hash_before = content_hash` y `hash_after = sha256` del fichero. El orden importa: si el proceso cae antes de (d), el payload está duplicado y se detecta; si cayera después de (d) sin (c), el payload se habría perdido y la auditoría lo marcaría como pérdida inesperada. Nunca se hace (d) antes de (c).
+4. `ARCHIVED → GIST` (relectura): se restaura `events.payload` desde el fichero verificado y se elimina la entrada de `archive_manifest` tras confirmar la restauración. Vuelve a haber una sola sede.
+5. `ARCHIVED → PURGED`: se verifica el fichero, se registra `purge_hash`, se borra el fichero y se elimina su fila de manifiesto. En `events` quedan `kind`, `t` y `surprise` (agregados sin contenido), `payload = NULL`.
+
+**Procedencia después de la purga.** `belief_sources` guarda `ref` como `episode:<id>` o `archive:<ref>`. Si la fuente fue purgada, se marca `source_lost = 1`, la creencia conserva su `conf` pero queda **congelada** para acciones irreversibles hasta que otra `OBS` la sostenga. La creencia nunca queda sin referencia: si no hay fuente, se marca como `INF` sin soporte y su confianza se reduce a la prior.
+
+**Olvido deliberado vs. pérdida accidental.** `episode_lifecycle.reason` pertenece a un conjunto cerrado: `policy_retention`, `schema_promotion`, `archive`, `purge`, `corruption_recovery`. Un fichero ausente con estado `ARCHIVED` es `LOSS_UNEXPECTED` y se registra como incidente; un fichero ausente con estado `PURGED` es olvido deliberado. `PRAGMA integrity_check` y la verificación de manifiesto al inicio distinguen ambos casos. E5 reporta cuántos episodios perdieron payload por política y cuántos por incidente; solo los primeros cuentan como olvido del sistema.
+
+**Qué detalle es aceptable perder.** Se pierde: el texto literal de eventos triviales, las posiciones exactas de instancias ya no relevantes y la hora exacta de episodios de baja saliencia. No se pierde: la creencia, sus fuentes, los agregados (frecuencia, lugar, participantes), las estadísticas de habilidad ni el hash. Los experimentos de retención (E2, E5) miden la batería **antes y después de una compactación**, de modo que una caída de capacidad atribuible al olvido se detecta en la misma ejecución.
 
 ### 3.3 Recuperación
 
@@ -152,24 +197,41 @@ y el patrón tiene soporte ≥ 5 y confianza ≥ 0,7. Frecuencia sin compresión
 
 Celdas `z = (tipo_inducido, acción, lugar)`. `tipo_inducido` es un clúster de perceptos, no una etiqueta del mundo.
 
-- `e_z(t)`: **pérdida media** (entropía cruzada en nats) del predictor en la celda `z` durante la ventana `t`. Es error, no acierto.
-- `LP(z) = (1/w)·Σ_{j=1..w} e_z(t−j) − e_z(t)`, con `w = 10` visitas **[EST]**. `LP > 0` ⇒ el error bajó ⇒ hubo aprendizaje.
+- `e_z(t)`: **pérdida media** (entropía cruzada en nats) del predictor en la celda `z` durante la ventana `t`. Es error, no acierto. Se calcula **solo con episodios reservados que no entrenaron al predictor** (§4.1.1).
+- `LP(z) = (1/w)·Σ_{j=1..w} e_z(t−j) − e_z(t)`, con `w = 10` visitas **[EST]**. `LP > 0` ⇒ el error bajó ⇒ hubo aprendizaje. Solo se acepta si el signo se repite en **dos ventanas consecutivas**; una mejora aislada no genera propuesta.
 - `LP_rel = LP / max(e_z(t), ε)`, para que celdas con error grande no dominen.
 - Contracción por muestra: `LP̂ = (n_z / (n_z + κ))·LP_rel`, `κ = 5`, para no perseguir mejoras de una sola visita.
 - `VoI(z) = rel(z) · max(0, LP̂) / (c_exp(z) + c₀) + η·1[z nunca visitada]`, `η = 0,1` **[EST]**.
 
-`rel(z)`: proximidad al objetivo activo + importancia social + conflicto de creencias abierto.
-`c_exp`: coste estimado de la acción de comprobación, incluido desplazamiento.
+**Definiciones que faltaban (R-08):**
 
-### 4.2 Epistémico vs aleatorio (resuelve AUD-15)
+| Símbolo | Definición operativa |
+|---|---|
+| `c₀` | Coste fijo de **preparar** una comprobación antes de moverse: selección de la acción, validación de precondiciones y escritura de la propuesta. Se calibra como la mediana del coste de un `wait` instrumentado; valor inicial **0,2 ms** [EST], medido en E9. No es un parámetro libre. |
+| `c_exp(z)` | Coste estimado de la acción de comprobación, incluido desplazamiento, del mismo estimador `ĉ` de C1. |
+| `rel(z)` | `0,5·prox_objetivo + 0,3·importancia_social + 0,2·conflicto_abierto`, **cada término normalizado a [0,1]** y `rel ∈ [0,1]`. `prox_objetivo = 1 − d/d_max`; `importancia_social = 1` si el sujeto es un NPC con `trust` incierto, `0` si no; `conflicto_abierto = 1` si la celda toca una creencia `DISPUTED`. Los tres pesos se pre-registran y se reporta su sensibilidad. |
+| `n_z` | Número de visitas **independientes** a la celda (una por episodio; visitas dentro del mismo episodio no cuentan). |
 
-| Tipo | Cómo se estima | Uso |
-|---|---|---|
-| Epistémico | discrepancia entre predicciones bajo perturbaciones del modelo o entre mitades de datos; **debe decrecer** al aumentar `n_z` | candidato a exploración |
-| Aleatorio | varianza entre repeticiones idénticas de `(contexto, acción)`; **no decrece** con `n_z` | se excluye de la curiosidad |
-| Irreducible no detectado | error estable con `n_z` creciente y varianza baja | se marca `SATURADA`, no se persigue |
+### 4.1.1 Error por celda sin contaminación del entrenamiento
 
-Prueba de pendiente: se ajusta `e_z(n) = a + b·n^(−c)`; si `c` no es significativamente > 0 con `n_z ≥ 20`, la celda se clasifica aleatoria y se excluye durante `T = 30` días virtuales.
+Tres reglas, sin las cuales la curiosidad se premia a sí misma:
+
+1. **Separación de datos.** El predictor se entrena con episodios `id ≤ t_train`. `e_z(t)` se calcula sobre una **reserva temporal**: episodios con `id > t_train` que no se usaron en la actualización vigente. El error de entrenamiento nunca alimenta `LP`.
+2. **Ventana, no última observación.** `e_z` es la media de la ventana de `w = 10` visitas reservadas, con contracción `ê_z = (n_z·e_z + κ·e_global)/(n_z + κ)`, `κ = 5`. Una celda cuya última visita fue fácil no baja su `e_z`.
+3. **Pocas muestras.** Con `n_z < 3` no hay `LP` (no hay tendencia) y solo se aplica el bono de exploración `η`. Con `3 ≤ n_z ≤ 10` la contracción domina y `VoI` es pequeño por construcción. Se declara en el informe cuántas celdas están en cada régimen.
+
+### 4.2 Incertidumbre en el MVP: qué se afirma y qué no (resuelve AUD-15 y R-08)
+
+El MVP tiene **un** predictor y cuantiles empíricos del residuo. No hay ensemble, ni perturbaciones de modelo, ni divisiones de datos que permitan separar epistémico de aleatorio con garantías. La versión anterior describía esa separación como si existiera. **Corregido:**
+
+| Afirmación | Estado en el MVP |
+|---|---|
+| `q90` del residuo absoluto por clase de evento es un **intervalo predictivo** | sí; se reporta como intervalo, sin nombre epistémico |
+| `q90` **no** es incertidumbre epistémica | cierto: mezcla error reducible e irreducible; llamarlo epistémico sería un error de interpretación |
+| El error **decrece** con `n_z` en celdas aprendibles | se prueba con pendiente: `e_z(n) = a + b·n^(−c)`; si `c` no es > 0 con `n_z ≥ 20`, la celda se marca `SATURADA`/aleatoria y se excluye `T = 30` días virtuales |
+| Descomposición epistémico/aleatorio | **no se hace en el MVP.** Se difiere a F1, donde la ablación E11 (1 vs. 4 miembros, y repeticiones idénticas) permite estimar la parte que decrece con datos y la que no |
+
+Consecuencia declarada: la curiosidad del MVP se apoya en **progreso de aprendizaje medido sobre datos reservados**, no en una descomposición de incertidumbre. Es una afirmación más débil y defendible; la separación de incertidumbres se retira como mecanismo del MVP y queda como pregunta de F1.
 
 ### 4.3 Control del estímulo impredecible
 
@@ -201,7 +263,9 @@ Pérdida: `L = CE + 0,5·MSE(symlog(v)) + 0,1·MSE(Δp)`.
 
 Entrenamiento: lote de 64 transiciones cada 200 ciclos, Adam `lr = 1e-3`, recorte de gradiente 1,0, 30 % replay priorizado, 1 época por lote. Coste [EST] 1–3 s por lote en CPU; se mide y se reporta separado del coste de inferencia.
 
-Incertidumbre: cuantiles empíricos del residuo absoluto por clase, `q50` y `q90`, actualizados por ventana. **No se afirma** que sean epistémicos; esa separación se estima en §4.2.
+Incertidumbre: cuantiles empíricos del residuo absoluto por clase de evento, `q50` y `q90`, actualizados por ventana **sobre la reserva temporal de §4.1.1**. **No se afirma** que sean epistémicos; el MVP no descompone la incertidumbre (§4.2).
+
+Recuento de este módulo: entrada 40, GRU-32 = 7.104; cabezas 528 + 33 + 66 = 627; **predictor = 7.731**. Con el encoder (2.768) el total neuronal del MVP es **10.499**. No hay autoencoder de novedad en el MVP.
 
 Sin `h_{t−1}` en la entrada: el estado circula por la conexión recurrente. Esto elimina 64 dimensiones duplicadas y 12.288 parámetros por miembro [CALC] (`3·64·64`), un 39 % del predictor.
 
@@ -237,7 +301,7 @@ Criterio pre-registrado, sin conversión de unidades:
 
 Reversión: tras dos ventanas, si la contribución marginal < 0, se desactiva y se registra. La decisión se expresa como región admisible en el plano (Δcapacidad, Δcoste), no como una resta de magnitudes heterogéneas.
 
-**Por qué está fuera del MVP:** no hay señal antes de ~100 h virtuales y el MVP dura 10. Incluirlo sería medir ruido.
+**Por qué está fuera del MVP:** no hay señal antes de ~100 h virtuales; el MVP dura 10 h y E5 llega a 50 h. Incluirlo antes sería medir ruido. El horizonte de H1 es 50 h en E5 y 100 h en la campaña confirmatoria (F5); ver `HYPOTHESIS_MATRIX` §2.
 
 ---
 

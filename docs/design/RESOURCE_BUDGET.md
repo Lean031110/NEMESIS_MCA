@@ -18,7 +18,7 @@ El presupuesto se declara en cuatro magnitudes físicas independientes:
 
 `MU` (unidad metabólica) **no es una magnitud**: es una unidad de cuenta interna, definida como 1 ms de CPU en la máquina de referencia. Nunca se usa para afirmar eficiencia.
 
-**Advertencia estructural.** En un modelo de 11 k parámetros, el modelo ocupa ~44 KB. El coste real lo dominan el intérprete de Python, PyTorch y SQLite. Por tanto, «reducir parámetros» no reduce el consumo de forma apreciable en este régimen, y la tesis de eficiencia debe probarse sobre el coste total, no sobre el conteo de parámetros.
+**Advertencia estructural.** Con 10.499 parámetros en fp32, el modelo ocupa ~42 KB. El coste real lo dominan el intérprete de Python, PyTorch y SQLite. Por tanto, «reducir parámetros» no reduce el consumo de forma apreciable en este régimen, y la tesis de eficiencia debe probarse sobre el coste total, no sobre el conteo de parámetros.
 
 ---
 
@@ -44,9 +44,10 @@ MLP `a → b → c`: `P = (a·b + b) + (b·c + c)`.
 | Cabeza Δposición | 64 → 2 | 64·2 + 2 | 130 |
 | **Predictor (1 miembro)** | | | **31.619** |
 | Ensemble de 4 | ×4 | 4 × 31.619 | 126.476 |
-| Autoencoder de novedad | 64 → 16 → 64 | (64·16+16) + (16·64+64) | 2.128 |
 | Compuerta de módulos | 32 → 8 | 32·8 + 8 | 264 |
-| **Total de referencia** | | | **134.628** |
+| **Total de referencia** | | | **132.500** |
+
+La configuración de referencia **no incluye** el autoencoder de novedad: ese componente se rechaza en `COGNITIVE_SYSTEMS` §1 (la novedad se estima por distancia al vecino en el índice) y no puede seguir contabilizándose en ningún total. La cifra anterior, 134.628, sumaba 2.128 parámetros de un módulo descartado. **Corregido (R-02).**
 
 La v0.1 declaraba «45 k × 4 = 180 k» para el predictor y «190–260 k» en total. El cálculo real por miembro es 31.619: la cifra anterior sobrestimaba cada miembro un 42 % y el total un 30–48 %. **Corregido (AUD-08).**
 
@@ -61,16 +62,20 @@ Si se mantuviera `h_{t−1}` en la entrada (I=140), cada miembro añadiría `3·
 | Cabeza evento | 32 → 16 clases | 32·16 + 16 | 528 |
 | Cabeza valencia | 32 → 1 | 32 + 1 | 33 |
 | Cabeza Δposición | 32 → 2 | 32·2 + 2 | 66 |
-| **Predictor (1 miembro)** | | | **7.731** |
-| Autoencoder de novedad | 32 → 8 → 32 | (32·8+8) + (8·32+32) | 552 |
-| **Total del MVP** | | | **11.051** |
+| **Parámetros del predictor (1 miembro)** | GRU + 3 cabezas | 7.104 + (528+33+66) | **7.731** |
+| **Parámetros del encoder** | 24 → 48 → 32 | 1.200 + 1.568 | **2.768** |
+| **Total neuronal del MVP** | encoder + predictor | 2.768 + 7.731 | **10.499** |
 
-El techo del MVP se fija en **30.000** parámetros (2,7× el valor calculado, margen para cabezas auxiliares). El techo de 300.000 de la v0.1 **no era vinculante**: el núcleo usa el 3,7 % de esa cifra y presentarla como restricción cumplida era engañoso. Se conserva 300 k solo como límite absoluto de seguridad de la arquitectura de referencia.
+El MVP **no contiene autoencoder de novedad**. `COGNITIVE_SYSTEMS` §1 estima la novedad por distancia al vecino más cercano en el índice y `ARCHITECTURE` §9 lo lista entre las alternativas rechazadas; el cierre de la fase 2 también lo declara eliminado. Por tanto sus 552 parámetros no pueden formar parte del total. La cifra 11.051 usada en la versión anterior de este paquete era aritméticamente correcta para tres módulos e **incoherente con el alcance aprobado**. **Corregido (R-02).**
+
+Desglose exigido en todo informe: **predictor 7.731 · encoder 2.768 · total neuronal 10.499**. Cualquier cifra que no sea una de estas tres, o su suma, es un error.
+
+El techo del MVP se fija en **30.000** parámetros (2,9× el valor calculado, margen para cabezas auxiliares). El techo de 300.000 de la v0.1 **no era vinculante**: el núcleo usa el 3,5 % de esa cifra y presentarla como restricción cumplida era engañoso. Se conserva 300 k solo como límite absoluto de seguridad de la arquitectura de referencia.
 
 ### 2.4 Por qué un solo predictor en el MVP (AUD-14)
 
 - Un ensemble de 4 cuesta 4× en entrenamiento e inferencia.
-- La fuente sobre calibración de ensembles usa ≥ 5 miembros (SRC-0034); 3 o 4 no están justificados por esa literatura.
+- La fuente sobre calibración de ensembles (SRC-0034) evaluó **ensembles de 5 y 15 miembros**; no probó 3 ni 4. No puede citarse para afirmar que 5 sea un mínimo universal, ni para afirmar que 3–4 no funcionen: simplemente no lo midió. Lo que sí sostiene es que el coste se multiplica por miembro y que la calibración mejora con el ensemble frente a una red única.
 - El MVP necesita **una** predicción y una señal de error, no una descomposición fina de incertidumbre.
 - La incertidumbre se aproxima con cuantiles empíricos del residuo (q50, q90), que no requieren ensemble.
 - El ensemble se prueba como ablación E11. Si no paga su coste, no vuelve.
@@ -83,7 +88,7 @@ El techo del MVP se fija en **30.000** parámetros (2,7× el valor calculado, ma
 |---|---:|---|
 | Intérprete Python 3.12 | 25–40 MB | base |
 | PyTorch CPU (import + runtime) | 180–280 MB | dominante |
-| Modelo (11 k params, fp32) | 0,05 MB | irrelevante |
+| Modelo (10.499 params, fp32) | 0,042 MB | irrelevante |
 | SQLite + caché | 20–60 MB | crece con `cache_size` |
 | Buffers, logs, mundo headless (proceso aparte) | 120–250 MB | Godot |
 | **Total del proceso cerebro** | **250–400 MB** | [EST] |
@@ -101,9 +106,18 @@ Techo del MVP: **700 MB RSS** para el proceso cerebro. El mundo headless se mide
 
 ---
 
-## 4. Coste por operación y calibración de `MU`
+## 4. Coste por operación, presupuesto de CPU y presupuesto de latencia
 
-| Operación | `cpu_ns` esperado [EST] | Estimador previo |
+Las dos restricciones del sistema son **independientes** y no se sustituyen entre sí:
+
+| Restricción | Magnitud medida | Instrumento | Límite MVP | Justificación |
+|---|---|---|---|---|
+| **CPU por ciclo** | CPU acumulada por el ciclo cognitivo | `time.process_time_ns` | media móvil (100 ciclos) ≤ **40 ms**; p95 de CPU ≤ **60 ms** | La suma de las cotas superiores de las 8 operaciones es ≈ 20 ms; 40 ms deja 2× de margen para encoder, planificación y sobrecarga |
+| **Latencia de pared por ciclo** | tiempo de pared desde `obs/2` hasta `act/2` | `time.perf_counter_ns` | p95 ≤ **120 ms**; p99 ≤ **250 ms** | Presupuesto de interacción con el mundo; incluye esperas de E/S y no es comparable con la CPU |
+
+Un ciclo puede consumir 20 ms de CPU y tardar 200 ms de pared (contención, WAL, planificador del sistema operativo), o al contrario en un equipo con núcleos compartidos. Reportar una como la otra es un error de medición. El mundo congela la acción en curso durante el ciclo; si se supera el límite de pared se emite la mejor acción disponible y se registra `timeout`.
+
+| Operación | `cpu_ms` esperado [EST] | Estimador previo |
 |---|---:|---|
 | `PERCEIVE` (S1 + S2) | 0,2–0,8 ms | constante + nº entidades |
 | `RECALL` (índice + FTS5) | 1–10 ms | nº candidatos |
@@ -134,6 +148,8 @@ Registro obligatorio por operación: `cpu_ns`, `wall_ns`, `rss_before/after`, `c
 
 Se adopta **2 kB/episodio** como supuesto de trabajo, con índice FTS5 que añade ~40–50 % del texto indexado.
 
+Ese coste es **lineal por construcción**: cada episodio conservado añade bytes. Ningún mecanismo lo elimina mientras la política de retención conserve el detalle. La consecuencia se acepta explícitamente y se traslada a H1 (§5.5).
+
 ### 5.2 Proyección
 
 | Episodios | Datos | Índices | `nemo.db` [EST] |
@@ -144,6 +160,8 @@ Se adopta **2 kB/episodio** como supuesto de trabajo, con índice FTS5 que añad
 | 50.000 (1.000 h) | 100 MB | 40 MB | **140 MB** |
 
 El techo del MVP es 40 MB tras 10 h, es decir, 28× la proyección. Es holgado a propósito: si se supera, hay un error (duplicación de eventos o índice mal definido), no crecimiento normal.
+
+En régimen estacionario (E5, 50 h) el límite es **≤ 120 MB en caliente** (`nemo.db` tras compactación) y **≤ 1 GB de archivo frío** en 100 h. Si se supera, la política de retención se aplica antes de continuar: se archiva y después se purga, en ese orden, nunca al revés.
 
 ### 5.3 Coste de operaciones sobre la base
 
@@ -164,7 +182,23 @@ Externalizar conocimiento a SQLite **no es gratis**. El cálculo de eficiencia d
 
 `coste_total = params·4 B + bytes_BD + CPU_s_de_recuperación + CPU_s_de_consolidación`
 
-Un sistema con 11 k parámetros y 100 MB de base de datos es, en RAM y disco, un sistema de 100 MB. Presentar solo el conteo de parámetros como prueba de eficiencia sería falso. Por eso H1 exige que el coste total no crezca proporcionalmente, no solo el modelo.
+Un sistema con 10.499 parámetros y 100 MB de base de datos es, en RAM y disco, un sistema de 100 MB. Presentar solo el conteo de parámetros como prueba de eficiencia sería falso.
+
+### 5.5 Qué debe permanecer acotado y qué puede crecer
+
+Esta tabla es la definición operativa de «coste acotado» en H1 y sustituye cualquier formulación que mezcle almacenamiento con coste activo.
+
+| Recurso | ¿Acotado? | Límite MVP | Mecanismo que lo mantiene | Métrica que lo demuestra |
+|---|---|---|---|---|
+| Parámetros neuronales | **Sí, fijo** | 10.499 | nada crece: no hay módulos en el MVP | `sum(p.numel())` constante entre fases |
+| RSS del cerebro | **Sí** | ≤ 700 MB, pendiente ≤ 2 MB por 10 h | índice en caché acotado; payload archivado fuera de RAM | muestreo cada 100 ms |
+| CPU por decisión | **Sí** | media ≤ 40 ms; p95 ≤ 60 ms; pendiente ≤ +10 % por 10 h | knapsack acotado, `k ≤ 50` candidatos, sin recorrido completo | `budget_log`, regresión de CPU vs. horas |
+| Latencia p95 de pared | **Sí** | ≤ 120 ms | ciclo con plazo y descarte de trabajo no esencial | `perf_counter_ns` por ciclo |
+| Índices (FTS5, SQL) | **Sí en coste de consulta**, no en bytes | p95 de consulta ≤ 20 ms a 50.000 episodios | filtro por índice antes del re-ranking; `k ≤ 50` | percentiles por consulta |
+| Bytes de `nemo.db` en caliente | **No**: crece linealmente hasta la compactación | ≤ 120 MB a 50 h | `GIST → SCHEMA_REF → ARCHIVED` | `page_count × page_size` por checkpoint |
+| Bytes de archivo frío | **No**: crece con los episodios conservados | ≤ 1 GB a 100 h; después, purga | retención por saliencia y edad | `du` del directorio de archivo |
+
+**Lo que H1 afirma y lo que no.** H1 afirma que el **coste activo por decisión** (CPU, latencia, RSS, parámetros) no crece con la experiencia, y que el **almacenamiento** crece de forma lineal y acotada por una política declarada. H1 **no** afirma que el almacenamiento permanezca constante: sería falso mientras se conserven episodios. La formulación anterior («el coste total no crece proporcionalmente») se retira porque mezclaba ambas cosas. **Corregido (R-04).**
 
 ---
 
@@ -202,6 +236,7 @@ No se reporta energía salvo que exista un medidor fiable (por ejemplo, `perf` c
 | RSS | muestreo cada 100 ms | toda la ejecución | pico > 700 MB |
 | Latencia | `perf_counter_ns` por ciclo | toda la ejecución | p95 > 120 ms |
 | BD | `page_count × page_size` | cada checkpoint | > 40 MB en 10 h |
+| CPU por ciclo | `process_time_ns`, media móvil de 100 ciclos | cada ciclo | media > 40 ms o p95 de CPU > 60 ms |
 | Throughput | ticks/hora real | por ejecución | < 50 % del esperado |
 | Calibración `MU` | microbenchmark | inicio de campaña | ratio real/estimado fuera de ±20 % |
 
@@ -226,9 +261,10 @@ Salida obligatoria de E9: tabla de coste por operación, percentiles de latencia
 
 | Recurso | MVP | Referencia |
 |---|---|---|
-| Parámetros | 11.051 [CALC] | 134.628 [CALC] |
+| Parámetros | 10.499 [CALC] (predictor 7.731 + encoder 2.768) | 132.500 [CALC] |
 | RAM del cerebro | 250–400 MB [EST] | 300–450 MB [EST] |
-| p95 por ciclo | ≤ 120 ms | ≤ 150 ms |
+| CPU por ciclo | media ≤ 40 ms | media ≤ 60 ms |
+| Latencia p95 de pared | ≤ 120 ms | ≤ 150 ms |
 | BD tras 10 h | ≤ 40 MB (proyección 1,4 MB) | ≤ 60 MB |
 | CPU a 60× | 12–30 % de un núcleo [EST] | 20–40 % |
 | Coste monetario | 0 € | 0 € |
