@@ -1,0 +1,370 @@
+# Arquitectura integrada
+
+**NÉMESIS MCA — D2** · Versión MCA-0.2 «Casa de Arena corregida» · 2026-11-27
+Estado: diseño de referencia. Sin implementación. Todo coste marcado **[EST]** es estimación; **[CALC]** es aritmética exacta.
+
+---
+
+## 1. Principio rector
+
+Tres cosas separadas:
+
+1. **Conocimiento** → memoria estructurada (episodios, creencias, habilidades). Crece sin tocar pesos.
+2. **Percepción y predicción** → uno o pocos módulos neuronales pequeños.
+3. **Política de gasto** → metabolizador que decide qué operaciones se ejecutan.
+
+Hipótesis comprobable: (1) + (3) permiten que la capacidad crezca sin que (2) crezca proporcionalmente. Si la capacidad solo crece al crecer (2), la hipótesis se refuta.
+
+**Invariante de percepción (P-00).** Ningún componente cognitivo lee el estado del mundo. Todo entra por `obs/2`, que solo contiene magnitudes sensoriales. El evaluador tiene un canal separado que el cerebro no puede alcanzar.
+
+**Invariante de medición (P-02).** Toda afirmación de eficiencia se expresa en magnitudes físicas: CPU-s, RSS, bytes de base de datos y latencia p95. `MU` es contabilidad interna calibrada, nunca la métrica reportada.
+
+---
+
+## 2. Componentes
+
+### 2.1 MVP (lo que se construye)
+
+| ID | Componente | Responsabilidad única | Sustrato |
+|---|---|---|---|
+| S1 | Adaptador sensorial | Validar `obs/2`, proyectar a `PerceptFrame` (24 dims/entidad), aplicar límites | Python determinista |
+| S2 | Atención | Seleccionar ≤ 7 entidades y ≤ 3 creencias para el contexto del ciclo | Heap de saliencia |
+| M1 | Memoria de trabajo | Mantener el contexto del ciclo con TTL | Lista de slots |
+| M2 | Memoria episódica | Registrar episodios append-only; recuperar por lugar/participante/tiempo | SQLite + FTS5 |
+| M3 | Memoria semántica | Creencias `(s,p,o,valor)` con confianza, procedencia y estado | SQLite |
+| M4 | Habilidades | Tabla de 8 habilidades con precondiciones y estadísticas Beta | SQLite + código |
+| P1 | Predictor | Predecir el siguiente `event_key` (16 clases), valencia y Δposición | 1 × GRU-32 (PyTorch CPU) |
+| C1 | Metabolizador | Asignar el presupuesto de CPU entre ≤ 12 operaciones | Enumeración exacta + UCB tabular |
+| C2 | Curiosidad | Estimar valor de información por celda `(objeto × acción)` | Estimadores por celda |
+| A1 | Actuador y seguridad | Validar precondiciones, lista blanca, bloqueo por confianza | Python determinista |
+| E1 | Evaluador | Ejecutar T1/T2/T3 y el espía; **proceso separado**, sin socket al cerebro | Python + SQLite de solo lectura |
+
+### 2.2 Referencia (diseñada, no MVP)
+
+| ID | Componente | Cuándo se justifica |
+|---|---|---|
+| M5 | Memoria social completa | cuando H4/H5 estén sostenidas y haya más de 3 agentes |
+| C3 | Planificador con rollouts | cuando el mundo requiera secuencias > 3 pasos |
+| C4 | Crecimiento modular | cuando exista señal de residual persistente (E6) |
+| C5 | Introspección | cuando haya al menos 3 monitores con señal medida |
+| C6 | Consolidación / sueño | cuando el replay en línea no baste (E7) |
+
+**Regla de admisión:** un componente de referencia entra al MVP solo si (a) su ausencia impide responder la pregunta del MVP, y (b) hay una medición que muestre que la versión simple falla. Ninguna de las cinco cumple hoy (a).
+
+---
+
+## 3. Vista de flujo
+
+```
+┌──────────────────────── MUNDO (Godot 4.x) ────────────────────────┐
+│ estado real · rutinas · clima · futuro · otros agentes            │
+│                          │                                        │
+│                 PerceptionService (FOV, oclusión, audición)       │
+└──────────────────────────┼────────────────────────────────────────┘
+                           │ obs/2  (solo magnitudes sensoriales)
+                           ▼
+┌──────────────────── CEREBRO (Python, 1 proceso) ──────────────────┐
+│ S1 ──▶ S2 ──▶ M1 ──▶ [ contexto ]                                 │
+│                        │                                          │
+│        ┌───────────────┼────────────────┐                         │
+│        ▼               ▼                ▼                         │
+│       M2              M3               M4                          │
+│        └───────────────┼────────────────┘                         │
+│                        ▼                                          │
+│                  C1 (presupuesto) ──▶ P1 / C2 / M2 / M3 / M4      │
+│                        │                                          │
+│                        ▼                                          │
+│                  A1 (seguridad) ──▶ act/2                         │
+└──────────────────────────┬────────────────────────────────────────┘
+                           │
+┌──────────────────────────▼────────────────────────────────────────┐
+│ EVALUADOR (proceso separado): T1/T2/T3, espía, contrafactuales    │
+│ Lee nemo.db (solo lectura) y el log; NUNCA escribe en el cerebro  │
+└───────────────────────────────────────────────────────────────────┘
+```
+
+El render es un tercer consumidor del estado del mundo y no participa en el bucle cognitivo.
+
+---
+
+## 4. Contrato de percepción `obs/2`
+
+### 4.1 Diseño
+
+```json
+{
+  "schema": "obs/2",
+  "episode": "e7c1",
+  "tick": 173450,
+  "t_obs": 12.35,
+  "self": {
+    "pos": [0.0, 0.0],
+    "facing": [0.0, 1.0],
+    "held_ref": "b31a",
+    "energy": 0.72,
+    "posture": "stand"
+  },
+  "visual": [
+    {
+      "ref": "b31a",
+      "rel": [2.0, 0.0],
+      "dist": 2.0,
+      "bearing": 0.0,
+      "size": [0.4, 0.3],
+      "color": [0.82, 0.12, 0.10],
+      "occ": [[0,1,0],[1,1,1],[0,1,0]],
+      "motion": [0.0, 0.0],
+      "visible": 0.86,
+      "edge_density": 0.31,
+      "height": 0.12
+    }
+  ],
+  "auditory": [
+    {"src_ref": "d0f2", "text": "esto es una taza", "clarity": 0.80}
+  ],
+  "ambient": {"light": 0.91, "temp_c": 21.0, "noise_db": 32.0}
+}
+```
+
+### 4.2 Reglas duras
+
+1. **Sin semántica.** No hay `type`, `name`, `kind`, `affordance`, `label` ni equivalente. El agente debe aprender que dos objetos se comportan igual, no leerlo.
+2. **Sin identidad de mundo.** `ref` es un token aleatorio por episodio (derivado de `HMAC(secret_episodio, world_id) truncado`), no el id del simulador. No se reutiliza entre ejecuciones ni entre episodios; un objeto que sale de FOV y vuelve recibe un `ref` nuevo. Memorizar instancias no es posible por nombre.
+3. **Sin lista de ocluidos.** La ausencia de un objeto no se comunica. Si el agente recuerda que estaba ahí, es su creencia, no un dato del mundo.
+4. **Sin eventos no percibidos.** Un `object_moved` solo se emite si el movimiento ocurrió dentro del cono y sin oclusión, o si se oyó. No hay `from`/`to` de lo que no se ve.
+5. **Sin reloj ni clima verdaderos.** `light`, `temp_c` y `noise_db` son magnitudes sensoriales; `t_obs` es tiempo local del agente, no la hora del mundo. No se anuncia lluvia ni un evento futuro.
+6. **Sin `conf` del simulador.** La confianza es del agente y se mide con ECE.
+7. **Texto pre-transcrito.** `auditory.text` llega ya transcrito por el mundo. El MVP prueba **grounding palabra-referente**, no reconocimiento del habla. Se declara en el informe.
+8. **`held_ref`** solo aparece si el agente sostiene algo (propiocepción). `energy` es propiocepción; no es el estado interno de nadie más.
+9. **`tick`** es un contador monótono del mundo, necesario para descartar acciones obsoletas; no informa del futuro.
+
+### 4.3 Vector de 24 características (`PerceptFrame`)
+
+| Índices | Campo | Dims |
+|---|---|---:|
+| 1–3 | color medio RGB | 3 |
+| 4–5 | tamaño aparente (w, h) | 2 |
+| 6–7 | posición relativa egocéntrica (dx, dy) | 2 |
+| 8 | distancia | 1 |
+| 9 | orientación relativa | 1 |
+| 10 | fracción visible | 1 |
+| 11–12 | vector de movimiento aparente | 2 |
+| 13–21 | mapa de ocupación 3×3 | 9 |
+| 22 | densidad de bordes | 1 |
+| 23 | altura sobre el soporte | 1 |
+| 24 | desplazamiento propio desde el último frame | 1 |
+
+Ninguna de las 24 es una categoría. La categoría, si emerge, emerge en M3 como creencia inducida, con procedencia `INF`.
+
+### 4.4 Pruebas de fuga (E10, bloqueantes)
+
+| Prueba | Procedimiento | Criterio |
+|---|---|---|
+| T-identidad | Pares de mundos que difieren solo en estado oculto (etiqueta, necesidad de NPC, clima, otra habitación, eventos futuros) | `sha256(stream_A) == sha256(stream_B)` para todo par |
+| T-espía | Clasificador simple sobre el stream para cada variable oculta | AUC ≤ 0,55 con IC 95 % |
+| T-permutación | Permutar etiquetas de T1 entre instancias | la exactitud del agente cae al azar (≤ 1/10 + margen) |
+
+T-identidad es la prueba fuerte: no depende de la capacidad del espía. Un solo par distinto invalida la campaña.
+
+### 4.5 Canal del evaluador `probe/1`
+
+El evaluador no comparte proceso ni socket con el cerebro. Lee `nemo.db` en solo lectura y emite estímulos de prueba a través de un fichero de guion que el mundo consume. Las etiquetas de T1 y las respuestas de T2 viven solo en el proceso evaluador. El cerebro nunca recibe una etiqueta, ni como recompensa, ni como corrección.
+
+---
+
+## 5. Metabolismo computacional (C1)
+
+### 5.1 Qué se mide
+
+Cada operación ejecutada registra:
+
+| Campo | Instrumento | Uso |
+|---|---|---|
+| `cpu_ns` | `time.process_time_ns()` alrededor del bloque | métrica primaria de coste |
+| `wall_ns` | `time.perf_counter_ns()` | latencia percibida |
+| `rss_before/after` | `psutil.Process().memory_info().rss` | control de techo, no objetivo |
+| `db_bytes_delta` | `PRAGMA page_count × page_size` | coste de escritura |
+| `n_candidates` | contador del planificador | estimador |
+
+`MU` ≡ 1 ms de CPU en la máquina de referencia (4 núcleos, 8 GB, sin GPU), calibrada al inicio de cada campaña con un microbenchmark fijo. Si la calibración deriva > 20 %, la campaña se invalida y se repite.
+
+### 5.2 Estimación previa
+
+`ĉ_i = β₀ + β₁·n_candidatos + β₂·len(contexto) + β₃·tipo_operación`, ajustada con los últimos 200 registros por mínimos cuadrados. Se usa el **percentil 80** del intervalo de predicción, no la media, para no agotar el presupuesto por subestimación.
+
+Error de estimación tolerado: si `cpu_real / ĉ > 1,4` en más del 10 % de las operaciones de una ventana, C1 entra en modo conservador (usa el percentil 95 durante 100 ciclos) y lo registra.
+
+### 5.3 Presupuesto
+
+`B_t` se expresa en milisegundos de CPU por ciclo cognitivo, con techo `B_max = 120 ms` en el MVP (coincide con el p95 objetivo). No se repone con tiempo virtual: se repone con el ciclo siguiente. Un ciclo barato no «ahorra» para el siguiente; el presupuesto es por ciclo, no acumulativo, para evitar que el agente acumule y gaste en ráfaga.
+
+Presupuesto de sueño/consolidación: separado, en CPU-s por hora virtual, nunca como fracción del tiempo real (§`COGNITIVE_SYSTEMS` 8.4).
+
+### 5.4 Asignación exacta
+
+`n ≤ 12` operaciones candidatas ⇒ 4.096 subconjuntos. Enumeración con poda:
+
+```
+PROCEDIMIENTO asignar(ops, B):
+  esenciales ← {o ∈ ops : o.es_esencial}
+  resto ← ops \ esenciales
+  mejor ← ∅ ; mejor_valor ← -∞
+  para cada S ⊆ resto:                     # 2^|resto| ≤ 4096
+      si costo(esenciales ∪ S) > B: continuar
+      si rss_proyectado(esenciales ∪ S) > R_max: continuar
+      v ← Σ u_i
+      si v > mejor_valor: mejor ← S ; mejor_valor ← v
+  devolver esenciales ∪ mejor
+```
+
+Coste [EST] < 0,5 ms por ciclo con n = 12; se mide en E9. No se usa greedy: con n ≤ 12 la solución exacta es más simple de auditar y no requiere justificar el ratio `u/c`.
+
+### 5.5 Utilidad
+
+`u_i = rel_i · [w₁·V_tarea + w₂·VoI + w₃·LP] − λ·c_i`, con `w = (0,5; 0,3; 0,2)` y `λ` calibrado para que la escala de utilidad y la de coste sean comparables en la unidad declarada. Los pesos se fijan antes de la campaña y se reporta su análisis de sensibilidad.
+
+**No se convierte RAM en utilidad.** La RAM es restricción de factibilidad.
+
+### 5.6 Recompensa del bandit y atribución
+
+El problema: una operación como `RECALL` no produce recompensa inmediata; su valor aparece cuando mejora una predicción o una decisión posterior.
+
+Solución: **atribución contrafactual offline**.
+
+1. En el ciclo `t`, para cada operación ejecutada `o_i`, se registra su salida `y_i` (vecinos recuperados, distribución predicha, etc.).
+2. Cuando llega el resultado a horizonte `H = 5` eventos, se recalcula la pérdida `L` del predictor/decisor **con** y **sin** `y_i`, sobre el mismo flujo registrado.
+3. `ΔL_i = L_sin − L_con`. Si `ΔL_i > 0`, la operación ayudó.
+4. `R_i = ΔL_i / L_ref − λ·(c_i / B_max)`, con `L_ref` la pérdida media de la ventana.
+5. Las recompensas se encolan y se aplican con descuento `γ^d` cuando maduran.
+
+Sesgo declarado: es una aproximación de primer orden sobre un flujo no estacionario; no es un efecto causal exacto. Se reporta la correlación entre `R_i` y el efecto medido en ablación.
+
+### 5.7 Evitar los dos fallos clásicos
+
+| Fallo | Mecanismo |
+|---|---|
+| Aprender a no hacer nada | Suelo de servicio: esenciales siempre financiadas. Además, la métrica de decisión es capacidad a latencia igualada; ahorrar sin capacidad no puntúa. |
+| Gastar todo en lo inútil | Presupuesto por ciclo no acumulativo + `λ` sobre coste + comparación con oráculo retrospectivo. |
+| Inanición de una operación | Cota `K = 20`: si una operación con valor estimado positivo lleva 20 ciclos sin financiarse, se ejecuta una vez. |
+| Recompensas retrasadas | Cola con horizonte `H` y descuento; las operaciones sin resultado maduro no se actualizan. |
+| Estimaciones malas | Percentil 80; modo conservador si el ratio real/estimado > 1,4. |
+
+### 5.8 Comparación obligatoria (E4)
+
+| Brazo | Descripción |
+|---|---|
+| A | Ejecutar todas las operaciones |
+| B | Presupuesto fijo con prioridad estática (regla escrita a mano) |
+| C | Asignación adaptativa (C1) |
+| D | Oráculo retrospectivo: mejor subconjunto con retrospectiva, cota superior |
+
+Éxito de C: ≥ 10 % mejor que A y B en capacidad a p95 igualado, y ≥ 15 % menos CPU con capacidad igual. Si D no supera a B, el problema no tiene señal explotable y H2 se declara no testable en este mundo.
+
+---
+
+## 6. Ciclo cognitivo
+
+Disparadores: evento percibido, fin de acción, deuda de consolidación, hambre/sueño. Sin disparador, el proceso duerme (`select` con timeout, CPU ≈ 0).
+
+```
+PROCEDIMIENTO ciclo(trigger, obs):
+  1. pf ← S1.validar_y_proyectar(obs)          # rechaza obs/2 mal formado
+  2. ctx ← S2.seleccionar(pf, M1, k_ent=7, k_cre=3)
+  3. ops ← C1.proponer(ctx)                    # ≤ 12, con ĉ_i
+  4. plan ← C1.asignar(ops, B=120 ms)
+  5. para op ∈ plan (orden: esenciales, luego u/ĉ):
+        y ← ejecutar(op)                       # RECALL/PREDICT/ASK/EXPERIMENT
+        registrar(op, cpu_ns, wall_ns, rss)
+        si cpu_acum > B: romper
+  6. si trigger == evento_nuevo: M2.abrir_o_extender(pf)
+  7. acción ← politica.decidir(ctx, resultados)  # reflejo → recuperación
+  8. A1.validar(acción)                          # lista blanca, precondiciones
+  9. emitir act/2 ; registrar traza
+ 10. C1.encolar_recompensas(plan, t)
+```
+
+Reglas:
+
+- **Latencia máxima:** si el ciclo supera 120 ms, se emite la mejor acción disponible y se registra `timeout`. No se bloquea el mundo.
+- **Acción obsoleta:** el mundo rechaza `act/2` con `tick` anterior al actual y lo registra como señal de aprendizaje.
+- **Sin acción segura:** si A1 no valida nada, se emite `wait` y se registra; no se improvisa.
+
+---
+
+## 7. Persistencia
+
+`nemo.db` (SQLite, WAL):
+
+```
+episodes(id, t0, t1, place_ref, participants, valence, salience,
+         level, gist, content_hash, created_at)
+episode_lifecycle(episode_id, state, at, reason, hash_before, hash_after)
+events(id, episode_id, t, kind, payload, surprise)
+beliefs(id, s, p, o, value, conf, prov, t_created, t_last,
+        supports, refutes, status)      -- ACTIVE|DISPUTED|RETIRED
+belief_sources(belief_id, kind, ref, weight)
+contradictions(id, b1, b2, t, resolved)
+skills(id, name, pre, post, stats, origin, frozen)
+agents(id, name, trust_a, trust_b)       -- Beta, estimada por observación
+budget_log(t, op, cpu_ns, wall_ns, rss, cost_est, utility, reward)
+trace(id, tick, trigger, plan, spent, decision, outcome)
+schema_version(v)
+```
+
+- Escritura transaccional por ciclo; `PRAGMA wal_checkpoint(TRUNCATE)` cada 200 episodios o 60 s virtuales.
+- El mundo guarda su estado por separado; el cerebro guarda su tick de referencia.
+- `PRAGMA integrity_check` al inicio; backup diario.
+- `episodes` es append-only: nunca se reescribe una fila. `level` es residencia, no contenido.
+
+---
+
+## 8. Modos de fallo
+
+| Fallo | Detección | Respuesta |
+|---|---|---|
+| Mundo no responde | timeout 500 ms | reintentar 3×; modo offline (solo consolidación) |
+| `obs/2` inválido | validación de esquema | descartar, registrar, no inventar |
+| Acción rechazada | respuesta del mundo | degradar confianza de la habilidad; no repetir 2× |
+| Ciclo > 120 ms | cronómetro | emitir mejor acción, marcar `timeout`, subir `ĉ` |
+| Presupuesto agotado | `B_t < mínimo` | solo reflejos |
+| Base corrupta | `integrity_check` | restaurar backup |
+| Deriva de calibración | ratio > 1,4 | modo conservador, registrar |
+| Bucle de acción | 5× misma acción y estado | forzar `wait` o `ASK`; registrar |
+
+**Seguridad:** el sistema no modifica su código, no altera la lista blanca, no cambia objetivos ni borra trazas.
+
+---
+
+## 9. Alternativas consideradas y rechazadas
+
+| Alternativa | Por qué se rechaza |
+|---|---|
+| Pizarra global con difusión (GWT/LIDA) | sin evidencia de ventaja medible; el límite de atención se conserva como `k` |
+| Ensemble de 4 en el MVP | 3–4× coste; la fuente de calibración usa ≥ 5; se prueba en E11 |
+| Embeddings 64-d | 48 tipos y FTS5 disponible; coste sin beneficio demostrado |
+| Autoencoder de novedad | con 5.000 perceptos, la distancia al vecino más cercano es suficiente |
+| Knapsack greedy | la solución exacta con n ≤ 12 es más simple y más barata de auditar |
+| Convertir MB en error | no existe tasa defendible; se usan restricciones separadas |
+| Presupuesto acumulativo | incentiva ráfagas y hace el coste dependiente de la historia |
+| Sueño como fracción del tiempo real | incompatible con aceleraciones de 60×–600× |
+| Métricas de «naturalidad» | no falsables |
+
+---
+
+## 10. Trazabilidad
+
+Cada ciclo emite `trace` con: disparador, operaciones propuestas, `ĉ` y coste real, plan elegido, creencias consultadas, decisión, resultado y recompensa encolada. La pregunta «¿por qué hizo eso?» se responde leyendo la traza, no interpretando pesos.
+
+---
+
+## 11. Presupuesto de recursos del MVP
+
+Detalle y cálculo en `docs/design/RESOURCE_BUDGET.md`. Resumen:
+
+| Recurso | Límite MVP | Nota |
+|---|---|---|
+| Parámetros neuronales | 11.051 [CALC] | techo declarado 30 k, no 300 k |
+| RAM pico (RSS) | ≤ 700 MB | dominada por el runtime, no por el modelo |
+| CPU media | ≤ 35 % de un núcleo | a 60× |
+| Latencia p95 por ciclo | ≤ 120 ms | presupuesto `B_max` |
+| `nemo.db` tras 10 h | ≤ 40 MB | proyección, se mide en E9 |

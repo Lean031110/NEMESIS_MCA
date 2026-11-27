@@ -1,0 +1,269 @@
+# Mundo virtual
+
+**NÉMESIS MCA — D4** · Versión 1.0 (corregida) · 2026-11-27
+Mundo de referencia: «Barrio de los Álamos». Mundo del MVP: «El Patio».
+El mundo es el banco de pruebas, no el producto: genera experiencias observables y reproducibles.
+
+---
+
+## 1. Principios
+
+1. **La lógica manda; el píxel es presentación.** Todo lo que consume el cerebro existe como datos antes de dibujarse.
+2. **Tiempo virtual independiente del real**: 1×, 10×, 60×, 600× sin render.
+3. **Persistencia total**: cerrar y reabrir restaura el estado.
+4. **Determinismo con semilla**, con el alcance declarado en §2.2.
+5. **Percepción limitada y explícita**: el cerebro no consulta el estado global.
+6. **Coste cognitivo de los NPC ≈ 0**: utilidad simple, sin LLM.
+
+---
+
+## 2. Simulación
+
+### 2.1 Bucle
+
+- Tick lógico fijo a 20 Hz (50 ms). El estado avanza en pasos discretos; nunca `_process(delta)` con tiempo variable para la lógica.
+- El cerebro no corre a 20 Hz: recibe observaciones y decide. El personaje ejecuta la acción en curso mientras decide.
+- Modo turbo: N ticks por frame sin render. El puente entrega observaciones en lote, pero cada `obs/2` conserva su `tick`.
+
+### 2.2 Determinismo (alcance corregido)
+
+La v0.1 prometía «misma semilla ⇒ mismo mundo» sin calificar. Con física de Godot y coma flotante eso no es cierto entre máquinas.
+
+Regla corregida:
+
+- Posiciones y ángulos cuantizados a la rejilla (enteros de milésima de tile).
+- La física relevante (movimiento, colisión, oclusión) se resuelve en código propio sobre la rejilla, no en el motor físico.
+- Un RNG por sistema: `rng.clima`, `rng.npc`, `rng.eventos`, derivados de `world_seed`.
+- **Determinismo exigido:** misma build, misma arquitectura, misma semilla ⇒ misma traza. **No exigido:** entre plataformas distintas.
+- Toda decisión de NPC usa su RNG de sistema, nunca `randf()` global.
+
+---
+
+## 3. Contenido
+
+### 3.1 Mundo de referencia «Barrio de los Álamos»
+
+- Casa del protagonista con 4 habitaciones; 3 casas de vecinos (1 visitable); escuela con 2 aulas y patio; tienda; parque con 3 zonas; calles sin coches.
+- 48 tipos de objeto, 12 NPC, 6 animales reactivos.
+- Día virtual = 24 min reales a 1× (1 min = 1 h virtual). Amanecer 7:00, anochecer 20:00; sueño 21:30–7:00.
+- Clima: despejado, nublado, lluvia, frío; 2 estaciones.
+
+### 3.2 Mundo del MVP «El Patio»
+
+| Elemento | Detalle |
+|---|---|
+| Zonas | cocina + salón (6×6 tiles cada una) + patio 6×6 |
+| Objetos | 10 tipos, 14 instancias, posiciones variables por semilla |
+| Personajes | madre (fiabilidad 0,80), hermano (0,55), protagonista |
+| Tiempo | ciclo día/noche simplificado; 1 h virtual = 30 s reales |
+| Acciones | 8: `move_to`, `look_at`, `take`, `drop`, `use`, `greet`, `ask`, `wait` |
+| Percepción | FOV 120°, radio 6, audición 4, oclusión |
+
+El MVP **no** incluye escuela, tienda, parque, clima, animales ni habla libre. Son contenido, no mecanismo.
+
+---
+
+## 4. Las cuatro capas de información
+
+Esta separación es la que hace válido o inválido todo el programa experimental.
+
+| Capa | Quién la ve | Qué contiene | Dónde vive |
+|---|---|---|---|
+| **1. Estado real** | simulador y evaluador | todo: posiciones, necesidades, clima, futuro, etiquetas, relaciones | memoria del proceso Godot; jamás cruza el puente |
+| **2. Información sensorial** | cerebro | `obs/2`: geometría, color, tamaño, movimiento, sonido, luz, temperatura | puente TCP |
+| **3. Creencias** | cerebro | lo que el agente cree, con confianza y procedencia | `nemo.db` |
+| **4. Verdad de evaluación** | solo evaluador | etiquetas de T1, respuestas de T2, variables ocultas para el espía | proceso evaluador separado |
+
+Reglas de frontera:
+
+- El cerebro **no** tiene socket al evaluador ni al mundo más allá del puente.
+- El evaluador **no** escribe en `nemo.db`; solo lee.
+- El render es un cuarto consumidor del estado real; no interviene en el bucle.
+
+### 4.1 Qué nunca se envía (lista vinculante)
+
+| Dato | Por qué |
+|---|---|
+| Categoría, tipo o nombre de objeto | es la respuesta de T1 |
+| Identidad estable de instancia | permite memorizar instancia→etiqueta |
+| Lista de objetos ocluidos | revela existencia |
+| Posición de entidades fuera de FOV | estado oculto |
+| Eventos no percibidos (`object_moved` fuera de vista) | revela movimiento y posición |
+| Hora, día, clima, estación | verdad del simulador; permite anticipar |
+| Necesidades, humor o `trust` de NPC | estado interno; E8 mide inferirlos |
+| Grafo social global | estado global |
+| Eventos futuros o resultados de acciones no ejecutadas | filtración temporal |
+| `conf` del simulador | calibración regalada |
+| Etiquetas o correcciones del evaluador | contamina el aprendizaje |
+
+La lista se comprueba con E10 (§7).
+
+---
+
+## 5. Personajes
+
+### 5.1 Ficha (verdad del mundo, no del agente)
+
+```json
+{
+  "id": "npc_003", "name": "Marta", "role": "madre", "age": 34,
+  "traits": {"paciencia": 0.8, "sociabilidad": 0.6},
+  "needs": {"energia": 0.9, "hambre": 0.3, "social": 0.4},
+  "schedule": ["despertar", "cocina", "trabajo", "compra", "cena", "dormir"],
+  "knowledge": ["cocinar", "comprar"],
+  "reliability": {"cocina": 0.85, "objetos": 0.80}
+}
+```
+
+`reliability` es verdad de evaluación. El agente **no** la recibe; la estima observando aciertos y errores (Beta en `agents`). Si la recibiera, E8 mediría lectura de campo.
+
+### 5.2 Comportamiento
+
+`U(a) = w_e·satisfacción(a) + w_s·social(a) + w_r·rutina(a) − w_c·coste(a)`, recalculada cada 2 s virtuales; softmax con temperatura baja.
+
+Los NPC no aprenden ni tienen memoria episódica. Tienen necesidades, horario y grafo social. Es suficiente para un mundo creíble y barato, y evita atribuir inteligencia al entorno.
+
+### 5.3 Habla
+
+Sin generación libre. Plantillas por contexto:
+
+```
+saludo:      "Hola, {nombre}."
+informe:     "El {objeto} está en {lugar}."
+enseñanza:   "Esto es un {objeto}. Sirve para {acción}."
+corrección:  "No, eso es un {objeto}."
+pregunta:    "¿Quieres {acción}?"
+respuesta:   "Sí." | "No." | "No lo sé."
+```
+
+Si el NPC no tiene la creencia, responde «No lo sé» y no inventa. Con probabilidad `p_error` **[EST]** 0,05–0,15 afirma algo falso (configurable por experimento).
+
+**El texto llega al cerebro ya transcrito.** Esto prueba grounding palabra-referente, no reconocimiento del habla; se declara en todo informe del MVP.
+
+### 5.4 Relaciones
+
+Grafo dirigido con aristas tipadas (familia, amistad, vecindad, alumno–profesor, cliente–tendero). Cada interacción modifica afecto y familiaridad con un delta acotado. Sin romance ni conflicto grave en v1: variables no medibles con rigor aquí.
+
+La memoria social del protagonista (escalar de fiabilidad) es distinta del grafo del mundo: el mundo tiene la verdad; el cerebro tiene creencias. Nunca se sincronizan.
+
+---
+
+## 6. Tiempo y eventos
+
+| Hora | Protagonista | Adultos | Escuela |
+|---|---|---|---|
+| 7:00–8:00 | despertar, desayuno | desayuno | — |
+| 8:00–12:00 | escuela (L-V) / casa | trabajo | clases |
+| 12:00–14:00 | comida | comida | recreo |
+| 14:00–17:00 | juego | trabajo | clases |
+| 17:00–20:00 | parque/casa | cena | — |
+| 20:00–21:30 | cena, rutina | rutina | — |
+| 21:30–7:00 | sueño | sueño | — |
+
+Eventos declarativos (cumpleaños, lluvia fuerte, clase especial) son la fuente principal de **novedad estructurada**. Sin ellos el mundo se vuelve predecible y la curiosidad se apaga por saturación, que es en sí un resultado que E3 debe medir.
+
+---
+
+## 7. Prueba de fuga
+
+### 7.1 T-identidad (prueba fuerte)
+
+Se construyen parejas de mundos idénticos en todo lo observable y distintos en un estado oculto:
+
+| Par | Diferencia oculta |
+|---|---|
+| 1 | etiqueta semántica del objeto (taza vs. plato con la misma geometría) |
+| 2 | necesidad de un NPC (hambre alta/baja) |
+| 3 | clima real (lluvia sí/no) |
+| 4 | contenido de otra habitación |
+| 5 | evento futuro programado |
+| 6 | fiabilidad real de un NPC |
+
+Criterio: `sha256(stream_A) == sha256(stream_B)` para la secuencia completa. Un solo byte distinto invalida la campaña. No depende de entrenar un espía.
+
+### 7.2 T-espía
+
+Clasificador simple (regresión logística) por variable oculta sobre el stream. AUC ≤ 0,55 con IC 95 %. Es secundaria: detecta fugas sutiles que la identidad no cubre, pero un AUC bajo no prueba ausencia.
+
+### 7.3 T-permutación
+
+Se permutan las etiquetas de T1 entre instancias. Si la exactitud no cae al azar, el agente estaba usando una etiqueta. Cubre T1; para T2 y T3 se perturban lugar/participante y orden de eventos y se exige caída correspondiente.
+
+---
+
+## 8. Comunicación
+
+- TCP loopback, JSON Lines, un mensaje por línea. Sin ZeroMQ.
+- El mundo etiqueta con `tick`; el cerebro responde con `tick_de_decisión`. Acciones con tick anterior se rechazan y registran.
+- Reconexión: si el cerebro cae, el mundo pausa al protagonista, guarda y espera. Al reconectar envía `obs/2` completo.
+- Headless: `godot --headless`, mismo binario, sin render.
+
+### 8.1 Acciones
+
+Mundo de referencia (17): `move_to`, `look_at`, `take`, `drop`, `use`, `open`, `close`, `eat`, `drink`, `sit`, `give`, `greet`, `ask`, `say`, `wait`, `sleep`, `point`.
+
+MVP (8): `move_to`, `look_at`, `take`, `drop`, `use`, `greet`, `ask`, `wait`.
+
+`MVP_ACTIONS ⊂ WORLD_ACTIONS`. Ampliar el repertorio es una decisión experimental.
+
+Cada acción tiene precondiciones verificables y postcondiciones comprobables. Un rechazo no es un error del motor: es señal de aprendizaje.
+
+---
+
+## 9. Interfaz
+
+- Pixel art 2D, 320×180 escalado a 1280×720, paleta de 24 colores. Vista cenital.
+- Panel de depuración (F1): estado, presupuesto, últimas operaciones, creencias. Herramienta de investigación.
+- Panel de experimento (F2): error de predicción, episodios, CPU/RAM.
+- Indicadores diegéticos opcionales para el observador humano; **nunca** datos para el cerebro.
+- Cerrar la ventana no afecta a la simulación headless.
+
+---
+
+## 10. Persistencia
+
+| Archivo | Contenido | Frecuencia |
+|---|---|---|
+| `world.save` | entidades, necesidades, relaciones, clima, reloj, semilla | 5 min reales / al cerrar |
+| `nemo.db` | memoria y estado del cerebro | 60 s virtuales / 200 episodios |
+| `run.jsonl` | trazas y métricas | append |
+| `config.toml` | semilla, velocidades, parámetros | al iniciar |
+| `manifest.json` | hash de build, mundo, config y código | al iniciar |
+
+Guardado atómico: `.tmp` + `fsync` + rename. Nunca se sobrescribe el guardado bueno con uno parcial.
+
+Reanudación: se carga `world.save`, se valida el tick, se pide `obs/2` completo. Si el cerebro tiene un tick anterior, se le informa del salto («estuviste ausente N horas») y puede consolidar antes de actuar.
+
+---
+
+## 11. Coste [EST]
+
+| Elemento | Coste |
+|---|---|
+| Godot headless, 60×, 40 entidades | 8–15 % de un núcleo |
+| Godot con render, 1× | 15–25 % de un núcleo, 200–300 MB |
+| 12 NPC con utilidad simple | < 2 % de un núcleo |
+| Paquetes `obs/2` | 1–6 KB × 20 Hz = 20–120 KB/s |
+| Guardado | < 50 ms cada 5 min |
+
+El render nunca debe ser la causa de que el cerebro «no llegue»: si el presupuesto se agota, se baja la velocidad o se apaga el render, no se recorta la cognición en silencio.
+
+---
+
+## 12. Riesgos
+
+| Riesgo | Consecuencia | Mitigación |
+|---|---|---|
+| Mundo demasiado simple | techo de desarrollo bajo | eventos, variantes, error en NPC |
+| Mundo demasiado complejo | no se puede atribuir la mejora | MVP de 3 zonas y 8 acciones |
+| Fuga de información | resultados inválidos | E10 bloqueante, tres pruebas |
+| NPC que «parecen» inteligentes | confusión del evaluador | utilidad simple documentada |
+| Determinismo roto | no reproducible | rejilla entera, RNG por sistema, manifiesto |
+| Persistencia inconsistente | pérdida de aprendizaje | guardado atómico + validación de tick |
+| Antropomorfización | conclusiones falsas | métricas automáticas |
+
+---
+
+## 13. Lo que este mundo no pretende
+
+No simula una sociedad real, ni psicología humana, ni desarrollo infantil humano. Es un ambiente controlado con estructura social suficiente para medir si memoria, curiosidad y asignación de cómputo producen aprendizaje acumulativo. Cualquier afirmación sobre «comprensión social» se limita a lo que T5 mida, y T5 no está en el MVP.
