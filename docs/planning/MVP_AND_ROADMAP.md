@@ -7,7 +7,7 @@ MVP: **NÉMESIS-MVP-1 «El Patio»**. Fase: diseño; nada de esto está implemen
 
 ## 1. La pregunta que el MVP debe responder
 
-> ¿Un agente con un núcleo neuronal fijo de ~11 k parámetros mejora de forma medible en denominación, recuperación episódica y predicción a lo largo de 10 horas virtuales, y esa mejora depende de la memoria estructurada y de la asignación de cómputo?
+> ¿Un agente con un núcleo neuronal fijo de 10.499 parámetros (predictor 7.731 + encoder 2.768) mejora de forma medible en denominación, recuperación episódica y predicción a lo largo de 10 horas virtuales, y esa mejora depende de la memoria estructurada y de la asignación de cómputo?
 
 Si la respuesta es **no**, no tiene sentido construir el mundo completo. Si es **sí**, hay base para la campaña de 100 h.
 
@@ -23,11 +23,11 @@ Si la respuesta es **no**, no tiene sentido construir el mundo completo. Si es *
 |---|---|
 | Mundo | cocina + salón (6×6 tiles cada una) + patio; 14 objetos de 10 tipos |
 | Personajes | madre (fiabilidad 0,80), hermano (0,55), protagonista |
-| Tiempo | ciclo día/noche simplificado; 1 h virtual = 30 s reales |
+| Tiempo | ciclo día/noche simplificado; escala única de `VIRTUAL_WORLD` §2.2: 1 h virtual = 60 s reales a 1×, 1 s a 60× |
 | Acciones | 8: `move_to`, `look_at`, `take`, `drop`, `use`, `greet`, `ask`, `wait` |
 | Percepción | `obs/2`; FOV 120°, radio 6, audición 4, oclusión |
 | Memoria | trabajo (7 slots), episódica (SQLite append-only), semántica (creencias con procedencia), habilidades (tabla de 8) |
-| Predictor | 1 × GRU-32, 7.731 parámetros |
+| Predictor | 1 × GRU-32, 7.731 parámetros + encoder 2.768 = **10.499 neuronales**; sin autoencoder de novedad |
 | Metabolismo | C1 con knapsack exacto y UCB tabular; 6 operaciones |
 | Curiosidad | VoI por celda (tipo inducido × acción) |
 | Evaluación | T1, T2, T3; proceso separado |
@@ -57,20 +57,22 @@ Si la respuesta es **no**, no tiene sentido construir el mundo completo. Si es *
 
 **Corrección (AUD-11).** La v0.1 declaraba 6 semanas. Con 20 h/semana eso son 120 h, insuficiente para los ocho componentes. El cálculo ascendente da 240 h. A jornada completa (40 h/semana) son 6 semanas; a tiempo parcial (20 h/semana), **12 semanas**. Se adopta 12 como referencia y se prohíbe presentar 6 como equivalente a tiempo parcial.
 
-| Etapa | Semanas (20 h/sem) | Horas | Entregable | Verificación |
+| Etapa | Semanas equiv. (20 h/sem) | Horas | Entregable | Verificación |
 |---|---:|---:|---|---|
-| P0 Protocolo y esqueleto | 1 | 16 | puente TCP, validación de esquema, manifiesto, medidor | test de conexión y de `obs/2` inválido |
-| P1 Mundo mínimo | 2 | 40 | 3 zonas, 14 objetos, 3 NPC, percepción, determinismo por rejilla | 10 min virtuales sin desincronización; hash reproducible |
-| P2 Adaptador y contrato | 1 | 20 | `S1`, `PerceptFrame` 24-d, T-identidad | 6/6 pares idénticos |
-| P3 Memoria episódica | 1,5 | 28 | `M2`, ciclo de vida, FTS5, recuperación | 40 episodios en 30 min virtuales; consulta p95 < 50 ms |
-| P4 Predictor | 1,5 | 28 | `P1`, entrenamiento por lotes, sorpresa, cuantiles | error < baseline de frecuencia en 70 % de ventanas |
-| P5 Semántica y habilidades | 1,5 | 28 | `M3` con procedencia, `M4` tabla, T1/T2 | T1 ≥ 60 % en piloto |
-| P6 Metabolismo y curiosidad | 1,5 | 32 | `C1`, `C2`, `budget_log` | coste estimado/real dentro de ±40 %; A6/A7 medidos |
-| P7 Arnés y campaña | 2 | 32 | 5 condiciones × 5 semillas, T1–T3, informes, `reproduce.sh` | 25 corridas sin intervención |
-| P8 Análisis y cierre | 1 | 16 | tabla de resultados, informe, demo de 5 min | todas las semillas reportadas |
-| **Total** | **12** | **240** | | |
+| P0 Protocolo y esqueleto | 0,8 | 16 | puente TCP, validación de esquema, manifiesto, medidor | test de conexión y de `obs/2` inválido |
+| P1 Mundo mínimo | 2,0 | 40 | 3 zonas, 14 objetos, 3 NPC, percepción, determinismo por rejilla | 2.000 ticks virtuales sin desincronización; hash reproducible |
+| P2 Adaptador y contrato | 1,0 | 20 | `S1`, `PerceptFrame` 24-d, T-identidad | 6/6 pares idénticos |
+| P3 Memoria episódica | 1,4 | 28 | `M2`, ciclo de vida, FTS5, recuperación | 40 episodios en 30 min virtuales; consulta p95 < 50 ms |
+| P4 Predictor | 1,4 | 28 | `P1`, entrenamiento por lotes, sorpresa, cuantiles | error < baseline de frecuencia en 70 % de ventanas |
+| P5 Semántica y habilidades | 1,4 | 28 | `M3` con procedencia, `M4` tabla, T1/T2 | T1 ≥ 60 % en piloto |
+| P6 Metabolismo y curiosidad | 1,6 | 32 | `C1`, `C2`, `budget_log` | coste estimado/real dentro de ±40 %; A6/A7 medidos |
+| P7 Arnés y campaña | 1,6 | 32 | 5 condiciones × 5 semillas, T1–T3, informes, `reproduce.sh` | 25 corridas sin intervención |
+| P8 Análisis y cierre | 0,8 | 16 | tabla de resultados, informe, demo de 5 min | todas las semillas reportadas |
+| **Total** | **12,0** | **240** | | |
 
-Ruta crítica: P0 → P1 → P2 → P3 → P4 → P7. P5 y P6 pueden solaparse con P4 si hay una sola persona.
+**Corrección del calendario (R-10).** Las semanas de la etapa sumaban 13 mientras el total declaraba 12: la columna anterior redondeaba cada etapa hacia arriba y después no cuadraba con `240 h / 20 h`. Ahora las semanas son **horas divididas por 20** (0,8 + 2,0 + 1,0 + 1,4 + 1,4 + 1,4 + 1,6 + 1,6 + 0,8 = 12,0). No hay solapamiento que justificar: **el trabajo es de una sola persona y es secuencial**; se retira la frase «P5 y P6 pueden solaparse con P4» porque presuponía paralelismo. Los hitos caen a mitad de semana, así que el calendario se compromete **en horas**; la cifra en semanas es una media, no una promesa de fecha.
+
+Ruta crítica: P0 → P1 → P2 → P3 → P4 → P7 → P8. P5 y P6 se ejecutan **después** de P4, en serie.
 
 ### 3.1 Qué se construye primero y por qué
 
@@ -87,7 +89,7 @@ Ruta crítica: P0 → P1 → P2 → P3 → P4 → P7. P5 y P6 pueden solaparse c
 | T-identidad (6 pares) | P2 | no se avanza; se corrige el contrato |
 | T-espía (AUC ≤ 0,55) | P2 | no se avanza |
 | Determinismo (mismo hash) | P1 | no se avanza |
-| Presupuesto de latencia (p95 ≤ 120 ms) | P4 | se recorta alcance |
+| Presupuesto de CPU (media ≤ 40 ms) y latencia (p95 ≤ 120 ms) | P4 | se recorta alcance |
 | Reproducibilidad (misma semilla ⇒ misma traza) | P7 | la campaña no cuenta |
 
 ---
@@ -101,10 +103,11 @@ Ruta crítica: P0 → P1 → P2 → P3 → P4 → P7. P5 y P6 pueden solaparse c
 | A3 | T2 exactitud | ≥ 55 % | revisar M2/recuperación |
 | A4 | T3 supera baseline de frecuencia | +15 puntos top-3 | revisar P1 |
 | A5 | M1 > M2 en T2 (semántica vs. solo episodios) | ≥ 10 puntos | la semántica no aporta: eliminarla |
-| A6 | M1 > M3 (adaptativo vs. presupuesto fijo) | ≥ 10 puntos a p95 igualado, **o** ≥ 25 % menos CPU con capacidad igual | el metabolismo no aporta: eliminarlo |
+| A6 | M1 > M3 (adaptativo vs. presupuesto fijo) | **Regla única:** ≥ 10 puntos de batería a p95 de pared igualado (120 ms), **o** ≥ 25 % menos CPU por decisión con capacidad no inferior en más de 5 puntos | el metabolismo no aporta: eliminarlo |
 | A7 | M1 > M4 (VoI vs. curiosidad aleatoria) | ≥ 10 puntos en T1+T3 | la curiosidad por VoI no aporta |
 | A8 | RAM pico (cerebro) | ≤ 700 MB | recortar |
-| A9 | Latencia p95 por ciclo | ≤ 120 ms | optimizar o recortar |
+| A9a | CPU por ciclo | media ≤ 40 ms; p95 ≤ 60 ms | optimizar o recortar |
+| A9b | Latencia de pared por ciclo | p95 ≤ 120 ms; p99 ≤ 250 ms | optimizar o recortar |
 | A10a | T-identidad | 6/6 pares byte-idénticos | **bloqueante** |
 | A10b | T-espía | AUC ≤ 0,55 en todas las variables ocultas | **bloqueante** |
 | A10c | T-permutación | T1 cae a ≤ 0,20 al permutar etiquetas | **bloqueante** |
@@ -131,9 +134,9 @@ Los umbrales se congelan antes de la campaña. Cambiarlos reinicia la campaña y
 | M4 | curiosidad aleatoria |
 | B1 | agente de reglas (tabla) |
 
-5 condiciones × 5 semillas = 25 corridas de 10 h virtuales. **[EST]** 25 × 20 min reales ≈ 8,5 h; ejecutable en una noche.
+5 condiciones × 5 semillas = 25 corridas de 10 h virtuales. A 60×, 10 h virtuales son 10 min de pared nominales; con entrenamiento por lotes y arranque, **[EST]** 15–20 min por corrida ≈ **6–8 h** en total. El tiempo real medido sustituye esta estimación en E9.
 
-**Estas 25 corridas son un piloto exploratorio.** No producen valores p decisorios (potencia insuficiente para `d_z < 1,3`). Producen estimaciones, intervalos y detección de fallos graves. La confirmación requiere n = 34 en F7.
+**Estas 25 corridas son un piloto exploratorio.** No producen valores p decisorios: con n = 5 el efecto mínimo detectable es `d_z ≈ 1,25` y el IC 95 % de la diferencia tiene un semiancho de ≈ 1,24 `d_z`. Producen estimaciones, intervalos y detección de fallos graves. La confirmación requiere n = 34 para las comparaciones primarias en la campaña F5.
 
 ---
 
@@ -141,10 +144,11 @@ Los umbrales se congelan antes de la campaña. Cambiarlos reinicia la campaña y
 
 | Recurso | Límite | Medición |
 |---|---|---|
-| Parámetros | ≤ 30.000 (calculado 11.051) | `sum(p.numel())` al inicio |
+| Parámetros | ≤ 30.000 (calculado **10.499**: predictor 7.731 + encoder 2.768) | `sum(p.numel())` al inicio |
 | RAM pico (cerebro) | ≤ 700 MB | RSS cada 100 ms |
 | CPU media | ≤ 35 % de un núcleo | `psutil` |
-| Latencia p95 | ≤ 120 ms | cronómetro por ciclo |
+| CPU por ciclo | media ≤ 40 ms; p95 ≤ 60 ms | `process_time_ns` |
+| Latencia p95 de pared | ≤ 120 ms (p99 ≤ 250 ms) | `perf_counter_ns` |
 | `nemo.db` tras 10 h | ≤ 40 MB (proyección 1,4 MB) | `PRAGMA` |
 | Tiempo real por 10 h virtuales | ≤ 25 min | reloj |
 | Coste monetario | 0 € | — |
@@ -176,7 +180,7 @@ Ninguna de estas bloquea el MVP; todas están declaradas para que no se conviert
 | F2 | 6 | crecimiento modular, E6 | ¿algún módulo paga su coste? |
 | F3 | 6 | planificador, introspección | ¿mejora decisiones? |
 | F4 | 8 | mundo de referencia completo | ¿generaliza? |
-| F5 | 10 | campaña confirmatoria n=34, informe | ¿H1 se sostiene? |
+| F5 | 10 | campaña confirmatoria n=34 para H1/H2 en secuencia fija; 45–49 si se corrigen las secundarias; informe | ¿H1 se sostiene? |
 | **Total** | **36** | | |
 
 Con el MVP (12) y la campaña (10), el programa completo ronda **48–58 semanas-persona** a 20 h/semana, coherente con las 38 de la v0.1 más la corrección de alcance. No se reduce el calendario para que coincida con una cifra atractiva.
