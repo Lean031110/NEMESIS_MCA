@@ -131,7 +131,8 @@ Un ciclo puede consumir 20 ms de CPU y tardar 200 ms de pared (contención, WAL,
 | Operación | `cpu_ms` esperado [EST] | Estimador previo |
 |---|---:|---|
 | `PERCEIVE` (S1 + S2) | 0,2–0,8 ms | constante + nº entidades |
-| `RECALL` (índice + FTS5) | 1–10 ms | nº candidatos |
+| `RECALL` **T1** (índice + re-ranking sobre ≤ 50 candidatos, en ciclo) | 1–10 ms | nº candidatos |
+| `RECALL` **T2** (FTS5 top-50 sobre el corpus completo, fuera de ciclo) | 25–60 ms a 50.000 episodios | nº episodios |
 | `PREDICT` (GRU forward) | 0,1–0,5 ms | constante |
 | `BELIEF_QUERY` | 0,2–2 ms | nº filas |
 | `SKILL_MATCH` | 0,1–0,3 ms | nº habilidades |
@@ -139,7 +140,9 @@ Un ciclo puede consumir 20 ms de CPU y tardar 200 ms de pared (contención, WAL,
 | `EXPERIMENT` (propuesta de curiosidad) | 0,3–1 ms | nº celdas |
 | `WRITE_EPISODE` | 1–5 ms | nº eventos + checkpoint |
 
-Estas cotas son las del **régimen del MVP** (≤ 5.000 episodios, 100 h virtuales). La tabla de §5.3 muestra que a 50.000 episodios una recuperación indexada puede llegar a 20 ms: el estimador `ĉ` se reajusta con los registros reales y el knapsack deja de financiar otras operaciones cuando el coste sube. Ningún presupuesto se fija con la cifra de un régimen distinto.
+Estas cotas son las del **régimen del MVP** (≤ 5.000 episodios, 100 h virtuales). La tabla de §5.3 muestra que a 50.000 episodios la ruta indexada puede llegar a 20 ms: el estimador `ĉ` se reajusta con los registros reales y el knapsack deja de financiar otras operaciones cuando el coste sube. Ningún presupuesto se fija con la cifra de un régimen distinto.
+
+**Las dos rutas de `RECALL` no son la misma consulta (F4-17).** La versión anterior daba «1–10 ms» para «índice + FTS5» y a la vez proyectaba 25–60 ms para un FTS5 top-50, sin decir que eran regímenes distintos: la cifra optimista describía una consulta **prefiltrada** (T1) y la otra el corpus completo (T2). Se separan en la tabla y en el texto: **T1 es la única que entra en el ciclo** y lleva el p95 ≤ 20 ms de H1; **T2 se ejecuta fuera de ciclo** (consolidación o segundo plano) y su latencia no se compara con el presupuesto de pared.
 
 **El entrenamiento no aparece en esta tabla a propósito**: no es una operación del ciclo y no compite por `B_cpu`. Se contabiliza aparte (§3) y se suma en la CPU amortizada por decisión.
 
@@ -175,6 +178,8 @@ Ese coste es **lineal por construcción**: cada episodio conservado añade bytes
 | 50.000 (1.000 h) | 100 MB | 40 MB | **140 MB** |
 
 El techo del MVP es 40 MB tras 10 h, es decir, 28× la proyección. Es holgado a propósito: si se supera, hay un error (duplicación de eventos o índice mal definido), no crecimiento normal.
+
+**Qué mide esta tabla y qué no (F4-12).** La columna `nemo.db` son **bytes de página** (`page_count × page_size`), que es una cota del contenido y **no** el tamaño del archivo. En SQLite con `auto_vacuum = NONE`, borrar o comprimir filas deja páginas en la lista libre y el archivo no mengua: puede quedarse en su tamaño máximo histórico mientras el contenido baja. Por eso se reportan siempre, por separado: bytes vivos del contenido, `page_count`, `freelist_count`, tamaño de `nemo.db`, de `nemo.db-wal` y de `nemo.db-shm`, y el tamaño del archivo frío. Un informe que solo cite `page_count` no demuestra que se liberara espacio en disco. La política adoptada es `auto_vacuum = INCREMENTAL` configurado **antes** de crear las tablas, con `PRAGMA incremental_vacuum` en la ventana de mantenimiento (`COGNITIVE_SYSTEMS` §3.2.1); si el propietario prefiere no adoptarla, el espacio queda reutilizable y no devuelto, y así se declara.
 
 En régimen estacionario (E5, 50 h) el límite es **≤ 120 MB en caliente** (`nemo.db` tras compactación) y **≤ 1 GB de archivo frío** en 100 h. Si se supera, la política de retención se aplica antes de continuar: se archiva y después se purga, en ese orden, nunca al revés.
 
@@ -226,7 +231,8 @@ Esta tabla es la definición operativa de «coste acotado» en H1 y sustituye cu
 | CPU por decisión | **Sí** | media ≤ 40 ms; p95 ≤ 60 ms; pendiente ≤ +10 % por 10 h (CPU **amortizada**, con entrenamiento) | knapsack acotado, `k ≤ 50` candidatos, sin recorrido completo | `budget_log`, regresión de CPU vs. horas |
 | Latencia p95 de pared | **Sí** | ≤ 120 ms | ciclo con plazo y descarte de trabajo no esencial | `perf_counter_ns` por ciclo |
 | Índices (FTS5, SQL) | **Sí en coste de consulta**, no en bytes | p95 de consulta ≤ 20 ms a 50.000 episodios | filtro por índice antes del re-ranking; `k ≤ 50` | percentiles por consulta |
-| Bytes de `nemo.db` en caliente | **No**: crece linealmente hasta la compactación | ≤ 120 MB a 50 h | `GIST → SCHEMA_REF → ARCHIVED` | `page_count × page_size` por checkpoint |
+| Bytes de `nemo.db` en caliente | **No**: crece linealmente hasta la compactación | ≤ 120 MB a 50 h | `GIST → SCHEMA_REF → ARCHIVED` + `incremental_vacuum` | **seis cifras** por checkpoint: bytes vivos, `page_count × page_size`, `freelist_count`, tamaño de `nemo.db`, de `nemo.db-wal` y de `nemo.db-shm` |
+| Espacio físico devuelto al sistema | **Solo si** `auto_vacuum = INCREMENTAL` | — | `PRAGMA incremental_vacuum` en mantenimiento | diferencia de tamaño de `nemo.db` antes/después, no `page_count` |
 | Bytes de archivo frío | **No**: crece con los episodios conservados | ≤ 1 GB a 100 h; después, purga | retención por saliencia y edad | `du` del directorio de archivo |
 
 **Lo que H1 afirma y lo que no.** H1 afirma que el **coste activo por decisión** (CPU, latencia, RSS, parámetros) no crece con la experiencia, y que el **almacenamiento** crece de forma lineal y acotada por una política declarada. H1 **no** afirma que el almacenamiento permanezca constante: sería falso mientras se conserven episodios. La formulación anterior («el coste total no crece proporcionalmente») se retira porque mezclaba ambas cosas. **Corregido (R-04).**
@@ -236,7 +242,7 @@ Esta tabla es la definición operativa de «coste acotado» en H1 y sustituye cu
 | Pendiente | Estimador | Datos | Límite que la invalida |
 |---|---|---|---|
 | CPU amortizada por decisión | regresión lineal de `cpu_total/n_decisiones` por bloque de 200 ciclos sobre las horas virtuales; pendiente con IC 95 % (bootstrap por bloques, no por ciclo) | 5 puntos (0, 10, 20, 35, 50 h) | IC 95 % del cambio por 10 h ≥ +10 % |
-| Bytes calientes | regresión de `page_count × page_size` tras checkpoint sobre las horas | mismos 5 puntos | pendiente positiva sin compactación asociada, o disparador de 2× superado |
+| Bytes calientes | regresión de `page_count × page_size` **y del tamaño real de `nemo.db`** tras checkpoint sobre las horas | mismos 5 puntos | pendiente positiva sin compactación asociada, o disparador de 2× superado |
 | Bytes fríos | `du` del directorio de archivo | mismos 5 puntos | > 1 GB a 100 h |
 | RSS | pico por fase | 5 puntos | pendiente > 2 MB por 10 h o pico > 700 MB |
 

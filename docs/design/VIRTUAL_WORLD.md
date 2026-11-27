@@ -32,9 +32,28 @@ El mundo es el banco de pruebas, no el producto: genera experiencias observables
 | `OBS_RATE_MAX` | 8 observaciones/s reales (una cada 125 ms) | Es la capacidad del ciclo cognitivo a p95; por encima se acumula cola |
 | Coalescencia | por entidad: la última observación sustituye a la anterior; los eventos auditivos y de acción se agregan, no se descartan | el estado percibido es un instantáneo, no un historial |
 | Cola | profundidad 1 con fusión; si llega una observación mientras el ciclo está ocupado, se fusiona con la pendiente | no crece sin límite |
-| Desbordamiento | contador `dropped_obs` con motivo y `tick` | métrica de E9; si supera el 1 % de los ticks, la corrida se declara inválida |
+| Desbordamiento | contador `obs_frames_lost` con motivo | métrica de E9; si supera el 1 % de los **frames generados**, la corrida se declara inválida |
 
 El ciclo cognitivo es **dirigido por disparadores con un mínimo de 125 ms reales entre ciclos**; no es un bucle de 20 Hz virtuales ejecutado a 60×. A 60×, un ciclo corresponde a **7,5 s virtuales** como máximo, y el personaje sigue ejecutando su acción mientras tanto.
+
+#### 2.1.1 Contadores: qué se cuenta y con qué denominador (F4-09)
+
+`dropped_obs ≤ 1 % de los ticks` era imposible de cumplir por aritmética: a 60× hay 1.200 ticks por segundo real y el cerebro sostiene 8 ciclos, así que el 99,3 % de las instantáneas **no se entrega nunca**. Contar eso como pérdida haría fallar todas las corridas; contar solo lo entregado ocultaría las pérdidas reales. Se separan las magnitudes y se fija el denominador.
+
+| Contador | Qué cuenta | Denominador del 1 % |
+|---|---|---|
+| `world_ticks_processed` | ticks lógicos ejecutados por el mundo | — (contexto) |
+| `obs_frames_generated` | frames `obs/2` que el puente **decide** construir según `OBS_RATE_MAX` | **es el denominador** |
+| `obs_frames_delivered` | frames entregados al cerebro (incluye los fusionados que llegan como pendiente) | — |
+| `obs_frames_coalesced` | frames sustituidos de forma **intencionada** por la política de coalescencia | **no** cuentan como pérdida |
+| `obs_frames_lost` | frames generados que ni se entregaron ni se fusionaron (cola llena, error, timeout) | `obs_frames_lost / obs_frames_generated` |
+| `obs_frames_dropped_overflow` | subconjunto de `lost` por desbordamiento de cola | se reporta aparte, con motivo |
+| `events_aggregated` | eventos auditivos y de acción agregados en un frame | — |
+| `critical_events_lost` | eventos marcados críticos (`object_moved` propio, `TOLD` dirigido al agente, fin de acción) que se perdieron | **debe ser 0**; cualquier valor > 0 invalida la corrida |
+
+**Regla.** Un frame coalescionado es una decisión de diseño, no un fallo: la última observación sustituye a la anterior **conservando los eventos**. Un frame perdido es un fallo. La corrida se invalida si `obs_frames_lost / obs_frames_generated > 0,01` o si `critical_events_lost > 0`. El tanto por ciento se reporta con su numerador y su denominador, nunca solo.
+
+**Eventos que no pueden perderse por coalescencia.** Los eventos auditivos y de acción no se sustituyen: se **acumulan** en el frame siguiente, con su `t` original y sin recortar la lista. Si la lista excede el tamaño del mensaje, el frame se parte; si no cabe, el evento se marca `critical` y su pérdida cuenta en `critical_events_lost`.
 
 ### 2.2 Escala de tiempo (definición única)
 
@@ -221,7 +240,7 @@ Criterio: `sha256(stream_A) == sha256(stream_B)` para la secuencia completa. Un 
 
 **Construcción de los pares (F3-10).** Que dos mundos generen un stream byte-idéntico no es automático: los tokens opacos (`ref`), los identificadores de episodio y el orden de las entidades también tienen que coincidir. Reglas de construcción, obligatorias:
 
-1. **Misma clave de episodio y misma enumeración de instancias.** Los dos mundos comparten `episode_key` y el orden de enumeración de entidades; `ref = HMAC(episode_key, instancia)` se calcula sobre el índice de instancia, no sobre su etiqueta ni su estado oculto. Así el par 1 (etiqueta distinta) produce los mismos tokens.
+1. **Misma clave de episodio, misma semilla y misma enumeración de instancias.** Los dos mundos comparten `world_seed`, `episode_key` y el orden de enumeración de entidades, y `ref` se calcula con el **procedimiento único** de `ARCHITECTURE` §4.2: `trunc_64(HMAC-SHA256(HKDF(world_seed, "obs-ref"‖episode_key), uint32(índice)))`, sobre el índice de instancia y nunca sobre su etiqueta, su posición o su estado oculto. Así el par 1 (etiqueta distinta) produce los mismos tokens, y no hay una segunda definición de `ref` en el proyecto.
 2. **Aleatoriedad observable compartida, aleatoriedad oculta separada.** `rng.clima`, `rng.npc`, `rng.eventos` se siembran igual en ambos mundos y **ningún RNG observable consume números por un estado oculto**. La variable oculta del par vive en un `rng.hidden` propio del evaluador o en un campo que no altera ninguna trayectoria observable.
 3. **El estado oculto no puede cambiar el texto ni el horario.** Por eso el par 1 se ejecuta con el **texto de enseñanza congelado**: el NPC no pronuncia la etiqueta en la ventana de la prueba. Si la pronunciara, el par dejaría de ser observablemente idéntico y la prueba no mediría fuga, mediría enseñanza.
 4. **Ventana de comparación.** Se comparan los primeros `N = 600` ticks virtuales de cada mundo (30 s virtuales), con el agente en modo guionizado (sin aprendizaje) para que ninguna decisión propia introduzca divergencia. Se repite con el agente en modo activo usando la misma política congelada y la misma semilla de decisión.
@@ -229,9 +248,16 @@ Criterio: `sha256(stream_A) == sha256(stream_B)` para la secuencia completa. Un 
 
 ### 7.2 T-espía
 
-Clasificador simple (regresión logística) por variable oculta sobre el stream. **Criterio: el límite superior del IC 95 % del AUC ≤ 0,55**, no el valor puntual: un AUC de 0,52 con IC [0,35; 0,69] no es evidencia de ausencia. El IC se obtiene por bootstrap sobre episodios (10.000 remuestreos, unidad = episodio, nunca tick).
+Tres clasificadores por variable oculta sobre el stream, los mismos en `ARCHITECTURE` §4.4, `EXPERIMENT_PLAN` E10 y A10b: (a) regresión logística sobre las 24 dimensiones agregadas por entidad y por ventana; (b) árbol de decisión de profundidad 4; (c) gradient boosting de 100 árboles. **Criterio: el límite superior del IC 95 % del AUC ≤ 0,55**, no el valor puntual: un AUC de 0,52 con IC [0,35; 0,69] no es evidencia de ausencia. El IC se obtiene por bootstrap sobre episodios (10.000 remuestreos, unidad = episodio, nunca tick).
 
-Modelos espía: (a) regresión logística sobre las 24 dimensiones agregadas por entidad y por ventana; (b) árbol de decisión de profundidad 4; (c) gradient boosting de 100 árboles como sensibilidad. Los tres se reportan; el criterio se aplica al mejor de los tres. Un AUC bajo en los tres **no prueba ausencia**: reduce la sospecha hasta donde alcanza la familia de modelos.
+**Cómo se evita el optimismo de elegir el mejor espía (F4-13).** Quedarse con el mayor AUC de tres modelos y juzgarlo con el IC calculado sobre los mismos datos sobreestima la fuga. Procedimiento cerrado:
+
+1. Los episodios se parten en **calibración** (60 %), **selección** (20 %) y **prueba** (20 %), por bloques temporales, no al azar.
+2. El modelo y sus hiperparámetros se eligen con validación cruzada **solo en calibración**.
+3. El AUC que se compara con 0,55 se mide en **prueba**, que no se usó para elegir ni ajustar nada, y su IC se calcula ahí.
+4. Los tres modelos se reportan con su AUC de prueba y su IC. Si se prefiere un criterio conservador sin selección, se toma el **máximo de los tres límites superiores** y se compara con 0,55; ambas rutas se declaran en el pre-registro y no se elige después.
+
+Un AUC bajo en los tres **no prueba ausencia**: reduce la sospecha hasta donde alcanza la familia de modelos.
 
 Variables ocultas evaluadas: etiqueta de T1, lugar de un objeto no visible, necesidad del NPC, `reliability` del NPC, clima, evento futuro, y la identidad real de instancia. Se añaden las variables que use cada tarea (T2: lugar/participante; T3: siguiente evento).
 
@@ -256,7 +282,13 @@ Criterio de fuga: en **P-verdad**, la exactitud de T1 no debe superar `1/10 + 0,
 ## 8. Comunicación
 
 - TCP loopback, JSON Lines, un mensaje por línea. Sin ZeroMQ.
-- El mundo etiqueta con `tick`; el cerebro responde con `tick_de_decisión`. Acciones con tick anterior se rechazan y registran.
+- **Protocolo de acción (F4-10).** El mundo sigue avanzando mientras el cerebro decide, así que la regla anterior «se rechaza toda acción con `tick` anterior al actual» hacía que, a 60×, casi toda acción llegara obsoleta: 125 ms de deliberación son 7,5 s virtuales. La acción ya no se identifica por el tick del mundo sino por una decisión: `act/2 = {decision_id, obs_tick, action, args, valid_until_tick}`.
+  - `decision_id` es un contador del cerebro, único por corrida; sirve para emparejar la traza y para descartar duplicados por reconexión.
+  - `obs_tick` es el tick de la observación que originó la decisión: es un dato de auditoría, no una condición de aceptación.
+  - `valid_until_tick = obs_tick + ⌈0,5 s virtuales × escala⌉` (a 60×, 30 ticks): una acción fuera de plazo se rechaza con motivo `EXPIRED`.
+  - Dentro del plazo, el mundo **revalida las precondiciones sobre el estado actual** (`take` exige el objeto a alcance, `move_to` exige destino alcanzable, `use` exige el objeto presente). Si ya no se cumplen, se rechaza con motivo concreto (`PRECONDITION_FAILED`), se registra y **no** se aplica una versión degradada.
+  - Cada rechazo deja `(decision_id, obs_tick, tick_actual, motivo)` en `run.jsonl`. Se reportan las tasas de `EXPIRED`, `PRECONDITION_FAILED` y `accepted`; si `EXPIRED` supera el 5 %, la latencia del ciclo está fuera de presupuesto y se trata como fallo de E9, no como comportamiento del agente.
+  - **No se pausa el mundo.** La alternativa —congelar la simulación mientras el cerebro decide— cambiaría el modelo temporal y el coste de pared, y este diseño no la usa (decisión D-20, §11).
 - Reconexión: si el cerebro cae, el mundo pausa al protagonista, guarda y espera. Al reconectar envía `obs/2` completo.
 - Headless: `godot --headless`, mismo binario, sin render.
 
@@ -268,7 +300,7 @@ MVP (8): `move_to`, `look_at`, `take`, `drop`, `use`, `greet`, `ask`, `wait`.
 
 `MVP_ACTIONS ⊂ WORLD_ACTIONS`. Ampliar el repertorio es una decisión experimental.
 
-Cada acción tiene precondiciones verificables y postcondiciones comprobables. Un rechazo no es un error del motor: es señal de aprendizaje.
+Cada acción tiene precondiciones verificables y postcondiciones comprobables. **Un rechazo por precondición es información; un rechazo por plazo es un fallo de latencia** y se contabiliza como tal (§8). Al recibir una acción dentro de su plazo, el mundo revalida las precondiciones sobre el estado **actual**, no sobre el de la observación que originó la decisión.
 
 ---
 
@@ -306,7 +338,10 @@ Reanudación: se carga `world.save`, se valida el tick, se pide `obs/2` completo
 | 10 h virtuales a 60× | 10 min de pared nominales (medido en E9) |
 | Godot con render, 1× | 15–25 % de un núcleo, 200–300 MB |
 | 12 NPC con utilidad simple | < 2 % de un núcleo |
-| Paquetes `obs/2` | 1–6 KB × 20 Hz = 20–120 KB/s |
+| Tráfico del mundo (interno, tick a tick) | 1–6 KB por tick × 20 Hz virtuales = **20–120 KB/s virtuales**; a 60× serían 1,2–7,2 MB/s reales si se enviara cada tick |
+| `obs/2` **enviados al cerebro** tras coalescencia | 8 frames/s reales × 1–6 KB = **8–48 KB/s reales**, independiente de la escala (es `OBS_RATE_MAX`, no la tasa del mundo) |
+| Eventos agregados en el frame | 0,2–1,5 KB por frame → **1,6–12 KB/s reales** |
+| Tráfico real medido (E9) | mundo→puente + puente→cerebro + `act/2`; se reporta por régimen y se compara con la cota anterior |
 | Guardado | < 50 ms cada 5 min |
 
 El render nunca debe ser la causa de que el cerebro «no llegue»: si el presupuesto se agota, se baja la velocidad o se apaga el render, no se recorta la cognición en silencio.

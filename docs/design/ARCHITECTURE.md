@@ -129,14 +129,39 @@ El render es un tercer consumidor del estado del mundo y no participa en el bucl
 ### 4.2 Reglas duras
 
 1. **Sin semántica.** No hay `type`, `name`, `kind`, `affordance`, `label` ni equivalente. El agente debe aprender que dos objetos se comportan igual, no leerlo.
-2. **Sin identidad de mundo.** `ref` es un token aleatorio por episodio (derivado de `HMAC(secret_episodio, world_id) truncado`), no el id del simulador. No se reutiliza entre ejecuciones ni entre episodios; un objeto que sale de FOV y vuelve recibe un `ref` nuevo. Memorizar instancias no es posible por nombre. `ref` solo vale **dentro del episodio**: la identidad que persiste entre episodios la construye el agente y se define en §4.5.
+2. **Sin identidad de mundo.** `ref` es un token opaco por episodio, **no** el id del simulador, y se calcula con **un solo** procedimiento en todo el proyecto (F4-14):
+
+   ```
+   key_episodio = HKDF(world_seed, info = "obs-ref" || episode_key)
+   ref          = trunc_64( HMAC-SHA256(key_episodio, uint32(indice_de_instancia)) )
+   ```
+
+   Entran solo `world_seed`, `episode_key` y el índice de enumeración de la instancia. No entran la etiqueta, el estado oculto, la posición, `tick`, `t_obs` ni el id del mundo: dos mundos con la misma `episode_key` y la misma enumeración producen los mismos tokens aunque difieran en todo lo demás, que es lo que exige la prueba de identidad (§4.4). La versión anterior usaba `HMAC(secret_episodio, world_id)`, que dependía de un secreto del mundo y no era reproducible entre pares; convivía además con la variante `HMAC(episode_key, instancia)` de `VIRTUAL_WORLD` §7.1, y dos definiciones del mismo token hacen que la prueba de identidad no signifique nada. Un objeto que sale de FOV y vuelve recibe un `ref` nuevo; `ref` solo vale **dentro del episodio**, y la identidad entre episodios la construye el agente (§4.5).
 3. **Sin lista de ocluidos.** La ausencia de un objeto no se comunica. Si el agente recuerda que estaba ahí, es su creencia, no un dato del mundo.
 4. **Sin eventos no percibidos.** Un `object_moved` solo se emite si el movimiento ocurrió dentro del cono y sin oclusión, o si se oyó. No hay `from`/`to` de lo que no se ve.
-5. **Sin reloj ni clima verdaderos.** `light`, `temp_c` y `noise_db` son magnitudes sensoriales; `t_obs` es tiempo local del agente, no la hora del mundo. No se anuncia lluvia ni un evento futuro.
+5. **Sin reloj ni clima verdaderos.** `light`, `temp_c` y `noise_db` son magnitudes sensoriales; `t_obs` es **tiempo transcurrido desde el inicio del episodio**, en segundos virtuales, del reloj monótono del puente. No es la hora del mundo, no tiene origen en el día virtual y no se reinicia al reconectar. No se anuncia lluvia ni un evento futuro. El contrato completo está en §4.2.1.
 6. **Sin `conf` del simulador.** La confianza es del agente y se mide con ECE.
 7. **Texto pre-transcrito.** `auditory.text` llega ya transcrito por el mundo. El MVP prueba **grounding palabra-referente**, no reconocimiento del habla. Se declara en el informe.
 8. **`held_ref`** solo aparece si el agente sostiene algo (propiocepción). `energy` es propiocepción; no es el estado interno de nadie más.
-9. **`tick`** es un contador monótono del mundo, necesario para descartar acciones obsoletas; no informa del futuro.
+9. **`tick`** es **metadato de transporte**, no una magnitud perceptible: el adaptador `S1` lo elimina antes de construir el `PerceptFrame` de 24 dimensiones, de modo que no entra en características, memoria semántica, modelo predictor ni en la puntuación de identidad. Se conserva solo en el sobre del mensaje para validar la secuencia, emparejar la traza y rellenar `obs_tick` de `act/2` (§6). Un agente que lo leyera podría inferir el tiempo transcurrido con precisión de tick; por eso no lo lee.
+
+### 4.2.1 Reloj, metadatos y qué puede inferir el agente (F4-10)
+
+El contrato anterior decía «no se proporciona un reloj verdadero» y a la vez enviaba `tick` y `t_obs` en cada frame, sin decir cuál de los dos era perceptible. Se cierra así:
+
+| Campo | Naturaleza | ¿Llega a la percepción? | ¿Qué permite inferir? |
+|---|---|---|---|
+| `tick` | contador monótono del mundo, 20 Hz virtuales | **no**: se consume en `S1` y no se copia al `PerceptFrame` | nada; no es accesible al agente |
+| `t_obs` | segundos virtuales desde el inicio del episodio | **sí**, como magnitud sensorial declarada | el tiempo transcurrido **dentro del episodio**; no la hora del día, ni el día, ni la estación |
+| `episode` | identificador de episodio | **no** | nada |
+| `ambient` | luz, temperatura, ruido | sí, magnitudes sensoriales | el agente puede inferir la **fase** del ciclo día/noche desde `light`, que es información sensorial legítima y no un reloj |
+
+**Consecuencias, declaradas.**
+
+1. **El tiempo transcurrido es una señal permitida.** `t_obs` es parte del contrato sensorial y puede usarse (por ejemplo, en la continuidad de §4.5). No se elimina porque un agente biológico también percibe el paso del tiempo.
+2. **Las rutinas y los horarios no se regalan.** `t_obs` empieza en 0 en cada episodio y no está alineado con el reloj del mundo; dos episodios distintos con la misma escena pueden tener `t_obs` muy distintos. Para inferir un horario, el agente tendría que acumular `t_obs` entre episodios y correlacionarlo con la luz; eso es inferencia, no lectura.
+3. **Prueba de fuga temporal (nueva, E10-T).** Se añaden pares con **desplazamiento temporal**: mismos observables y misma escena, con el episodio empezando en instantes distintos del día virtual (±3 h) y `t_obs` desplazado en consecuencia. El stream debe ser idéntico salvo en `t_obs` y en `light`; si algún otro campo cambia con el instante de inicio, hay fuga por reloj. Un espía entrenado para predecir la hora del mundo desde `t_obs` y `light` debe quedar en el azar (AUC ≤ 0,55, límite superior).
+4. **`t_obs` no reinicia la memoria.** Al reanudar, el agente recibe el salto declarado (`VIRTUAL_WORLD` §10) y `t_obs` continúa desde el inicio del episodio, no desde la reconexión.
 
 ### 4.3 Vector de 24 características (`PerceptFrame`)
 
@@ -161,7 +186,7 @@ Ninguna de las 24 es una categoría. La categoría, si emerge, emerge en M3 como
 | Prueba | Procedimiento | Criterio |
 |---|---|---|
 | T-identidad | Pares de mundos que difieren solo en estado oculto, con `episode_key`, enumeración y RNG observables compartidos (`VIRTUAL_WORLD` §7.1) | `sha256(stream_A) == sha256(stream_B)` para todo par |
-| T-espía | Tres modelos (logística, árbol, boosting) sobre el stream para cada variable oculta | **límite superior del IC 95 % del AUC ≤ 0,55**, no el valor puntual |
+| T-espía | Tres modelos (logística, árbol de profundidad 4, boosting de 100 árboles) sobre el stream para cada variable oculta; modelo e hiperparámetros elegidos en calibración, AUC juzgado en episodios de prueba no usados para elegir (`VIRTUAL_WORLD` §7.2) | **límite superior del IC 95 % del AUC ≤ 0,55** en el conjunto de prueba, no el valor puntual; se reportan los tres y no se elige el mejor después de ver el resultado |
 | T-permutación | Tres pruebas separadas: verdad del evaluador, texto enseñado, ambas (`VIRTUAL_WORLD` §7.3) | P-verdad: exactitud ≤ 1/10 + 0,10; P-texto: la exactitud **debe** caer al azar |
 
 T-identidad es la prueba fuerte: no depende de la capacidad del espía. Un solo par distinto invalida la campaña. Ninguna de las tres pruebas autoriza a escribir que la fuga está «eliminada»: autorizan a afirmar que el diseño **puede detectarla**, con la familia de modelos declarada.
@@ -170,8 +195,8 @@ T-identidad es la prueba fuerte: no depende de la capacidad del espía. Un solo 
 
 Quitar la identidad estable evita la fuga, pero deja un problema abierto: si un objeto que sale del campo visual vuelve con otro `ref`, ¿cómo sabe el agente que es el mismo? Sin una respuesta, ni la memoria episódica ni las estadísticas de fiabilidad de un NPC pueden funcionar. El diseño completo, con umbrales y reglas de error, está en `docs/design/COGNITIVE_SYSTEMS.md` §2.3. Contrato mínimo:
 
-1. **La clave la genera el agente.** `iid` (identidad interna) es un contador propio más el hash de la primera observación. No se deriva del `ref`, ni del id del mundo, ni de la etiqueta. El mundo nunca la conoce y no puede usarla para nada.
-2. **La asociación es una hipótesis con puntuación.** `match_conf ∈ [0,1]` se calcula con un modelo declarado (apariencia + continuidad espaciotemporal + firma de comportamiento), no con una probabilidad calibrada. Por debajo de `θ_open = 0,45` se abre una instancia nueva; por encima de `θ_match = 0,75` se asocia; en la banda intermedia la instancia queda `ID_UNCERTAIN`.
+1. **La clave la genera el agente.** `iid = (n_contador, sha256(F_{0..2})[:16])`, donde `F_{0..2}` son los **tres primeros `PerceptFrame` de 24 dimensiones** de la instancia, cuantizados a tres decimales y serializados en orden fijo. Entran solo magnitudes perceptibles: color, tamaño aparente, posición egocéntrica, distancia, orientación, fracción visible, movimiento, ocupación 3×3, densidad de bordes y altura. **No entran** `ref`, `tick`, `t_obs`, `episode`, `episode_key`, el id del mundo ni la etiqueta; así el mismo objeto en dos corridas produce hashes comparables pero nunca una clave estable de mundo. El mundo no conoce `iid` y no puede condicionar nada a ella.
+2. **La asociación es una hipótesis con puntuación.** `match_conf ∈ [0,1]` se calcula con un modelo declarado (apariencia + continuidad espaciotemporal + firma de comportamiento), no con una probabilidad calibrada. Por debajo de `θ_open = 0,45` se abre una instancia nueva; por encima de `θ_match = 0,75` se asocia; en la banda intermedia la instancia queda `ID_UNCERTAIN`. **0,45 y 0,75 son estimaciones de diseño, no umbrales calibrados**: no se presentan como validados hasta que E5/E8 midan `id_error_rate` con ellos, y su sensibilidad se reporta (0,35/0,65 y 0,55/0,85) sin cambiar el principal después de ver los datos.
 3. **Consecuencia epistémica de la duda.** Una creencia derivada de una asociación `ID_UNCERTAIN` se registra con procedencia `INF` y `κ = 0,2`, nunca como `OBS`, y no sostiene acciones irreversibles hasta que otra observación la confirme.
 4. **Sin fusión silenciosa.** Dos instancias que resultan ser la misma persona se fusionan con registro explícito (`n_merges`, recálculo de los contadores Beta con penalización); una fusión equivocada se deshace con `n_splits` y las estadísticas vuelven al prior, no se reparten a ciegas.
 5. **Los `ref` no se guardan como clave.** Pueden quedar en el payload de un evento como atributo de la observación, pero ninguna consulta, índice ni creencia los usa como identidad entre episodios.
@@ -238,17 +263,21 @@ PROCEDIMIENTO asignar(ops, B_cpu, R_max):
   si costo(esenciales) > B_cpu:            # no cabe ni el suelo
       devolver degradar_esenciales(esenciales, B_cpu)   # orden fijo, registra deficit
   resto ← ops \ esenciales
-  admisibles ← {S ⊆ resto : S es cerrado bajo prerequisitos(S)}   # dependencias
-  mejor ← ∅ ; mejor_valor ← -∞
-  para cada S ⊆ admisibles:                # 2^|resto| ≤ 4096
-      si costo(esenciales ∪ S) > B_cpu: continuar
+  A ← {S : S ⊆ resto  y  S es cerrado bajo prerequisitos}   # conjuntos admisibles
+  mejor ← ∅ ; mejor_valor ← -∞ ; mejor_costo ← +∞          # inicializados antes de comparar
+  para cada S ∈ A:                        # recorre los admisibles, |A| ≤ 2^|resto| ≤ 4.096
+      c ← costo(esenciales ∪ S)
+      si c > B_cpu: continuar
       si rss_proyectado(esenciales ∪ S) > R_max: continuar
-      v ← Σ u_i ; c ← costo(esenciales ∪ S)
-      si (v, -c) > (mejor_valor, -mejor_costo): mejor ← S ; mejor_valor ← v ; mejor_costo ← c
+      v ← Σ_{i ∈ esenciales ∪ S} u_i
+      si v > mejor_valor  o  (v = mejor_valor  y  c < mejor_costo):
+          mejor ← S ; mejor_valor ← v ; mejor_costo ← c
   devolver esenciales ∪ mejor
 ```
 
-Coste [EST] < 0,5 ms por ciclo con n = 12; se mide en E9. No se usa greedy: con n ≤ 12 la solución exacta es más simple de auditar y no requiere justificar un ratio `u/c`.
+**Qué se corrigió (F4-16).** El pseudocódigo anterior escribía `para cada S ⊆ admisibles`, que enumera los subconjuntos **del conjunto de conjuntos** —no los conjuntos admisibles—, y comparaba con `mejor_costo` antes de darle valor, de modo que la primera solución del empate lexicográfico se comparaba contra basura (o fallaba, según el lenguaje). Ahora el bucle recorre `S ∈ A`, donde `A` es el conjunto de subconjuntos cerrados bajo prerequisitos, y `mejor_valor`/`mejor_costo` se inicializan antes del bucle.
+
+**Sobre las 4.096 combinaciones.** `|resto| ≤ 12`, de modo que `|A| ≤ 2^12 = 4.096` conjuntos admisibles; la poda por prerequisitos reduce ese número. Cada evaluación cuesta `O(|ops|)`, así que la cota superior de trabajo es `4.096 × 12 ≈ 4,9 × 10⁴` sumas y comparaciones elementales, no 4.096 operaciones completas de planificación. La estimación < 0,5 ms por ciclo con n = 12 es una proyección [EST] y se mide en E9; si no se cumple, el presupuesto de §5.3 es el que se recalibra, no el algoritmo el que se declara barato. No se usa greedy: con n ≤ 12 la solución exacta es más simple de auditar y no requiere justificar un ratio `u/c`.
 
 **Dependencias.** Una operación solo puede financiarse si sus prerequisitos también lo están (`PREDICT` requiere el contexto de `S2`; `BELIEF_QUERY` requiere `RECALL` si la creencia no está en memoria de trabajo; `EXPERIMENT` requiere `ASK` o una acción física). El knapsack enumera solo subconjuntos cerrados bajo prerequisitos, de modo que nunca se paga una operación huérfana.
 
@@ -310,7 +339,9 @@ Solución: **atribución contrafactual offline**.
 | Latencia de pared | `perf_counter_ns` | p95 y p99 | ms |
 | RSS | `psutil` | pico | MB |
 
-**Puertas** (deben cumplirse las dos, para C frente a A y frente a B):
+**Comparador (F4-06).** El contraste que decide es **C frente a B** (presupuesto fijo): es la política que H2 afirma superar. **A** se reporta como comprobación secundaria pre-registrada, con su IC, y no decide; **D** no se compara. La exigencia anterior de «cumplir frente a A y frente a B» convertía una hipótesis de eficiencia en dos pruebas con el mismo α y no decía cuál manda.
+
+**Puertas** (deben cumplirse las dos, y se juzgan por las cotas de su IC del 95 % —el nivel que corresponde al 2,5 % por ruta—, no por las medias):
 
 - **G1 latencia.** `p95_C ≤ 120 ms` y `p99_C ≤ 250 ms`, y además `p95_C ≤ p95_B + 10 ms` (margen de no inferioridad pre-registrado).
 - **G2 memoria.** `RSS_C ≤ 700 MB` y `RSS_C ≤ RSS_B + 10 %`.
@@ -320,9 +351,11 @@ Solución: **atribución contrafactual offline**.
 - **S1 capacidad.** `capacidad_C ≥ capacidad_B + 10 puntos` **y** `CPU_C ≤ CPU_B + 5 %`.
 - **S2 CPU.** `CPU_C ≤ 0,75 · CPU_B` **y** `capacidad_C ≥ capacidad_B − 5 puntos`.
 
-Éxito de C = G1 ∧ G2 ∧ (S1 ∨ S2), frente a **A** y frente a **B**, con las cuatro magnitudes reportadas en la misma tabla. Frente a D no se exige ganar: D es una cota superior con información perfecta sobre el mismo flujo, no una prueba causal. Si D no supera a B, el problema no tiene señal explotable y H2 se declara no testable en este mundo.
+Éxito de C = G1 ∧ G2 ∧ (S1 ∨ S2) frente a **B**, con las cuatro magnitudes reportadas en la misma tabla y con A en tabla aparte. Frente a D no se exige ganar: D es una cota superior con información perfecta sobre el mismo flujo, no una prueba causal. Si D no supera a B, el problema no tiene señal explotable y H2 se declara no testable en este mundo.
 
-Los cinco puntos de capacidad son un ítem de 20 de la batería; los márgenes del 5 % y 10 % y los 10 ms se fijan antes de la campaña y no se renegocian tras ver los datos.
+**Multiplicidad (F4-07).** S1 y S2 son dos rutas de éxito: con las dos al mismo α, el error de la unión se duplica. Se reparte α/2 = 0,025 por ruta, que es el nivel de un IC bilateral del 95 % usado unilateralmente; dentro de cada ruta la conjunción es un IUT y no se reparte más. La tabla completa de contrastes, márgenes y cotas está en `HYPOTHESIS_MATRIX` §5.10.
+
+**Granularidad del margen (F4-02, corregida).** Se retira «cinco puntos son un ítem de 20»: con `S = 100·(4T1+5T2+4T3)/13`, un ítem de T2 mueve 1,28 puntos y uno de T3, 0,62, así que 5 puntos valen entre 4 y 8 ítems según la tarea, y 10 puntos entre 8 y 16. Los márgenes del 5 %, 10 %, 10 ms y 700 MB se fijan antes de la campaña y no se renegocian tras ver los datos.
 
 ---
 
@@ -330,7 +363,7 @@ Los cinco puntos de capacidad son un ítem de 20 de la batería; los márgenes d
 
 Disparadores: evento percibido, fin de acción, deuda de consolidación, hambre/sueño. Sin disparador, el proceso duerme (`select` con timeout, CPU ≈ 0).
 
-**Cadencia y cola (F3-14).** El ciclo se ejecuta como máximo una vez cada `125 ms` reales (≈ 8 ciclos/s, la capacidad del presupuesto de pared) y solo si hay un disparador. Las observaciones que llegan mientras el ciclo está ocupado se **fusionan** con la pendiente (por entidad, la última sustituye a la anterior; los eventos auditivos y de acción se agregan). La cola tiene profundidad 1 con fusión y el desbordamiento se cuenta en `dropped_obs`. A 60×, un ciclo cubre como mucho 7,5 s virtuales; el mundo sigue a 20 Hz y el personaje ejecuta la acción en curso. Esto impide que el ciclo cognitivo se convierta en un bucle de 20 Hz virtuales ejecutado a 60× (1.200 ciclos por segundo real).
+**Cadencia y cola (F3-14).** El ciclo se ejecuta como máximo una vez cada `125 ms` reales (≈ 8 ciclos/s, la capacidad del presupuesto de pared) y solo si hay un disparador. Las observaciones que llegan mientras el ciclo está ocupado se **fusionan** con la pendiente (por entidad, la última sustituye a la anterior; los eventos auditivos y de acción se agregan). La cola tiene profundidad 1 con fusión; las pérdidas se cuentan en `obs_frames_lost` y el porcentaje se calcula sobre `obs_frames_generated`, nunca sobre los ticks del mundo (`VIRTUAL_WORLD` §2.1.1). Las coalescencias intencionadas se cuentan aparte y no son pérdidas. A 60×, un ciclo cubre como mucho 7,5 s virtuales; el mundo sigue a 20 Hz y el personaje ejecuta la acción en curso. Esto impide que el ciclo cognitivo se convierta en un bucle de 20 Hz virtuales ejecutado a 60× (1.200 ciclos por segundo real).
 
 ```
 PROCEDIMIENTO ciclo(trigger, obs):
@@ -352,7 +385,7 @@ PROCEDIMIENTO ciclo(trigger, obs):
 Reglas:
 
 - **Latencia máxima:** si el ciclo supera `B_wall` (p95 ≤ 120 ms; p99 ≤ 250 ms), se emite la mejor acción disponible y se registra `timeout`. No se bloquea el mundo. `B_cpu` se comprueba por separado con `process_time_ns`; un ciclo puede agotar `B_cpu` sin agotar `B_wall` y viceversa.
-- **Acción obsoleta:** el mundo rechaza `act/2` con `tick` anterior al actual y lo registra como señal de aprendizaje.
+- **Acción obsoleta (F4-10):** `act/2` viaja con `decision_id`, `obs_tick` y `valid_until_tick` (`VIRTUAL_WORLD` §8). Pasado el plazo, el mundo responde `EXPIRED`; dentro del plazo revalida precondiciones sobre el estado actual y puede responder `PRECONDITION_FAILED`. Cualquiera de los dos se registra con su motivo y se reporta su tasa; ninguno se aplica degradado. El rechazo **no** se usa como señal de aprendizaje de la habilidad por defecto: un `EXPIRED` es un fallo de latencia del ciclo (E9), no una acción mal elegida.
 - **Sin acción segura:** si A1 no valida nada, se emite `wait` y se registra; no se improvisa.
 
 ---
@@ -391,7 +424,19 @@ Este esquema es el único válido; la semántica de cada estado, el orden obliga
 - Escritura transaccional por ciclo; `PRAGMA wal_checkpoint(TRUNCATE)` cada 200 episodios o 60 s virtuales.
 - El mundo guarda su estado por separado; el cerebro guarda su tick de referencia.
 - `PRAGMA integrity_check` al inicio; backup diario.
-- `episodes` es append-only: nunca se reescribe una fila. `level` es residencia, no contenido.
+**Append-only, definido una sola vez (F4-12).** Decir que `episodes` «es append-only y nunca se reescribe una fila» era falso en cuanto la propia tabla tiene `state`, `archive_ref` y `gist`, que cambian. La definición vigente, idéntica en `COGNITIVE_SYSTEMS` §3.2:
+
+1. **El contenido lógico y su hash son inmutables.** `content_hash`, `created_at` y los datos del episodio original no cambian nunca.
+2. **Los metadatos de residencia sí cambian.** `state`, `archive_ref`, `archive_sha256`, `purge_hash`, `bytes_hot`, `bytes_cold`, `hash_verifiable`, `gist` y `schema_id` son residencia, no contenido.
+3. **El historial de transiciones es append-only.** Cada cambio deja una fila en `episode_lifecycle` con fecha, motivo, hashes y bytes movidos; esa tabla nunca se actualiza ni se borra.
+4. Ninguna otra escritura toca `episodes`: no hay `UPDATE` fuera de las transiciones de §3.2.1 de `COGNITIVE_SYSTEMS` ni `DELETE` salvo el de los eventos en `PURGED`.
+
+**Física de SQLite (F4-12).** Que un `UPDATE` deje libre una página **no** reduce el archivo: con `auto_vacuum = NONE` (el valor por defecto) las páginas liberadas quedan en la lista libre y solo se reutilizan. La afirmación anterior de que la compactación «libera bytes» medidas con `page_count` no era suficiente para probar que `nemo.db` se hace más pequeño.
+
+- **Política elegida:** `PRAGMA auto_vacuum = INCREMENTAL` **antes de crear las tablas** (es la única forma: cambiarlo después exige `VACUUM` completo), y `PRAGMA incremental_vacuum(N)` tras cada transición de residencia, en la ventana de mantenimiento.
+- **Regla de lectura:** un archivo que no baja tras `incremental_vacuum` no es un fallo de la política; significa que no había páginas libres al final del archivo. Se reporta, no se fuerza un `VACUUM` completo en mitad de una corrida.
+- **Qué se mide, por separado** (en cada checkpoint): bytes vivos del contenido, `page_count × page_size`, `freelist_count`, tamaño de `nemo.db`, de `nemo.db-wal` y de `nemo.db-shm`, y el tamaño del archivo frío cuando exista. `page_count` sin `freelist_count` no dice cuánto se puede recuperar, y ninguna de las dos dice cuánto ocupa el archivo.
+- **Si el propietario prefiere no cambiar `auto_vacuum`** (`CLOSURE_REPORT` §11.18), el diseño sigue siendo válido con el espacio **reutilizable, no devuelto**, y en ese caso los techos se expresan sobre `page_count × page_size` y se declara que el archivo no se reduce.
 
 ---
 

@@ -78,7 +78,9 @@ Nunca se borra una creencia `OBS`: se marca `RETIRED` con su historial.
 
 #### 2.3.1 La clave: `iid` generado por el agente
 
-`iid = (contador_local, hash_de_la_primera_observación)`. Se crea cuando una observación no se asocia con ninguna instancia conocida y **nunca** se deriva del `ref`, del id del simulador ni de una etiqueta. Vive en `instances`/`agents`; el mundo no la conoce ni puede condicionar nada a ella.
+`iid = (n_contador, sha256(F_{0..2})[:16])`, con `F_{0..2}` = los tres primeros `PerceptFrame` de 24 dimensiones de la instancia, cuantizados a tres decimales y serializados en orden fijo (F4-14). Se crea cuando una observación no se asocia con ninguna instancia conocida y **nunca** se deriva del `ref`, del id del simulador ni de una etiqueta. Vive en `instances`/`agents`; el mundo no la conoce ni puede condicionar nada a ella.
+
+**Qué entra y qué no en el hash.** Entra solo lo perceptible: color, tamaño aparente, posición egocéntrica, distancia, orientación relativa, fracción visible, movimiento aparente, ocupación 3×3, densidad de bordes y altura. **No entra** `ref`, ni `tick`, ni `t_obs`, ni `episode`, ni `episode_key`, ni el id del mundo, ni la etiqueta, ni ninguna posición absoluta. La versión anterior decía «hash de la primera observación» sin enumerar los campos, de modo que el hash podía incluir sin querer un tiempo efímero y hacer que la misma instancia tuviera dos claves.
 
 #### 2.3.2 Puntuación de asociación
 
@@ -106,9 +108,28 @@ Umbrales: `θ_open = 0,45` (por debajo, instancia nueva), `θ_match = 0,75` (por
 
 **Fusión.** Cuando dos `iid` resultan ser la misma persona: se suman los contadores Beta, se añaden **dos pseudo-fallos** como penalización por la incertidumbre acumulada, se reapuntan las creencias afectadas a la instancia superviviente y se registra `n_merges`. Fusionar no es gratis: un `trust` alto construido sobre una fusión equivocada tiene que poder degradarse.
 
-**Tasa de error.** El evaluador conoce la identidad real (capa 4 de `VIRTUAL_WORLD` §4) y calcula `id_error_rate` = (fusiones falsas + separaciones falsas) / asociaciones. Es una **métrica de evaluación**, no una señal en línea: el agente no la recibe. Se reporta en E5 y E8 junto a la retención, porque un `trust` aprendido sobre identidades mal asociadas no significa nada.
+**Tasa de error, y su umbral de aceptación (F4-15).** El evaluador conoce la identidad real (capa 4 de `VIRTUAL_WORLD` §4) y calcula dos tasas separadas, porque fallan en direcciones distintas:
+
+| Tasa | Definición | Umbral de aceptación | Qué pasa si se supera |
+|---|---|---|---|
+| `false_merge_rate` | asociaciones que unen dos identidades reales / asociaciones | **≤ 0,05** | el `trust` por persona queda contaminado; E8 y la parte social de E5 **no son interpretables** |
+| `false_split_rate` | asociaciones que separan una identidad real / asociaciones | **≤ 0,10** | la retención por participante se subdivide; E2 y E8 **no son interpretables** en sus preguntas de participante |
+
+Son **métricas de evaluación**, no señales en línea: el agente no las recibe. Se reportan en E5 y E8 junto a la retención, y si alguna supera su umbral el resultado de esas tareas se declara **no interpretable** en lugar de reportarse con un asterisco. Los umbrales son decisiones de diseño, no constantes medidas: se congelan antes de la campaña.
 
 **Limitación declarada.** El MVP no tiene rasgos biométricos ni voz: dos personajes con la misma geometría, el mismo color y la misma rutina son indistinguibles para el agente, y eso se reporta como tal en lugar de fingir que se resuelve. Tampoco hay memoria de «quién dijo qué» más allá de la ventana de deduplicación.
+
+**Pruebas de identidad que la campaña debe incluir (F4-15).** Sin ellas, `id_error_rate` se mide solo en el caso fácil:
+
+| Prueba | Construcción | Qué mide |
+|---|---|---|
+| I-1 NPC parecidos | dos NPC con la misma geometría y color, distinta trayectoria y distinto horario | separación por `C` y `F`, no por apariencia |
+| I-2 objetos duplicados | dos copias del mismo tipo en la misma habitación, a 1 tile | ambigüedad declarada; el agente debe abstenerse, no acertar por azar |
+| I-3 reaparición entre episodios | un objeto sale de FOV durante ≥ 30 s virtuales y reaparece en otro lugar | recuperación por `fingerprint` + lugar + tiempo, sin `ref` |
+| I-4 cambio de apariencia | el mismo objeto con la luz cambiada (amanecer vs. noche) | robustez de `A` a la iluminación |
+| I-5 fusión inducida | dos `iid` distintos que resultan ser el mismo NPC tras un cambio de escena | `false_merge_rate` y recuperación con `n_merges` |
+
+**Cuándo la identidad invalida un experimento.** Si `false_merge_rate > 0,05` o `false_split_rate > 0,10`, las conclusiones que dependan de la identidad (fiabilidad por persona en E8, retención por participante en E2/E5) se declaran no interpretables; el resto de E5 —`S` global, CPU, RSS, almacenamiento— sigue siendo válido, porque no usa `iid` para puntuar.
 
 #### 2.3.4 Objetos
 
@@ -197,7 +218,8 @@ Comparar `archive_sha256` con `content_hash` está prohibido: son representacion
 
 **Transiciones (cada una en una transacción, con fila en `episode_lifecycle`):**
 
-1. `RAW → GIST`: se escribe `gist`, se comprime cada `payload` a `payload_z` (zstd nivel 3), se conserva `payload_sha256` y se marca `detail_level='gist'`. **Aquí sí se libera espacio caliente**: el `UPDATE` sustituye el TEXT por el BLOB y el ahorro se mide con `page_count × page_size` antes y después del checkpoint. Antes la transición creaba un resumen y dejaba el payload intacto: no reducía nada y se llamaba compactación sin serlo.
+0. **Antes de crear las tablas:** `PRAGMA auto_vacuum = INCREMENTAL` (F4-12). Es la única forma de que el espacio liberado se pueda devolver al sistema de archivos; cambiarlo después exige `VACUUM` completo. Si el propietario decide no cambiar el valor por defecto, se declara que el espacio queda **reutilizable y no devuelto**, y los techos se expresan sobre `page_count × page_size`.
+1. `RAW → GIST`: se escribe `gist`, se comprime cada `payload` a `payload_z` (zstd nivel 3), se conserva `payload_sha256` y se marca `detail_level='gist'`. **Aquí sí se liberan bytes lógicos**: el `UPDATE` sustituye el TEXT por el BLOB. El ahorro se mide con cuatro cifras y no con una: bytes vivos del contenido, `page_count`, `freelist_count` y tamaño del archivo; después se ejecuta `PRAGMA incremental_vacuum` en la ventana de mantenimiento. Antes la transición creaba un resumen y dejaba el payload intacto: no reducía nada y se llamaba compactación sin serlo. Y decir «libera bytes» mirando solo `page_count` tampoco era prueba de que el archivo menguara: con `auto_vacuum = NONE` las páginas liberadas se reutilizan y el archivo no baja.
 2. `GIST → SCHEMA_REF`: se rellena `schema_id`; no se toca `events` ni se liberan bytes.
 3. `SCHEMA_REF → ARCHIVED`: (a) serializar el episodio completo y escribir el fichero frío; (b) `fsync` y `archive_sha256`; (c) insertar en `archive_manifest` y en `episodes.archive_sha256`; (d) **solo entonces** `UPDATE events SET payload_z = NULL WHERE episode_id = ?`; (e) fila de ciclo de vida con `content_hash_before`, `content_hash_after` (igual, porque el contenido no cambia) y `archive_sha256`. El orden importa: si el proceso cae antes de (d), el payload está duplicado y se detecta; si cayera después de (d) sin (c), el payload se habría perdido y la auditoría lo marcaría como pérdida inesperada. Nunca se hace (d) antes de (c).
 4. `ARCHIVED → GIST` (relectura): se restaura `payload_z` desde el fichero, se calcula `restore_hash` y **se compara con `content_hash`**; solo si coincide se elimina la entrada de `archive_manifest`. Vuelve a haber una sola sede.

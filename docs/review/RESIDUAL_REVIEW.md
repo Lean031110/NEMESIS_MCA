@@ -5,6 +5,8 @@ Fecha: 2026-11-27 · Rama: `audit/design-corrections-01` · PR: [#2](https://git
 
 Naturaleza: **auditoría interna de consistencia** hecha por el mismo agente que redactó el diseño. No es una revisión independiente. No se ha escrito código, ni prototipos, ni workflows, ni infraestructura. No se ha ejecutado ningún experimento.
 
+> **Aviso de vigencia (fase 4).** Este informe es el registro de la fase 2 y se conserva como historial. Cuatro de sus correcciones quedaron superadas y **no deben citarse como estado actual**: (i) los criterios de H1 se llamaban `C1`/`C2` sobre `S(50)` y ahora son **CR** y **VD** sobre `S(100)` (`HYPOTHESIS_MATRIX` §2.1–§2.3); (ii) la potencia de H1 no es 0,808 sino la de su conjunción, **0,695–0,754** a n = 34 y 0,80 a **n ≈ 41** (§5.9); (iii) la simulación de Holm con `z` se sustituyó por **t pareada**, con **≈ 53** semillas para 0,80 de familia (§5.6); (iv) `ref` no es `HMAC(secret_episodio, world_id)` sino el procedimiento único de `ARCHITECTURE` §4.2. El estado vigente está en `FINAL_COHERENCE_REVIEW.md` §6–§8.
+
 ---
 
 ## 1. Qué se revisó

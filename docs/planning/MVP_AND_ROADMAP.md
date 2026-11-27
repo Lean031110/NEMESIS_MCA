@@ -87,7 +87,8 @@ Ruta crítica: P0 → P1 → P2 → P3 → P4 → P7 → P8. P5 y P6 se ejecutan
 | Prueba | Cuándo | Si falla |
 |---|---|---|
 | T-identidad (6 pares) | P2 | no se avanza; se corrige el contrato |
-| T-espía (AUC ≤ 0,55) | P2 | no se avanza |
+| T-espía (límite superior del IC del AUC ≤ 0,55, tres modelos) | P2 | no se avanza |
+| Fuga por reloj (`t_obs`) | P2 | no se avanza |
 | Determinismo (mismo hash) | P1 | no se avanza |
 | Presupuesto de CPU (media ≤ 40 ms) y latencia (p95 ≤ 120 ms) | P4 | se recorta alcance |
 | Reproducibilidad (misma semilla ⇒ misma traza) | P7 | la campaña no cuenta |
@@ -103,14 +104,14 @@ Ruta crítica: P0 → P1 → P2 → P3 → P4 → P7 → P8. P5 y P6 se ejecutan
 | A3 | T2 exactitud | ≥ 55 % | revisar M2/recuperación |
 | A4 | T3 supera baseline de frecuencia | +15 puntos top-3 | revisar P1 |
 | A5 | M1 > M2 en T2 (semántica vs. solo episodios) | ≥ 10 puntos | la semántica no aporta: eliminarla |
-| A6 | M1 > M3 (adaptativo vs. presupuesto fijo) | **Regla conjunta (R-06):** G1 (`p95 ≤ 120 ms`, `p99 ≤ 250 ms`, `p95 ≤ p95_M3 + 10 ms`) y G2 (`RSS ≤ 700 MB`, `≤ RSS_M3 + 10 %`), y **o** S1 (`+10 puntos de batería` **y** `CPU ≤ CPU_M3 + 5 %`) **o** S2 (`CPU ≤ 0,75·CPU_M3` **y** `≥ −5 puntos`); CPU **amortizada** por decisión | el metabolismo no aporta: eliminarlo |
+| A6 | M1 > M3 (adaptativo vs. presupuesto fijo) | **Criterio de `HYPOTHESIS_MATRIX` §5.10, juzgado por cotas de IC, no por medias:** G1a `p95 ≤ 120 ms`, G1b `p95 − p95_M3 ≤ 10 ms`, G1c `p99 ≤ 250 ms`, G2a `RSS ≤ 700 MB`, G2b `RSS/RSS_M3 ≤ 1,10`, y **o** S1 (S1a `+10 puntos` **y** S1b `CPU/CPU_M3 ≤ 1,05`) **o** S2 (S2a `CPU/CPU_M3 ≤ 0,75` **y** S2b `≥ −5 puntos`), con 2,5 % por ruta. La CPU decisiva es la del **horizonte virtual fijo**; la amortizada por decisión se reporta al lado | el metabolismo no aporta: eliminarlo |
 | A7 | M1 > M4 (VoI vs. curiosidad aleatoria) | ≥ 10 puntos en T1+T3 | la curiosidad por VoI no aporta |
 | A8 | RAM pico (cerebro) | ≤ 700 MB | recortar |
 | A9a | CPU por ciclo | media ≤ 40 ms; p95 ≤ 60 ms | optimizar o recortar |
 | A9b | Latencia de pared por ciclo | p95 ≤ 120 ms; p99 ≤ 250 ms | optimizar o recortar |
 | A10a | T-identidad | 6/6 pares byte-idénticos | **bloqueante** |
-| A10b | T-espía | AUC ≤ 0,55 en todas las variables ocultas | **bloqueante** |
-| A10c | T-permutación | T1 cae a ≤ 0,20 al permutar etiquetas | **bloqueante** |
+| A10b | T-espía | **límite superior del IC 95 % del AUC ≤ 0,55** en todas las variables ocultas y en los **tres** modelos (logística, árbol, boosting), con el modelo elegido en calibración y el AUC medido en episodios de prueba no usados para elegir | **bloqueante** |
+| A10c | T-permutación | en **P-verdad** la exactitud no supera 1/10 + 0,10; en **P-texto** la exactitud **cae** al azar; en **P-ambos**, igual que en P-texto | **bloqueante** |
 | A11 | Reproducibilidad | misma semilla ⇒ mismo hash de traza | **bloqueante** |
 
 **Cambios respecto a la v0.1:**
@@ -134,11 +135,11 @@ Los umbrales se congelan antes de la campaña. Cambiarlos reinicia la campaña y
 | M4 | curiosidad aleatoria |
 | B1 | agente de reglas (tabla) |
 
-5 condiciones × 5 semillas = 25 corridas de 10 h virtuales. A 60×, 10 h virtuales son 10 min de pared nominales; con entrenamiento por lotes y arranque, **[EST]** 15–20 min por corrida ≈ **6–8 h** en total. El tiempo real medido sustituye esta estimación en E9.
+5 condiciones × 5 semillas = 25 corridas de 10 h virtuales. La campaña confirmatoria posterior usa **41 semillas** para las dos primarias (potencia conjunta 0,80, `HYPOTHESIS_MATRIX` §5.9) y 53 si las secundarias se confirman. A 60×, 10 h virtuales son 10 min de pared nominales; con entrenamiento por lotes y arranque, **[EST]** 15–20 min por corrida ≈ **6–8 h** en total. El tiempo real medido sustituye esta estimación en E9.
 
 **Correspondencia con los brazos experimentales (F3-15).** Las cinco condiciones no son cinco brazos nuevos: M1 = brazo C de E4 = M-struct-prov de E8; M2 = M-flat; M3 = brazo B de E4; M4 = C con curiosidad aleatoria; B1 = agente de reglas. El brazo A de E4 (ejecutar todo) es B3, que **no** está entre las cinco condiciones del MVP y requiere 5 corridas adicionales si se quiere A en el piloto; el oráculo D no consume corridas. La matriz completa está en `EXPERIMENT_PLAN` §3.3. **E4 a 30 h y E8 con sus cuatro brazos pertenecen a F5**, no a esta campaña de 10 h.
 
-**Estas 25 corridas son un piloto exploratorio.** No producen valores p decisorios: con n = 5, t no central, el efecto mínimo detectable es **`d_z ≈ 1,68`** (potencia 0,80) y la potencia para `d_z = 0,5` es 0,141; el IC 95 % de la diferencia tiene un semiancho de ≈ 1,24 `d_z`. Producen `SD_diff`, estimaciones, intervalos y detección de fallos graves. La confirmación requiere n = 34 para las comparaciones primarias en la campaña F5.
+**Estas 25 corridas son un piloto exploratorio.** No producen valores p decisorios: con n = 5, t no central, el efecto mínimo detectable es **`d_z ≈ 1,68`** (potencia 0,80) y la potencia para `d_z = 0,5` es 0,141; el IC 95 % de la diferencia tiene un semiancho de ≈ 1,24 `d_z`. Producen `SD_diff`, estimaciones, intervalos y detección de fallos graves. La confirmación requiere **n = 41** para las dos condiciones conjuntas de H1 en la campaña F5 (`HYPOTHESIS_MATRIX` §5.9): a n = 34 la potencia de la conjunción es 0,70–0,75, no 0,80.
 
 ---
 
@@ -151,7 +152,7 @@ Los umbrales se congelan antes de la campaña. Cambiarlos reinicia la campaña y
 | CPU media | ≤ 35 % de un núcleo | `psutil` |
 | CPU por ciclo | media ≤ 40 ms; p95 ≤ 60 ms | `process_time_ns` |
 | Latencia p95 de pared | ≤ 120 ms (p99 ≤ 250 ms) | `perf_counter_ns` |
-| `nemo.db` tras 10 h | ≤ 40 MB (proyección 1,4 MB) | `PRAGMA` |
+| `nemo.db` tras 10 h | ≤ 40 MB (proyección 1,4 MB de página) | `page_count`, `freelist_count` y tamaño real del archivo, por separado |
 | Tiempo real por 10 h virtuales | ≤ 25 min | reloj |
 | Coste monetario | 0 € | — |
 
@@ -185,13 +186,13 @@ Ninguna de estas bloquea el MVP; todas están declaradas para que no se conviert
 | F5 | 10 | campaña confirmatoria n = 34 para H1/H2 en secuencia fija, 100 h virtuales; E4 a 30 h y E8 completo; informe | ¿H1 se sostiene? |
 | **Total F1–F5** | **36** | | |
 
-**Suma única (F3-16).** `MVP 12 + F1–F5 36 = 48 semanas-persona` a 20 h/semana (2.400 h el MVP; 720 h el resto). Las 48 son la cifra del programa; no hay una segunda suma.
+**Suma única (F3-16, aritmética corregida en F4-21).** `MVP 12 + F1–F5 36 = 48 semanas-persona` a 20 h/semana, es decir, **240 h** el MVP y **720 h** el resto (12 × 20 = 240; 36 × 20 = 720). La versión anterior escribía «2.400 h el MVP», que es un factor 10 de más y contradecía las 240 h de §3. Las 48 son la cifra del programa; no hay una segunda suma.
 
 La versión anterior decía «48–58». El extremo superior salía de **contar F5 dos veces**: sus 10 semanas ya están dentro de las 36 de la tabla y se volvían a sumar como si fueran una campaña aparte. No faltaba trabajo ni sobraba: era un error de suma. Se retira el rango y se publica la suma desglosada, con lo que queda incluido y lo que no:
 
 | Incluido en las 48 | No incluido |
 |---|---|
-| MVP (240 h), F1 consolidación, F2 crecimiento, F3 planificador e introspección, F4 mundo completo, F5 confirmatoria de 100 h | campaña de patentes y verificación de los 33 DOI; conversión de las secundarias en confirmatorias (50 o 56 semillas, +6 a +8 semanas [EST]); redacción de artículos; reserva de contingencia |
+| MVP (240 h), F1 consolidación, F2 crecimiento, F3 planificador e introspección, F4 mundo completo, F5 confirmatoria de 100 h | campaña de patentes y verificación de los 33 DOI; conversión de las secundarias en confirmatorias (**≈ 53** semillas, +6 a +8 semanas [EST]); redacción de artículos; reserva de contingencia |
 
 Si el propietario quiere una reserva, se declara **aparte** (por ejemplo +20 % = 58) y se etiqueta como reserva, no como trabajo. **No se reduce el calendario para que cuadre**: los 36 de F1–F5 y los 12 del MVP siguen intactos; lo que desaparece es la duplicación.
 

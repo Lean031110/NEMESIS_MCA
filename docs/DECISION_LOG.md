@@ -114,7 +114,7 @@ a correction that the audit demonstrated was necessary.
 - **Status:** Accepted (correction)
 - **Date:** 2026-11-27
 - **Context:** n = 5/10 could not detect the 10–15 % effects used as decision thresholds.
-- **Decision:** MVP is an exploratory pilot with 5 seeds and no decisive p-values; confirmation uses n = 34 with pre-registration.
+- **Decision:** MVP is an exploratory pilot with 5 seeds and no decisive p-values; confirmation uses n = 34 with pre-registration. *(Superseded by DEC-015: the confirmatory size for the two joint conditions of H1 is n = 41, pending owner approval.)*
 - **Alternatives:** keep 10 seeds and soften thresholds (rejected: post-hoc threshold adjustment).
 - **Evidence:** audit AUD-10; power calculation in `HYPOTHESIS_MATRIX` §5.
 - **Consequences:** the MVP cannot confirm H1; it can only justify a campaign.
@@ -162,7 +162,7 @@ a correction that the audit demonstrated was necessary.
 - **Key corrections:**
   - Neural total of the MVP is **10,499** (encoder 2,768 + predictor 7,731); the novelty autoencoder is removed from every total. Reference configuration: 132,500.
   - H1 now claims a bounded **active cost per decision** and a **linear, capped storage**, not a bounded total cost. Horizons: 50 h (E5), 100 h (confirmatory campaign F5).
-  - Statistics: two primary comparisons (H1; H2 only if H1 is rejected) at α = 0.05 in fixed sequence. The H3–H6 family, with Holm simulated rather than approximated, is **exploratory** at n = 34 (marginal power 0.76 for m = 4 and 0.73 for m = 6; 0.50/0.38 probability of rejecting the whole family). The 0.61 published here was only Holm's first step and is corrected in DEC-014.
+  - Statistics: two primary comparisons (H1; H2 only if H1 is rejected) at α = 0.05 in fixed sequence. The H3–H6 family, with Holm simulated rather than approximated, is **exploratory** at n = 34 (marginal power 0.76 for m = 4 and 0.73 for m = 6; 0.50/0.38 probability of rejecting the whole family). The 0.61 published here was only Holm's first step and is corrected in DEC-014. *(Numbers superseded by DEC-015: those figures came from a normal-`z` simulation; with paired t they are 0.69–0.73 marginal and 0.39–0.62 for the whole family.)*
   - CPU per cycle (`B_cpu` = 40 ms) and wall latency (`B_wall`, p95 120 ms) are separate constraints.
   - Cost is a feasibility constraint, not a term in the utility; the `λ` penalty is removed.
   - Confidence is a Beta model over **deduplicated** pseudo-counts, explicitly not Bayesian, calibrated empirically.
@@ -180,8 +180,8 @@ a correction that the audit demonstrated was necessary.
 - **Key corrections:**
   - H2 is a **joint** rule: G1 latency (`p95 ≤ 120 ms`, `p99 ≤ 250 ms`, `p95 ≤ p95_B + 10 ms`), G2 memory (`RSS ≤ 700 MB`, `≤ RSS_B + 10 %`) and either S1 (+10 points **with** CPU ≤ +5 %) or S2 (−25 % CPU with capacity ≥ −5 points). No unit conversion.
   - `1×` = 1 virtual second per real second: a virtual day is 24 real hours at 1× and 24 minutes at 60×; "1 real minute = 1 virtual hour" holds only at 60×.
-  - Power uses the **noncentral t**: n = 34 → 0.808; 48 (α/4) and 52 (α/6) for 0.80; the five-seed pilot detects only `d_z ≈ 1.68`.
-  - H1 is operational: C1 `(S(50) − S(0))/S(0) ≥ 0.30` **and** C2 `S − S_B4 ≥ +10 points`, with pre/post-compaction checks and slope estimators. Constant parameters are declared not to be evidence.
+  - Power uses the **noncentral t**: n = 34 → 0.808; 48 (α/4) and 52 (α/6) for 0.80; the five-seed pilot detects only `d_z ≈ 1.68`. *(Superseded by DEC-015: 0.808 is a single-test figure; the H1 conjunction gives 0.695–0.754 at n = 34 and 0.80 at n ≈ 41.)*
+  - H1 is operational: C1 `(S(50) − S(0))/S(0) ≥ 0.30` **and** C2 `S − S_B4 ≥ +10 points`, with pre/post-compaction checks and slope estimators. Constant parameters are declared not to be evidence. *(Superseded by DEC-015: the criteria are CR and VD on `S(100)`, tested as a conjunction.)*
   - Identity across episodes is built by the agent (`iid`, `match_conf` 0.45/0.75, `ID_UNCERTAIN` abstention); `agents` and `instances` key on `iid`.
   - `RAW → GIST` compresses the payload and frees hot bytes; `PURGED` deletes event rows and keeps ≈ 0.5 kB of aggregates; `content_hash`, `payload_sha256`, `archive_sha256` and `restore_hash` are never cross-compared.
   - FTS5 top-50 over the full corpus is off-cycle (T2); only the indexed path (T1) carries the p95 ≤ 20 ms requirement.
@@ -191,4 +191,26 @@ a correction that the audit demonstrated was necessary.
   - SRC-0014 separates 95.7 % mean / 96.3 % best / 97.3 % mean and 97.5 % best on the pre-threshold top-1 readout; 33 DOIs and every licence remain unverified.
 - **Evidence:** `docs/review/FINAL_COHERENCE_REVIEW.md` §2–§3.
 - **Consequences:** the phase is **not closed**; no approval verdict is issued. The owner must decide the sixteen items in `CLOSURE_REPORT` §11.
+- **Owner approval:** Pending.
+### DEC-015 — Statistical validity, temporal protocol and persistence corrections after the owner's third review
+
+- **Status:** Accepted (correction); owner confirmation requested for the four items marked as scope decisions
+- **Date:** 2026-11-27
+- **Context:** The owner's third review found defects that a coherence pass cannot catch because they are mathematical or physical rather than editorial: H1 carried two primary endpoints and a null of `Δ = 0` that tested neither of its thresholds; the 0–100 score was undefined for the MVP because the T1–T3 weights sum to 0.65; the power of H1's conjunction had never been computed; Holm had been simulated with `z` while the analysis declares a paired `t`; H2 had no margins or interval bounds and no control for its `S1 ∨ S2` union; `CPU_C` was ambiguous between cycle CPU and amortised CPU; `dropped_obs ≤ 1 % of ticks` was arithmetically impossible at 60×; the action protocol could reject every action as stale because the world advances while the brain deliberates; and the documents asserted that SQLite shrinks its file when rows are compressed or deleted.
+- **Decision:** all are corrected on `audit/design-corrections-01` and itemised in `docs/review/FINAL_COHERENCE_REVIEW.md` §6 (F4-01 to F4-16). The two `main` commits the branch did not contain (PR #1, the owner's eight original documents) are integrated byte-for-byte, with blob hashes verified against `f88b064`.
+- **Key corrections:**
+  - **H1 is a conjunction with margins.** `H0₁: μ_CR ≤ 0.30` **or** `μ_VD ≤ 10`; intersection-union with 95 % intervals; the level is α without splitting. The old criteria `C1`/`C2` are renamed **CR** and **VD** to stop colliding with the metabolic and curiosity modules. Primary endpoint: `S(100)`; `S(50)` is a declared trajectory.
+  - **One score formula.** `S = 100·(4T₁+5T₂+4T₃)/13`, with 4/13, 5/13, 4/13 obtained by renormalising 0.20/0.25/0.20 over 0.65; identical for `S(0)`, `S(50)`, `S(100)` and every baseline; T4–T5 excluded. Frozen rule when `S(0) < 20`: fallback CR′ `S(100) − S(0) ≥ +15 points`, triggered only by `S(0)`, never by the result.
+  - **Joint power.** Simulated with correlated paired differences: n = 34 gives **0.695 / 0.719 / 0.754** for ρ_c = 0.5 / 0.7 / 0.9; **0.80 at n ≈ 41**. n = 34 is no longer presented as adequate for H1.
+  - **Holm re-simulated with paired t** (m = 4, factor shared per seed, 20 000 replicates, fixed seed): FWER 0.032–0.052; marginal 0.69–0.73; whole family 0.39–0.62; **n ≈ 53** for 0.80. The m = 6 variant is retired because the secondary family is H3–H6.
+  - **H2 as a procedure.** Every gate is a contrast with a margin judged on an interval bound (G1a/b/c, G2a/b, S1a/b, S2a/b); `H0₂ = ¬G1 ∨ ¬G2 ∨ (¬S1 ∧ ¬S2)`; **α/2 = 0.025 per route** to control the union; **B is the primary comparator**, A a reported secondary check, D not compared.
+  - **Five CPU quantities**, with **total CPU per fixed virtual horizon** as the efficiency metric of H2; amortised CPU per decision is reported alongside because a different number of decisions changes the denominator.
+  - **Observation counters** with `obs_frames_generated` as denominator; intentional coalescing is not a loss; `critical_events_lost` must be 0.
+  - **Temporal contract.** `tick` is transport metadata stripped before perception; `t_obs` is declared elapsed time and may be inferred from; a new clock-leak test uses ±3 h start offsets. `act/2` carries `decision_id`, `obs_tick` and `valid_until_tick`; preconditions are re-validated on the current state; the world is not paused.
+  - **SQLite frees space only with `auto_vacuum = INCREMENTAL`**, set before the tables exist, plus `incremental_vacuum` in maintenance; six separate measurements replace `page_count` as evidence. `ARCHIVED` (reversible) is separated from `PURGED` (irreversible) in E2 and E5, each with its own battery.
+  - **One `ref` procedure** (`HMAC-SHA256(HKDF(world_seed, "obs-ref"‖episode_key), index)`) and one `iid` definition (counter + hash of the first three 24-d frames, with the field list enumerated); `false_merge_rate ≤ 0.05` and `false_split_rate ≤ 0.10` as interpretability thresholds.
+  - **E10 unified**: three spy families in all documents, model chosen on calibration and AUC judged on held-out episodes; P-verdad, P-texto and P-ambos with distinct expected outcomes.
+  - **Knapsack pseudocode**: iterates over admissible subsets, initialises `mejor_valor`/`mejor_costo`, and states the real operation bound (4 096 × 12 ≈ 4.9 × 10⁴).
+- **Evidence:** `docs/review/FINAL_COHERENCE_REVIEW.md` §6–§7.
+- **Consequences:** the phase is **not closed**; no approval verdict is issued. Twenty items in `CLOSURE_REPORT` §11 need the owner, four of them new scope decisions (n = 41, the `S(0)` floor, B as sole comparator of H2, and the non-pausing action protocol).
 - **Owner approval:** Pending.

@@ -45,7 +45,8 @@ La versión 1.0 usaba «APROBADO» para significar «está descrito en un docume
 | La memoria registra procedencia e incertidumbre | DIS | procedencia: `COGNITIVE_SYSTEMS` §2. **La incertidumbre no se descompone en el MVP** (§4.2); solo hay cuantiles de residuo |
 | El crecimiento está acotado y es reversible | DIS | `COGNITIVE_SYSTEMS` §7; fuera del MVP |
 | Existe un ciclo de vida físico de la memoria coherente | DIS | `COGNITIVE_SYSTEMS` §3.2.1: una sola sede del payload, transiciones ordenadas, hash y pérdida accidental distinguibles |
-| La compactación `RAW → GIST` libera bytes de verdad | DIS | `COGNITIVE_SYSTEMS` §3.2.1: `payload` → `payload_z` comprimido; ahorro medido con `page_count`; tres hashes separados y comparados con su igual |
+| La compactación `RAW → GIST` libera bytes de verdad | DIS | `COGNITIVE_SYSTEMS` §3.2.1: `payload` → `payload_z` comprimido; **no se afirma que el archivo mengüe**: se reportan bytes vivos, `page_count`, `freelist_count` y tamaño de `nemo.db`/`-wal`/`-shm`, con `auto_vacuum = INCREMENTAL` declarado; cuatro hashes comparados con su igual |
+| El vaciado físico de SQLite está especificado | DIS | `ARCHITECTURE` §7: `auto_vacuum = INCREMENTAL` antes de crear las tablas y `incremental_vacuum` en mantenimiento; **no medido**: no hay base de datos |
 | La identidad perceptiva persiste sin identificadores del mundo | DIS | `COGNITIVE_SYSTEMS` §2.3: `iid` generado por el agente, `match_conf` con umbrales, abstención en la banda incierta, fusiones y separaciones registradas |
 
 ## 3. Eficiencia
@@ -59,7 +60,8 @@ La versión 1.0 usaba «APROBADO» para significar «está descrito en un docume
 | Los baselines usan condiciones equivalentes | A-DEF | `EXPERIMENT_PLAN` §3, presupuesto de ajuste de B2 |
 | La capacidad se evalúa junto al consumo | A-DEF | `ARCHITECTURE` §5.8: regla conjunta capacidad + CPU amortizada + p95/p99 + RSS; ninguna magnitud se convierte en otra |
 | El coste de entrenamiento entra en el total | DIS | `RESOURCE_BUDGET` §3: CPU amortizada por decisión = (ciclos + entrenamiento + consolidación)/decisiones; sin medición aún |
-| El ciclo no degenera en un bucle de 20 Hz virtuales | A-DEF | `VIRTUAL_WORLD` §2.1 y `ARCHITECTURE` §6: 8 ciclos/s reales máximo, cola de profundidad 1 con fusión, `dropped_obs` |
+| El ciclo no degenera en un bucle de 20 Hz virtuales | A-DEF | `VIRTUAL_WORLD` §2.1 y `ARCHITECTURE` §6: 8 ciclos/s reales máximo, cola de profundidad 1 con fusión, **siete contadores** y `obs_frames_lost / obs_frames_generated ≤ 1 %` |
+| El protocolo de acción no descarta acciones por llegar tarde | DIS | `VIRTUAL_WORLD` §8: `decision_id` + `obs_tick` + `valid_until_tick`, revalidación de precondiciones y motivos `EXPIRED`/`PRECONDITION_FAILED`; **no implementado** |
 | El coste de la memoria externa está contabilizado | CALC | `RESOURCE_BUDGET` §5: proyección a 10³/10⁴/10⁵ episodios y separación caliente/frío |
 | Qué está acotado y qué crece está definido | A-DEF | `RESOURCE_BUDGET` §5.5; H1 reformulada |
 | `MU` está calibrada contra una medición | DIS | definición fijada; valor por operación se mide en E9 |
@@ -70,13 +72,15 @@ La versión 1.0 usaba «APROBADO» para significar «está descrito en un docume
 |---|---|---|
 | Hay baselines y ablaciones | A-DEF | B1–B5, E8 (4 brazos), E11, E12 |
 | Las tareas miden transferencia y retención, no solo memorización | A-DEF | T1 con variantes, E5, E7 |
-| Se planifican repeticiones y semillas | A-DEF | 5 piloto / 34 confirmatorio primario / secundarias **exploratorias** a 34; 50 o 56 si se confirman (§5.6) |
+| Se planifican repeticiones y semillas | A-DEF | 5 piloto / **41** confirmatorio primario (potencia conjunta 0,80) / secundarias **exploratorias** a 41; **≈ 53** si se confirman (§5.6, §5.9) |
 | Métricas y criterios definidos de antemano | A-DEF | `EXPERIMENT_PLAN` §5–§8, pre-registro |
 | Las condiciones de fallo son explícitas | A-DEF | columna de falsación y criterios A1–A11 |
 | Los resultados son reproducibles | DIS | manifiesto y `reproduce.sh` definidos; sin código |
-| **El tamaño de muestra está justificado** | CALC | `HYPOTHESIS_MATRIX` §5.2, t **no central**: n = 34 → **0,808** para las primarias a α = 0,05; 48/52 para 0,80 con α/4 y α/6; piloto n = 5 → potencia 0,141 y MDES **`d_z ≈ 1,68`** |
-| La familia secundaria no se presenta como confirmatoria | CALC | `HYPOTHESIS_MATRIX` §5.6: Holm simulado (20.000 réplicas); a n = 34, 0,76/0,73 marginales y 0,50/0,38 de rechazar toda la familia → **exploratoria** |
-| Fuga semántica y enseñanza lingüística están separadas | DIS | `VIRTUAL_WORLD` §7.3: P-verdad, P-texto y P-ambos; AUC con IC, no valor puntual; no se afirma que la fuga esté eliminada |
+| **El tamaño de muestra está justificado** | CALC | `HYPOTHESIS_MATRIX` §5.2 y **§5.9**: la conjunción de H1 da **0,695–0,754** a n = 34 y 0,80 a **n ≈ 41**; 0,808 describe una prueba única; piloto n = 5 → potencia 0,141 y MDES **`d_z ≈ 1,68`** |
+| La familia secundaria no se presenta como confirmatoria | CALC | `HYPOTHESIS_MATRIX` §5.6: Holm **con t pareada** (20.000 réplicas); a n = 34, 0,69–0,73 marginales y 0,39–0,62 de rechazar toda la familia; **≈ 53** para 0,80 → **exploratoria** |
+| H1 se prueba contra sus umbrales y no contra cero | CALC | `HYPOTHESIS_MATRIX` §2.3: `H0₁: μ_CR ≤ 0,30 ∨ μ_VD ≤ 10`, IUT con IC 95 %; nivel α sin repartir |
+| La puntuación `S` tiene una sola fórmula | CALC | `HYPOTHESIS_MATRIX` §2.2: `S = 100·(4T₁+5T₂+4T₃)/13`, idéntica en `S(0)`, `S(50)`, `S(100)` y baselines |
+| Fuga semántica y enseñanza lingüística están separadas | DIS | `VIRTUAL_WORLD` §7.3: P-verdad, P-texto y P-ambos; **tres espías** y AUC por **límite superior del IC en episodios de prueba**; no se afirma que la fuga esté eliminada |
 | Las condiciones del MVP corresponden a brazos concretos | A-DEF | `EXPERIMENT_PLAN` §3.3: M1 = C = M-struct-prov; M2 = M-flat; M3 = B; M4 = C; A = B3; D offline |
 | Exploratorio y confirmatorio están separados | A-DEF | `EXPERIMENT_PLAN` §1 y §6 |
 | La contaminación por etiquetas está controlada | DIS | canal `probe/1`, T-permutación; no ejecutado |
@@ -98,11 +102,11 @@ La versión 1.0 usaba «APROBADO» para significar «está descrito en un docume
 
 | Punto | Estado | Evidencia / motivo |
 |---|---|---|
-| Están todos los entregables exigidos | A-DEF | `README.md` §Documentos |
+| Están todos los entregables exigidos | A-DEF | `README.md` §Canonical documents; los originales de `main` están en la raíz, byte a byte y marcados como superados |
 | Las preguntas abiertas están listadas | A-DEF | `CLOSURE_REPORT` §6 y §11 |
 | **La validez del contrato de percepción está demostrada** | DIS | tres pruebas definidas, **ninguna ejecutada** |
 | **La medición del metabolismo está hecha** | DIS | instrumentos y límites definidos; E9 no ejecutado |
-| El propietario ha revisado y aprobado el diseño | PROPIETARIO | revisión en curso; esta entrega responde a su segunda revisión |
+| El propietario ha revisado y aprobado el diseño | PROPIETARIO | revisión en curso; esta entrega responde a su tercera revisión |
 | El propietario ha aprobado la regla conjunta de H2 y el mecanismo de reidentificación | PROPIETARIO | `CLOSURE_REPORT` §11.11 y §11.12: son decisiones de diseño, no defectos |
 | El paquete está en una rama y un PR en borrador | PROPIETARIO | rama `audit/design-corrections-01`; PR #2 en borrador |
 
@@ -113,13 +117,15 @@ La versión 1.0 usaba «APROBADO» para significar «está descrito en un docume
 | Estado | Nº |
 |---|---:|
 | A-DEF (aprobado por definición) | 30 |
-| DIS (diseñado, no ejecutado) | 15 |
-| CALC (verificado por cálculo) | 6 |
+| DIS (diseñado, no ejecutado) | 17 |
+| CALC (verificado por cálculo) | 8 |
 | FUENTE (verificado por fuente externa) | 1 (parcial: 2/35 en N3) |
 | EXP (verificado por experimento) | **0** |
 | PROPIETARIO (pendiente de aprobación) | 4 |
 | NO VERIF (no verificado, declarado) | 1 |
-| **Total** | **57** |
+| **Total** | **61** |
+
+Recuento obtenido parseando las seis tablas, no contado a mano. La fase 4 añade cuatro filas (dos DIS, dos CALC) y ninguna pasa a EXP: sigue sin haber nada medido.
 
 El recuento se obtuvo contando las filas de las seis tablas, no estimándolo: las versiones anteriores de esta misma tabla decían 44 y después 48 ítems con cifras que no cuadraban con sus propias filas. **Corregido.**
 

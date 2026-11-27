@@ -12,6 +12,10 @@ La versión 1.0 emitió el veredicto «APROBADO CON OBSERVACIONES». La revisió
 
 La **fase 3** (auditoría final de coherencia) encontró dieciocho problemas más, incluidos dos que invalidaban cifras que la fase 2 había publicado como correctas: el efecto mínimo detectable del piloto (`d_z = 1,25` era 1,68 con t no central) y la potencia de Holm (0,61 era el primer paso, no el procedimiento). También encontró que la tabla de escala de tiempo estaba desplazada un factor 60, que la compactación `RAW → GIST` no liberaba espacio, que el criterio de H2 permitía ganar capacidad gastando más CPU, y que la suma de 48–58 semanas contaba F5 dos veces. El detalle está en `docs/review/FINAL_COHERENCE_REVIEW.md`.
 
+La **fase 4** (validez estadística, protocolo temporal y persistencia) encontró **dieciséis problemas más**, y ninguno era de redacción: H1 seguía con dos endpoints y con una nula de `Δ = 0` que no probaba sus umbrales; la puntuación `S` no estaba definida para el MVP porque los pesos de T1–T3 suman 0,65; la potencia de la conjunción de H1 no estaba calculada y n = 34 se presentaba con los 0,808 de una prueba simple; la simulación de Holm usaba `z` mientras el análisis declara t; H2 no tenía contrastes con márgenes ni control de la unión `S1 ∨ S2`; `CPU_C` era ambiguo; `dropped_obs ≤ 1 % de los ticks` era aritméticamente imposible; el protocolo de acción podía rechazar **todas** las acciones por llegar «obsoletas»; y se afirmaba que SQLite reduce su archivo al comprimir filas, que es falso con `auto_vacuum = NONE`.
+
+Además se integraron los dos commits de `main` que la rama no tenía (PR #1: los ocho documentos originales del propietario), **sin modificar su contenido**: se verificó que sus ocho blobs coinciden byte a byte con el árbol de `f88b064`. Esos documentos quedan marcados como superados y no normativos en el `README`, con la lista de divergencias.
+
 La auditoría es **interna**: la realizó el mismo agente que redactó los documentos originales. No es una revisión independiente ni una revisión por pares.
 
 ---
@@ -34,7 +38,7 @@ A ellos se suman la compuerta de crecimiento que convertía megabytes en unidade
 
 ## 2. ¿Cuáles corregí?
 
-**42 de 46** hallazgos originales (los 13 críticos, todos), más **13 correcciones residuales** R-01 a R-13 detectadas en la revisión del propietario, más **18 correcciones de coherencia** F3-01 a F3-18 de la auditoría final.
+**42 de 46** hallazgos originales (los 13 críticos, todos), más **13 correcciones residuales** R-01 a R-13 detectadas en la revisión del propietario, más **18 correcciones de coherencia** F3-01 a F3-18 de la auditoría final, más **16 correcciones** F4-01 a F4-16 de la revisión de validez estadística, protocolo temporal y persistencia.
 
 | Área | Corrección | Tipo |
 |---|---|---|
@@ -168,7 +172,7 @@ Ninguna de estas se toma por defecto:
 2. **Aprobar el calendario de 240 h / 12 semanas** como referencia, y si el trabajo será a 20 o 40 h/semana.
 3. **Aprobar la reformulación de H1:** coste activo por decisión acotado + almacenamiento lineal con límite declarado, en lugar de «coste total acotado».
 4. **Aprobar el diseño estadístico:** dos comparaciones primarias en secuencia fija (α = 0,05) y familia secundaria H3–H6 con Holm, no confirmatoria a n = 34.
-5. **Decidir el tamaño de la campaña:** n = 34 para las primarias, o n = 45/49 si las secundarias deben ser confirmatorias.
+5. **Decidir el tamaño de la campaña:** **n = 41** para las primarias conjuntas (0,80 de potencia) o mantener 34 aceptando 0,70–0,75; y n ≈ 53 si las secundarias deben ser confirmatorias. *(Corregido en fase 4: decía «45/49», cifras de la simulación con `z`.)*
 6. **Aprobar el contrato `obs/2`**, en particular la eliminación de identidades estables y del reloj.
 7. **Aprobar que la incertidumbre no se descompone en el MVP** y que la procedencia se juzga con la ablación de cuatro brazos.
 8. **Aprobar la política de retención** (qué detalle se archiva y qué se purga) y los límites de 120 MB en caliente y 1 GB en frío.
@@ -180,6 +184,10 @@ Ninguna de estas se toma por defecto:
 14. **Aprobar que el entrenamiento se contabilice en la CPU amortizada** por decisión y que su frecuencia baje antes que la latencia de decisión.
 15. **Decidir si E4 se ejecuta con el brazo A (ejecutar todo) en el piloto** —5 corridas adicionales de 10 h— o solo en F5.
 16. **Aprobar la separación E5 (50 h, piloto) / F5 (100 h, confirmatorio)** y el endpoint primario `S(100)`.
+17. **Aprobar n = 41** como tamaño de la campaña confirmatoria (frente a 34), con su coste: 41 corridas de 100 h.
+18. **Aprobar el suelo de `S(0)`** en 20 puntos y la reserva CR′ `S(100) − S(0) ≥ +15 puntos` cuando `S(0)` sea menor.
+19. **Aprobar B como único comparador primario de H2**, con A como comprobación secundaria reportada.
+20. **Aprobar el protocolo de acción sin pausa del mundo** (`decision_id` + plazo de validez + revalidación de precondiciones), y la política `auto_vacuum = INCREMENTAL` con `incremental_vacuum` en mantenimiento.
 
 ---
 
@@ -187,7 +195,7 @@ Ninguna de estas se toma por defecto:
 
 **AUDITORÍA FINAL DE COHERENCIA ENTREGADA — FASE NO CERRADA**
 
-No se emite «aprobado». Las trece contradicciones de la revisión del propietario y los dieciocho problemas de la auditoría final están corregidos, pero el paquete no ha sido revisado de nuevo por el propietario, quedan las limitaciones del §6 y las decisiones del §11 (16 puntos, seis nuevos). La documentación es ahora internamente coherente en los puntos revisados; eso no la convierte en validada, y ninguno de sus umbrales ha sido medido.
+No se emite «aprobado». Las trece contradicciones de la revisión del propietario, los dieciocho problemas de la fase 3 y los dieciséis de la fase 4 están corregidos, pero el paquete no ha sido revisado de nuevo por el propietario, quedan las limitaciones del §6 y las decisiones del §11 (**20 puntos**, diez nuevos en las fases 3 y 4). La documentación es ahora internamente coherente en los puntos revisados; eso no la convierte en validada, y ninguno de sus umbrales ha sido medido.
 
 **No es autorización para programar.** Tras la revisión explícita del propietario, el siguiente paso sería P0 del MVP: medidor, manifiesto y puente, con E10 como primera prueba bloqueante.
 
@@ -200,7 +208,7 @@ No se emite «aprobado». Las trece contradicciones de la revisión del propieta
 | `docs/review/TECHNICAL_AUDIT.md` | 46 hallazgos, reconciliación por ID, estado |
 | `docs/review/CLOSURE_REPORT.md` | este informe |
 | `docs/review/RESIDUAL_REVIEW.md` | tabla problema → corrección → evidencia de la revisión residual |
-| `docs/review/FINAL_COHERENCE_REVIEW.md` | auditoría final de coherencia: 13 problemas, severidad, archivo, corrección, comprobación, pendientes |
+| `docs/review/FINAL_COHERENCE_REVIEW.md` | auditorías de fases 3 y 4: **18 + 16 problemas**, severidad, archivo, corrección, comprobación, pendientes y decisiones |
 | `docs/research/STATE_OF_THE_ART.md` | estado del arte corregido |
 | `docs/research/SOURCE_REGISTER.md` | 35 fuentes con escala N1–N5 |
 | `docs/design/ARCHITECTURE.md` | arquitectura, `obs/2`, metabolismo de dos presupuestos |

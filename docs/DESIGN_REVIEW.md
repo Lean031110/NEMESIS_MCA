@@ -75,7 +75,7 @@ Tres partes y una advertencia:
 
 Con la matriz canónica (`HYPOTHESIS_MATRIX.md`):
 
-1. **H1 (primaria):** dos condiciones conjuntas: `(S(50) − S(0))/S(0) ≥ 0,30` **y** `S(50) − S_B4(50) ≥ +10 puntos`, con parámetros constantes (10.499), RSS ≤ 700 MB, CPU **amortizada** por decisión sin pendiente > +10 % por 10 h y p95 ≤ 120 ms; batería conservada tras compactar (≤ 5 puntos). n = 34 con t no central: potencia **0,808** para `d_z = 0,5`. Horizonte 50 h en E5 y 100 h (endpoint primario) en F5.
+1. **H1 (primaria):** dos condiciones conjuntas sobre `S(100)` —**CR** `(S(100) − S(0))/S(0) ≥ 0,30` y **VD** `S(100) − S_B4(100) ≥ +10 puntos`— probadas por intersección-unión con IC del 95 % que excluyan ambos márgenes, con parámetros constantes (10.499), RSS ≤ 700 MB, CPU **amortizada** por decisión sin pendiente > +10 % por 10 h y p95 ≤ 120 ms; batería conservada tras cada compactación (≤ 5 puntos). `S(50)` es trayectoria, no endpoint. La potencia de la conjunción es **0,695–0,754** a n = 34 y **0,80 a n ≈ 41**; los 0,808 describen una comparación única y no se usan para dimensionar P1.
 2. **H2 (primaria, probada solo si H1 se rechaza):** regla conjunta — puertas de latencia (p95 ≤ 120 ms, p99 ≤ 250 ms, p95 no peor que B en +10 ms) y de memoria (RSS ≤ 700 MB y ≤ RSS_B + 10 %) cerradas, y **o** ≥ 10 puntos de batería **con CPU no superior en más de 5 %**, **o** ≥ 25 % menos CPU con capacidad no inferior en más de 5 puntos. Igualar latencia no basta: H2 es una afirmación de eficiencia.
 3. **H3:** ≥ 25 % más affordances por hora que novedad/azar, con coste ≤ 120 %, y sin perseguir el estímulo ruidoso. **Exploratoria a n = 34.**
 4. **H4:** +10 puntos de retención y ≥ 70 % de contradicciones resueltas frente a **memoria estructurada sin procedencia**, no frente a memoria plana; retención medida en los cuatro brazos. **Exploratoria a n = 34.**
@@ -162,7 +162,7 @@ Se declaran para que nadie las confunda con resultados:
 7. **El mundo es un banco de pruebas, no una sociedad.** No se afirma desarrollo infantil, conciencia ni emociones.
 8. **La incertidumbre no se descompone en el MVP.** Solo hay cuantiles del residuo; la separación epistémico/aleatorio pasa a F1.
 9. **El almacenamiento crece.** H1 acota el coste activo por decisión; los bytes de memoria crecen linealmente con los episodios retenidos.
-10. **n = 34 justifica las comparaciones primarias, no la familia secundaria.** Holm simulado da 0,76 (m = 4) y 0,73 (m = 6) marginales y solo 0,50/0,38 de rechazar toda la familia; con n = 34 las secundarias quedan exploratorias. Para convertirlas en confirmatorias harían falta 50 o 56 semillas (criterio de familia) o 36/40 (criterio marginal).
+10. **n = 34 no basta ni para H1 ni para la familia secundaria.** La conjunción de H1 da 0,695–0,754 y necesita **n ≈ 41**; Holm **con t pareada** da 0,69–0,73 marginales y 0,39–0,62 de rechazar toda la familia (m = 4), y para 0,80 de familia harían falta **≈ 53** semillas. Con n = 34 las secundarias quedan exploratorias y H1 no está garantizada al 80 %.
 11. **El MVP no resuelve referencias ambiguas ni distingue personas idénticas.** La reidentificación se apoya en apariencia, continuidad y firma de movimiento, con abstención cuando la puntuación cae en la banda incierta; dos personajes idénticos en el mismo lugar y con la misma rutina son indistinguibles para el agente y así se reporta.
 12. **Ninguna medida de eficiencia incluye aún el entrenamiento.** El diseño exige contabilizarlo en la CPU amortizada por decisión; medirlo es trabajo de E9.
 

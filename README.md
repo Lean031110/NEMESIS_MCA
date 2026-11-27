@@ -12,7 +12,7 @@ through experience while keeping computational cost bounded and controlled.
 
 ## Current status
 
-**Phase 3: final coherence and experimental-validity audit — review delivered, phase NOT closed.**
+**Phase 4: statistical validity, temporal protocol and persistence audit — review delivered, phase NOT closed.**
 **Implementation is not authorized.** No code, no simulation, no training script exists in this
 repository, and none may be added until the project owner explicitly approves the design and
 authorizes implementation.
@@ -47,6 +47,32 @@ frees bytes and keeps three separate hashes; training cost is charged to the amo
 budget; MVP conditions are mapped to the E4/E8 arms; and the calendar has a single sum of 48
 person-weeks.
 
+The owner's third review found problems that survive a coherence pass because they are
+**mathematical or physical**, not editorial. They are corrected on the same branch and listed in
+[`docs/review/FINAL_COHERENCE_REVIEW.md`](docs/review/FINAL_COHERENCE_REVIEW.md) §7:
+
+- **H1 is one conjunction, not two decorations.** The null is now `μ_CR ≤ 0.30` **or** `μ_VD ≤ 10`,
+  tested by intersection-union with 95 % intervals; testing `Δcapacity = 0` never proved either
+  threshold. A pre-registered rule decides what happens if `S(0)` is 0 or below 20 points.
+- **One score formula.** T1–T3 weights (0.20/0.25/0.20) are renormalised to 4/13, 5/13, 4/13, so
+  `S = 100·(4T₁+5T₂+4T₃)/13` for `S(0)`, `S(50)`, `S(100)` and every baseline. T4–T5 stay out.
+- **Joint power is computed.** n = 34 gives **0.695–0.754** for the conjunction of CR and VD, not
+  0.808; 0.80 needs **n ≈ 41**. n = 34 is no longer presented as adequate for H1.
+- **Holm is re-simulated with paired t statistics** rather than normal `z`, over four scenarios and
+  four correlations: FWER 0.032–0.052, marginal power 0.69–0.73, whole-family power 0.39–0.62.
+  The confirmatory size is **n ≈ 53**, not 50/56, and the m = 6 variant is retired.
+- **The temporal contract is closed.** `tick` is transport metadata stripped before perception;
+  `t_obs` is declared elapsed time; observation counters have an explicit denominator
+  (`obs_frames_generated`), because 1 % of *ticks* was arithmetically impossible; actions carry a
+  `decision_id` and a validity window and are re-validated on the current state instead of being
+  rejected for being old.
+- **SQLite frees space physically only with `auto_vacuum = INCREMENTAL`**, set before the tables
+  are created; `page_count` alone never proved the file shrank, and six separate figures are now
+  reported.
+- **Identity, E10 and the algorithm are unified**: one `ref` procedure, one hash field list, an
+  `id_error_rate` acceptance threshold, three spy families with the AUC judged on held-out
+  episodes, and a knapsack pseudocode that no longer iterates over subsets of the set of subsets.
+
 What has **not** been done: nothing has been measured or run; 33 of 35 sources still lack a
 verified DOI; no licence has been checked at a commit; and no patent search has been made.
 Novelty is therefore **not** established. The audit is **internal** — written by the same agent
@@ -57,7 +83,7 @@ that produced the documents — not independent and not peer review.
 | Document | What it answers |
 |---|---|
 | [Technical audit](docs/review/TECHNICAL_AUDIT.md) | 46 findings (13/17/14/2), severity, correction, status |
-| [Final coherence review](docs/review/FINAL_COHERENCE_REVIEW.md) | the eighteen problems of the final audit: severity, file, correction, check, open items |
+| [Final coherence review](docs/review/FINAL_COHERENCE_REVIEW.md) | the eighteen problems of the phase-3 audit (§2) and the sixteen of phase 4 (§7): severity, file, correction, check, open items |
 | [Residual review](docs/review/RESIDUAL_REVIEW.md) | the thirteen contradictions from the owner's first review and their corrections |
 | [Closure report](docs/review/CLOSURE_REPORT.md) | what was fixed, removed, kept; open risks; owner decisions |
 | [Design review](docs/DESIGN_REVIEW.md) | updated ten-question defense and verdict |
@@ -87,6 +113,38 @@ that produced the documents — not independent and not peer review.
 There are no duplicate live versions. The preliminary phase-1 delivery is recorded, by reference
 and superseded, in [`docs/archive/preliminary-v0.1/README.md`](docs/archive/preliminary-v0.1/README.md).
 
+## Original documents at the repository root
+
+The owner's initial upload — merged into `main` through PR #1 — lives at the root as eight
+Markdown files:
+
+| File | Content |
+|---|---|
+| `defensa-t-cnica-de-n-mesis-mca.md` | the ten-question defence |
+| `n-mesis-mca-documento-1-investigaci-n-cient-fica-y-estado-de.md` | state of the art |
+| `n-mesis-mca-documento-2-arquitectura-integrada.md` | integrated architecture |
+| `n-mesis-mca-documento-3-dise-o-del-cerebro.md` | the brain |
+| `n-mesis-mca-documento-4-dise-o-del-mundo-virtual.md` | the virtual world |
+| `n-mesis-mca-documento-5-plan-experimental.md` | experimental plan |
+| `n-mesis-mca-documento-6-plan-de-desarrollo.md` | development plan |
+| `n-mesis-mca-documento-7-especificaci-n-del-mvp.md` | MVP specification |
+
+They are **preserved byte-for-byte** (their blob hashes equal `main`'s) and are **not normative**:
+the canonical versions are D1–D7 under `docs/`. Where they differ, `docs/` wins. The divergences
+are known and were not silently edited out of the originals:
+
+| Claim in the originals | Where the canonical version says something else |
+|---|---|
+| 10 seeds per experiment (Document 5) | pilot 5; primaries **41**; secondary confirmatory ≈ 53 (`HYPOTHESIS_MATRIX` §5.9, §5.6) |
+| H2: “capacity per MU ≥ 15 % better” (defence §6, D5) | capacity + CPU + p95/p99 + RSS as one joint rule, judged on interval bounds (`HYPOTHESIS_MATRIX` §5.10) |
+| MVP ≤ 300 k parameters, predictor “45 k × 4” (defence §8, Documents 2 and 7) | **10,499** parameters: encoder 2,768 + predictor 7,731 (`RESOURCE_BUDGET` §2) |
+| MVP in 6 weeks; programme 38 weeks (defence §8, D6 §7) | MVP **240 h / 12 weeks** at 20 h/week; programme **48 person-weeks** (`MVP_AND_ROADMAP` §3, §8) |
+| H1: “≥ 30 % improvement, ≤ 20 % parameter growth, ≤ 1 GB RAM, 10 seeds” | CR **and** VD with `S(100)`, ≤ 700 MB RSS, constant 10,499 parameters, n = 41 (`HYPOTHESIS_MATRIX` §2.1) |
+| 11 MVP acceptance criteria | twelve (A1–A11 with A9a/A9b and A10a–A10c) (`MVP_AND_ROADMAP` §4) |
+
+These are historical records, not open findings: the audit corrected the canonical documents and
+left the originals as they were written.
+
 ## Principles
 
 - Evidence before novelty claims; "we did not find" is not "it does not exist".
@@ -105,6 +163,8 @@ and superseded, in [`docs/archive/preliminary-v0.1/README.md`](docs/archive/prel
 .
 ├── AGENTS.md
 ├── README.md
+├── defensa-t-cnica-de-n-mesis-mca.md        (original, superseded)
+├── n-mesis-mca-documento-1…7-*.md           (originals, superseded)
 ├── docs/
 │   ├── PROJECT_CHARTER.md
 │   ├── RESEARCH_PROTOCOL.md
