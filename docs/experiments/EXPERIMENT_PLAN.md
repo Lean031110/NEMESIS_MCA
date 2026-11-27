@@ -11,11 +11,12 @@ Objetivo: decidir si la hipótesis central es verdadera, falsa o indeterminada, 
 
 | Clase | n | Decide | Se reporta como |
 |---|---|---|---|
-| **Piloto exploratorio** (MVP) | 5 semillas | nada por valor p; efecto mínimo detectable `d_z ≈ 1,25`; estima varianzas | «preliminar, no confirmatorio» |
-| **Confirmatorio primario** (F5) | 34 semillas | H1 y, en secuencia fija, H2 (α = 0,05 cada una) | «confirmatorio, pre-registrado» |
-| **Confirmatorio secundario** (si se autoriza) | 45 (familia de 4) o 49 (familia de 6) | H3–H6 con Holm | «secundario, corregido por multiplicidad» |
+| **Piloto exploratorio** (MVP) | 5 semillas | nada por valor p; efecto mínimo detectable **`d_z ≈ 1,68`** (t no central); estima `SD_diff` | «preliminar, no confirmatorio» |
+| **Confirmatorio primario** (F5) | 34 semillas | H1 y, en secuencia fija, H2 (α = 0,05 cada una); potencia 0,808 para `d_z = 0,5` | «confirmatorio, pre-registrado» |
+| **Secundario** | 34 en F5 | **nada**: H3–H6 quedan **exploratorias** | «exploratorio, sin corrección interpretativa» |
+| **Secundario confirmatorio** (solo si el propietario lo autoriza) | 50 (m = 4) o 56 (m = 6) para rechazar toda la familia con 0,80; 36/40 para 0,80 marginal | H3–H6 con Holm | «confirmatorio secundario, corregido» |
 
-Un resultado exploratorio no puede convertirse en confirmatorio reutilizando los mismos datos. Si se cambia el diseño tras el piloto, se declara y se repite. **n = 34 no otorga 80 % de potencia a una familia de seis comparaciones corregida por Holm**; la potencia real es ≈ 0,61. Las familias, endpoints y el cálculo están en `HYPOTHESIS_MATRIX` §5.
+Un resultado exploratorio no puede convertirse en confirmatorio reutilizando los mismos datos. Si se cambia el diseño tras el piloto, se declara y se repite. **n = 34 no otorga 80 % de potencia a la familia secundaria**: la simulación de Holm (`HYPOTHESIS_MATRIX` §5.6) da 0,76 (m = 4) y 0,73 (m = 6) marginales, y solo 0,50/0,38 de rechazar toda la familia. Las 48 y 52 semillas de la revisión anterior correspondían al primer paso de Holm (α/4, α/6), no al procedimiento completo.
 
 ---
 
@@ -47,6 +48,32 @@ Puntuación global: media ponderada con pesos **pre-registrados** (T1 0,2; T2 0,
 
 Condiciones de equivalencia: mismos perceptos, mismas acciones, mismas horas virtuales, mismas semillas, mismo presupuesto de ajuste.
 
+### 3.3 Matriz de correspondencia MVP ↔ brazos experimentales (F3-15)
+
+Las condiciones del MVP y los brazos de E4/E8 eran dos listas que no se tocaban. Esta es la única correspondencia válida y la usan ambos documentos.
+
+| Condición del MVP | Brazo de E4 | Brazo de E8 | Qué aísla | Semillas | Horas virtuales |
+|---|---|---|---|---:|---:|
+| **M1** MVP completo | **C** (adaptativo) | **M-struct-prov** | la arquitectura propuesta | 5 piloto / 34 F5 | 10 h piloto / 30 h E4-F5 |
+| **M2** sin memoria semántica | — | **M-flat** | valor de estructurar + procedencia | 5 / 34 | 10 / 30 |
+| **M3** metabolismo fijo | **B** (presupuesto fijo, prioridad estática) | M-struct-prov (igual que M1) | valor de C1 | 5 / 34 | 10 / 30 |
+| **M4** curiosidad aleatoria | C (igual que M1) | M-struct-prov (igual que M1) | valor de C2 | 5 / 34 | 10 / 30 |
+| **B1** agente de reglas | — | — | techo sin aprendizaje | 5 / 34 | 10 / 30 |
+| **B3** = **A** ejecutar todo | **A** | — | coste de ejecutar sin política | 5 / 34 | 10 / 30 |
+| — | **D** oráculo retrospectivo | — | cota superior (no requiere corridas: se calcula sobre los registros de A y B) | — | — |
+| — | — | **M-struct-noprov** | valor de la procedencia frente a estructurar | 5 / 34 | 10 / 30 |
+| — | — | **M-struct-scram** | control de la columna permutada | 5 / 34 | 10 / 30 |
+
+**Constantes en todas las celdas:** `world_hash`, `build_hash`, semilla, orden de tareas e ítems, presupuesto de ajuste, horizonte, número de evaluaciones y política de exclusión. Un brazo que cambie cualquiera de ellas se declara como experimento distinto.
+
+**Reglas que se derivan:**
+
+1. **E4 no tiene un brazo nuevo**: A = B3, B = M3, C = M1, D = cálculo offline. No se añade ninguna condición al MVP.
+2. **D no consume semillas**: se computa retrospectivamente sobre las trazas registradas de A y B; por eso no aparece con n.
+3. **E8 comparte corridas con E4** en M1/M3/M4 (mismo `nemo.db` y misma traza), pero M2, M-struct-noprov y M-struct-scram requieren corridas propias: 3 condiciones adicionales × 5 semillas en el piloto.
+4. **Si el piloto no puede ejecutar todos los brazos, se separa el experimento** y se declara: el piloto ejecuta M1, M2, M3, M4, B1 (25 corridas de 10 h); E8 completo (cuatro brazos) y E4 a 30 h se ejecutan en F5. No se presenta E4 de 30 h como parte de una campaña de 10 h.
+5. **H4 mide retención en los cuatro brazos de E8**, no solo contra memoria plana (E2, abajo).
+
 **Presupuesto de ajuste de B2 (corregido, AUD-21):** mismo número de evaluaciones de hiperparámetros que NÉMESIS (30), mismo espacio relativo (lr ∈ {1e-4, 3e-4, 1e-3}, γ ∈ {0,9, 0,99}, hidden ∈ {32, 64}), mismas semillas de búsqueda. Si B2 no se ajusta, la comparación se invalida; si se ajusta más, también.
 
 ---
@@ -67,7 +94,9 @@ Cada uno declara: diseño, métricas, éxito, fracaso, sesgos. n = 5 (piloto) sa
 
 - **Diseño:** perfil mínimo (4 núcleos, 8 GB, sin GPU). 10 h virtuales a 60×. Medición por ciclo: `cpu_ns`, `wall_ns`, RSS, bytes de BD, p50/p95/p99.
 - **Métrica:** CPU media y pico; RSS pico; p95 por ciclo; tiempo real por 10 h; bytes de BD; ratio coste real/estimado.
-- **Éxito:** RSS ≤ 700 MB; CPU media ≤ 35 % de un núcleo; **CPU por ciclo** media ≤ 40 ms y p95 ≤ 60 ms; **latencia de pared** p95 ≤ 120 ms y p99 ≤ 250 ms; ratio de calibración dentro de ±20 %. CPU y pared se reportan en columnas separadas; no se sustituye una por otra.
+- **Éxito:** RSS ≤ 700 MB; CPU media ≤ 35 % de un núcleo; **CPU por ciclo** media ≤ 40 ms y p95 ≤ 60 ms; **latencia de pared** p95 ≤ 120 ms y p99 ≤ 250 ms; ratio de calibración dentro de ±20 %; **p95 de consultas T1 ≤ 20 ms a 50.000 episodios** (las FTS5 top-50 de corpus completo son T2 y se miden aparte, `RESOURCE_BUDGET` §5.3). CPU y pared se reportan en columnas separadas; no se sustituye una por otra.
+- **Coste de aprendizaje:** se reporta la CPU de entrenamiento y consolidación, el coste **amortizado** por decisión y la frecuencia efectiva de lotes (`train_deferred`). Excluir el entrenamiento del total invalida la tabla de eficiencia.
+- **Tasa de observación:** `dropped_obs` ≤ 1 % de los ticks y ciclos/s ≤ 8; si se supera, la corrida se invalida (el ciclo se convirtió en un bucle a 20 Hz virtuales, `VIRTUAL_WORLD` §2.1).
 - **Fracaso:** incumplir cualquiera → se recorta alcance, no se relaja el umbral.
 - **Salida:** tabla de `MU` por operación, que fija la calibración de la campaña.
 
@@ -75,16 +104,17 @@ Cada uno declara: diseño, métricas, éxito, fracaso, sesgos. n = 5 (piloto) sa
 
 - **Diseño:** 20 objetos nuevos introducidos por un NPC en 3 contextos; evaluación con instancias vistas y variantes de color/posición.
 - **Métrica:** exposiciones hasta 80 % de acierto; acierto en variantes.
-- **Éxito:** ≤ 15 exposiciones por objeto y ≥ 70 % en variantes, mejor que B1 y B2 (Wilcoxon pareado, Holm).
+- **Éxito:** ≤ 15 exposiciones por objeto y ≥ 70 % en variantes, mejor que B1 y B2 (Wilcoxon pareado; resultado **exploratorio**, sin corrección de familia).
 - **Fracaso:** > 40 exposiciones o generalización al azar.
 - **Sesgo controlado:** orden aleatorizado; el NPC no repite la frase literal; las etiquetas viven solo en el evaluador.
 
 ### E2 — Memoria episódica y recuperación (H4)
 
 - **Diseño:** 200 episodios guionizados con lugar, participantes y objeto clave; 30 preguntas a 24 h y 72 h virtuales. Incluye una compactación forzada a mitad del experimento (`GIST → SCHEMA_REF → ARCHIVED` sobre la mitad de menor saliencia) y repite la batería después, para medir retención tras olvido deliberado.
-- **Métrica:** exactitud, latencia de recuperación, ECE, pérdida atribuible a la compactación, episodios perdidos por política frente a incidentes.
-- **Éxito:** ≥ 60 % a 72 h, ECE ≤ 0,15, superior a B4, y caída por compactación ≤ 5 puntos.
-- **Fracaso:** < 35 %, ECE > 0,3, o caída > 10 puntos por compactación.
+- **Los cuatro brazos son los de E8** (F3-15): M-flat, M-struct-noprov, M-struct-prov, M-struct-scram, con el mismo esquema, almacenamiento y recuperación. **La retención se mide en los cuatro**, y el contraste primario de H4 es M-struct-prov frente a M-struct-noprov. Comparar solo contra memoria plana mide el valor de estructurar, no el de la procedencia, y ya no se acepta como prueba de H4.
+- **Métrica:** retención a 24/72 h **por brazo**; exactitud; latencia de recuperación; ECE y Brier; pérdida atribuible a la compactación; episodios perdidos por política frente a incidentes; `id_error_rate` (reidentificación, `COGNITIVE_SYSTEMS` §2.3.3).
+- **Éxito:** M-struct-prov ≥ 60 % a 72 h y ≥ 10 puntos sobre M-struct-noprov; ECE ≤ 0,15; caída por compactación ≤ 5 puntos; M-struct-scram no supera a M-struct-noprov en más de 3 puntos.
+- **Fracaso:** < 35 % en M-struct-prov, ECE > 0,3, caída > 10 puntos por compactación, o M-struct-prov no supera a M-struct-noprov (entonces H4 se reduce a «estructurar»).
 
 ### E3 — Curiosidad (H3) y E3b — estímulo impredecible
 
@@ -97,10 +127,10 @@ Cada uno declara: diseño, métricas, éxito, fracaso, sesgos. n = 5 (piloto) sa
 
 ### E4 — Metabolismo (H2)
 
-- **Diseño:** cuatro brazos: (A) ejecutar todo, (B) presupuesto fijo con prioridad estática, (C) C1 adaptativo, (D) oráculo retrospectivo. 30 h.
-- **Métrica:** capacidad a p95 de pared igualado (120 ms); CPU por decisión; operaciones omitidas; aciertos de la estimación de coste; errores de la hipótesis de aditividad.
-- **Éxito (regla única, R-06):** C ≥ **10 puntos** de batería que A y B con p95 igualado, **o** ≥ **25 % menos CPU por decisión** con capacidad no inferior en más de **5 puntos**. Cinco puntos es la granularidad de la batería (un ítem de 20).
-- **Fracaso:** C no alcanza ninguno de los dos umbrales frente a B.
+- **Diseño:** cuatro brazos: (A) ejecutar todo = B3, (B) presupuesto fijo con prioridad estática = M3, (C) C1 adaptativo = M1, (D) oráculo retrospectivo calculado sobre las trazas de A y B. **10 h en el piloto** (n = 5, exploratorio) y **30 h en F5** (n = 34, confirmatorio). La versión anterior presentaba las 30 h como parte de la campaña del MVP de 10 h; son dos campañas distintas.
+- **Métrica:** capacidad; **CPU amortizada por decisión** (incluye entrenamiento y consolidación); p95 **y** p99 de pared; RSS; operaciones omitidas; aciertos de la estimación de coste; errores de la hipótesis de aditividad.
+- **Éxito (regla conjunta, R-06):** puertas **G1** (`p95_C ≤ 120 ms`, `p99_C ≤ 250 ms`, `p95_C ≤ p95_B + 10 ms`) y **G2** (`RSS_C ≤ 700 MB` y `≤ RSS_B + 10 %`) cerradas, y **o** **S1** (`capacidad_C ≥ capacidad_B + 10 puntos` **y** `CPU_C ≤ CPU_B + 5 %`) **o** **S2** (`CPU_C ≤ 0,75·CPU_B` **y** `capacidad_C ≥ capacidad_B − 5 puntos`); la misma comparación frente a A. Detalle en `ARCHITECTURE` §5.8. La regla anterior permitía ganar capacidad con más CPU: igualar latencia no autoriza a consumir más cómputo, y H2 es una afirmación de eficiencia.
+- **Fracaso:** C no cumple G1 ∧ G2 ∧ (S1 ∨ S2) frente a B. Cinco puntos es la granularidad de la batería (un ítem de 20).
 - **Comprobación de señal:** si D no supera a B, el problema no tiene señal y H2 se declara **no testable** en este mundo; no se concluye que C1 sea inútil. D es una cota superior con información perfecta sobre el mismo flujo, **no** una prueba causal de que una operación produjo la mejora.
 
 ### E5 — Retención a largo plazo (H1, H5)
@@ -108,8 +138,9 @@ Cada uno declara: diseño, métricas, éxito, fracaso, sesgos. n = 5 (piloto) sa
 - **Diseño:** 5 fases de 10 h (vocabulario → rutinas → social → habilidades → mixto) = **50 h virtuales**; evaluación de todas las fases al final de cada una. La campaña confirmatoria extiende el mismo protocolo a 100 h (10 fases) en F5. El horizonte de H1 es **50 h en E5 y 100 h en F5**; ambos documentos usan la misma cifra.
 - **Compactación dentro del experimento:** al final de la fase 3 se fuerza una transición `GIST → SCHEMA_REF → ARCHIVED` sobre los episodios de baja saliencia y se repite la batería. Sirve para medir si la capacidad se conserva después del olvido y para separar olvido deliberado de pérdida accidental (`COGNITIVE_SYSTEMS` §3.2.1).
 - **Métrica:** matriz de retención, olvido medio, retroceso mínimo, batería antes/después de la compactación, CPU por decisión por fase, RSS por fase, bytes de BD caliente y frío.
-- **Éxito:** olvido medio ≤ 15 %; ninguna fase por debajo del 50 % de su pico; caída de batería por la compactación ≤ 5 puntos; pendiente de CPU por decisión no positiva (IC 95 % < +10 % por 10 h).
-- **Fracaso:** olvido > 30 % en cualquier fase, colapso de una fase temprana, o caída > 10 puntos atribuible a la compactación (el olvido destruye capacidad, no solo detalle).
+- **Éxito (definición operativa de H1, `HYPOTHESIS_MATRIX` §2.1):** **C1** `(S(50) − S(0))/S(0) ≥ 0,30` **y** **C2** `S(50) − S_B4(50) ≥ +10 puntos`; olvido medio ≤ 15 %; ninguna fase por debajo del 50 % de su pico; caída de batería por la compactación ≤ 5 puntos; pendiente de CPU **amortizada** por decisión no positiva (IC 95 % < +10 % por 10 h); RSS < +2 MB/10 h.
+- **Fracaso:** C1 o C2 fallan; olvido > 30 % en cualquier fase; colapso de una fase temprana; o caída > 10 puntos atribuible a la compactación (el olvido destruye capacidad, no solo detalle).
+- **Qué produce y qué no:** E5 (n = 5) produce la trayectoria, `S(0)`, `S(50)`, `SD_diff` y el efecto mínimo detectable; **no decide**. F5 repite el protocolo a 100 h con n = 34 y su endpoint primario es `S(100)` con C1 y C2 congeladas.
 
 ### E6 — Crecimiento modular (H6) — fuera del MVP
 
@@ -166,7 +197,8 @@ El diseño anterior solo comparaba «con procedencia» contra «memoria plana»,
 | Retención | `R = (Acc_post − Acc_azar) / (Acc_pico − Acc_azar)` |
 | Olvido | `F = max(0, Acc_pico − Acc_post)`, promediado |
 | Eficiencia | `E = capacidad / (CPU_s + α·bytes_BD + β·params)` — **α y β se reportan; no se usa un escalar único para decidir** |
-| Capacidad a latencia igualada | puntuación con p95 de **pared** fijado en 120 ms en todos los brazos; la CPU por ciclo se reporta aparte |
+| Capacidad a latencia igualada | puntuación con el **plazo común** de 120 ms en todos los brazos; se reportan además CPU amortizada por decisión, p99 y RSS, y la comparación exige que ninguno de los tres empeore (`ARCHITECTURE` §5.8) |
+| CPU amortizada por decisión | `(cpu_ciclos + cpu_entrenamiento + cpu_consolidacion) / n_decisiones`; métrica de eficiencia de H1 y H2 |
 | Iniciativa útil | proporción de acciones autoiniciadas que producen información nueva, por criterio automático |
 | Calibración | ECE con 10 bins y con 15 (sensibilidad) |
 | Exposiciones hasta criterio | primera ventana en que se alcanza el umbral, con límite superior |
@@ -180,6 +212,8 @@ El diseño anterior solo comparaba «con procedencia» contra «memoria plana»,
 - **Unidad de análisis:** la semilla. Una diferencia pareada por semilla y comparación; las ventanas y episodios de una misma corrida se agregan por la regla pre-registrada (media de los tres últimos bloques de evaluación) y **nunca** se cuentan como réplicas independientes.
 - **Familias** (`HYPOTHESIS_MATRIX` §5.1): F-primaria = H1 y H2 en secuencia fija a α = 0,05; F-secundaria = H3–H6 con Holm; F-ablación sin corrección y declarada exploratoria.
 - **Análisis principal predefinido:** t pareada sobre las diferencias por semilla. **Sensibilidad predefinida:** Wilcoxon de rangos con signo y bootstrap de 10.000 remuestreos. La normalidad de las diferencias se describe (Shapiro-Wilk) pero **no** se usa para elegir la prueba después de ver los datos.
+- **Potencia:** t **no central** bilateral, no aproximación normal (`HYPOTHESIS_MATRIX` §5.2). n = 34 → 0,808 para `d_z = 0,5`; 5 semillas → potencia 0,141 y `d_z` detectable 1,68.
+- **Familia secundaria:** Holm simulado, no aproximado por α/m (`HYPOTHESIS_MATRIX` §5.6). A n = 34 se declara **exploratoria**.
 - Tamaño del efecto: diferencia de medias con IC bootstrap 95 % y `d_z`.
 - Reporte obligatorio: n, mediana, IQR, IC, valor p, `d_z`, potencia alcanzada y **todas** las semillas.
 - **Fallos técnicos:** criterio de exclusión definido antes de los datos en `HYPOTHESIS_MATRIX` §5.5; reemplazos en orden pre-generado; recuento y motivo reportados; análisis de sensibilidad con todas las corridas.

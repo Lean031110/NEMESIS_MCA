@@ -162,11 +162,33 @@ a correction that the audit demonstrated was necessary.
 - **Key corrections:**
   - Neural total of the MVP is **10,499** (encoder 2,768 + predictor 7,731); the novelty autoencoder is removed from every total. Reference configuration: 132,500.
   - H1 now claims a bounded **active cost per decision** and a **linear, capped storage**, not a bounded total cost. Horizons: 50 h (E5), 100 h (confirmatory campaign F5).
-  - Statistics: two primary comparisons (H1; H2 only if H1 is rejected) at α = 0.05 in fixed sequence; H3–H6 form a Holm-corrected secondary family that n = 34 does not power (0.61).
+  - Statistics: two primary comparisons (H1; H2 only if H1 is rejected) at α = 0.05 in fixed sequence. The H3–H6 family, with Holm simulated rather than approximated, is **exploratory** at n = 34 (marginal power 0.76 for m = 4 and 0.73 for m = 6; 0.50/0.38 probability of rejecting the whole family). The 0.61 published here was only Holm's first step and is corrected in DEC-014.
   - CPU per cycle (`B_cpu` = 40 ms) and wall latency (`B_wall`, p95 120 ms) are separate constraints.
   - Cost is a feasibility constraint, not a term in the utility; the `λ` penalty is removed.
   - Confidence is a Beta model over **deduplicated** pseudo-counts, explicitly not Bayesian, calibrated empirically.
   - One time-scale definition: 1× = 1 virtual second per real second; 60× = 1 s per virtual hour.
 - **Evidence:** `docs/review/RESIDUAL_REVIEW.md` §2.
 - **Consequences:** the phase is **not closed**; no approval verdict is issued. The owner must decide the items in `CLOSURE_REPORT` §11.
+- **Owner approval:** Pending.
+
+### DEC-014 — Final coherence corrections after the owner's second review
+
+- **Status:** Accepted (correction); owner confirmation requested where noted
+- **Date:** 2026-11-27
+- **Context:** The owner's final review found contradictions that survived phase 2: the old H2 criterion in `ARCHITECTURE` §5.8 and a rule that let the adaptive arm spend more CPU and still win; a time scale shifted by 60; power computed with the normal approximation; Holm power inferred from α/m; H1 without an operational definition; no mechanism for identity across episodes; E10 without a construction for its world pairs; a `RAW → GIST` transition that freed no bytes; FTS5 latency above the 20 ms H1 requirement; training excluded from the consumption figures; the cognitive loop able to run at 20 virtual Hz × 60; MVP conditions unmapped to E4/E8 arms; and a 48–58 week total that counted F5 twice.
+- **Decision:** all are corrected on `audit/design-corrections-01` and itemised in `docs/review/FINAL_COHERENCE_REVIEW.md` (F3-01 to F3-18).
+- **Key corrections:**
+  - H2 is a **joint** rule: G1 latency (`p95 ≤ 120 ms`, `p99 ≤ 250 ms`, `p95 ≤ p95_B + 10 ms`), G2 memory (`RSS ≤ 700 MB`, `≤ RSS_B + 10 %`) and either S1 (+10 points **with** CPU ≤ +5 %) or S2 (−25 % CPU with capacity ≥ −5 points). No unit conversion.
+  - `1×` = 1 virtual second per real second: a virtual day is 24 real hours at 1× and 24 minutes at 60×; "1 real minute = 1 virtual hour" holds only at 60×.
+  - Power uses the **noncentral t**: n = 34 → 0.808; 48 (α/4) and 52 (α/6) for 0.80; the five-seed pilot detects only `d_z ≈ 1.68`.
+  - H1 is operational: C1 `(S(50) − S(0))/S(0) ≥ 0.30` **and** C2 `S − S_B4 ≥ +10 points`, with pre/post-compaction checks and slope estimators. Constant parameters are declared not to be evidence.
+  - Identity across episodes is built by the agent (`iid`, `match_conf` 0.45/0.75, `ID_UNCERTAIN` abstention); `agents` and `instances` key on `iid`.
+  - `RAW → GIST` compresses the payload and frees hot bytes; `PURGED` deletes event rows and keeps ≈ 0.5 kB of aggregates; `content_hash`, `payload_sha256`, `archive_sha256` and `restore_hash` are never cross-compared.
+  - FTS5 top-50 over the full corpus is off-cycle (T2); only the indexed path (T1) carries the p95 ≤ 20 ms requirement.
+  - Training runs in a maintenance window and is charged to the **amortised CPU per decision** (5–15 ms per cycle); the loop is capped at 8 cycles/s real with coalescing and `dropped_obs`.
+  - MVP conditions map to arms: M1 = C = M-struct-prov, M2 = M-flat, M3 = B, M4 = C with random curiosity, A = B3, D offline; E4 runs 10 h in the pilot and 30 h in F5.
+  - Single calendar sum: **48 person-weeks** (MVP 12 + F1–F5 36); the previous 48–58 counted F5 twice.
+  - SRC-0014 separates 95.7 % mean / 96.3 % best / 97.3 % mean and 97.5 % best on the pre-threshold top-1 readout; 33 DOIs and every licence remain unverified.
+- **Evidence:** `docs/review/FINAL_COHERENCE_REVIEW.md` §2–§3.
+- **Consequences:** the phase is **not closed**; no approval verdict is issued. The owner must decide the sixteen items in `CLOSURE_REPORT` §11.
 - **Owner approval:** Pending.

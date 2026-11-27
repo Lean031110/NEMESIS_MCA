@@ -23,7 +23,7 @@ Si la respuesta es **no**, no tiene sentido construir el mundo completo. Si es *
 |---|---|
 | Mundo | cocina + salón (6×6 tiles cada una) + patio; 14 objetos de 10 tipos |
 | Personajes | madre (fiabilidad 0,80), hermano (0,55), protagonista |
-| Tiempo | ciclo día/noche simplificado; escala única de `VIRTUAL_WORLD` §2.2: 1 h virtual = 60 s reales a 1×, 1 s a 60× |
+| Tiempo | ciclo día/noche simplificado; escala única de `VIRTUAL_WORLD` §2.2: a 1×, 1 h virtual = 3.600 s reales; a 60×, 60 s (día virtual = 24 min a 60×, 24 h a 1×) |
 | Acciones | 8: `move_to`, `look_at`, `take`, `drop`, `use`, `greet`, `ask`, `wait` |
 | Percepción | `obs/2`; FOV 120°, radio 6, audición 4, oclusión |
 | Memoria | trabajo (7 slots), episódica (SQLite append-only), semántica (creencias con procedencia), habilidades (tabla de 8) |
@@ -103,7 +103,7 @@ Ruta crítica: P0 → P1 → P2 → P3 → P4 → P7 → P8. P5 y P6 se ejecutan
 | A3 | T2 exactitud | ≥ 55 % | revisar M2/recuperación |
 | A4 | T3 supera baseline de frecuencia | +15 puntos top-3 | revisar P1 |
 | A5 | M1 > M2 en T2 (semántica vs. solo episodios) | ≥ 10 puntos | la semántica no aporta: eliminarla |
-| A6 | M1 > M3 (adaptativo vs. presupuesto fijo) | **Regla única:** ≥ 10 puntos de batería a p95 de pared igualado (120 ms), **o** ≥ 25 % menos CPU por decisión con capacidad no inferior en más de 5 puntos | el metabolismo no aporta: eliminarlo |
+| A6 | M1 > M3 (adaptativo vs. presupuesto fijo) | **Regla conjunta (R-06):** G1 (`p95 ≤ 120 ms`, `p99 ≤ 250 ms`, `p95 ≤ p95_M3 + 10 ms`) y G2 (`RSS ≤ 700 MB`, `≤ RSS_M3 + 10 %`), y **o** S1 (`+10 puntos de batería` **y** `CPU ≤ CPU_M3 + 5 %`) **o** S2 (`CPU ≤ 0,75·CPU_M3` **y** `≥ −5 puntos`); CPU **amortizada** por decisión | el metabolismo no aporta: eliminarlo |
 | A7 | M1 > M4 (VoI vs. curiosidad aleatoria) | ≥ 10 puntos en T1+T3 | la curiosidad por VoI no aporta |
 | A8 | RAM pico (cerebro) | ≤ 700 MB | recortar |
 | A9a | CPU por ciclo | media ≤ 40 ms; p95 ≤ 60 ms | optimizar o recortar |
@@ -115,7 +115,7 @@ Ruta crítica: P0 → P1 → P2 → P3 → P4 → P7 → P8. P5 y P6 se ejecutan
 
 **Cambios respecto a la v0.1:**
 
-- A6 ya no se mide en «capacidad/MU» (autorreferente) sino en capacidad a latencia igualada o CPU a capacidad igual (AUD-27).
+- A6 ya no se mide en «capacidad/MU» (autorreferente) sino con la regla conjunta de `ARCHITECTURE` §5.8: capacidad, CPU amortizada, p95/p99 y RSS, todas reportadas (AUD-27, F3-01).
 - A10 se desdobla en tres pruebas; el AUC solo era insuficiente (AUD-25).
 - Se añade el techo de parámetros al presupuesto (30 k), no como criterio de aceptación separado.
 - **A5, A6 y A7 siguen siendo los criterios que deciden.** Si los tres fallan, la conclusión es que la hipótesis no se sostiene en su forma actual.
@@ -136,7 +136,9 @@ Los umbrales se congelan antes de la campaña. Cambiarlos reinicia la campaña y
 
 5 condiciones × 5 semillas = 25 corridas de 10 h virtuales. A 60×, 10 h virtuales son 10 min de pared nominales; con entrenamiento por lotes y arranque, **[EST]** 15–20 min por corrida ≈ **6–8 h** en total. El tiempo real medido sustituye esta estimación en E9.
 
-**Estas 25 corridas son un piloto exploratorio.** No producen valores p decisorios: con n = 5 el efecto mínimo detectable es `d_z ≈ 1,25` y el IC 95 % de la diferencia tiene un semiancho de ≈ 1,24 `d_z`. Producen estimaciones, intervalos y detección de fallos graves. La confirmación requiere n = 34 para las comparaciones primarias en la campaña F5.
+**Correspondencia con los brazos experimentales (F3-15).** Las cinco condiciones no son cinco brazos nuevos: M1 = brazo C de E4 = M-struct-prov de E8; M2 = M-flat; M3 = brazo B de E4; M4 = C con curiosidad aleatoria; B1 = agente de reglas. El brazo A de E4 (ejecutar todo) es B3, que **no** está entre las cinco condiciones del MVP y requiere 5 corridas adicionales si se quiere A en el piloto; el oráculo D no consume corridas. La matriz completa está en `EXPERIMENT_PLAN` §3.3. **E4 a 30 h y E8 con sus cuatro brazos pertenecen a F5**, no a esta campaña de 10 h.
+
+**Estas 25 corridas son un piloto exploratorio.** No producen valores p decisorios: con n = 5, t no central, el efecto mínimo detectable es **`d_z ≈ 1,68`** (potencia 0,80) y la potencia para `d_z = 0,5` es 0,141; el IC 95 % de la diferencia tiene un semiancho de ≈ 1,24 `d_z`. Producen `SD_diff`, estimaciones, intervalos y detección de fallos graves. La confirmación requiere n = 34 para las comparaciones primarias en la campaña F5.
 
 ---
 
@@ -180,10 +182,18 @@ Ninguna de estas bloquea el MVP; todas están declaradas para que no se conviert
 | F2 | 6 | crecimiento modular, E6 | ¿algún módulo paga su coste? |
 | F3 | 6 | planificador, introspección | ¿mejora decisiones? |
 | F4 | 8 | mundo de referencia completo | ¿generaliza? |
-| F5 | 10 | campaña confirmatoria n=34 para H1/H2 en secuencia fija; 45–49 si se corrigen las secundarias; informe | ¿H1 se sostiene? |
-| **Total** | **36** | | |
+| F5 | 10 | campaña confirmatoria n = 34 para H1/H2 en secuencia fija, 100 h virtuales; E4 a 30 h y E8 completo; informe | ¿H1 se sostiene? |
+| **Total F1–F5** | **36** | | |
 
-Con el MVP (12) y la campaña (10), el programa completo ronda **48–58 semanas-persona** a 20 h/semana, coherente con las 38 de la v0.1 más la corrección de alcance. No se reduce el calendario para que coincida con una cifra atractiva.
+**Suma única (F3-16).** `MVP 12 + F1–F5 36 = 48 semanas-persona` a 20 h/semana (2.400 h el MVP; 720 h el resto). Las 48 son la cifra del programa; no hay una segunda suma.
+
+La versión anterior decía «48–58». El extremo superior salía de **contar F5 dos veces**: sus 10 semanas ya están dentro de las 36 de la tabla y se volvían a sumar como si fueran una campaña aparte. No faltaba trabajo ni sobraba: era un error de suma. Se retira el rango y se publica la suma desglosada, con lo que queda incluido y lo que no:
+
+| Incluido en las 48 | No incluido |
+|---|---|
+| MVP (240 h), F1 consolidación, F2 crecimiento, F3 planificador e introspección, F4 mundo completo, F5 confirmatoria de 100 h | campaña de patentes y verificación de los 33 DOI; conversión de las secundarias en confirmatorias (50 o 56 semillas, +6 a +8 semanas [EST]); redacción de artículos; reserva de contingencia |
+
+Si el propietario quiere una reserva, se declara **aparte** (por ejemplo +20 % = 58) y se etiqueta como reserva, no como trabajo. **No se reduce el calendario para que cuadre**: los 36 de F1–F5 y los 12 del MVP siguen intactos; lo que desaparece es la duplicación.
 
 ---
 
@@ -193,7 +203,7 @@ Con el MVP (12) y la campaña (10), el programa completo ronda **48–58 semanas
 |---|---|---|
 | El mundo es tan pequeño que todo se memoriza | T1 perfecto con instancias vistas y azar con variantes | posiciones variables, T1 con variantes |
 | El predictor aprende la rutina y parece comprender | T3 alto dentro de rutina, nulo fuera | T3 con eventos fuera de rutina |
-| El metabolizador «ahorra» no haciendo nada | CPU baja y capacidad plana | A6 exige capacidad a latencia igualada |
+| El metabolizador «ahorra» no haciendo nada | CPU baja y capacidad plana | A6 exige capacidad no inferior **y** CPU no superior; ahorrar sin capacidad no puntúa |
 | 5 semillas dan falso positivo | efecto grande con IC ancho | se reporta como piloto; no se decide por p |
 | El agente explota el guion | resultados sensibles al orden | orden y posiciones aleatorizados |
 | Coste de memoria mayor que el previsto | BD > 40 MB o p95 alto | auditar índices; recortar retención |
