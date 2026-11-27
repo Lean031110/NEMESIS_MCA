@@ -216,7 +216,7 @@ Incertidumbre en el MVP: cuantiles empíricos del residuo absoluto por clase de 
 ### 4.5 Memoria (AUD-13, AUD-18, AUD-19, AUD-20)
 
 - **Tres niveles en el MVP:** trabajo (7 slots), episódica (SQLite append-only), semántica (tabla de creencias con procedencia). Procedimental = tabla de habilidades con precondiciones. Social = un escalar de fiabilidad Beta por agente, no un nivel.
-- **Ciclo de vida:** `RAW → GIST → SCHEMA_REF → ARCHIVED → PURGED`. La fila del episodio nunca se reescribe; se añaden columnas de estado y una tabla `episode_lifecycle` con fecha, motivo y hash del contenido. `ARCHIVED` mueve el payload a un fichero frío; `PURGED` borra el payload y conserva el agregado y el hash. Así «inmutable» se refiere al contenido original y «olvido» a la residencia, sin contradicción.
+- **Ciclo de vida:** `RAW → GIST → SCHEMA_REF → ARCHIVED → PURGED`. El **contenido** de la fila del episodio nunca se reescribe; solo cambian columnas de residencia y punteros, y cada transición deja una fila en `episode_lifecycle` con fecha, motivo, hashes y bytes movidos. `ARCHIVED` mueve el payload a un fichero frío; `PURGED` borra el payload y conserva el agregado y el hash. Así «inmutable» se refiere al contenido original y «olvido» a la residencia, sin contradicción.
 - **Coste:** 2 kB por episodio [EST] (600 B cabecera + ~1,2 kB eventos + índice); proyección a 10³, 10⁴, 10⁵ episodios en `RESOURCE_BUDGET` §5. La eficiencia se reporta como `capacidad / (params + bytes_db + CPU-s)`.
 - **Sin embeddings** en el MVP. Recuperación por FTS5/BM25 + índices `(place,t0)`, `(s,p)` + recencia. Si E12 muestra que la recuperación semántica falla, se evalúa un vector de 32-d con coste medido.
 
@@ -225,7 +225,7 @@ Incertidumbre en el MVP: cuantiles empíricos del residuo absoluto por clase de 
 Fuera del MVP. Criterio pre-registrado para cuando se evalúe (E6), sin escalarización:
 
 1. `Δ ≥ δ_min = 5` puntos en la tarea objetivo, en evaluación independiente.
-2. IC bootstrap 95 % del `Δ` con límite inferior > 0, con n ≥ 30 ventanas.
+2. IC bootstrap 95 % del `Δ` con límite inferior > 0, con n ≥ 30 ventanas de evaluación **disjuntas** (la unidad es la ventana pre-registrada; no se combinan ventanas solapadas).
 3. Coste de inferencia añadido ≤ 10 % del presupuesto de ciclo y RAM añadida ≤ 64 MB.
 4. `módulos < M_max = 12`.
 5. La mejora no se reproduce añadiendo memoria/replay/entrenamiento extra (brazo de control obligatorio).
@@ -239,10 +239,10 @@ Cálculo [CALC] con la aproximación normal para prueba pareada bilateral, poten
 
 | `d_z` | n necesario | n = 5 | n = 10 | n = 34 |
 |---:|---:|---|---|---|
-| 1,3 | 5 | pot. ≈ 0,80 | — | — |
-| 0,9 | 10 | ≈ 0,45 | ≈ 0,80 | — |
-| 0,5 | 32 | ≈ 0,10 | ≈ 0,28 | ≈ 0,82 |
-| 0,3 | 88 | ≈ 0,06 | ≈ 0,08 | ≈ 0,20 |
+| 1,3 | 5 | 0,83 | ≈ 1,00 | ≈ 1,00 |
+| 0,9 | 10 | 0,52 | 0,81 | ≈ 1,00 |
+| 0,5 | 32 | 0,20 | 0,35 | 0,83 |
+| 0,3 | 88 | 0,10 | 0,16 | 0,42 |
 
 Consecuencia: el MVP con 5 semillas solo detecta efectos enormes (`d_z ≈ 1,25` con potencia 0,80; semiancho del IC ≈ 1,24 `d_z`). Se redefine como **estudio piloto exploratorio**: produce estimaciones e intervalos, no decisiones por valor p.
 
