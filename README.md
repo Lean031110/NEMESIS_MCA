@@ -97,6 +97,20 @@ verified DOI; no licence has been checked at a commit; and no patent search has 
 Novelty is therefore **not** established. The audit is **internal** — written by the same agent
 that produced the documents — not independent and not peer review.
 
+## NÉMESIS OMEGA — shared research and audit skill
+
+The canonical specialist skill lives at `.agents/skills/nemesis-omega/SKILL.md`. It is intended for independent audits of AI-produced work, difficult or unresolved problems, prior-art investigations, falsifiable conjectures, and evidence-based correction handoffs.
+
+Repository instruction adapters are provided for AGENTS-based agents, Claude Code, Gemini CLI, GitHub Copilot, Cursor, Windsurf, and Cline. All adapters point to the same canonical skill rather than maintaining divergent copies. See [the integration guide](docs/OMEGA_INTEGRATION.md).
+
+Validate the wiring with the dependency-free command:
+
+```bash
+python3 scripts/validate_omega_integration.py
+```
+
+The validator checks repository files and references; it cannot prove that a third-party AI provider actually loaded or obeyed the instructions. The skill does not override the owner or the current research/design-only gate.
+
 ## Review entry points
 
 | Document | What it answers |
@@ -191,7 +205,7 @@ left the originals as they were written.
 │   ├── DESIGN_REVIEW_CHECKLIST.md
 │   ├── DECISION_LOG.md
 │   ├── DESIGN_REVIEW.md
-│   ├── AGENT_START_HERE.md
+│   ├── AGENT_START_HERE.md\n│   ├── OMEGA_INTEGRATION.md
 │   ├── research/        STATE_OF_THE_ART.md · SOURCE_REGISTER.md
 │   ├── design/          ARCHITECTURE.md · COGNITIVE_SYSTEMS.md · VIRTUAL_WORLD.md · RESOURCE_BUDGET.md
 │   ├── experiments/     EXPERIMENT_PLAN.md · HYPOTHESIS_MATRIX.md
