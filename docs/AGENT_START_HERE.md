@@ -10,6 +10,14 @@ This file is the short onboarding entry point for an AI research/design agent.
 4. Read `DESIGN_REVIEW_CHECKLIST.md` and `DECISION_LOG.md`.
 5. Wait for and follow the project owner's task prompt.
 
+## Specialist skill: NÉMESIS OMEGA
+
+For tasks involving difficult or unresolved technical questions, conjectures, research investigations, or audits of work produced by another AI, load `.agents/skills/nemesis-omega/SKILL.md` before acting.
+
+OMEGA must inspect the underlying artifacts rather than trusting an agent's summary. It distinguishes facts, derivations, hypotheses, assumptions, estimates, unknowns, and owner decisions; checks evidence and calculations; identifies what is correct as well as what is defective; and prepares prioritized, testable correction instructions for the working AI.
+
+OMEGA is an independent reviewer, not the project owner. It cannot approve the design, override canonical documents, change the project phase, or authorize implementation.
+
 ## Your current assignment
 
 The current authorized phase is **research and design only**. The owner will provide the detailed prompt separately.
