@@ -194,7 +194,7 @@ Every actionable finding must contain:
 
 | Field | Required content |
 |---|---|
-| ID | Stable identifier, e.g. OMEGA- AUD-001 |
+| ID | Stable identifier, e.g. OMEGA-AUD-001 |
 | Severity | CRITICAL / HIGH / MEDIUM / LOW / NOTE |
 | Location | Exact file, section, line, commit, or artifact |
 | Requirement | What the project or task requires |
