@@ -26,8 +26,8 @@ def hungarian_min(cost: list[list[float]]) -> list[tuple[int, int]]:
     """Asignación bipartita de coste mínimo (rectangular).
 
     Devuelve [(fila, columna)] con cada fila usada como máximo una vez y
-cada columna como máximo una vez. Implementación JV con potenciales
-(e-maxx), O(n^2·m).
+    cada columna como máximo una vez. Implementación JV con potenciales
+    (e-maxx), O(n^2·m).
     """
     n = len(cost)
     if n == 0:
