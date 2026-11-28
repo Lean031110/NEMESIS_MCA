@@ -195,7 +195,14 @@ left the originals as they were written.
 ```text
 .
 ├── AGENTS.md
+├── CLAUDE.md
+├── GEMINI.md
 ├── README.md
+├── .agents/skills/nemesis-omega/SKILL.md
+├── .cursor/rules/nemesis-omega.mdc
+├── .clinerules/01-nemesis-omega.md
+├── .windsurfrules
+├── scripts/validate_omega_integration.py
 ├── defensa-t-cnica-de-n-mesis-mca.md        (original, superseded)
 ├── n-mesis-mca-documento-1…7-*.md           (originals, superseded)
 ├── docs/
@@ -205,7 +212,8 @@ left the originals as they were written.
 │   ├── DESIGN_REVIEW_CHECKLIST.md
 │   ├── DECISION_LOG.md
 │   ├── DESIGN_REVIEW.md
-│   ├── AGENT_START_HERE.md\n│   ├── OMEGA_INTEGRATION.md
+│   ├── AGENT_START_HERE.md
+│   ├── OMEGA_INTEGRATION.md
 │   ├── research/        STATE_OF_THE_ART.md · SOURCE_REGISTER.md
 │   ├── design/          ARCHITECTURE.md · COGNITIVE_SYSTEMS.md · VIRTUAL_WORLD.md · RESOURCE_BUDGET.md
 │   ├── experiments/     EXPERIMENT_PLAN.md · HYPOTHESIS_MATRIX.md
@@ -213,6 +221,7 @@ left the originals as they were written.
 │   ├── review/          TECHNICAL_AUDIT.md · CLOSURE_REPORT.md · RESIDUAL_REVIEW.md · FINAL_COHERENCE_REVIEW.md
 │   └── archive/         preliminary-v0.1/README.md
 └── .github/
+    ├── copilot-instructions.md
     └── pull_request_template.md
 ```
 
