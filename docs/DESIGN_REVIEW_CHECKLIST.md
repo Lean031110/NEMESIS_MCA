@@ -1,7 +1,7 @@
 # NÉMESIS MCA — Checklist de revisión de diseño
 
-Revisión de las fases 2 y 3, versión 1.2 · 2026-11-27 · Rama `audit/design-corrections-01`
-Referencias: `docs/review/TECHNICAL_AUDIT.md` (hallazgos), `docs/review/RESIDUAL_REVIEW.md` (correcciones residuales), `docs/review/CLOSURE_REPORT.md` (cierre, abierto).
+Revisión de las fases 2, 3 y 4, versión 1.3 · 2026-11-28 · Rama `audit/design-corrections-01`
+Referencias: `docs/review/TECHNICAL_AUDIT.md` (hallazgos), `docs/review/RESIDUAL_REVIEW.md` (correcciones residuales), `docs/review/FINAL_COHERENCE_REVIEW.md` (fases 3, 4 y reconciliación final), `docs/review/CLOSURE_REPORT.md` (cierre, abierto).
 
 ## Leyenda
 
@@ -72,13 +72,16 @@ La versión 1.0 usaba «APROBADO» para significar «está descrito en un docume
 |---|---|---|
 | Hay baselines y ablaciones | A-DEF | B1–B5, E8 (4 brazos), E11, E12 |
 | Las tareas miden transferencia y retención, no solo memorización | A-DEF | T1 con variantes, E5, E7 |
-| Se planifican repeticiones y semillas | A-DEF | 5 piloto / **41** confirmatorio primario (potencia conjunta 0,80) / secundarias **exploratorias** a 41; **≈ 53** si se confirman (§5.6, §5.9) |
+| Se planifican repeticiones y semillas | A-DEF | 5 piloto / **41** confirmatorio primario (potencia conjunta 0,873–0,912 con el IUT adoptado) / secundarias **exploratorias** a 41; **≈ 53** si se confirman (§5.6, §5.9) |
 | Métricas y criterios definidos de antemano | A-DEF | `EXPERIMENT_PLAN` §5–§8, pre-registro |
 | Las condiciones de fallo son explícitas | A-DEF | columna de falsación y criterios A1–A11 |
 | Los resultados son reproducibles | DIS | manifiesto y `reproduce.sh` definidos; sin código |
-| **El tamaño de muestra está justificado** | CALC | `HYPOTHESIS_MATRIX` §5.2 y **§5.9**: la conjunción de H1 da **0,695–0,754** a n = 34 y 0,80 a **n ≈ 41**; 0,808 describe una prueba única; piloto n = 5 → potencia 0,141 y MDES **`d_z ≈ 1,68`** |
-| La familia secundaria no se presenta como confirmatoria | CALC | `HYPOTHESIS_MATRIX` §5.6: Holm **con t pareada** (20.000 réplicas); a n = 34, 0,69–0,73 marginales y 0,39–0,62 de rechazar toda la familia; **≈ 53** para 0,80 → **exploratoria** |
-| H1 se prueba contra sus umbrales y no contra cero | CALC | `HYPOTHESIS_MATRIX` §2.3: `H0₁: μ_CR ≤ 0,30 ∨ μ_VD ≤ 10`, IUT con IC 95 %; nivel α sin repartir |
+| **El tamaño de muestra está justificado** | CALC | `HYPOTHESIS_MATRIX` §5.2 y **§5.9**: la conjunción de H1 da **0,789–0,856** a n = 34 y **0,873–0,912** a n = 41 (IUT unilateral, ρ_c 0–0,9); mínimo 34–35; 0,808 describe una prueba única; piloto n = 5 → potencia 0,141 y MDES **`d_z ≈ 1,68`** |
+| La interpretación estadística de H1 es única | CALC | `HYPOTHESIS_MATRIX` §2.3: alternativas A (IUT unilateral, α = 0,05 por componente) y B (IC bilateral, α efectivo 0,025) evaluadas con potencia y tamaño; **A adoptada**; B documentada con su coste (0,772–0,840 a n = 41) |
+| La rama CR′ está formalizada y tiene potencia propia | CALC | `HYPOTHESIS_MATRIX` §2.4: ramas CR y CR′ con nula, margen y regla de rechazo propios; selección de campaña solo por `S(0)`, antes de `S(100)`; potencia derivada, no heredada; `SD_ΔS` y `P(S(0)<20)` sin medir |
+| La familia secundaria no se presenta como confirmatoria | CALC | `HYPOTHESIS_MATRIX` §5.6: Holm **con t pareada** (20.000 réplicas); a n = 34, 0,69–0,73 marginales y 0,39–0,62 de rechazar toda la familia; FWER 0,034–0,049 con intervalos de Wilson y FWER parcial 0,033–0,044; **≈ 53** para 0,80 → **exploratoria** |
+| H1 se prueba contra sus umbrales y no contra cero | CALC | `HYPOTHESIS_MATRIX` §2.3: `H0₁: μ_CR ≤ 0,30 ∨ μ_VD ≤ 10`, IUT con cotas **unilaterales** del 95 %; α = 0,05 por componente sin repartir |
+| H2 tiene un único comparador primario normativo | PROPIETARIO | `HYPOTHESIS_MATRIX` §5.10 y §2: **B decide**; A se reporta como comprobación secundaria y no decide; D es oráculo retrospectivo. Pendiente de ratificación (§11.19) |
 | La puntuación `S` tiene una sola fórmula | CALC | `HYPOTHESIS_MATRIX` §2.2: `S = 100·(4T₁+5T₂+4T₃)/13`, idéntica en `S(0)`, `S(50)`, `S(100)` y baselines |
 | Fuga semántica y enseñanza lingüística están separadas | DIS | `VIRTUAL_WORLD` §7.3: P-verdad, P-texto y P-ambos; **tres espías** y AUC por **límite superior del IC en episodios de prueba**; no se afirma que la fuga esté eliminada |
 | Las condiciones del MVP corresponden a brazos concretos | A-DEF | `EXPERIMENT_PLAN` §3.3: M1 = C = M-struct-prov; M2 = M-flat; M3 = B; M4 = C; A = B3; D offline |
@@ -106,7 +109,7 @@ La versión 1.0 usaba «APROBADO» para significar «está descrito en un docume
 | Las preguntas abiertas están listadas | A-DEF | `CLOSURE_REPORT` §6 y §11 |
 | **La validez del contrato de percepción está demostrada** | DIS | tres pruebas definidas, **ninguna ejecutada** |
 | **La medición del metabolismo está hecha** | DIS | instrumentos y límites definidos; E9 no ejecutado |
-| El propietario ha revisado y aprobado el diseño | PROPIETARIO | revisión en curso; esta entrega responde a su tercera revisión |
+| El propietario ha revisado y aprobado el diseño | PROPIETARIO | revisión en curso; esta entrega responde a su cuarta revisión |
 | El propietario ha aprobado la regla conjunta de H2 y el mecanismo de reidentificación | PROPIETARIO | `CLOSURE_REPORT` §11.11 y §11.12: son decisiones de diseño, no defectos |
 | El paquete está en una rama y un PR en borrador | PROPIETARIO | rama `audit/design-corrections-01`; PR #2 en borrador |
 
@@ -118,15 +121,19 @@ La versión 1.0 usaba «APROBADO» para significar «está descrito en un docume
 |---|---:|
 | A-DEF (aprobado por definición) | 30 |
 | DIS (diseñado, no ejecutado) | 17 |
-| CALC (verificado por cálculo) | 8 |
+| CALC (verificado por cálculo) | 10 |
 | FUENTE (verificado por fuente externa) | 1 (parcial: 2/35 en N3) |
 | EXP (verificado por experimento) | **0** |
-| PROPIETARIO (pendiente de aprobación) | 4 |
+| PROPIETARIO (pendiente de aprobación) | 5 |
 | NO VERIF (no verificado, declarado) | 1 |
-| **Total** | **61** |
+| **Total** | **64** |
 
-Recuento obtenido parseando las seis tablas, no contado a mano. La fase 4 añade cuatro filas (dos DIS, dos CALC) y ninguna pasa a EXP: sigue sin haber nada medido.
+Recuento obtenido parseando las seis tablas, no contado a mano. La fase 4 añade cuatro filas (dos DIS, dos CALC) y la ronda de reconciliación tres (dos CALC, una PROPIETARIO); ninguna pasa a EXP: sigue sin haber nada medido.
 
 El recuento se obtuvo contando las filas de las seis tablas, no estimándolo: las versiones anteriores de esta misma tabla decían 44 y después 48 ítems con cifras que no cuadraban con sus propias filas. **Corregido.**
 
-**Lectura:** 30 puntos son decisiones de diseño coherentes; 15 están diseñados y no ejecutados; 6 son aritmética comprobada; 1 tiene respaldo externo parcial; **ninguno está verificado por experimento**. La versión 1.0 marcaba 32 como «APROBADO» y decía «el diseño está aprobado como documento»: eso era exactamente la confusión que esta tabla elimina. Los 9 ítems añadidos en la fase 3 (compactación con liberación real, identidad perceptiva, coste de entrenamiento, cadencia del ciclo, familia secundaria, separación fuga/enseñanza, correspondencia MVP-brazos, escala temporal y aprobación de H2/reidentificación) elevan el total de 48 a 57.
+**Lectura:** 30 puntos son decisiones de diseño coherentes (**A-DEF**); 17 están diseñados y no ejecutados (**DIS**); 10 son aritmética comprobada (**CALC**); 1 tiene respaldo externo parcial (**FUENTE**); 5 son decisiones del propietario (**PROPIETARIO**); 1 se declara no verificado (**NO VERIF**); **ninguno está verificado por experimento (EXP = 0)**. Esos siete números suman los 64 registros de la tabla.
+
+**Lo que el total no es.** 64 es el número de **registros de esta checklist**, no el de hallazgos de la auditoría (46) ni el de problemas pendientes: los estados DIS, CALC, FUENTE, PROPIETARIO y NO VERIF describen el tipo de evidencia, y varios registros cubren el mismo defecto. Tampoco es el número de preguntas abiertas: las decisiones pendientes son las 21 de `CLOSURE_REPORT` §11, de las que aquí solo se marcan las que afectan a un punto de la checklist.
+
+**Historial de los recuentos.** La versión 1.0 marcaba 32 como «APROBADO» y decía «el diseño está aprobado como documento»: eso era exactamente la confusión que esta tabla elimina. La fase 3 añadió 9 ítems (48 → 57), la fase 4 cuatro (57 → 61) y la ronda de reconciliación tres (61 → 64). Las cifras 44, 48 y 57 que aparecieron en versiones anteriores de este mismo párrafo no cuadraban con sus filas y se retiran como antecedente.

@@ -1,6 +1,6 @@
 # Defensa técnica y revisión de diseño
 
-**NÉMESIS MCA — D8** · Versión 1.0 (corregida y actualizada) · 2026-11-27
+**NÉMESIS MCA — D8** · Versión 1.1 (fases 2–4 y reconciliación estadística) · 2026-11-28
 Responde a las diez preguntas de la defensa original sin retórica promocional. Donde no hay evidencia, se dice.
 
 ---
@@ -75,11 +75,11 @@ Tres partes y una advertencia:
 
 Con la matriz canónica (`HYPOTHESIS_MATRIX.md`):
 
-1. **H1 (primaria):** dos condiciones conjuntas sobre `S(100)` —**CR** `(S(100) − S(0))/S(0) ≥ 0,30` y **VD** `S(100) − S_B4(100) ≥ +10 puntos`— probadas por intersección-unión con IC del 95 % que excluyan ambos márgenes, con parámetros constantes (10.499), RSS ≤ 700 MB, CPU **amortizada** por decisión sin pendiente > +10 % por 10 h y p95 ≤ 120 ms; batería conservada tras cada compactación (≤ 5 puntos). `S(50)` es trayectoria, no endpoint. La potencia de la conjunción es **0,695–0,754** a n = 34 y **0,80 a n ≈ 41**; los 0,808 describen una comparación única y no se usan para dimensionar P1.
+1. **H1 (primaria):** dos condiciones conjuntas sobre `S(100)` —**CR** `(S(100) − S(0))/S(0) ≥ 0,30` y **VD** `S(100) − S_B4(100) ≥ +10 puntos`— probadas por intersección-unión con **cotas unilaterales del 95 %** que excluyan ambos márgenes (IUT, α = 0,05 por componente sin repartir), con parámetros constantes (10.499), RSS ≤ 700 MB, CPU **amortizada** por decisión sin pendiente > +10 % por 10 h y p95 ≤ 120 ms; batería conservada tras cada compactación (≤ 5 puntos). `S(50)` es trayectoria, no endpoint. La potencia de la conjunción es **0,789–0,856** a n = 34 y **0,873–0,912** a n = 41 (mínimo 34–35); los 0,808 describen una comparación única y no se usan para dimensionar P1. La rama CR′ tiene su propia nula y su propia potencia.
 2. **H2 (primaria, probada solo si H1 se rechaza):** regla conjunta — puertas de latencia (p95 ≤ 120 ms, p99 ≤ 250 ms, p95 no peor que B en +10 ms) y de memoria (RSS ≤ 700 MB y ≤ RSS_B + 10 %) cerradas, y **o** ≥ 10 puntos de batería **con CPU no superior en más de 5 %**, **o** ≥ 25 % menos CPU con capacidad no inferior en más de 5 puntos. Igualar latencia no basta: H2 es una afirmación de eficiencia.
-3. **H3:** ≥ 25 % más affordances por hora que novedad/azar, con coste ≤ 120 %, y sin perseguir el estímulo ruidoso. **Exploratoria a n = 34.**
-4. **H4:** +10 puntos de retención y ≥ 70 % de contradicciones resueltas frente a **memoria estructurada sin procedencia**, no frente a memoria plana; retención medida en los cuatro brazos. **Exploratoria a n = 34.**
-5. **H5:** +10 % de retención sin aumentar la CPU de vigilia. **Exploratoria a n = 34.**
+3. **H3:** ≥ 25 % más affordances por hora que novedad/azar, con coste ≤ 120 %, y sin perseguir el estímulo ruidoso. **Exploratoria a n = 41.**
+4. **H4:** +10 puntos de retención y ≥ 70 % de contradicciones resueltas frente a **memoria estructurada sin procedencia**, no frente a memoria plana; retención medida en los cuatro brazos. **Exploratoria a n = 41.**
+5. **H5:** +10 % de retención sin aumentar la CPU de vigilia. **Exploratoria a n = 41.**
 6. **H6:** ≥ 70 % de módulos con IC > 0 y mejora no reproducible con memoria/replay. **Exploratoria y fuera del MVP.**
 
 Si solo se cumple H1 y H2, hay una contribución defendible: «la asignación adaptativa con coste medido mejora la eficiencia de un agente que aprende». Si no se cumple ninguna, el resultado negativo también es útil.
@@ -162,7 +162,7 @@ Se declaran para que nadie las confunda con resultados:
 7. **El mundo es un banco de pruebas, no una sociedad.** No se afirma desarrollo infantil, conciencia ni emociones.
 8. **La incertidumbre no se descompone en el MVP.** Solo hay cuantiles del residuo; la separación epistémico/aleatorio pasa a F1.
 9. **El almacenamiento crece.** H1 acota el coste activo por decisión; los bytes de memoria crecen linealmente con los episodios retenidos.
-10. **n = 34 no basta ni para H1 ni para la familia secundaria.** La conjunción de H1 da 0,695–0,754 y necesita **n ≈ 41**; Holm **con t pareada** da 0,69–0,73 marginales y 0,39–0,62 de rechazar toda la familia (m = 4), y para 0,80 de familia harían falta **≈ 53** semillas. Con n = 34 las secundarias quedan exploratorias y H1 no está garantizada al 80 %.
+10. **n = 34 no basta ni para H1 ni para la familia secundaria.** Con el IUT unilateral adoptado, la conjunción de H1 da 0,789–0,856 a n = 34 y **0,873–0,912 a n = 41** (mínimo 34–35); con la alternativa del IC bilateral daría 0,646–0,758 y 0,772–0,840. Holm **con t pareada** da 0,69–0,73 marginales y 0,39–0,62 de rechazar toda la familia (m = 4), y para 0,80 de familia harían falta **≈ 53** semillas bajo los supuestos declarados. Con n = 41 las secundarias quedan exploratorias, y la rama CR′ tiene potencia propia, no heredada.
 11. **El MVP no resuelve referencias ambiguas ni distingue personas idénticas.** La reidentificación se apoya en apariencia, continuidad y firma de movimiento, con abstención cuando la puntuación cae en la banda incierta; dos personajes idénticos en el mismo lugar y con la misma rutina son indistinguibles para el agente y así se reporta.
 12. **Ninguna medida de eficiencia incluye aún el entrenamiento.** El diseño exige contabilizarlo en la CPU amortizada por decisión; medirlo es trabajo de E9.
 
@@ -173,7 +173,7 @@ Se declaran para que nadie las confunda con resultados:
 1. **No construir el mundo completo.** Construir el MVP de 240 h con los criterios congelados.
 2. **Ejecutar E10 (tres pruebas), E9 (perfil) y E4 (metabolismo) antes de escribir una línea de crecimiento modular.**
 3. **Aceptar tres resultados y actuar:**
-   - A1–A7 pasan → campaña de 34 semillas y F1–F2.
+   - A1–A7 pasan → campaña de **41 semillas** y F1–F2.
    - A1–A4 pasan, A5–A7 no → reducir a «predictor + episodios + replay» y reformular el metabolismo como hipótesis secundaria.
    - A1–A4 fallan → detener la arquitectura y arreglar percepción/representación; no añadir módulos.
 4. **Congelar la arquitectura entre experimentos.** Cada cambio exige motivo y nueva versión.
@@ -187,6 +187,6 @@ En una frase: **NÉMESIS merece investigarse como pregunta sobre asignación de 
 
 **AUDITORÍA FINAL DE COHERENCIA ENTREGADA — FASE NO CERRADA**
 
-Las contradicciones detectadas en la revisión del propietario (recuento de hallazgos, recuento neuronal, diseño estadístico, horizonte de H1, metabolismo, criterio de H2, confianza y procedencia, curiosidad, ciclo de vida físico, tiempo y calendario, bibliografía, checklist) están corregidas en la rama `audit/design-corrections-01`; el detalle está en `docs/review/RESIDUAL_REVIEW.md`. La auditoría final de coherencia añadió dieciocho correcciones más —criterio conjunto de H2, escala temporal derivada de 1×, potencia con t no central y Holm simulado, definición operativa de H1, reidentificación, refuerzo de E10, compactación que libera bytes, presupuestos de entrenamiento y de tasa de eventos, correspondencia MVP-brazos, suma única del calendario y SRC-0014— en `docs/review/FINAL_COHERENCE_REVIEW.md`.
+Las contradicciones detectadas en la revisión del propietario (recuento de hallazgos, recuento neuronal, diseño estadístico, horizonte de H1, metabolismo, criterio de H2, confianza y procedencia, curiosidad, ciclo de vida físico, tiempo y calendario, bibliografía, checklist) están corregidas en la rama `audit/design-corrections-01`; el detalle está en `docs/review/RESIDUAL_REVIEW.md`. La auditoría final de coherencia añadió dieciocho correcciones más —criterio conjunto de H2, escala temporal derivada de 1×, potencia con t no central y Holm simulado, definición operativa de H1, reidentificación, refuerzo de E10, compactación que libera bytes, presupuestos de entrenamiento y de tasa de eventos, correspondencia MVP-brazos, suma única del calendario y SRC-0014—, la fase 4 otras dieciséis (validez estadística, protocolo temporal y persistencia) y la ronda de reconciliación diez más (procedimiento único de H1, rama CR′, desviaciones separadas, incertidumbre Monte Carlo, comparador único de H2, tamaños reconciliados, recuentos e inventario del PR) en `docs/review/FINAL_COHERENCE_REVIEW.md` §2, §6 y §9.
 
 No se emite veredicto de aprobación. **Este documento no cierra la revisión ni autoriza a programar.** La fase queda abierta a la revisión explícita del propietario, y las decisiones del `docs/review/CLOSURE_REPORT.md` §11 siguen sin tomarse. Lo que sigue sin resolverse son las limitaciones del §11, en particular que la novedad no está establecida, que ninguna cifra ha sido medida, que la referencia ambigua no se resuelve en el MVP y que 33 de 35 fuentes no tienen DOI verificado.

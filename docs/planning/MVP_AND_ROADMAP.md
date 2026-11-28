@@ -135,11 +135,11 @@ Los umbrales se congelan antes de la campaña. Cambiarlos reinicia la campaña y
 | M4 | curiosidad aleatoria |
 | B1 | agente de reglas (tabla) |
 
-5 condiciones × 5 semillas = 25 corridas de 10 h virtuales. La campaña confirmatoria posterior usa **41 semillas** para las dos primarias (potencia conjunta 0,80, `HYPOTHESIS_MATRIX` §5.9) y 53 si las secundarias se confirman. A 60×, 10 h virtuales son 10 min de pared nominales; con entrenamiento por lotes y arranque, **[EST]** 15–20 min por corrida ≈ **6–8 h** en total. El tiempo real medido sustituye esta estimación en E9.
+5 condiciones × 5 semillas = 25 corridas de 10 h virtuales. La campaña confirmatoria posterior usa **41 semillas** para las dos primarias (potencia conjunta 0,873–0,912, `HYPOTHESIS_MATRIX` §5.9) y ≈ 53 si las secundarias se confirman. A 60×, 10 h virtuales son 10 min de pared nominales; con entrenamiento por lotes y arranque, **[EST]** 15–20 min por corrida ≈ **6–8 h** en total. El tiempo real medido sustituye esta estimación en E9.
 
 **Correspondencia con los brazos experimentales (F3-15).** Las cinco condiciones no son cinco brazos nuevos: M1 = brazo C de E4 = M-struct-prov de E8; M2 = M-flat; M3 = brazo B de E4; M4 = C con curiosidad aleatoria; B1 = agente de reglas. El brazo A de E4 (ejecutar todo) es B3, que **no** está entre las cinco condiciones del MVP y requiere 5 corridas adicionales si se quiere A en el piloto; el oráculo D no consume corridas. La matriz completa está en `EXPERIMENT_PLAN` §3.3. **E4 a 30 h y E8 con sus cuatro brazos pertenecen a F5**, no a esta campaña de 10 h.
 
-**Estas 25 corridas son un piloto exploratorio.** No producen valores p decisorios: con n = 5, t no central, el efecto mínimo detectable es **`d_z ≈ 1,68`** (potencia 0,80) y la potencia para `d_z = 0,5` es 0,141; el IC 95 % de la diferencia tiene un semiancho de ≈ 1,24 `d_z`. Producen `SD_diff`, estimaciones, intervalos y detección de fallos graves. La confirmación requiere **n = 41** para las dos condiciones conjuntas de H1 en la campaña F5 (`HYPOTHESIS_MATRIX` §5.9): a n = 34 la potencia de la conjunción es 0,70–0,75, no 0,80.
+**Estas 25 corridas son un piloto exploratorio.** No producen valores p decisorios: con n = 5, t no central, el efecto mínimo detectable es **`d_z ≈ 1,68`** (potencia 0,80) y la potencia para `d_z = 0,5` es 0,141; el IC 95 % de la diferencia tiene un semiancho de ≈ 1,24 `d_z`. Producen `SD_diff`, estimaciones, intervalos y detección de fallos graves. La confirmación requiere **n = 41** para las dos condiciones conjuntas de H1 en la campaña F5 (`HYPOTHESIS_MATRIX` §5.9): con el IUT unilateral adoptado da **0,873–0,912**; a n = 34 queda en 0,789–0,856, por debajo de 0,80 en el peor caso de correlación, y con la alternativa del IC bilateral ni siquiera 41 llega a 0,80 con ρ_c = 0.
 
 ---
 
@@ -183,7 +183,7 @@ Ninguna de estas bloquea el MVP; todas están declaradas para que no se conviert
 | F2 | 6 | crecimiento modular, E6 | ¿algún módulo paga su coste? |
 | F3 | 6 | planificador, introspección | ¿mejora decisiones? |
 | F4 | 8 | mundo de referencia completo | ¿generaliza? |
-| F5 | 10 | campaña confirmatoria n = 34 para H1/H2 en secuencia fija, 100 h virtuales; E4 a 30 h y E8 completo; informe | ¿H1 se sostiene? |
+| F5 | 10 | campaña confirmatoria **n = 41** para H1/H2 en secuencia fija, 100 h virtuales; E4 a 30 h y E8 completo; informe | ¿H1 se sostiene? |
 | **Total F1–F5** | **36** | | |
 
 **Suma única (F3-16, aritmética corregida en F4-21).** `MVP 12 + F1–F5 36 = 48 semanas-persona` a 20 h/semana, es decir, **240 h** el MVP y **720 h** el resto (12 × 20 = 240; 36 × 20 = 720). La versión anterior escribía «2.400 h el MVP», que es un factor 10 de más y contradecía las 240 h de §3. Las 48 son la cifra del programa; no hay una segunda suma.

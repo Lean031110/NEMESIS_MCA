@@ -1,8 +1,8 @@
 # Auditoría final de coherencia y validez experimental — PR #2
 
-**NÉMESIS MCA** · Fase 3 · Fecha: 2026-11-27
+**NÉMESIS MCA** · Fases 2–4 y ronda de reconciliación · Fecha: 2026-11-28
 Rama: `audit/design-corrections-01` · PR: [#2](https://github.com/Lean031110/NEMESIS_MCA/pull/2) (borrador)
-Alcance: las fases 3 y 4 — los trece puntos de la revisión del propietario, los nueve de la revisión de validez estadística, protocolo temporal y persistencia, y lo que la comprobación cruzada encontró al corregirlos.
+Alcance: los 46 hallazgos originales, los 13 puntos de la revisión residual del propietario, los 18 problemas de coherencia de la fase 3, los 16 de validez estadística, protocolo temporal y persistencia de la fase 4 y los 10 de la reconciliación estadística final (F4-17 a F4-26).
 
 Naturaleza: **auditoría interna de consistencia**, hecha por el mismo agente que redactó los documentos. No es independiente ni es revisión por pares. No se ha escrito código, ni prototipos, ni scripts ejecutables, ni simulaciones como artefacto del repositorio, ni workflows, ni infraestructura. No se ha ejecutado ningún experimento del proyecto.
 
@@ -67,7 +67,7 @@ Total: **18 problemas** (6 críticos, 8 altos, 3 medios, 1 bajo). Los trece punt
 | Calendario | 0,8+2,0+1,0+1,4+1,4+1,4+1,6+1,6+0,8 = 12,0; fases 6+6+6+8+10 = 36; **total 48** |
 | Valores antiguos | `grep` de «10 % mejor», «15 % menos», «0,83», «1,25», «45–49», «48–58», «24 min reales a 1×», «1 min = 1 h virtual», «hash_before»: sin restos (las apariciones que quedan son históricas y están etiquetadas como corregidas) |
 | Esquema duplicado | Los bloques de `ARCHITECTURE` §7 y `COGNITIVE_SYSTEMS` §3.2.1 coinciden campo a campo |
-| Checklist | Recuento por parseo de las seis tablas: 30 A-DEF, 15 DIS, 6 CALC, 1 FUENTE, **0 EXP**, 4 PROPIETARIO, 1 NO VERIF = **57** |
+| Checklist | Recuento por parseo de las seis tablas en la fase 3: 30 A-DEF, 15 DIS, 6 CALC, 1 FUENTE, **0 EXP**, 4 PROPIETARIO, 1 NO VERIF = **57**. *(Recuento vigente tras la fase 4 y la ronda de reconciliación: 30 / 17 / 10 / 1 / 0 / 5 / 1 = **64**, `DESIGN_REVIEW_CHECKLIST` §Resumen.)* |
 | Enlaces relativos | Todos los enlaces de los documentos modificados resuelven a archivos existentes |
 | Ausencia de código | `git diff --name-only` de la fase: solo `docs/` y `README.md`; ningún `.py`, workflow ni script añadido |
 
@@ -82,11 +82,11 @@ No se presentan como resueltos: son límites del diseño o del trabajo hecho.
 | P-1 | **Ninguna cifra está medida.** Todo coste es [EST] o [CALC] | Fase de diseño; no se ha ejecutado nada | cabeceras de D2–D7, checklist §3 |
 | P-2 | **33 de 35 DOI sin verificar** y ninguna licencia comprobada en un commit | Requiere resolver cada identificador y leer cada `LICENSE` | `SOURCE_REGISTER`, §6 del cierre |
 | P-3 | **Búsqueda de patentes no ejecutada**; la novedad no está establecida | No autorizada | `STATE_OF_THE_ART` §7 |
-| P-4 | **n = 34 no permite afirmar H3–H6.** La familia secundaria queda exploratoria | Es una consecuencia aritmética, no una decisión tomada a la ligera | `HYPOTHESIS_MATRIX` §5.6 |
-| P-5 | **`SD_diff` es desconocida**, así que el `d_z` real de F5 no se puede fijar hasta el piloto | Sólo se puede estimar con datos | `HYPOTHESIS_MATRIX` §5.8 |
+| P-4 | **n = 41 no permite afirmar H3–H6.** La familia secundaria queda exploratoria | Es una consecuencia aritmética (0,39–0,62 de rechazar la familia), no una decisión tomada a la ligera | `HYPOTHESIS_MATRIX` §5.6 |
+| P-5 | **`SD_CR`, `SD_VD`, `SD_ΔS` y `ρ_c` son desconocidas**, así que el `δ` real de F5 no se puede fijar hasta el piloto. No son intercambiables: CR es adimensional y VD está en puntos | Sólo se pueden estimar con datos; el piloto de 5 semillas da un IC ancho, no una cota poblacional | `HYPOTHESIS_MATRIX` §5.8, §5.9 |
 | P-6 | **El MVP no resuelve referencias ambiguas** ni distingue personas u objetos idénticos en el mismo lugar | La deixis exige ampliar `obs/2`; se pospone a F1 | `VIRTUAL_WORLD` §5.3, `COGNITIVE_SYSTEMS` §2.3 |
 | P-7 | **El p95 de 20 ms en T1 a 50.000 episodios y el coste de entrenamiento son proyecciones**, no medidas | E9 no se ha ejecutado | `RESOURCE_BUDGET` §5.3, §3 |
-| P-8 | ~~La potencia de P1 con dos condiciones conjuntas no está calculada~~ → **calculada en fase 4**: 0,695–0,754 a n = 34 y 0,80 a n ≈ 41. Lo que sigue abierto es si el propietario acepta **n = 41** | Es una decisión de alcance y coste, no de aritmética | `HYPOTHESIS_MATRIX` §5.9; `CLOSURE_REPORT` §11.17 |
+| P-8 | ~~La potencia de P1 con dos condiciones conjuntas no está calculada~~ → **calculada y reconciliada**: 0,789–0,856 a n = 34 y 0,873–0,912 a n = 41 con el IUT unilateral; mínimo 34–35. Lo que sigue abierto es si el propietario acepta **n = 41** (o 35) y ratifica el procedimiento (§11.21) | Es una decisión de alcance y coste, no de aritmética | `HYPOTHESIS_MATRIX` §2.3, §5.9; `CLOSURE_REPORT` §11.17, §11.21 |
 | P-9 | ~~La simulación de Holm usa estadísticos normales~~ → **rehecha con t pareada en fase 4**. La incertidumbre que queda es de modelo, no de estadístico: `d_z`, `ρ` y `ρ_c` son supuestos hasta el piloto | Solo el piloto puede estimarlos | `HYPOTHESIS_MATRIX` §5.6, §5.9 |
 | P-11 | **El coste de H2 en potencia no está calculado.** La regla conjunta tiene cuatro puertas y dos rutas al 2,5 %, así que su potencia es menor que la de una prueba única y nadie la ha simulado | Requiere las correlaciones entre capacidad, CPU, latencia y RSS, que solo se estiman con datos de E9/E4 | `HYPOTHESIS_MATRIX` §5.10 |
 | P-12 | **Ninguna política de vaciado físico se ha medido.** `auto_vacuum = INCREMENTAL` está especificado, no probado en este proyecto | No hay base de datos: no hay nada que medir | `ARCHITECTURE` §7; `COGNITIVE_SYSTEMS` §3.2.1 |
@@ -97,26 +97,29 @@ No se presentan como resueltos: son límites del diseño o del trabajo hecho.
 
 ## 5. Decisiones que requieren aprobación del propietario
 
-Las diez del `CLOSURE_REPORT` §11 siguen abiertas. La fase 3 añade seis y la fase 4, cuatro:
+Ninguna de estas se toma por defecto. Las diez primeras del `CLOSURE_REPORT` §11 siguen abiertas; la fase 3 añade seis, la fase 4 cuatro y la ronda de reconciliación una (D-21):
 
 | # | Decisión | Por qué no la toma el agente |
 |---|---|---|
 | D-11 | **Regla conjunta de H2** (capacidad + CPU amortizada + p95/p99 + RSS, con CPU no superior en la rama de capacidad) | Cambia el criterio de éxito de una hipótesis primaria |
 | D-12 | **Mecanismo de reidentificación** (`iid` del agente, umbrales 0,45/0,75, abstención) y su limitación declarada | Define qué puede aprender el agente; afecta a H4 y a E8 |
-| D-13 | **Estatus de la familia secundaria**: exploratoria a n = 34 (recomendado) o campaña de 50/56 semillas | Es coste y alcance, no aritmética |
+| D-13 | **Estatus de la familia secundaria**: exploratoria a n = 41 (recomendado) o campaña de **≈ 53** semillas (m = 4; la variante m = 6 se retira) | Es coste y alcance, no aritmética |
 | D-14 | **Contabilizar el entrenamiento en la CPU amortizada** y aceptar que su frecuencia baje antes que la latencia | Cambia la métrica de eficiencia de H1 y H2 |
 | D-15 | **Brazo A en el piloto**: 5 corridas adicionales de 10 h, o solo en F5 | Coste de campaña |
 | D-16 | **Endpoint primario de H1 en `S(100)` de F5** con E5 como piloto de 50 h | Define qué resultado decide la tesis |
-| D-17 | **Tamaño de la campaña confirmatoria: n = 41** (potencia conjunta 0,80) o mantener 34 aceptando 0,70–0,75 | Es coste: 41 corridas de 100 h frente a 34 |
+| D-17 | **Tamaño de la campaña confirmatoria: n = 41** (potencia conjunta 0,873–0,912) o el mínimo 34–35 (0,80 con ρ_c ≥ 0,5, 0,79 con ρ_c = 0) | Es coste: 41 corridas de 100 h frente a 34–35 |
 | D-18 | **Suelo de `S(0)`: 20 puntos, con reserva CR′ `≥ +15 puntos`** por debajo | Fija cuándo la condición relativa deja de ser interpretable |
 | D-19 | **Comparador primario de H2: B**, con A como comprobación secundaria | Cambia el criterio de una hipótesis primaria |
 | D-20 | **No pausar el mundo durante la deliberación** y aceptar el protocolo `decision_id` + plazo de validez | Cambia el modelo temporal frente a congelar la simulación |
+| D-21 | **Ratificar la interpretación estadística de H1**: IUT unilateral (α = 0,05 por componente) frente al IC bilateral (α efectivo 0,025) | Cambia la potencia publicada (0,873–0,912 → 0,772–0,840 a n = 41) y el tamaño mínimo (34–35 → 41–44) |
 
 ---
 
 ## 6. Fase 4 — problemas y correcciones (F4-01 a F4-16)
 
 Severidad con el mismo criterio del §2. **7 críticos, 7 altos, 2 medios.**
+
+> **Aviso de vigencia (ronda de reconciliación, 2026-11-28).** Las cifras de F4-01, F4-03 y F4-04 son el registro de la fase 4 y quedan **superadas en su forma numérica** por F4-17 a F4-26 del §9: el IC 95 % de H1 se concreta en una **cota unilateral** (IUT, Alternativa A), la conjunción a n = 34 es **0,789–0,856** (no 0,695–0,754) y cada probabilidad simulada se reporta con su intervalo de Wilson (el FWER de Holm es 0,034–0,049, no 0,032–0,052). Las filas se conservan como historial y no deben citarse como estado vigente.
 
 | # | Sev. | Problema | Archivo y sección | Corrección aplicada | Comprobación | Estado |
 |---|---|---|---|---|---|---|
@@ -146,8 +149,8 @@ Todo se calculó fuera del repositorio. **No se añadió ningún script, simulac
 | Comprobación | Resultado |
 |---|---|
 | Distribución t de la simulación | `t_{0,975;4} = 2,7764`, `t_{0,975;33} = 2,0345`, `t_{0,95;33} = 1,6924`: coincide con las tablas; sin esto la simulación no valdría |
-| Potencia de la conjunción (H1) | 0,695 / 0,719 / 0,754 a n = 34 con ρ_c = 0,5 / 0,7 / 0,9; 0,80 a n ≈ 41 (ρ_c = 0,5) y a n = 38 (ρ_c = 0,9); con `δ_VD = 0,35`, 0,485 a n = 34 y n ≈ 73 |
-| Holm con t (m = 4, n = 34) | FWER 0,052 / 0,050 / 0,045 / 0,032 (ρ = 0 / 0,2 / 0,5 / 0,8); marginal 0,727 / 0,718 / 0,709 / 0,692; familia 0,389 / 0,445 / 0,530 / 0,615; única verdadera ≈ 0,60 |
+| Potencia de la conjunción (H1) — *fase 4, Alternativa B; vigente en §10.B* | 0,695 / 0,719 / 0,754 a n = 34 con ρ_c = 0,5 / 0,7 / 0,9; 0,80 a n ≈ 41 (ρ_c = 0,5) y a n = 38 (ρ_c = 0,9); con `δ_VD = 0,35`, 0,485 a n = 34 y n ≈ 73 |
+| Holm con t (m = 4, n = 34) — *fase 4; recalculado con intervalos en §10.B* | FWER 0,052 / 0,050 / 0,045 / 0,032 (ρ = 0 / 0,2 / 0,5 / 0,8); marginal 0,727 / 0,718 / 0,709 / 0,692; familia 0,389 / 0,445 / 0,530 / 0,615; única verdadera ≈ 0,60 |
 | Holm, barrido de n | Marginal 0,80 en n = 40; familia 0,80 en n ≈ 53 (ρ = 0,2) y 51 (ρ = 0,5) |
 | Coherencia con la revisión del propietario | Sus cifras preliminares (marginal 0,72/0,71; familia 0,45/0,53 a ρ = 0,2/0,5) coinciden con esta simulación dentro de ±0,01; las de la fase 3 (0,76/0,73; 0,50/0,38) no, y se retiran |
 | Escala de puntuación | 4/13 + 5/13 + 4/13 = 1; tres aciertos iguales `a` dan `S = 100a`; granularidad 0,77 / 1,28 / 0,62 puntos por ítem de T1 / T2 / T3 |
@@ -165,7 +168,70 @@ Todo se calculó fuera del repositorio. **No se añadió ningún script, simulac
 - **Rama:** `audit/design-corrections-01`. `main` no se ha tocado. Sin force-push. Historial conservado.
 - **PR:** #2, **en borrador**. No se hace merge.
 - **Código:** ninguno. Sin prototipos, scripts ejecutables, simulaciones versionadas, workflows ni infraestructura.
-- **Veredicto:** **no se emite**. Las fases 3 y 4 están entregadas y sus contradicciones están corregidas, pero la fase **no está cerrada**: quedan los límites del §4 (trece, tres abiertos), las veinte decisiones del §5 y la revisión explícita del propietario. Nada de esto autoriza a programar.
-- **Fase 4:** dieciséis problemas nuevos (7 críticos, 7 altos, 2 medios), ocho documentos de diseño corregidos, dos secciones nuevas en la matriz (§2.2–§2.4, §5.9–§5.10), ninguno de los cuales estaba en el informe de la fase 3.
+- **Veredicto:** **no se emite**. Las fases 3, 4 y la ronda de reconciliación están entregadas y sus contradicciones están corregidas, pero la fase **no está cerrada**: quedan los límites del §4, las **21** decisiones del §5, las categorías del §10 y la revisión explícita del propietario. Nada de esto autoriza a programar.
+- **Fase 4:** dieciséis problemas nuevos (7 críticos, 7 altos, 2 medios), ocho documentos de diseño corregidos, dos secciones nuevas en la matriz (§2.2–§2.4, §5.9–§5.10).
+- **Ronda de reconciliación (2026-11-28):** diez problemas nuevos (3 críticos, 4 altos, 3 medios), resueltos en §9; la única decisión nueva es D-21.
+
+---
+
+## 9. Ronda de reconciliación — problemas y correcciones (F4-17 a F4-26)
+
+Severidad con el mismo criterio del §2. **3 críticos, 4 altos, 3 medios.** Ninguno es de redacción: son incompatibilidades entre documentos o entre un documento y su propio cálculo.
+
+| # | Sev. | Problema | Archivo y sección | Corrección aplicada | Comprobación | Estado |
+|---|---|---|---|---|---|---|
+| **F4-17** | **C** | Los tamaños de muestra no describían un plan único: `EXPERIMENT_PLAN` §3.3 y E4 seguían con «5 / 34», `MVP_AND_ROADMAP` §8 anunciaba F5 con n = 34, `CLOSURE_REPORT` §9 y §11.13 conservaban «50 o 56», y a la vez otros documentos ya decían 41 y 53. Tres cifras distintas para la misma campaña | `EXPERIMENT_PLAN` §1, §3.3, §4, E4, §6; `MVP_AND_ROADMAP` §5, §8; `CLOSURE_REPORT` §4, §9, §10, §11.4, §11.13; `DESIGN_REVIEW_CHECKLIST`; `README`; `DESIGN_REVIEW` | Plan único: **5 piloto / 41 primarias / H3–H6 exploratorias a 41 / ≈ 53 para la familia secundaria confirmatoria**. **n = 34** queda como antecedente de planificación etiquetado, no como tamaño de campaña. m = 6 se retira | `grep` de «n = 34», «5 / 34», «50/56», «m = 6», «56 semillas»: cada aparición es histórica y está marcada, o es un punto de una malla de simulación declarada | Corregido |
+| **F4-18** | **C** | H1 declaraba tres procedimientos incompatibles: pruebas unilaterales en §2.3, «α = 0,05 bilateral» en §5.1 y una simulación de dos pruebas **bilaterales** en §5.9. El documento no decía cuál decide, y el «IC del 95 %» podía significar dos cosas distintas | `HYPOTHESIS_MATRIX` §2, §2.1, §2.3, §5.1, §5.3, §5.7, §5.9; `EXPERIMENT_PLAN` §6; `DESIGN_REVIEW_CHECKLIST` §4 | Las dos alternativas coherentes se calculan (A: IUT unilateral, α = 0,05 por componente; B: cota inferior del IC bilateral, α efectivo 0,025) y **se adopta A** por la propiedad del IUT: en una intersección no se reparte α; el reparto es obligatorio en la unión de H2. B se documenta con su coste: 0,772–0,840 a n = 41 frente a 0,873–0,912 | Simulación de ambas alternativas con el mismo modelo y semilla; comprobación de que el error de tipo I de la conjunción es ≤ 0,05 en A y ≤ 0,025 en B; coherencia con H2, donde α/2 sí se reparte | Corregido (D-21) |
+| **F4-19** | **C** | **CR′ no estaba en la hipótesis estadística.** §2.4 definía la regla, pero la nula de §2.3 no contenía la rama, no había contraste propio, no había potencia, no se decía que la selección es de **campaña** y no de semilla, ni cómo se registra | `HYPOTHESIS_MATRIX` §2.3, §2.4, §5.9; `EXPERIMENT_PLAN` §1; `DESIGN_REVIEW_CHECKLIST` §4 | Rama CR′ formalizada con su nula (`μ_ΔS ≤ 15`), su variable (`ΔS` en puntos), su regla de rechazo y su potencia propia (derivada, no heredada); selección solo por `S(0)`, antes de `S(100)`, campaña completa, con `branch_decision.json`; se cuantifica la probabilidad de caer en la rama: `1 − (1−p)^41` = 0,56 / 0,88 / 0,99 para p = 0,02 / 0,05 / 0,10 | Revisión de que las dos ramas son mutuamente excluyentes y exhaustivas, de que ningún paso lee `S(100)` para elegir rama, y de que la potencia de CR′ no reutiliza `SD_CR` | Corregido en diseño; umbrales pendientes (D-18) |
+| **F4-20** | **A** | La desviación de CR se tomaba de la de VD: «`δ = 0,5` … es la misma convención de §5.8 con `SD_diff = 20` puntos». CR es una razón adimensional; 20 «puntos» de `SD_CR` no significan nada | `HYPOTHESIS_MATRIX` §5.8, §5.9 | Tabla que separa escala, margen, desviación y significado de `δ = 0,5` para CR y VD; origen y validez del único supuesto de 20 puntos (VD) declarados; `SD_CR`, `SD_VD` y `SD_ΔS` se estiman por separado en el piloto | Comprobación dimensional: CR adimensional, VD y ΔS en puntos; ninguna frase del repositorio asigna 20 puntos a `SD_CR` | Corregido |
+| **F4-21** | **A** | La tabla de potencia conjunta solo cubría ρ_c ∈ {0,5; 0,7; 0,9}, no reportaba incertidumbre Monte Carlo y llamaba «conservador» a n = 41 sin demostrar ninguna cota inferior de ρ_c. El caso ρ_c = 0 —el peor para una conjunción— no aparecía | `HYPOTHESIS_MATRIX` §5.9; `EXPERIMENT_PLAN` §6; `README`; `DESIGN_REVIEW` §11; `CLOSURE_REPORT` §11.17 | Tablas nuevas para ρ_c ∈ {0; 0,3; 0,5; 0,7; 0,9} con 20.000 réplicas y ±0,006; tabla paralela de la Alternativa B; sensibilidad `δ_VD = 0,35`; mínimos 34–35 y 54–55; y una frase explícita: no hay cota inferior demostrada de ρ_c, solo una estimación del piloto con IC ancho | Recálculo independiente con otro generador; comprobación de monotonía en n y del caso ρ_c = 0; el mínimo 34–35 coincide con el barrido | Corregido |
+| **F4-22** | **A** | Las cifras de Holm se publicaban como porcentajes redondeados sin intervalo; el 0,052 se describía como «inferior a 0,05», que es falso como afirmación puntual; no se reportaba el escenario de nulidad parcial; y la comprobación Monte Carlo se presentaba como si demostrara el control fuerte | `HYPOTHESIS_MATRIX` §5.6; `EXPERIMENT_PLAN` §6; `DESIGN_REVIEW_CHECKLIST` §4 | Cada probabilidad con intervalo de Wilson y número de réplicas; explicación de que 0,052 está a 1,3 errores típicos de 0,05 y es compatible con α; tabla de nulidad parcial (FWER parcial 0,033–0,044; P(rechazar la única verdadera) 0,606–0,610; falsos rechazos esperados 0,045–0,054); separación explícita entre **control fuerte (propiedad matemática)** y **validación empírica (escenarios simulados)**; supuestos de `n ≈ 53` enumerados | Recálculo con otro generador: FWER 0,049 / 0,0475 / 0,0431 / 0,0339 (las cifras de la fase 4 se reproducen dentro de ±0,004); comprobación de que los intervalos incluyen 0,05 donde debe y de que el FWER parcial también queda ≤ 0,05 | Corregido |
+| **F4-23** | **A** | La fila de H2 en la matriz seguía exigiendo la regla «…; lo mismo frente a A», mientras §5.10 declaraba A comprobación secundaria que no decide. Dos definiciones del mismo criterio primario en el mismo documento | `HYPOTHESIS_MATRIX` §2 (fila H2), §5.10; `EXPERIMENT_PLAN` E4; `ARCHITECTURE` §5.8; `CLOSURE_REPORT` §11.19 | Jerarquía única y explícita: **B comparador primario que decide; A comprobación secundaria pre-registrada que se reporta y no decide; D oráculo retrospectivo, no comparador causal**. La fila de la matriz ya no exige victoria frente a A | `grep` de «frente a A» y «lo mismo frente a» en los cinco documentos: ninguna regla de aceptación menciona A como condición | Corregido; ratificación pendiente (D-19) |
+| **F4-24** | **M** | `CLOSURE_REPORT` conservaba el registro antiguo en cuatro sitios: §4 no decía el estatus ni el tamaño de la familia secundaria; §9 decía «50 o 56 semillas»; §10 hablaba de «seis hipótesis»; §11.13 ofrecía «50 (m = 4) o 56 (m = 6)» | `CLOSURE_REPORT` §4, §9, §10, §11.4, §11.13, §12, §13 | Familia secundaria declarada exploratoria a 41 y ≈ 53 si se confirma; 50/56 → ≈ 53; «seis hipótesis» → cuatro secundarias H3–H6 más dos primarias en secuencia fija; m = 6 retirado con su motivo; recuento de decisiones 20 → 21 | `grep` de «50», «56», «m = 6», «seis hipótesis» en el informe: las apariciones restantes son históricas y están etiquetadas | Corregido |
+| **F4-25** | **M** | La narrativa de la checklist contradecía sus propios recuentos: la tabla sumaba 30/17/8/1/0/4/1 = 61 y el párrafo de lectura decía «15 diseñados», «6 aritmética» y «de 48 a 57» | `DESIGN_REVIEW_CHECKLIST` §Resumen | Lectura reescrita a partir de la tabla (30/17/10/1/0/5/1 = 64), con la distinción explícita entre registros de checklist, hallazgos de auditoría (46) y decisiones pendientes (21), y el historial de recuentos marcado como antecedente | Recuento por parseo de las seis tablas después de editar: 30/17/10/1/0/5/1 = 64 | Corregido |
+| **F4-26** | **M** | El inventario del PR se citaba de memoria («15 archivos modificados y 8 añadidos») sin comprobarlo, y no se explicaba por qué GitHub muestra 27 archivos si el diff contra `main` tiene 19 | GitHub (PR #2), `README`, `CLOSURE_REPORT` §0 | Inventario verificado contra la API: **27 archivos** = 19 del diff contra `main` (5 modificados, 14 añadidos) + los **8 originales del propietario**, que el PR muestra como añadidos porque su base es el ancestro común y no `f88b064`. Se distingue igualdad de **contenido** (blobs idénticos) de sincronización de **historia** (la rama sigue 2 commits por detrás) | `git diff --name-status f88b064` = 19 archivos; `changed_files` del PR = 27; 19 + 8 = 27; hashes de blob de los ocho originales comparados con el árbol de `f88b064` | Corregido |
+
+**Total de la ronda: 10 problemas (3 críticos, 4 altos, 3 medios).** Nueve son de coherencia entre documentos y uno (F4-26) de verificación de estado. Ninguno cambia la arquitectura: cambian qué procedimiento decide H1, cómo se reporta su incertidumbre y qué cifra es vigente.
+
+---
+
+## 10. Estado por categorías (cierre de la ronda)
+
+### A. Documentación coherente
+
+Aspectos en los que todos los documentos describen ya la misma definición y no se detecta contradicción:
+
+1. **Endpoint primario único:** `S(100)` frente a `S_B4(100)`; `S(50)` es trayectoria declarada en los seis documentos que lo mencionan.
+2. **Una sola fórmula de puntuación:** `S = 100·(4T₁+5T₂+4T₃)/13`.
+3. **Tamaños:** 5 (piloto) / 41 (primarias) / 41 exploratorias (H3–H6) / ≈ 53 (secundarias confirmatorias); n = 34 solo como antecedente etiquetado.
+4. **Nomenclatura:** CR y VD son los criterios de H1; `C1` y `C2` son módulos; CR′ es la rama de reserva. Sin usos cruzados en la documentación normativa.
+5. **H2:** B decide, A se reporta, D es oráculo; cinco magnitudes de CPU y una sola que decide.
+6. **Holm:** m = 4, t pareada, 20.000 réplicas; m = 6 retirado y sin referencias normativas.
+7. **Registros históricos:** las cifras sustituidas (0,808 como potencia de P1, 0,695–0,754, 50/56, 0,052 «< 0,05», IC bilateral para H1) están marcadas como superadas donde aparecen.
+
+### B. Cálculos verificados
+
+Todo lo siguiente se recalculó fuera del repositorio, con generador de semilla fija y sin incorporar ningún script al proyecto.
+
+| Cálculo | Resultado | Supuestos | Método |
+|---|---|---|---|
+| Potencia de una prueba pareada | 0,808 bilateral / 0,811 unilateral a n = 34, `d_z = 0,5` | t no central, normalidad de las diferencias | integración numérica de la t no central, validada en 2,7764 / 2,0345 / 1,6924 |
+| Conjunción H1, Alternativa A (adoptada) | 0,789–0,856 a n = 34; **0,873–0,912 a n = 41** | `δ_CR = δ_VD = 0,5`; ρ_c ∈ {0; 0,3; 0,5; 0,7; 0,9} | 20.000 réplicas, diferencias pareadas con factor común por semilla; Wilson 95 % |
+| Conjunción H1, Alternativa B | 0,646–0,758 a n = 34; 0,772–0,840 a n = 41 | ídem, α = 0,025 por componente | ídem |
+| Tamaño mínimo para 0,80 | 34 (ρ_c = 0,5) y 35 (ρ_c = 0) con A; 41 (ρ_c = 0,5) y 44 (ρ_c = 0) con B | ídem | barrido de n con 12.000 réplicas |
+| Sensibilidad `δ_VD = 0,35` | 0,662–0,714 a n = 41; n ≈ 54–55 | `δ_CR = 0,5` | ídem |
+| FWER de Holm (m = 4, n = 34) | 0,049 / 0,0475 / 0,0431 / 0,0339; intervalos que incluyen 0,05 en ρ = 0 y 0,2 | t pareada, factor por semilla, ρ ∈ {0; 0,2; 0,5; 0,8} | 20.000 réplicas, Wilson 95 % |
+| Nulidad parcial | FWER parcial 0,0442 / 0,0423 / 0,0401 / 0,0333; P(rechazar la única verdadera) 0,606–0,610 | una sola hipótesis con `d_z = 0,5` | 20.000 réplicas |
+| Familia completa | P(rechazar las cuatro) 0,393–0,619 a n = 34; 0,807 a n = 53 (ρ = 0,2) | cuatro efectos de 0,5 | 8.000 réplicas por celda |
+| Probabilidad de la rama CR′ | 1 − (1−p)^41 = 0,56 / 0,88 / 0,99 para p = 0,02 / 0,05 / 0,10 | independencia entre semillas | aritmética |
+| Aritmética de soporte | 4+5+4 = 13; 2¹² = 4.096; 4.096 × 12 = 49.152; 12×20 = 240; 36×20 = 720; 1.200 ÷ 8 = 150 | — | aritmética |
+
+### C. Diseño todavía no medido
+
+Definido en documentos, pendiente de experimentos reales de NÉMESIS: la ausencia de fuga perceptiva (E10), el coste real del metabolismo y del entrenamiento (E9/E4), el p95 de T1, el consumo físico de SQLite con `auto_vacuum` incremental, las tasas de falsa fusión y falsa separación de `iid`, la potencia real de H2 (cuatro puertas y dos rutas), y **todas** las cantidades que fijan el tamaño: `SD_CR`, `SD_VD`, `SD_ΔS`, `ρ_c`, `ρ(ΔS, VD)` y la distribución de `S(0)`. Ninguna de ellas se puede sustituir por un supuesto sin decirlo.
+
+### D. Decisiones pendientes del propietario
+
+Las 21 del `CLOSURE_REPORT` §11, con tres que esta ronda hace más visibles: el **suelo de `S(0)` en 20 puntos** y la reserva **+15** (D-18), la **ratificación de B como comparador primario** de H2 (D-19) y la **interpretación estadística de H1** (D-21). Ninguna se aprueba aquí. Tampoco se aprueba la fase: **no hay aprobación final**.
 
 La prioridad no era que la documentación pareciera terminada. Es que, cuando se implemente, el experimento pueda distinguir un éxito de un fracaso sin que la respuesta venga regalada por el contrato, la estadística o una suma mal hecha.

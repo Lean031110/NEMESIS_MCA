@@ -1,7 +1,7 @@
-# Informe de cierre — Fases 2 y 3
+# Informe de cierre — Fases 2, 3 y 4
 
-**NÉMESIS MCA** · Auditoría interna, corrección y consolidación del diseño · 2026-11-27
-Versión 1.2 (revisión residual y auditoría final de coherencia incorporadas) · Rama: `audit/design-corrections-01`
+**NÉMESIS MCA** · Auditoría interna, corrección y consolidación del diseño · 2026-11-28
+Versión 1.3 (fases 2–4 y reconciliación estadística final) · Rama: `audit/design-corrections-01`
 **Este documento no cierra la fase y no autoriza implementación.**
 
 ---
@@ -15,6 +15,8 @@ La **fase 3** (auditoría final de coherencia) encontró dieciocho problemas má
 La **fase 4** (validez estadística, protocolo temporal y persistencia) encontró **dieciséis problemas más**, y ninguno era de redacción: H1 seguía con dos endpoints y con una nula de `Δ = 0` que no probaba sus umbrales; la puntuación `S` no estaba definida para el MVP porque los pesos de T1–T3 suman 0,65; la potencia de la conjunción de H1 no estaba calculada y n = 34 se presentaba con los 0,808 de una prueba simple; la simulación de Holm usaba `z` mientras el análisis declara t; H2 no tenía contrastes con márgenes ni control de la unión `S1 ∨ S2`; `CPU_C` era ambiguo; `dropped_obs ≤ 1 % de los ticks` era aritméticamente imposible; el protocolo de acción podía rechazar **todas** las acciones por llegar «obsoletas»; y se afirmaba que SQLite reduce su archivo al comprimir filas, que es falso con `auto_vacuum = NONE`.
 
 Además se integraron los dos commits de `main` que la rama no tenía (PR #1: los ocho documentos originales del propietario), **sin modificar su contenido**: se verificó que sus ocho blobs coinciden byte a byte con el árbol de `f88b064`. Esos documentos quedan marcados como superados y no normativos en el `README`, con la lista de divergencias.
+
+Una **quinta pasada**, la de reconciliación estadística y auditoría final de coherencia (2026-11-28), encontró **diez problemas más** y ninguno era de redacción: los tamaños de muestra seguían mezclando 34, 41 y 50/56 en el mismo plan; H1 declaraba a la vez pruebas unilaterales, α bilateral y una simulación de dos pruebas bilaterales; CR′ no estaba en la hipótesis nula ni tenía potencia propia; la desviación de CR se tomaba de la de VD; la tabla de potencia conjunta no cubría ρ_c = 0 ni 0,3 y no reportaba incertidumbre Monte Carlo; las cifras de Holm se publicaban sin intervalo y el 0,052 se presentaba como «inferior a 0,05»; la fila de H2 en la matriz seguía exigiendo victoria frente a A mientras §5.10 decía que A no decide; el informe conservaba 50/56 y m = 6; la narrativa de la checklist contradecía sus propios recuentos; y el inventario del PR se citaba de memoria. El detalle está en `docs/review/FINAL_COHERENCE_REVIEW.md` §9 (F4-17 a F4-26).
 
 La auditoría es **interna**: la realizó el mismo agente que redactó los documentos originales. No es una revisión independiente ni una revisión por pares.
 
@@ -38,7 +40,7 @@ A ellos se suman la compuerta de crecimiento que convertía megabytes en unidade
 
 ## 2. ¿Cuáles corregí?
 
-**42 de 46** hallazgos originales (los 13 críticos, todos), más **13 correcciones residuales** R-01 a R-13 detectadas en la revisión del propietario, más **18 correcciones de coherencia** F3-01 a F3-18 de la auditoría final, más **16 correcciones** F4-01 a F4-16 de la revisión de validez estadística, protocolo temporal y persistencia.
+**42 de 46** hallazgos originales (los 13 críticos, todos), más **13 correcciones residuales** R-01 a R-13 detectadas en la revisión del propietario, más **18 correcciones de coherencia** F3-01 a F3-18 de la auditoría final, más **16 correcciones** F4-01 a F4-16 de la revisión de validez estadística, protocolo temporal y persistencia, más **10 correcciones** F4-17 a F4-26 de la ronda de reconciliación estadística y auditoría final (`FINAL_COHERENCE_REVIEW` §9).
 
 | Área | Corrección | Tipo |
 |---|---|---|
@@ -75,6 +77,8 @@ El autoencoder de novedad tiene una consecuencia aritmética que la versión 1.0
 
 - La pregunta central y la separación conocimiento / percepción-predicción / política de gasto.
 - La memoria estructurada con procedencia tipada como mecanismo medible, ahora con una ablación que permite atribuirle valor.
+- **Una sola interpretación estadística para H1:** IUT de dos pruebas unilaterales (α = 0,05 por componente, sin reparto), con cotas unilaterales del 95 %. La alternativa del IC bilateral (α efectivo 0,025) se documenta con sus cifras y **no se usa**; cambiarla altera la potencia publicada y el tamaño mínimo.
+- **La familia secundaria H3–H6 como exploratoria a 41 semillas.** Convertirla en confirmatoria exige **≈ 53** y autorización del propietario; no se dimensiona dentro de la campaña primaria.
 - El metabolismo como condición experimental del MVP (A6), con coste físico y dos presupuestos separados.
 - El replay obligatorio.
 - La separación estricta mundo/cerebro y el determinismo.
@@ -140,7 +144,7 @@ Condiciones para que la prueba sea válida:
 ## 9. ¿Cuánto tiempo de desarrollo requiere?
 
 - **MVP:** 240 h. 12 semanas a tiempo parcial, 6 a jornada completa.
-- **Campaña confirmatoria:** ~200 h adicionales para las dos comparaciones primarias (dentro de las 10 semanas de F5); más si se dimensionan las secundarias a 50 o 56 semillas.
+- **Campaña confirmatoria:** ~200 h adicionales para las dos comparaciones primarias (dentro de las 10 semanas de F5); más si se dimensionan las secundarias a **≈ 53** semillas (m = 4; la variante m = 6 se retira).
 - **Programa hasta H1:** **48 semanas-persona** (12 + 36). No hay una segunda suma: las 10 semanas de F5 ya están en las 36.
 - **Ruta crítica:** medidor → mundo → contrato → memoria episódica → predictor → campaña, en serie.
 
@@ -158,7 +162,7 @@ Las semanas de la tabla de etapas sumaban 13 aunque el total declaraba 12. Ahora
 | Olvido tardío en flujos sin fronteras | alto | replay + campaña de 50–100 h |
 | Autoengaño en la medición | alto | pre-registro + canal separado |
 | Almacenamiento creciente mal contabilizado como coste acotado | alto | H1 separa coste activo de almacenamiento |
-| Potencia insuficiente si se reclaman seis hipótesis | medio | secuencia fija + familia secundaria declarada |
+| Potencia insuficiente si se reclaman confirmatorias las cuatro secundarias | medio | secuencia fija para las dos primarias (IUT unilateral) + familia H3–H6 declarada exploratoria a 41; ≈ 53 si se confirman |
 | Una sola persona, 20 h/semana | medio | trabajo serial y recortes definidos |
 | Novedad no establecida | medio | protocolo pendiente |
 
@@ -171,8 +175,8 @@ Ninguna de estas se toma por defecto:
 1. **Aprobar la reducción del MVP** (sin ensemble, sin embeddings, sin autoencoder de novedad, sin sueño, sin crecimiento, sin introspección) y el techo de 30 k parámetros.
 2. **Aprobar el calendario de 240 h / 12 semanas** como referencia, y si el trabajo será a 20 o 40 h/semana.
 3. **Aprobar la reformulación de H1:** coste activo por decisión acotado + almacenamiento lineal con límite declarado, en lugar de «coste total acotado».
-4. **Aprobar el diseño estadístico:** dos comparaciones primarias en secuencia fija (α = 0,05) y familia secundaria H3–H6 con Holm, no confirmatoria a n = 34.
-5. **Decidir el tamaño de la campaña:** **n = 41** para las primarias conjuntas (0,80 de potencia) o mantener 34 aceptando 0,70–0,75; y n ≈ 53 si las secundarias deben ser confirmatorias. *(Corregido en fase 4: decía «45/49», cifras de la simulación con `z`.)*
+4. **Aprobar el diseño estadístico:** dos comparaciones primarias en secuencia fija (P1 con IUT unilateral a α = 0,05; P2 condicionada) y familia secundaria H3–H6 con Holm (m = 4), **exploratoria** a n = 41.
+5. **Decidir el tamaño de la campaña:** **n = 41** para las primarias conjuntas (potencia 0,873–0,912 con el IUT adoptado) o el mínimo 34–35 aceptando 0,79–0,86; y n ≈ 53 si las secundarias deben ser confirmatorias. *(Corregido en fase 4: decía «45/49», cifras de la simulación con `z`.)*
 6. **Aprobar el contrato `obs/2`**, en particular la eliminación de identidades estables y del reloj.
 7. **Aprobar que la incertidumbre no se descompone en el MVP** y que la procedencia se juzga con la ablación de cuatro brazos.
 8. **Aprobar la política de retención** (qué detalle se archiva y qué se purga) y los límites de 120 MB en caliente y 1 GB en frío.
@@ -180,7 +184,7 @@ Ninguna de estas se toma por defecto:
 10. **Autorizar (o no) la implementación** cuando el PR se revise. Esta fase no lo hace.
 11. **Aprobar la regla conjunta de H2** (`G1 ∧ G2 ∧ (S1 ∨ S2)`: capacidad, CPU amortizada, p95/p99 y RSS a la vez), que sustituye a la regla de una sola frase y exige que igualar latencia no cueste más CPU.
 12. **Aprobar el mecanismo de reidentificación** (claves `iid` generadas por el agente, puntuación con umbrales, abstención ante ambigüedad) y su limitación declarada: el MVP no resuelve referencias en escenas con varios candidatos.
-13. **Decidir el estatus de la familia secundaria:** exploratoria a n = 34 (recomendado) o campaña propia con 50 (m = 4) o 56 (m = 6) semillas para «rechazar toda la familia» con 0,80.
+13. **Decidir el estatus de la familia secundaria:** exploratoria a n = 41 (recomendado) o campaña propia de **≈ 53** semillas (m = 4, Holm con t pareada) para «rechazar toda la familia» con 0,80. La variante m = 6 se retira: no corresponde a ninguna lista de seis hipótesis del diseño.
 14. **Aprobar que el entrenamiento se contabilice en la CPU amortizada** por decisión y que su frecuencia baje antes que la latencia de decisión.
 15. **Decidir si E4 se ejecuta con el brazo A (ejecutar todo) en el piloto** —5 corridas adicionales de 10 h— o solo en F5.
 16. **Aprobar la separación E5 (50 h, piloto) / F5 (100 h, confirmatorio)** y el endpoint primario `S(100)`.
@@ -188,6 +192,7 @@ Ninguna de estas se toma por defecto:
 18. **Aprobar el suelo de `S(0)`** en 20 puntos y la reserva CR′ `S(100) − S(0) ≥ +15 puntos` cuando `S(0)` sea menor.
 19. **Aprobar B como único comparador primario de H2**, con A como comprobación secundaria reportada.
 20. **Aprobar el protocolo de acción sin pausa del mundo** (`decision_id` + plazo de validez + revalidación de precondiciones), y la política `auto_vacuum = INCREMENTAL` con `incremental_vacuum` en mantenimiento.
+21. **Ratificar la interpretación estadística de H1:** IUT de dos pruebas unilaterales (α = 0,05 por componente, cotas unilaterales del 95 %) frente a la alternativa del IC bilateral (α efectivo 0,025). La auditoría adopta la primera con los cálculos de `HYPOTHESIS_MATRIX` §2.3 y §5.9; cambiarla mueve la potencia conjunta a n = 41 de 0,873–0,912 a 0,772–0,840 y el tamaño mínimo de 34–35 a 41–44.
 
 ---
 
@@ -195,7 +200,7 @@ Ninguna de estas se toma por defecto:
 
 **AUDITORÍA FINAL DE COHERENCIA ENTREGADA — FASE NO CERRADA**
 
-No se emite «aprobado». Las trece contradicciones de la revisión del propietario, los dieciocho problemas de la fase 3 y los dieciséis de la fase 4 están corregidos, pero el paquete no ha sido revisado de nuevo por el propietario, quedan las limitaciones del §6 y las decisiones del §11 (**20 puntos**, diez nuevos en las fases 3 y 4). La documentación es ahora internamente coherente en los puntos revisados; eso no la convierte en validada, y ninguno de sus umbrales ha sido medido.
+No se emite «aprobado». Las trece contradicciones de la revisión del propietario, los dieciocho problemas de la fase 3, los dieciséis de la fase 4 y los diez de la ronda de reconciliación están corregidos, pero el paquete no ha sido revisado de nuevo por el propietario, quedan las limitaciones del §6 y las decisiones del §11 (**21 puntos**, once nuevos en las fases 3 y 4). La documentación es ahora internamente coherente en los puntos revisados; eso no la convierte en validada, y ninguno de sus umbrales ha sido medido.
 
 **No es autorización para programar.** Tras la revisión explícita del propietario, el siguiente paso sería P0 del MVP: medidor, manifiesto y puente, con E10 como primera prueba bloqueante.
 
@@ -208,7 +213,7 @@ No se emite «aprobado». Las trece contradicciones de la revisión del propieta
 | `docs/review/TECHNICAL_AUDIT.md` | 46 hallazgos, reconciliación por ID, estado |
 | `docs/review/CLOSURE_REPORT.md` | este informe |
 | `docs/review/RESIDUAL_REVIEW.md` | tabla problema → corrección → evidencia de la revisión residual |
-| `docs/review/FINAL_COHERENCE_REVIEW.md` | auditorías de fases 3 y 4: **18 + 16 problemas**, severidad, archivo, corrección, comprobación, pendientes y decisiones |
+| `docs/review/FINAL_COHERENCE_REVIEW.md` | auditorías de fases 3 y 4: **18 + 16 + 10 problemas**, severidad, archivo, corrección, comprobación, pendientes y decisiones |
 | `docs/research/STATE_OF_THE_ART.md` | estado del arte corregido |
 | `docs/research/SOURCE_REGISTER.md` | 35 fuentes con escala N1–N5 |
 | `docs/design/ARCHITECTURE.md` | arquitectura, `obs/2`, metabolismo de dos presupuestos |

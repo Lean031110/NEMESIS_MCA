@@ -12,7 +12,7 @@ through experience while keeping computational cost bounded and controlled.
 
 ## Current status
 
-**Phase 4: statistical validity, temporal protocol and persistence audit — review delivered, phase NOT closed.**
+**Phases 2–4, plus the final statistical reconciliation — review delivered, phase NOT closed.**
 **Implementation is not authorized.** No code, no simulation, no training script exists in this
 repository, and none may be added until the project owner explicitly approves the design and
 authorizes implementation.
@@ -40,8 +40,8 @@ rule now compares capacity, CPU per decision, p95/p99 latency and RSS jointly (e
 longer licenses extra CPU); the time scale is derived from 1× = 1 virtual second per real second
 (a virtual day is 24 real hours at 1× and 24 minutes at 60×); power is computed with the
 noncentral t (n = 34 gives 0.808, and the five-seed pilot can only detect `d_z ≈ 1.68`); Holm is
-simulated rather than inferred, so H3–H6 are **exploratory** at n = 34; H1 has an operational
-definition with C1/C2 thresholds; perceptual re-identification is specified with agent-generated
+simulated rather than inferred, so H3–H6 are **exploratory**; H1 has an operational definition
+with the CR/VD thresholds (called C1/C2 back then); perceptual re-identification is specified with agent-generated
 keys; E10's accidental pairs and its three permutation tests are defined; compaction actually
 frees bytes and keeps three separate hashes; training cost is charged to the amortised CPU
 budget; MVP conditions are mapped to the E4/E8 arms; and the calendar has a single sum of 48
@@ -56,11 +56,30 @@ The owner's third review found problems that survive a coherence pass because th
   threshold. A pre-registered rule decides what happens if `S(0)` is 0 or below 20 points.
 - **One score formula.** T1–T3 weights (0.20/0.25/0.20) are renormalised to 4/13, 5/13, 4/13, so
   `S = 100·(4T₁+5T₂+4T₃)/13` for `S(0)`, `S(50)`, `S(100)` and every baseline. T4–T5 stay out.
-- **Joint power is computed.** n = 34 gives **0.695–0.754** for the conjunction of CR and VD, not
-  0.808; 0.80 needs **n ≈ 41**. n = 34 is no longer presented as adequate for H1.
+- **Joint power is computed.** The conjunction of CR and VD is not 0.808. With the procedure the
+  documents now adopt — a union-free **intersection-union test with one-sided 5 % tests**, no alpha
+  split — n = 34 gives **0.789–0.856** and n = 41 gives **0.873–0.912** across ρ_c ∈ [0; 0,9]. The
+  rejected alternative (lower bound of a two-sided 95 % CI, i.e. 2.5 % per component) would give
+  0.646–0.758 and 0.772–0.840, so it does not reach 0.80 at n = 41 unless ρ_c ≥ 0.4. The minimum is
+  34–35; **41 is a declared scope choice, not the minimum**.
+- **H1 has one statistical reading.** The documents previously said one-sided tests in one section,
+  a bilateral α in another and simulated two-sided tests in a third. Both coherent alternatives were
+  computed and the IUT one-sided form was adopted because an intersection does not require splitting
+  alpha — a union does, which is why H2 splits α/2 between S1 and S2. The change is recorded as an
+  owner decision to ratify, not as an approval.
+- **The CR′ fallback is a hypothesis, not a footnote.** It has its own null (`μ_ΔS ≤ 15`), its own
+  variable (`S(100) − S(0)` in points), its own rejection rule and its own power; it is selected
+  campaign-wide and only from `S(0)`, before `S(100)` is read. The 20-point floor and the +15 reserve
+  remain the owner's decisions.
 - **Holm is re-simulated with paired t statistics** rather than normal `z`, over four scenarios and
-  four correlations: FWER 0.032–0.052, marginal power 0.69–0.73, whole-family power 0.39–0.62.
-  The confirmatory size is **n ≈ 53**, not 50/56, and the m = 6 variant is retired.
+  four correlations: FWER **0.034–0.049** with Wilson intervals that include 0.05 at ρ = 0 and 0.2,
+  marginal power 0.69–0.73, whole-family power 0.39–0.62, and a partial-null FWER of 0.033–0.044.
+  The confirmatory size is **n ≈ 53**, not 50/56, and the m = 6 variant is retired. Strong control is
+  a mathematical property of Holm; the simulation illustrates it and caught an implementation bug, but
+  it does not prove it — the report says both things separately.
+- **A single comparator for H2.** The matrix still demanded a win over both A and B while the
+  procedural section said A does not decide. Now **B decides, A is a pre-registered secondary check
+  that is reported, and D is a retrospective oracle**, in every document.
 - **The temporal contract is closed.** `tick` is transport metadata stripped before perception;
   `t_obs` is declared elapsed time; observation counters have an explicit denominator
   (`obs_frames_generated`), because 1 % of *ticks* was arithmetically impossible; actions carry a

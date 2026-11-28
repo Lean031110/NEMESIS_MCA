@@ -12,11 +12,15 @@ Objetivo: decidir si la hipótesis central es verdadera, falsa o indeterminada, 
 | Clase | n | Decide | Se reporta como |
 |---|---|---|---|
 | **Piloto exploratorio** (MVP) | 5 semillas | nada por valor p; efecto mínimo detectable **`d_z ≈ 1,68`** (t no central); estima `SD_diff` | «preliminar, no confirmatorio» |
-| **Confirmatorio primario** (F5) | **41 semillas** | H1 (CR y VD conjuntas) y, en secuencia fija, H2; potencia de la conjunción 0,80 a n = 41 con `δ = 0,5` en ambas condiciones (`HYPOTHESIS_MATRIX` §5.9) | «confirmatorio, pre-registrado» |
+| **Confirmatorio primario** (F5) | **41 semillas** | H1 (CR y VD conjuntas, IUT unilateral) y, en secuencia fija, H2; potencia de la conjunción **0,873–0,912** a n = 41 con `δ = 0,5` y mínimos de 34–35 (`HYPOTHESIS_MATRIX` §5.9) | «confirmatorio, pre-registrado» |
 | **Secundario** | 41 en F5 | **nada**: H3–H6 quedan **exploratorias** | «exploratorio, sin corrección interpretativa» |
 | **Secundario confirmatorio** (solo si el propietario lo autoriza) | **53** para rechazar toda la familia con 0,80; 40 para 0,80 marginal, con Holm y t pareada | H3–H6 con Holm | «confirmatorio secundario, corregido» |
 
-Un resultado exploratorio no puede convertirse en confirmatorio reutilizando los mismos datos. Si se cambia el diseño tras el piloto, se declara y se repite. **n = 34 no otorga 80 % de potencia ni a H1 ni a la familia secundaria**: la conjunción de H1 da 0,70–0,75 a n = 34 (§5.9 de la matriz) y la simulación de Holm con t da 0,69–0,73 marginales y 0,39–0,62 de rechazar toda la familia (§5.6). Los 0,808, los 48/52 y los 50/56 de las revisiones anteriores describían una prueba única o una simulación con `z`, y quedan retirados como tamaños de planificación.
+Un resultado exploratorio no puede convertirse en confirmatorio reutilizando los mismos datos. Si se cambia el diseño tras el piloto, se declara y se repite.
+
+**Tamaños vigentes y su estatus.** La campaña primaria es **n = 41** para H1 y, en secuencia fija, H2; la potencia conjunta con el procedimiento adoptado (IUT de dos pruebas unilaterales, `HYPOTHESIS_MATRIX` §2.3) es **0,873–0,912** para ρ_c de 0 a 0,9, y el mínimo para 0,80 es 34–35. **n = 34** es el tamaño histórico de planificación: con el procedimiento adoptado queda en el límite (0,789–0,856) y con la alternativa del IC bilateral **no alcanza 0,80** (0,646–0,758), por lo que no se usa como tamaño de la campaña primaria. H3–H6 son **exploratorias** a 41 (§5.6 de la matriz: 0,69–0,73 marginales y 0,39–0,62 de rechazar toda la familia); **n ≈ 53** es la planificación de potencia de la familia secundaria completa bajo los supuestos declarados, **no** un resultado. Los 0,808, los 48/52 y los 50/56 de las revisiones anteriores describían una prueba única o una simulación con `z`, y quedan retirados como tamaños de planificación.
+
+**Rama de reserva.** Si alguna corrida de F5 presenta `S(0) < 20`, toda la campaña se analiza con **CR′** (`HYPOTHESIS_MATRIX` §2.4). La rama se decide solo con `S(0)`, antes de mirar `S(100)`, y se registra en el manifiesto.
 
 ---
 
@@ -62,15 +66,15 @@ Las condiciones del MVP y los brazos de E4/E8 eran dos listas que no se tocaban.
 
 | Condición del MVP | Brazo de E4 | Brazo de E8 | Qué aísla | Semillas | Horas virtuales |
 |---|---|---|---|---:|---:|
-| **M1** MVP completo | **C** (adaptativo) | **M-struct-prov** | la arquitectura propuesta | 5 piloto / 34 F5 | 10 h piloto / 30 h E4-F5 |
-| **M2** sin memoria semántica | — | **M-flat** | valor de estructurar + procedencia | 5 / 34 | 10 / 30 |
-| **M3** metabolismo fijo | **B** (presupuesto fijo, prioridad estática) | M-struct-prov (igual que M1) | valor de C1 | 5 / 34 | 10 / 30 |
-| **M4** curiosidad aleatoria | C (igual que M1) | M-struct-prov (igual que M1) | valor de C2 | 5 / 34 | 10 / 30 |
-| **B1** agente de reglas | — | — | techo sin aprendizaje | 5 / 34 | 10 / 30 |
-| **B3** = **A** ejecutar todo | **A** | — | coste de ejecutar sin política | 5 / 34 | 10 / 30 |
+| **M1** MVP completo | **C** (adaptativo) | **M-struct-prov** | la arquitectura propuesta | 5 piloto / 41 F5 | 10 h piloto / 30 h E4-F5 |
+| **M2** sin memoria semántica | — | **M-flat** | valor de estructurar + procedencia | 5 / 41 | 10 / 30 |
+| **M3** metabolismo fijo | **B** (presupuesto fijo, prioridad estática) | M-struct-prov (igual que M1) | valor de C1 | 5 / 41 | 10 / 30 |
+| **M4** curiosidad aleatoria | C (igual que M1) | M-struct-prov (igual que M1) | valor de C2 | 5 / 41 | 10 / 30 |
+| **B1** agente de reglas | — | — | techo sin aprendizaje | 5 / 41 | 10 / 30 |
+| **B3** = **A** ejecutar todo | **A** | — | coste de ejecutar sin política | 5 / 41 | 10 / 30 |
 | — | **D** oráculo retrospectivo | — | cota superior (no requiere corridas: se calcula sobre los registros de A y B) | — | — |
-| — | — | **M-struct-noprov** | valor de la procedencia frente a estructurar | 5 / 34 | 10 / 30 |
-| — | — | **M-struct-scram** | control de la columna permutada | 5 / 34 | 10 / 30 |
+| — | — | **M-struct-noprov** | valor de la procedencia frente a estructurar | 5 / 41 | 10 / 30 |
+| — | — | **M-struct-scram** | control de la columna permutada | 5 / 41 | 10 / 30 |
 
 **Constantes en todas las celdas:** `world_hash`, `build_hash`, semilla, orden de tareas e ítems, presupuesto de ajuste, horizonte, número de evaluaciones y política de exclusión. Un brazo que cambie cualquiera de ellas se declara como experimento distinto.
 
@@ -88,7 +92,7 @@ Las condiciones del MVP y los brazos de E4/E8 eran dos listas que no se tocaban.
 
 ## 4. Experimentos
 
-Cada uno declara: diseño, métricas, éxito, fracaso, sesgos. n = 5 (piloto) salvo indicación; n = 34 en confirmatorio.
+Cada uno declara: diseño, métricas, éxito, fracaso, sesgos. n = 5 (piloto) salvo indicación; n = 41 en la campaña confirmatoria.
 
 ### E10 — Fuga de información (bloqueante, primero)
 
@@ -138,7 +142,7 @@ Cada uno declara: diseño, métricas, éxito, fracaso, sesgos. n = 5 (piloto) sa
 
 ### E4 — Metabolismo (H2)
 
-- **Diseño:** cuatro brazos: (A) ejecutar todo = B3, (B) presupuesto fijo con prioridad estática = M3, (C) C1 adaptativo = M1, (D) oráculo retrospectivo calculado sobre las trazas de A y B. **10 h en el piloto** (n = 5, exploratorio) y **30 h en F5** (n = 34, confirmatorio). La versión anterior presentaba las 30 h como parte de la campaña del MVP de 10 h; son dos campañas distintas.
+- **Diseño:** cuatro brazos: (A) ejecutar todo = B3, (B) presupuesto fijo con prioridad estática = M3, (C) C1 adaptativo = M1, (D) oráculo retrospectivo calculado sobre las trazas de A y B. **10 h en el piloto** (n = 5, exploratorio) y **30 h en F5** (n = 41, confirmatorio). La versión anterior presentaba las 30 h como parte de la campaña del MVP de 10 h; son dos campañas distintas.
 - **Métrica:** capacidad; **CPU amortizada por decisión** (incluye entrenamiento y consolidación); p95 **y** p99 de pared; RSS; operaciones omitidas; aciertos de la estimación de coste; errores de la hipótesis de aditividad.
 - **Comparador (F4-06):** el contraste que decide es **C frente a B** (presupuesto fijo), que es la política que H2 afirma superar. **A** (ejecutar todo) se reporta como comprobación secundaria pre-registrada, con su IC, y no decide; **D** no se compara. El criterio anterior («frente a A y frente a B») convertía una hipótesis de eficiencia en dos pruebas con el mismo α y no decía cuál manda. La decisión de adoptar B como único comparador primario es del propietario (§11.19); hasta su aprobación, se reporta también frente a A con los mismos márgenes y **sin** usarlo para declarar éxito.
 - **Éxito (procedimiento de `HYPOTHESIS_MATRIX` §5.10):** cada puerta se juzga por el **límite de su IC**, no por la media: G1a `p95_C ≤ 120 ms`, G1b `p95_C − p95_B ≤ +10 ms`, G1c `p99_C ≤ 250 ms`, G2a `RSS_C ≤ 700 MB`, G2b `RSS_C/RSS_B ≤ 1,10`, y **o** S1 (S1a `cap_C − cap_B ≥ +10` **y** S1b `CPU_C/CPU_B ≤ 1,05`) **o** S2 (S2a `CPU_C/CPU_B ≤ 0,75` **y** S2b `cap_C − cap_B ≥ −5`), con **2,5 % por ruta**. La CPU es la del **horizonte fijo** (§5), no solo la amortizada por decisión.
@@ -226,8 +230,10 @@ El diseño anterior solo comparaba «con procedencia» contra «memoria plana»,
 - **Unidad de análisis:** la semilla. Una diferencia pareada por semilla y comparación; las ventanas y episodios de una misma corrida se agregan por la regla pre-registrada (media de los tres últimos bloques de evaluación) y **nunca** se cuentan como réplicas independientes.
 - **Familias** (`HYPOTHESIS_MATRIX` §5.1): F-primaria = H1 y H2 en secuencia fija a α = 0,05; F-secundaria = H3–H6 con Holm; F-ablación sin corrección y declarada exploratoria.
 - **Análisis principal predefinido:** t pareada sobre las diferencias por semilla. **Sensibilidad predefinida:** Wilcoxon de rangos con signo y bootstrap de 10.000 remuestreos. La normalidad de las diferencias se describe (Shapiro-Wilk) pero **no** se usa para elegir la prueba después de ver los datos.
-- **Potencia:** t **no central** bilateral, no aproximación normal (`HYPOTHESIS_MATRIX` §5.2). Una prueba única a n = 34 → 0,808 para `d_z = 0,5`; la **conjunción** de H1 a n = 34 → 0,70–0,75 y 0,80 a partir de **n ≈ 41** (§5.9); 5 semillas → potencia 0,141 y `d_z` detectable 1,68.
-- **Familia secundaria:** Holm **simulado con t pareada**, no aproximado por α/m ni simulado con `z` (`HYPOTHESIS_MATRIX` §5.6). Marginal 0,69–0,73 y familia completa 0,39–0,62 a n = 34; **n ≈ 53** para 0,80 de familia. A n = 34 se declara **exploratoria**.
+- **Potencia:** t **no central**, no aproximación normal (`HYPOTHESIS_MATRIX` §5.2). Una prueba única a n = 34 → 0,808 bilateral (0,811 unilateral al 5 %) para `d_z = 0,5`; la **conjunción** de H1 se calcula con el procedimiento adoptado (IUT unilateral, §2.3): a n = 34, **0,789–0,856** según ρ_c; a n = 41, **0,873–0,912**; mínimo 34–35 (§5.9). 5 semillas → potencia 0,141 y `d_z` detectable 1,68.
+- **Familia secundaria:** Holm **simulado con t pareada**, no aproximado por α/m ni simulado con `z` (`HYPOTHESIS_MATRIX` §5.6). Marginal 0,69–0,73 y familia completa 0,39–0,62 a n = 34; FWER 0,034–0,049 con intervalos de Wilson que incluyen 0,05 en ρ = 0 y 0,2; FWER parcial 0,033–0,044. **n ≈ 53** para 0,80 de familia bajo los supuestos declarados (no es un valor universal). A n = 34 se declara **exploratoria**.
+- **Control fuerte y comprobación empírica no son lo mismo:** el control fuerte de Holm es una propiedad matemática del procedimiento; la simulación lo ilustra en los escenarios simulados y detecta errores de implementación, pero no lo demuestra. Ambas cosas se reportan por separado.
+- **Incertidumbre de toda probabilidad simulada:** se reporta con intervalo de Wilson al 95 % y número de réplicas; un porcentaje redondeado sin intervalo no se acepta como resultado.
 - Tamaño del efecto: diferencia de medias con IC bootstrap 95 % y `d_z`.
 - Reporte obligatorio: n, mediana, IQR, IC, valor p, `d_z`, potencia alcanzada y **todas** las semillas.
 - **Fallos técnicos:** criterio de exclusión definido antes de los datos en `HYPOTHESIS_MATRIX` §5.5; reemplazos en orden pre-generado; recuento y motivo reportados; análisis de sensibilidad con todas las corridas.
