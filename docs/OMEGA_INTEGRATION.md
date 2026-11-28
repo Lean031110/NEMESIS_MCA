@@ -6,9 +6,7 @@ NÉMESIS OMEGA is a repository-level specialist workflow for deep technical inve
 
 It is stored at:
 
-` .agents/skills/nemesis-omega/SKILL.md `
-
-(The path above is written with a leading space only for visual isolation; the actual path has no leading space.)
+`.agents/skills/nemesis-omega/SKILL.md`
 
 ## How agents discover it
 
