@@ -248,3 +248,22 @@ a correction that the audit demonstrated was necessary.
 - **Evidence:** `docs/review/FINAL_COHERENCE_REVIEW.md` §11 (OMEGA-AUD-001 to OMEGA-AUD-010); `HYPOTHESIS_MATRIX` §2.4.1, §2.4.2, §5.6, §5.9, §5.11.
 - **Consequences:** CR′ and the reading of H1 are no longer presentable as validated; `CLOSURE_REPORT` §11 grows to **22** decisions; the numbers of the conjunction power, the minimum n and the Holm FWER change within Monte Carlo noise and the previous values are kept only as marked history.
 - **Owner approval:** Pending (D-22 and D-18).
+
+
+### DEC-018 — OMEGA-2: el selector sale del procedimiento inferencial; tres reclamaciones fijas comparadas
+
+- **Status:** Accepted (correction); the choice among F-A, F-B and F-C is owner decision D-22
+- **Date:** 2026-11-28
+- **Context:** The owner opened OMEGA-2 after the OMEGA round: close the diagnosis of the adaptive selector, compare alternatives with a mathematical guarantee, make the planning calculations reproducible, and re-audit the statistical guarantees. The OMEGA round had documented that the union of the two branch nulls was not controlled and that three readings of H1 existed; it had not established **what** the 0.6695 counted, and the calculations were not retained.
+- **Decision:**
+  1. **The 0.6695 is a component rejection, not a rejection of the conjunction.** With `E[ΔS] = 12.8 ≤ 15` and `μ_CR = 0.40 > 0.30`, 13,400 of 13,400 decisions come from the CR branch and none from CR′; 11 of 20,000 survive the nested reading. The branch test's own error is conservative (0.0020 uncondicional with `ρ_{S0,CR} = 0`). The defect is the **definition of the hypothesis**, not the level, and no calibration of α repairs it (`HYPOTHESIS_MATRIX` §2.4.3).
+  2. **The branch-conditional rate is not a type-I probability.** Conditioning on `min S(0) ≥ 20` shifts the estimand: the rate runs from 0.0208 (ρ = −0.5) to 0.0918 (ρ = +0.5) and exceeds α for `ρ_{S0,CR} ≥ 0`. The published 0.0059–0.0263 does not reproduce (§2.4.2 Result 2).
+  3. **The selector leaves the inferential procedure in every document.** `S(0) < 20` is retained as a **descriptive flag** (stratum and frequency), not as a switch of hypothesis. No owner threshold changes.
+  4. **Three fixed claims are documented and none is adopted**: F-A (`μ_ΔS > 15` ∧ `μ_VD > 10`), F-B (`μ_CR > 0.30` ∧ `μ_VD > 10`), F-C (the three). All have an exact IUT level; their power at n = 41 is 0.383 / 0.887 / 0.383 and the seeds needed for 0.80 are 126 / 34 / 126. F-C is what readings (b) and (c) of D-22 actually mean; reading (a) does not reach the mandatory objective; F-B is a fourth reading.
+  5. **Option D (calibrated thresholds) is infeasible**, not merely unattractive: with the absolute clause false and the CR branch almost sure, the decision rate is 0.9789 and 0.9414 of it asserts the false clause; reaching 0.05 needs `α_c` two orders of magnitude below 1e-6, where the true claim's power is 0.004.
+  6. **Reproducibility is no longer a declared limitation.** The engine lives in `tools/statistical-audit/` with pinned free dependencies, master seed, per-cell PCG64 stream, a document checker (9 rows, 22 values, 0 discrepancies) and 19 tests. It is a **reimplementation** of the declared model, not the lost original.
+  7. **`n = 41` stays as the campaign size** until the owner decides, because F-B keeps 0.887 there; F-A/F-C would require ≈126.
+- **Alternatives considered:** A (independent pilot), B (independent baseline), C (data splitting), D (calibrated selector), E (fixed claim). A, B and C make the branch independent of the confirmatory data but do **not** cover the two-condition claim; A is additionally broken for a min-over-n rule (branch mismatch 0.706 with 5 pilot seeds). Only E reaches the objective.
+- **Evidence:** `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §1–§6; `HYPOTHESIS_MATRIX` §2.4.2, §2.4.3, §5.11, §5.12; `tools/statistical-audit/` (`results/omega2_results.json`); `FINAL_COHERENCE_REVIEW` §12.
+- **Consequences:** the phase remains **open**; the 22 owner decisions are untouched; D-22 now carries four readings instead of three. Any document that still presents the CR/CR′ branch as a procedure with a guarantee is inconsistent with this entry.
+- **Owner approval:** Pending (D-22, D-21, D-18, D-17 untouched).

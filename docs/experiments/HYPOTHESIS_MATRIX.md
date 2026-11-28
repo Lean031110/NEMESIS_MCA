@@ -186,33 +186,37 @@ La regla de §2.4 elige **una** rama para toda la campaña, y cada rama es un co
 
 **Resultado 1 — la probabilidad de cada rama es una cantidad de diseño.** Con `S(0) ∼ N(40; 12²)` la rama CR′ aparece en el **87,1 %** de las campañas; con `N(45; 12²)`, en el 54,1 %; con `N(30; 10²)`, en el 99,9 %. La aritmética de más abajo describe lo mismo por semilla; lo que aporta la simulación es que el mínimo de 41 valores **no** se comporta como el de uno: la cola izquierda se explora 41 veces.
 
-| Media de `S(0)` | SD entre semillas | SD de las 5 mediciones | P(rama CR′), 41 semillas |
+| Media de `S(0)` | SD entre semillas `σ0` | SD de las 5 mediciones | P(rama CR′), 41 semillas (recuento/20.000) [IC 95 %] |
 |---:|---:|---:|---|
-| 40 | 1,8700 | 3 | 0,8714 |
-| 30 | 1,5600 | 3 | 0,9992 |
-| 45 | 1,8900 | 3 | 0,5414 |
-| 35 | 1,2700 | 3 | 0,7339 |
+| 40 | 12 | 3 | 0,8700 (17.399/20.000) [0,8652; 0,8745] |
+| 30 | 10 | 3 | 0,9992 (19.984/20.000) [0,9987; 0,9995] |
+| 45 | 12 | 3 | 0,5528 (11.057/20.000) [0,5459; 0,5597] |
+| 35 | 8 | 3 | 0,7380 (14.760/20.000) [0,7319; 0,7440] |
 
-**Resultado 2 — con la nula de la rama en el margen, el selector no infla el error de tipo I de esa rama.** En la rejilla `ρ_{S0,CR} ∈ {−0,5; −0,25; 0; 0,5}`, `ρ_{S0,VD} ∈ {0; 0,3}`, el error de tipo I de la rama CR queda en **0,0059–0,0263** y el de la rama CR′, en **0,0000–0,0117**: por debajo de 0,05 en todas las celdas. El signo del sesgo es el esperable: seleccionar por el mínimo de `S(0)` trunca los denominadores pequeños (rama CR) y arrastra `ΔS` hacia abajo (rama CR′). **Eso no demuestra** que el selector sea inocuo en general: es un resultado del modelo declarado, con `S(0)` normal y relación lineal.
+**Se corrige la parametrización (OMEGA2-AUD-004).** La columna anterior «SD entre semillas» (1,8700; 1,5600; 1,8900; 1,2700) **no era la SD entre semillas**: la SD del mínimo de 41 `S(0)` con `σ0 = 12` es ≈ 4,8, y con esos valores la probabilidad de la rama sería indistinguible de 0. La fila 35 tampoco correspondía a `σ0 = 12`: con `N(35; 12²)` la probabilidad es **0,9906 [0,9892; 0,9918]**, y el 0,7339 publicado exige **σ0 ≈ 7,98** (reproducido: 0,7380). Las filas 30, 40 y 45 sí corresponden a `σ0 = 10`, 12 y 12 (inferidos: 10,07; 11,99; 11,95). Se publica `σ0`, que es lo que el modelo usa, y no una columna cuyo significado no se puede reconstruir.
 
-| ρ(S(0), CR) | ρ(S(0), VD) | P(rama CR′) | Error de tipo I en la rama CR (recuento / N) | Error de tipo I en la rama CR′ |
+**Resultado 2 — la tasa condicional no es un nivel, y con `ρ_{S0,CR} > 0` supera α (OMEGA2-AUD-002).** Se mide, en la rejilla `μ_CR = 0,30`, `μ_VD = 10` (ambas nulas verdaderas en el margen), `S(0) ∼ N(40; 12²)`, `ρ_{S0,CR} ∈ {−0,5; −0,25; 0; 0,5}`, `ρ_{S0,VD} ∈ {0; 0,3}`, 20.000 réplicas. La versión anterior publicaba 0,0059–0,0263 «por debajo de 0,05 en todas las celdas»; **no se reproduce**: la tasa condicional va de **0,0208 a 0,0918** y **supera α en cuanto `ρ_{S0,CR} ≥ 0`**. El motivo no es una fuga del contraste: condicionar sobre `min_i S(0)_i ≥ 20` **cambia el estimando**, porque selecciona campañas con `S(0)` alto y, cuando `S(0)` y `CR` correlacionan positivamente, con `CR` alto. La tasa condicional no es por tanto una probabilidad de error de tipo I, y presentarla como tal era un error de categoría además de un número equivocado. **La cantidad que sí es un nivel** es la decisión conjunta incondicional: **0,0020 (40/20.000) [0,0015; 0,0027]** con `ρ_{S0,CR} = 0` y **0,0037 (73/20.000)** con `ρ_{S0,CR} = +0,5`; es decir, el procedimiento es **conservador respecto de su propia nula**.
+
+| ρ(S(0), CR) | ρ(S(0), VD) | P(rama CR) | Tasa condicional en CR (recuento / n_CR) [IC 95 %] | Tasa condicional en CR′ (recuento / n_CR′) [IC 95 %] |
 |---:|---:|---|---|---|
-| −0,5 | 0 | 0,8729 | 0,0059 (15/2.543) [0,0036; 0,0097] | 0,0000 (0/17.457) [0,0000; 0,0002] |
-| −0,5 | 0,3 | 0,8685 | 0,0065 (17/2.631) [0,0040; 0,0103] | 0,0000 (0/17.369) [0,0000; 0,0002] |
-| −0,25 | 0 | 0,8670 | 0,0060 (16/2.660) [0,0037; 0,0097] | 0,0001 (2/17.340) [0,0000; 0,0004] |
-| −0,25 | 0,3 | 0,8744 | 0,0119 (30/2.512) [0,0084; 0,0170] | 0,0001 (1/17.488) [0,0000; 0,0003] |
-| 0 | 0 | 0,8729 | 0,0134 (34/2.542) [0,0096; 0,0186] | 0,0002 (4/17.458) [0,0001; 0,0006] |
-| 0 | 0,3 | 0,8726 | 0,0129 (33/2.549) [0,0092; 0,0181] | 0,0004 (7/17.451) [0,0002; 0,0008] |
-| 0,5 | 0 | 0,8700 | 0,0150 (39/2.601) [0,0110; 0,0204] | 0,0019 (34/17.399) [0,0014; 0,0027] |
-| 0,5 | 0,3 | 0,8689 | 0,0263 (69/2.622) [0,0208; 0,0332] | 0,0035 (61/17.378) [0,0027; 0,0045] |
+| −0,5 | 0 | 0,1253 | 0,0208 (52/2.505) [0,0159; 0,0271] | 0,0000 (0/17.495) [0,0000; 0,0002] |
+| −0,5 | 0,3 | 0,1290 | 0,0217 (56/2.580) [0,0168; 0,0281] | 0,0000 (0/17.420) [0,0000; 0,0002] |
+| −0,25 | 0 | 0,1288 | 0,0326 (84/2.575) [0,0264; 0,0402] | 0,0001 (1/17.425) [0,0000; 0,0004] |
+| −0,25 | 0,3 | 0,1298 | 0,0339 (88/2.595) [0,0276; 0,0416] | 0,0001 (2/17.405) [0,0000; 0,0004] |
+| 0 | 0 | 0,1320 | **0,0580 (153/2.639) [0,0497; 0,0676]** | 0,0010 (18/17.361) [0,0007; 0,0016] |
+| 0 | 0,3 | 0,1273 | 0,0487 (124/2.545) [0,0410; 0,0578] | 0,0005 (8/17.455) [0,0002; 0,0009] |
+| 0,5 | 0 | 0,1274 | **0,0918 (234/2.548) [0,0812; 0,1037]** | 0,0091 (159/17.452) [0,0078; 0,0106] |
+| 0,5 | 0,3 | 0,1255 | **0,0916 (230/2.510) [0,0810; 0,1036]** | 0,0085 (149/17.490) [0,0073; 0,0100] |
 
 **Resultado 3 — la unión de las dos nulas no está controlada; ése es el defecto real.** Las dos ramas no son dos pruebas de la misma cantidad: son dos operacionalizaciones de la misma afirmación sustantiva, y el selector decide cuál se juzga. Si H1 se lee como «la rama aplicable supera su margen **y** la otra condición también se cumple» —lectura que invita el llamar «hipótesis global» a cada nula y el declarar la reserva como criterio de H1—, el procedimiento puede rechazar con la condición de reserva incumplida:
 
-| Media de `S(0)` (SD) | μ_CR | E[ΔS] | μ_VD | P(rama CR) | Rechazo con la nula global verdadera |
-|---|---:|---:|---:|---|---|
-| 32 (3) | 0,40 | 12,8 | 25 | 0,9953 | **0,6695 (13.391/20.000) [0,6630; 0,6760]** |
-| 25 (2) | 0,55 | 13,75 | 25 | 0,4558 | **0,4577 (9.153/20.000) [0,4508; 0,4646]** |
-| 40 (4) | 0,375 | 15,0 | 30 | 0,9999 | **0,4739 (9.478/20.000) [0,4670; 0,4808]** |
+| Media de `S(0)` (SD) | μ_CR | E[ΔS] | μ_VD | P(rama CR) | Decisión (recuento/20.000) [IC 95 %] | De ellas en CR | De ellas en CR′ | Salvadas (`e_abs` también rechaza) |
+|---|---:|---:|---:|---|---|---:|---:|---:|
+| 32 (3) | 0,40 | 12,8 | 25 | 0,9944 | **0,6700 (13.400) [0,6635; 0,6765]** | 13.400 | **0** | **0,0006 (11)** |
+| 25 (2) | 0,55 | 13,8 | 25 | 0,4592 | **0,4607 (9.214) [0,4538; 0,4676]** | 9.172 | 42 | 0,0039 (77) |
+| 40 (4) | 0,375 | 15,0 | 30 | 0,9999 | **0,4776 (9.552) [0,4707; 0,4845]** | 9.552 | 0 | 0,0489 (978) |
+
+Estas tres filas **reproducen** las cifras publicadas (0,6695 / 0,4577 / 0,4739) dentro de Monte Carlo, y añaden la descomposición que faltaba (OMEGA2-AUD-001): **todas las decisiones de las filas 1 y 3 provienen de la rama CR y ninguna de la rama CR′**; en la fila 2, 42 de 9.214. Son, por tanto, rechazos **correctos de la nula equivocada**: en la fila 1, `μ_CR = 0,40 > 0,30` es verdad y `E[ΔS] = 12,8 ≤ 15` también, y el procedimiento declara la segunda. Sólo 11 de 20.000 campañas sobreviven a la lectura anidada.
 
 En la primera fila `E[ΔS] = 12,8 ≤ 15`: la condición de reserva **no** se cumple y, sin embargo, el procedimiento declara H1 en el **67,0 %** de las campañas, porque la rama CR se elige el 99,5 % de las veces y allí se prueba el 30 % relativo. En la tercera fila `E[ΔS] = 15,0`, exactamente el margen: cualquier rechazo es un falso rechazo, y se rechaza el **47,4 %**. Con la lectura contraria —H1 estrictamente condicional a la rama— esas mismas cifras **no** son errores de tipo I, porque la nula pertinente es la de la rama aplicada.
 
@@ -224,7 +228,34 @@ Las dos lecturas son incompatibles y ninguna está escrita. Hay tres salidas, y 
 
 **Estado: parcial / no verificado.** El procedimiento no se valida con los datos disponibles: la distribución de `S(0)` no está medida (la simulación usa normales declaradas); `SD_ΔS`, `ρ_{S0,CR}` y `ρ_{S0,VD}` los estima el piloto; y la lectura de H1 que se adopte es una decisión del propietario (**D-22**). El umbral `S(0) < 20` y la reserva `+15` siguen pendientes (**D-18**) y **no se cambian aquí**.
 
-**Consecuencia de la regla «alguna corrida».** **Consecuencia de la regla «alguna corrida».** Con 41 semillas independientes y probabilidad por semilla `p` de que `S(0) < 20`, la probabilidad de que la campaña entera caiga en CR′ es `1 − (1 − p)^41`: con `p = 0,02` es 0,56; con `p = 0,05`, 0,88; con `p = 0,10`, 0,99. Es aritmética, no una estimación de `p`. Si el piloto sugiere que `S(0)` ronda el suelo en una fracción no despreciable de semillas, CR′ deja de ser una reserva y se convierte en la rama probable; el propietario debería decidirlo **antes** de la campaña, porque cambia qué margen se está probando. La regla actual se conserva tal como está y no se aprueba aquí.
+**Consecuencia de la regla «alguna corrida».** Con 41 semillas independientes y probabilidad por semilla `p` de que `S(0) < 20`, la probabilidad de que la campaña entera caiga en CR′ es `1 − (1 − p)^41`: con `p = 0,02` es 0,56; con `p = 0,05`, 0,88; con `p = 0,10`, 0,99. Es aritmética, no una estimación de `p`. Si el piloto sugiere que `S(0)` ronda el suelo en una fracción no despreciable de semillas, CR′ deja de ser una reserva y se convierte en la rama probable; el propietario debería decidirlo **antes** de la campaña, porque cambia qué margen se está probando. La regla actual se conserva tal como está y no se aprueba aquí.
+
+
+### 2.4.3 Diagnóstico del selector y formulaciones de reclamación fija (OMEGA-2)
+
+La ronda OMEGA-2 cerró el diagnóstico de §2.4.2. El detalle —recuentos, denominadores e intervalos de Wilson de cada evento— está en `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §1, y el motor que lo produce en `tools/statistical-audit/`. Aquí quedan sólo las conclusiones que obligan a cambiar el procedimiento.
+
+**Qué se contabilizó.** La cifra de 0,6695 cuenta `p_comp ≤ 0,05 ∧ p_VD ≤ 0,05`, donde `p_comp` es el valor p de **la componente que la rama seleccionada decide**. Es el rechazo de una **hipótesis componente**, no el de la conjunción que H1 enuncia. La descomposición lo muestra sin ambigüedad: en la celda `(32; 3)`, `μ_CR = 0,40`, `E[ΔS] = 12,8`, las **13.400** decisiones de 20.000 provienen **todas** de la rama CR y **ninguna** de CR′; sólo **11** (0,0006) sobreviven a la lectura anidada. Son rechazos correctos de la nula equivocada.
+
+**Por qué no es un problema de nivel.** La decisión conjunta, incondicional, ocurre en **40/20.000 (0,0020)** con `ρ_{S0,CR} = 0` y **73/20.000 (0,0037)** con `ρ_{S0,CR} = +0,5`: el procedimiento es **conservador** respecto de su propia nula. Endurecer α no lo arregla —lo vuelve más conservador y le quita toda la potencia—, porque el defecto es de **definición de la hipótesis**, no de calibración.
+
+**Los tres mecanismos, separados.**
+
+1. *Selección de la tesis*: la rama elige **qué cantidad** se contrasta (`μ_CR`, adimensional, frente a `μ_ΔS`, en puntos). Una hipótesis cuyo contenido depende del dato no tiene nivel que acote el error de una afirmación fija.
+2. *Desplazamiento del estimando*: condicionar sobre `min_i S(0)_i ≥ 20` cambia la distribución del estimando. La tasa condicional en la rama CR va de **0,0208** (ρ = −0,5) a **0,0918** (ρ = +0,5), y vale **0,0580 [0,0497; 0,0676]** con ρ = 0 — **por encima de α** (OMEGA2-AUD-002).
+3. *Inversión de márgenes*: por debajo de `S(0) = 50`, `CR > 0,30` pide **menos** que 15 puntos (a `S(0) = 40`, 12). El selector, al buscar el mínimo de `S(0)`, prefiere el régimen de margen flojo en el **87 %** de las campañas planificadas, y desplaza `E[ΔS]` hacia abajo 0,70 puntos. `corr(S(0), ΔS) = 0,41` aunque `ρ_{S0,CR} = 0`: medir `S(0)` antes del tratamiento **no** hace la selección independiente del resultado.
+
+**Qué se conserva de §2.4.** La regla de §2.4 se conserva **documentada** —es una decisión del propietario (D-18) y describe lo que el manifiesto registra en `branch_decision.json`—, pero deja de usarse como conmutador de la hipótesis: el umbral no se toca; lo que se retira es su papel inferencial. Si el propietario mantiene la lectura condicional, el precio está medido y es el de §2.4.2.
+
+**Las tres reclamaciones fijas posibles.** Ninguna cambia un umbral del propietario; las tres eliminan el selector y tienen nivel exacto por ser intersección-unión de conjuntos fijos del espacio de parámetros:
+
+| | Reclamación | Contraste | Potencia a n = 41 | n para 0,80 | Coste |
+|---|---|---|---:|---:|---|
+| **F-A** | `μ_ΔS > 15` **y** `μ_VD > 10` | IUT de dos pruebas unilaterales, α = 0,05 cada una | 0,383 | **126–128** | ×3 |
+| **F-B** | `μ_CR > 0,30` **y** `μ_VD > 10` | ídem | **0,887** | **34** | el actual |
+| **F-C** | `μ_CR > 0,30` **y** `μ_ΔS > 15` **y** `μ_VD > 10` | IUT de tres | 0,383 | **126–128** | ×3 |
+
+Potencia con `μ_CR = 0,45`, `S(0) ∼ N(40; 12²)`, `μ_VD = 20`, `ρ_{CR,VD} = 0,5`, `SD_CR = 0,30`, `SD_VD = 20`, 20.000 réplicas. F-A y F-C coinciden porque la cláusula absoluta los domina. **Ninguna se adopta aquí:** elegir entre ellas es la decisión **D-22**, ampliada con la lectura «F-B» (reclamación relativa fija). Lo que este documento ya no permite es presentar la rama condicional como un procedimiento con garantía.
 
 ---
 
@@ -556,7 +587,7 @@ Todos los cálculos de planificación de esta matriz se ejecutaron **fuera del r
 
 **Conteos y denominadores.** Están en cada celda de §2.4.2, §5.6 y §5.9: recuento de rechazos, denominador (réplicas, o réplicas × 4 en la potencia marginal) y denominador efectivo cuando la celda es condicional a una rama.
 
-**Comandos.** El procedimiento completo es: crear un entorno virtual, instalar `numpy==2.5.5` y `scipy==1.18.1`, ejecutar un único programa de ~200 líneas que (a) construye la matriz de diferencias por semilla para cada celda, (b) calcula los estadísticos y aplica Holm o la conjunción, (c) acumula recuentos y (d) formatea el intervalo de Wilson. No hay paralelización ni estado entre celdas.
+**Comandos.** El código se conserva en `tools/statistical-audit/` (aislado de la aplicación; instalación y alcance en su `README.md`): `python3 -m venv .venv`, `pip install -r requirements.txt`, `python omega_sim.py --sections all` (≈1 min 40 s; escribe `results/omega2_results.json`), `python check_documents.py` (contrasta 9 filas publicadas con una ejecución nueva y falla ante discrepancia) y `python -m unittest discover -s tests` (19 pruebas). Semilla maestra 20261128; una corriente PCG64 por celda; cada celda guarda `k`, `n`, estimación e intervalo.
 
 **Qué se reprodujo y qué no.**
 
@@ -568,7 +599,29 @@ Todos los cálculos de planificación de esta matriz se ejecutaron **fuera del r
 | **No reproducido** | Las cifras de la fase 3 y de la fase 4 cuyo generador y semilla no se conservaron. Están marcadas como superadas donde aparecen y **no** deben citarse como vigentes |
 | **Pendiente de medición** | `SD_CR`, `SD_VD`, `SD_ΔS`, `ρ_{S0,CR}`, `ρ_{S0,VD}`, `ρ_{CR,VD}`, `ρ_{ΔS,VD}`, la distribución de `S(0)`, y toda cifra de NÉMESIS |
 
-**Limitación que se declara sin adornos.** El programa era temporal y **no se conserva**. Un tercero **no** puede reejecutarlo a partir del repositorio: puede reimplementarlo a partir de esta sección —modelo, generador, semilla, réplicas y fórmulas están especificados—, y una reimplementación que reproduzca los recuentos dentro del error de Monte Carlo sería una comprobación válida, pero **no es lo mismo que una reejecución**. Ningún número de este documento debe presentarse como «reproducido por un tercero».
+**Estado de la reproducibilidad (OMEGA2-AUD-005).** La limitación anterior —«el programa era temporal y no se conserva»— queda retirada. El motor se conserva en `tools/statistical-audit/`, con dependencias fijadas y gratuitas, semilla maestra, corriente por celda y un verificador que contrasta 9 filas publicadas (22 valores) con una ejecución nueva: **0 discrepancias** dentro de Monte Carlo. Lo que sí hay que decir con precisión: el programa nuevo es una **reimplementación** del modelo declarado, no el programa original de la ronda OMEGA, que se perdió; reproduce sus valores, y eso es lo que se afirma. Las cifras de las fases 3 y 4, cuyo generador no se conservó, siguen marcadas como superadas y no deben citarse.
+
+
+### 5.12 Alternativas al selector (OMEGA-2)
+
+El diagnóstico de §2.4.3 obliga a comparar salidas, no a elegir una. El detalle matemático de cada alternativa —formulación, nula, garantía, potencia, semillas, coste, supuestos, ventajas, desventajas y riesgos residuales— está en `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §4. Aquí queda la tabla que permite decidir.
+
+| | A — piloto | B — basal independiente | C — división | D — calibrado | E — reclamación fija |
+|---|---|---|---|---|---|
+| ¿α ≤ 0,05 para la **reclamación completa**? | **no** | **no** | **no** | **no (imposible)** | **sí** (IUT) |
+| α de su propia nula | sí | sí | sí | sí, por construcción | sí |
+| Potencia a n = 41 | 0,69–0,78 | ≈ 0,89 | 0,84 / 0,77 / 0,69 (k = 5/10/15) | ≈ 0,89, pero a un α inservible | **0,887** (F-B) / 0,383 (F-A, F-C) |
+| Semillas para 0,80 | 41 + n_p | 41 | 41 (−k) | — | **34** (F-B) / **126–128** (F-A, F-C) |
+| Coste extra | piloto | 41 baterías basales | potencia | ninguno | ninguno / ×3 |
+| Riesgo residual | discrepancia de rama **0,71** (5) / **0,58** (10); sigue afirmando la cláusula falsa en 0,40 / 0,31 | discrepancia ≈ 0,23 (aritmética) | discrepancia + menos potencia | potencia legítima ≈ 0 | alcance de la reclamación |
+
+**Resultados de imposibilidad, no de preferencia.**
+
+- **D no puede funcionar.** Con `μ0 = 20`, `μ_CR = 0,75` (`E[ΔS] = 15`, cláusula absoluta falsa) la decisión se produce en **0,9789** de las campañas y **0,9414** afirman la cláusula falsa. Bajar de 0,05 exige `α_c` dos órdenes de magnitud por debajo de `10⁻⁶`, donde la potencia de la reclamación verdadera es **0,004**. El nivel necesario depende de `μ_ΔS`, que no se conoce; la calibración usa el mismo contraste para la cláusula cierta y la falsa, así que no las separa.
+- **A y B no cumplen el objetivo obligatorio** porque la rama sigue eligiendo qué se contrasta. A añade un problema propio: la regla es un **mínimo sobre n**, y un piloto de 5 semillas estima `P(min_{5} S(0) ≥ 20)` (0,78), no `P(min_{41} S(0) ≥ 20)` (0,13). Se arreglaría con una regla sobre la **proporción** de semillas bajo el suelo, no sobre el mínimo.
+- **C** es el reparto honesto si se insiste en adaptar, y es el que más potencia cuesta por unidad de información.
+
+**Conclusión.** Sólo la familia E alcanza el objetivo obligatorio, y dentro de ella la elección entre F-A, F-B y F-C es de coste y de alcance, no de validez: F-B conserva el plan de 41 semillas y renuncia a la cláusula **absoluta** como confirmatoria; F-A y F-C la conservan y piden ≈126. **La decisión es D-22 y no se toma aquí.**
 
 ---
 

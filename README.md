@@ -115,6 +115,8 @@ that produced the documents — not independent and not peer review.
 | [Design review](docs/DESIGN_REVIEW.md) | updated ten-question defense and verdict |
 | [Design review checklist](docs/DESIGN_REVIEW_CHECKLIST.md) | seven states: by definition / designed / calculated / sourced / measured / owner / unverified |
 | [Hypothesis matrix](docs/experiments/HYPOTHESIS_MATRIX.md) | the only valid H1–H6 definitions |
+| [OMEGA-2 statistical validity](docs/review/OMEGA2_STATISTICAL_VALIDITY.md) | diagnosis of the adaptive selector, alternatives A–E, the corrected fixed-claim design, guarantees and open owner decisions |
+| [Statistical-audit engine](tools/statistical-audit/README.md) | reproducible planning calculations: pinned dependencies, master seed, document checker, 19 tests |
 
 ## Core research question
 
@@ -212,7 +214,7 @@ left the originals as they were written.
 ## How to review this proposal
 
 1. Read `docs/review/CLOSURE_REPORT.md` §11 — the decisions that need the owner.
-2. Read `docs/experiments/HYPOTHESIS_MATRIX.md` §2 and §5 — whether the claims are falsifiable and whether the sample size supports them.
+2. Read `docs/experiments/HYPOTHESIS_MATRIX.md` §2 and §5 — whether the claims are falsifiable and whether the sample size supports them — and §2.4.3 / §5.12 on why the branch selector cannot be part of the confirmatory procedure.
 3. Read `docs/design/ARCHITECTURE.md` §4 — whether the perceptual contract is clean.
 4. Read `docs/design/RESOURCE_BUDGET.md` §2 — whether the numbers add up (10,499 = 2,768 + 7,731).
 5. Read `docs/planning/MVP_AND_ROADMAP.md` §3 — whether the schedule is credible.

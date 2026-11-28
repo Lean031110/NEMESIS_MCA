@@ -22,6 +22,8 @@ Un resultado exploratorio no puede convertirse en confirmatorio reutilizando los
 
 **Rama de reserva.** Si alguna corrida de F5 presenta `S(0) < 20`, toda la campaña se analiza con **CR′** (`HYPOTHESIS_MATRIX` §2.4). La rama se decide solo con `S(0)`, antes de mirar `S(100)`, y se registra en el manifiesto. **La rama CR′ no hereda la potencia de CR**: con `ΔS = CR·S(0)`, su efecto estandarizado es `(μ_CR·E[S(0)] − 15)/SD_ΔS`, distinto de `δ_CR`; con los supuestos de planificación de la matriz su potencia a n = 41 queda en 0,17–0,56 (`HYPOTHESIS_MATRIX` §2.4.2). Su estado es **parcial / no verificado** y su lectura (H1 condicional a la rama o con condiciones anidadas) es la decisión D-22 del propietario.
 
+**OMEGA-2 retira la rama del procedimiento (2026-11-28).** El selector no puede sostener la reclamación de dos condiciones: con `E[ΔS] ≤ 15` y `μ_CR > 0,30` declara H1 en el 67 % de las campañas y sólo 0,06 % sobrevive a la lectura anidada (`HYPOTHESIS_MATRIX` §2.4.3). La campaña se analiza con **una reclamación fija** elegida antes de los datos, sin selector: **F-A** (`μ_ΔS > 15` y `μ_VD > 10`, α exacto por IUT, ≈126 semillas para 0,80), **F-B** (`μ_CR > 0,30` y `μ_VD > 10`, 0,887 a n = 41) o **F-C** (las tres, ≈126). `S(0) < 20` se conserva como **bandera descriptiva** (frecuencia y estrato), no como conmutador de hipótesis. La elección es **D-22**. El motor que produce estas cifras está en `tools/statistical-audit/`.
+
 ---
 
 ## 2. Batería de capacidades
@@ -245,6 +247,7 @@ El diseño anterior solo comparaba «con procedencia» contra «memoria plana»,
 - **Familia secundaria:** Holm **simulado con t pareada**, no aproximado por α/m ni simulado con `z` (`HYPOTHESIS_MATRIX` §5.6). Marginal 0,69–0,73 y familia completa 0,39–0,62 a n = 34; FWER 0,033–0,0495 con intervalos de Wilson que **alcanzan 0,05** en ρ = 0 (límite superior 0,0526); FWER parcial 0,032–0,044. **n ≈ 53** para 0,80 de familia bajo los supuestos declarados y **solo con ρ ≥ 0,2** (54–55 con ρ = 0); no es un valor universal. A n = 34 se declara **exploratoria**.
 - **Control fuerte y comprobación empírica no son lo mismo:** el control fuerte de Holm es una propiedad matemática del procedimiento; la simulación lo ilustra en los escenarios simulados y detecta errores de implementación, pero no lo demuestra. Ambas cosas se reportan por separado.
 - **Incertidumbre de toda probabilidad simulada:** se reporta con intervalo de Wilson al 95 % y número de réplicas; un porcentaje redondeado sin intervalo no se acepta como resultado.
+- **Reclamación fija, no rama (OMEGA-2):** la prueba primaria de H1 exige **todas** las condiciones de la reclamación elegida antes de la campaña (F-A, F-B o F-C). Un IUT de condiciones fijas controla α sin repartirlo y no necesita selector; ningún resultado se publica como «H1 sostenida» si alguna condición no rechazó. `CR` se reporta como **razón de medias** (IC de Fieller o bootstrap), no como media de razones, y `S(0) < 20` se informa como estrato descriptivo.
 - Tamaño del efecto: diferencia de medias con IC bootstrap 95 % y `d_z`.
 - Reporte obligatorio: n, mediana, IQR, IC, valor p, `d_z`, potencia alcanzada y **todas** las semillas.
 - **Fallos técnicos:** criterio de exclusión definido antes de los datos en `HYPOTHESIS_MATRIX` §5.5; reemplazos en orden pre-generado; recuento y motivo reportados; análisis de sensibilidad con todas las corridas.
@@ -309,7 +312,7 @@ Cada ejecución guarda: `build_hash`, `world_hash`, `config_hash`, semilla, `nem
 
 **Limitación actual:** no hay código; este plan define qué debe registrar la implementación desde el primer commit.
 
-Los cálculos de planificación de este plan —potencia, Holm y calibración del selector de rama— se hicieron **fuera del repositorio** y su reproducibilidad está especificada en `HYPOTHESIS_MATRIX` §5.11: versión de Python, NumPy y SciPy, generador, semilla maestra, regla por celda, fórmulas, réplicas y recuentos. El programa era temporal y **no se conserva**: un tercero puede reimplementarlo a partir de esa sección, pero no reejecutarlo.
+Los cálculos de planificación de este plan —potencia, Holm y las propiedades del selector de rama— **se conservan y se reejecutan**: el motor está en `tools/statistical-audit/` (dependencias fijadas y gratuitas, semilla maestra, corriente PCG64 por celda), con `check_documents.py` para contrastar los valores publicados y 19 pruebas automatizadas. `HYPOTHESIS_MATRIX` §5.11 describe el modelo, las fórmulas y los recuentos. Lo que el motor **no** hace es medir: `SD_CR`, `SD_VD`, `SD_ΔS`, las correlaciones y la distribución de `S(0)` siguen siendo supuestos hasta el piloto.
 
 ---
 
