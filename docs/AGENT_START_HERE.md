@@ -18,6 +18,14 @@ OMEGA must inspect the underlying artifacts rather than trusting an agent's summ
 
 OMEGA is an independent reviewer, not the project owner. It cannot approve the design, override canonical documents, change the project phase, or authorize implementation.
 
+## Mandatory specialist skill routing
+
+Before doing any work, determine whether the task includes an independent review of another AI's output, an unresolved technical/scientific problem, prior-art or novelty research, conjecture/hypothesis development, or a correction handoff. If so, you MUST read and apply `.agents/skills/nemesis-omega/SKILL.md` before proceeding.
+
+This requirement applies regardless of which supported AI agent or coding assistant is being used. Platform-specific entry points are provided in `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursor/rules/nemesis-omega.mdc`, `.windsurfrules`, and `.clinerules/`. See `docs/OMEGA_INTEGRATION.md`.
+
+OMEGA cannot override owner decisions or the active phase gate. It is a documented workflow, not a guarantee that a provider has loaded it or that the provider has browsing/execution tools.
+
 ## Your current assignment
 
 The current authorized phase is **research and design only**. The owner will provide the detailed prompt separately.
