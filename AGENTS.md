@@ -63,6 +63,14 @@ Follow `docs/DELIVERABLES.md`. The design must include:
 - Risks, limitations, and an incremental MVP proposal.
 - A traceable bibliography and source register.
 
+## NÉMESIS OMEGA skill
+
+For independent audits of another AI's work, difficult unresolved problems, conjecture development, or solution handoffs, use:
+
+`.agents/skills/nemesis-omega/SKILL.md `
+
+Read the skill before starting the task. OMEGA supplements this file; it does not override the project charter, research protocol, owner decisions, or phase gate. Its verdict is an independent assessment, never owner approval. The canonical H1–H6 definitions remain exclusively in `docs/experiments/HYPOTHESIS_MATRIX.md`.
+
 ## Communication and completion
 
 At the end of each work session, report:
