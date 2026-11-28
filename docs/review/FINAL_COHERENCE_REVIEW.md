@@ -2,7 +2,7 @@
 
 **NÉMESIS MCA** · Fases 2–4 y ronda de reconciliación · Fecha: 2026-11-28
 Rama: `audit/design-corrections-01` · PR: [#2](https://github.com/Lean031110/NEMESIS_MCA/pull/2) (borrador)
-Alcance: los 46 hallazgos originales, los 13 puntos de la revisión residual del propietario, los 18 problemas de coherencia de la fase 3, los 16 de validez estadística, protocolo temporal y persistencia de la fase 4 y los 10 de la reconciliación estadística final (F4-17 a F4-26).
+Alcance: los 46 hallazgos originales, los 13 puntos de la revisión residual del propietario, los 18 problemas de coherencia de la fase 3, los 16 de validez estadística, protocolo temporal y persistencia de la fase 4, los 10 de la reconciliación estadística final (F4-17 a F4-26) y los **10 hallazgos de la revisión OMEGA** (OMEGA-AUD-001 a OMEGA-AUD-010, §11).
 
 Naturaleza: **auditoría interna de consistencia**, hecha por el mismo agente que redactó los documentos. No es independiente ni es revisión por pares. No se ha escrito código, ni prototipos, ni scripts ejecutables, ni simulaciones como artefacto del repositorio, ni workflows, ni infraestructura. No se ha ejecutado ningún experimento del proyecto.
 
@@ -86,7 +86,7 @@ No se presentan como resueltos: son límites del diseño o del trabajo hecho.
 | P-5 | **`SD_CR`, `SD_VD`, `SD_ΔS` y `ρ_c` son desconocidas**, así que el `δ` real de F5 no se puede fijar hasta el piloto. No son intercambiables: CR es adimensional y VD está en puntos | Sólo se pueden estimar con datos; el piloto de 5 semillas da un IC ancho, no una cota poblacional | `HYPOTHESIS_MATRIX` §5.8, §5.9 |
 | P-6 | **El MVP no resuelve referencias ambiguas** ni distingue personas u objetos idénticos en el mismo lugar | La deixis exige ampliar `obs/2`; se pospone a F1 | `VIRTUAL_WORLD` §5.3, `COGNITIVE_SYSTEMS` §2.3 |
 | P-7 | **El p95 de 20 ms en T1 a 50.000 episodios y el coste de entrenamiento son proyecciones**, no medidas | E9 no se ha ejecutado | `RESOURCE_BUDGET` §5.3, §3 |
-| P-8 | ~~La potencia de P1 con dos condiciones conjuntas no está calculada~~ → **calculada y reconciliada**: 0,789–0,856 a n = 34 y 0,873–0,912 a n = 41 con el IUT unilateral; mínimo 34–35. Lo que sigue abierto es si el propietario acepta **n = 41** (o 35) y ratifica el procedimiento (§11.21) | Es una decisión de alcance y coste, no de aritmética | `HYPOTHESIS_MATRIX` §2.3, §5.9; `CLOSURE_REPORT` §11.17, §11.21 |
+| P-8 | ~~La potencia de P1 con dos condiciones conjuntas no está calculada~~ → **calculada y reconciliada**: 0,781–0,858 a n = 34 y 0,871–0,910 a n = 41 con el IUT unilateral; mínimo 30–35 (§10.B). Lo que sigue abierto es si el propietario acepta **n = 41** (o 35) y ratifica el procedimiento (§11.21) | Es una decisión de alcance y coste, no de aritmética | `HYPOTHESIS_MATRIX` §2.3, §5.9; `CLOSURE_REPORT` §11.17, §11.21 |
 | P-9 | ~~La simulación de Holm usa estadísticos normales~~ → **rehecha con t pareada en fase 4**. La incertidumbre que queda es de modelo, no de estadístico: `d_z`, `ρ` y `ρ_c` son supuestos hasta el piloto | Solo el piloto puede estimarlos | `HYPOTHESIS_MATRIX` §5.6, §5.9 |
 | P-11 | **El coste de H2 en potencia no está calculado.** La regla conjunta tiene cuatro puertas y dos rutas al 2,5 %, así que su potencia es menor que la de una prueba única y nadie la ha simulado | Requiere las correlaciones entre capacidad, CPU, latencia y RSS, que solo se estiman con datos de E9/E4 | `HYPOTHESIS_MATRIX` §5.10 |
 | P-12 | **Ninguna política de vaciado físico se ha medido.** `auto_vacuum = INCREMENTAL` está especificado, no probado en este proyecto | No hay base de datos: no hay nada que medir | `ARCHITECTURE` §7; `COGNITIVE_SYSTEMS` §3.2.1 |
@@ -107,7 +107,7 @@ Ninguna de estas se toma por defecto. Las diez primeras del `CLOSURE_REPORT` §1
 | D-14 | **Contabilizar el entrenamiento en la CPU amortizada** y aceptar que su frecuencia baje antes que la latencia | Cambia la métrica de eficiencia de H1 y H2 |
 | D-15 | **Brazo A en el piloto**: 5 corridas adicionales de 10 h, o solo en F5 | Coste de campaña |
 | D-16 | **Endpoint primario de H1 en `S(100)` de F5** con E5 como piloto de 50 h | Define qué resultado decide la tesis |
-| D-17 | **Tamaño de la campaña confirmatoria: n = 41** (potencia conjunta 0,873–0,912) o el mínimo 34–35 (0,80 con ρ_c ≥ 0,5, 0,79 con ρ_c = 0) | Es coste: 41 corridas de 100 h frente a 34–35 |
+| D-17 | **Tamaño de la campaña confirmatoria: n = 41** (potencia conjunta 0,871–0,910) o el mínimo 30–35 (35–30 según ρ_c; 0,781 con ρ_c = 0 a n = 34; 36–30 si se exige el límite inferior de Wilson) | Es coste: 41 corridas de 100 h frente a 30–35 |
 | D-18 | **Suelo de `S(0)`: 20 puntos, con reserva CR′ `≥ +15 puntos`** por debajo | Fija cuándo la condición relativa deja de ser interpretable |
 | D-19 | **Comparador primario de H2: B**, con A como comprobación secundaria | Cambia el criterio de una hipótesis primaria |
 | D-20 | **No pausar el mundo durante la deliberación** y aceptar el protocolo `decision_id` + plazo de validez | Cambia el modelo temporal frente a congelar la simulación |
@@ -149,7 +149,7 @@ Todo se calculó fuera del repositorio. **No se añadió ningún script, simulac
 | Comprobación | Resultado |
 |---|---|
 | Distribución t de la simulación | `t_{0,975;4} = 2,7764`, `t_{0,975;33} = 2,0345`, `t_{0,95;33} = 1,6924`: coincide con las tablas; sin esto la simulación no valdría |
-| Potencia de la conjunción (H1) — *fase 4, Alternativa B; vigente en §10.B* | 0,695 / 0,719 / 0,754 a n = 34 con ρ_c = 0,5 / 0,7 / 0,9; 0,80 a n ≈ 41 (ρ_c = 0,5) y a n = 38 (ρ_c = 0,9); con `δ_VD = 0,35`, 0,485 a n = 34 y n ≈ 73 |
+| Potencia de la conjunción (H1) — *fase 4, Alternativa B; **superado**, ver §10.B* | 0,695 / 0,719 / 0,754 a n = 34 con ρ_c = 0,5 / 0,7 / 0,9; 0,80 a n ≈ 41 (ρ_c = 0,5) y a n = 38 (ρ_c = 0,9); con `δ_VD = 0,35`, 0,485 a n = 34 y n ≈ 73 |
 | Holm con t (m = 4, n = 34) — *fase 4; recalculado con intervalos en §10.B* | FWER 0,052 / 0,050 / 0,045 / 0,032 (ρ = 0 / 0,2 / 0,5 / 0,8); marginal 0,727 / 0,718 / 0,709 / 0,692; familia 0,389 / 0,445 / 0,530 / 0,615; única verdadera ≈ 0,60 |
 | Holm, barrido de n | Marginal 0,80 en n = 40; familia 0,80 en n ≈ 53 (ρ = 0,2) y 51 (ρ = 0,5) |
 | Coherencia con la revisión del propietario | Sus cifras preliminares (marginal 0,72/0,71; familia 0,45/0,53 a ρ = 0,2/0,5) coinciden con esta simulación dentro de ±0,01; las de la fase 3 (0,76/0,73; 0,50/0,38) no, y se retiran |
@@ -171,6 +171,7 @@ Todo se calculó fuera del repositorio. **No se añadió ningún script, simulac
 - **Veredicto:** **no se emite**. Las fases 3, 4 y la ronda de reconciliación están entregadas y sus contradicciones están corregidas, pero la fase **no está cerrada**: quedan los límites del §4, las **21** decisiones del §5, las categorías del §10 y la revisión explícita del propietario. Nada de esto autoriza a programar.
 - **Fase 4:** dieciséis problemas nuevos (7 críticos, 7 altos, 2 medios), ocho documentos de diseño corregidos, dos secciones nuevas en la matriz (§2.2–§2.4, §5.9–§5.10).
 - **Ronda de reconciliación (2026-11-28):** diez problemas nuevos (3 críticos, 4 altos, 3 medios), resueltos en §9; la única decisión nueva es D-21.
+- **Revisión OMEGA (2026-11-28):** diez hallazgos nuevos (5 altos, 4 medios, 1 bajo), registrados en §11; cinco son defectos estadísticos (selector adaptativo sin calibrar, potencia de CR′ no heredada, garantía de Holm mal enunciada, intervalos FWER mal interpretados, márgenes Monte Carlo no válidos), tres de trazabilidad (reproducibilidad, relación H1/H2, formulación sobre `main`) y dos de etiquetado numérico. Nueve corregidos; OMEGA-AUD-001 queda **parcial** y abre D-22. **No se emite veredicto.**
 
 ---
 
@@ -215,15 +216,17 @@ Todo lo siguiente se recalculó fuera del repositorio, con generador de semilla 
 
 | Cálculo | Resultado | Supuestos | Método |
 |---|---|---|---|
-| Potencia de una prueba pareada | 0,808 bilateral / 0,811 unilateral a n = 34, `d_z = 0,5` | t no central, normalidad de las diferencias | integración numérica de la t no central, validada en 2,7764 / 2,0345 / 1,6924 |
-| Conjunción H1, Alternativa A (adoptada) | 0,789–0,856 a n = 34; **0,873–0,912 a n = 41** | `δ_CR = δ_VD = 0,5`; ρ_c ∈ {0; 0,3; 0,5; 0,7; 0,9} | 20.000 réplicas, diferencias pareadas con factor común por semilla; Wilson 95 % |
-| Conjunción H1, Alternativa B | 0,646–0,758 a n = 34; 0,772–0,840 a n = 41 | ídem, α = 0,025 por componente | ídem |
-| Tamaño mínimo para 0,80 | 34 (ρ_c = 0,5) y 35 (ρ_c = 0) con A; 41 (ρ_c = 0,5) y 44 (ρ_c = 0) con B | ídem | barrido de n con 12.000 réplicas |
-| Sensibilidad `δ_VD = 0,35` | 0,662–0,714 a n = 41; n ≈ 54–55 | `δ_CR = 0,5` | ídem |
-| FWER de Holm (m = 4, n = 34) | 0,049 / 0,0475 / 0,0431 / 0,0339; intervalos que incluyen 0,05 en ρ = 0 y 0,2 | t pareada, factor por semilla, ρ ∈ {0; 0,2; 0,5; 0,8} | 20.000 réplicas, Wilson 95 % |
-| Nulidad parcial | FWER parcial 0,0442 / 0,0423 / 0,0401 / 0,0333; P(rechazar la única verdadera) 0,606–0,610 | una sola hipótesis con `d_z = 0,5` | 20.000 réplicas |
-| Familia completa | P(rechazar las cuatro) 0,393–0,619 a n = 34; 0,807 a n = 53 (ρ = 0,2) | cuatro efectos de 0,5 | 8.000 réplicas por celda |
-| Probabilidad de la rama CR′ | 1 − (1−p)^41 = 0,56 / 0,88 / 0,99 para p = 0,02 / 0,05 / 0,10 | independencia entre semillas | aritmética |
+| Potencia de una prueba pareada | 0,808 bilateral / **0,888** unilateral a n = 34, `d_z = 0,5` (el «0,811 unilateral» anterior era el valor bilateral con otra etiqueta) | t no central, normalidad de las diferencias | integración numérica de la t no central, validada en 2,7764 / 2,0345 / 1,6924 |
+| Conjunción H1, Alternativa A (adoptada) | 0,781–0,858 a n = 34; **0,871–0,910 a n = 41** | `δ_CR = δ_VD = 0,5`; ρ_c ∈ {0; 0,3; 0,5; 0,7; 0,9} | 20.000 réplicas por celda; intervalo de Wilson **por celda** con recuento |
+| Conjunción H1, Alternativa B | 0,654–0,757 a n = 34; 0,765–0,840 a n = 41 | ídem, α = 0,025 por componente | ídem |
+| Tamaño mínimo para 0,80 | 35 (ρ_c = 0) a 30 (ρ_c = 0,9) con A; 44 a 39 con B; con el criterio del **límite inferior de Wilson**, 36 a 30 | ídem | barrido de n en pasos de 1, 20.000 réplicas por celda |
+| Sensibilidad `δ_VD = 0,35` | 0,667–0,712 a n = 41; n = 52–56 (± 1 por Monte Carlo) | `δ_CR = 0,5` | ídem |
+| FWER de Holm (m = 4, n = 34) | 0,0495 / 0,0464 / 0,0430 / 0,0328; el intervalo de ρ = 0 es [0,0466; 0,0526] y **su límite superior supera 0,05** | t pareada, factor por semilla, ρ ∈ {0; 0,2; 0,5; 0,8} | 20.000 réplicas por celda, Wilson por celda |
+| Nulidad parcial | FWER parcial 0,0439 / 0,0435 / 0,0405 / 0,0321; P(rechazar la única verdadera) 0,608–0,613 | una sola hipótesis con `d_z = 0,5` | 20.000 réplicas |
+| Familia completa | P(rechazar las cuatro) 0,392–0,613 a n = 34; **0,8107 a n = 53 solo con ρ = 0,2** y 0,7855 a n = 53 con ρ = 0 (objetivo en n = 54) | cuatro efectos de 0,5 | 8.000 réplicas por celda |
+| Probabilidad de la rama CR′ | 1 − (1−p)^41 = 0,56 / 0,88 / 0,99 para p = 0,02 / 0,05 / 0,10; simulada: 0,8714 con `S(0) ∼ N(40; 12²)` | independencia entre semillas | aritmética + 20.000 réplicas |
+| **Calibración del selector adaptativo** | tipo I de cada rama ≤ 0,026 en la rejilla simulada; **unión de las dos nulas: 0,6695 [0,6630; 0,6760]** con la nula global verdadera | modelo de §2.4.2 | 20.000 réplicas por celda |
+| **Potencia de la rama CR′** | 0,17–0,56 a n = 41 con los supuestos declarados, frente a 0,887 de CR: **no se hereda** | `ΔS = CR·S(0)` | simulación de 20.000 réplicas |
 | Aritmética de soporte | 4+5+4 = 13; 2¹² = 4.096; 4.096 × 12 = 49.152; 12×20 = 240; 36×20 = 720; 1.200 ÷ 8 = 150 | — | aritmética |
 
 ### C. Diseño todavía no medido
@@ -232,6 +235,54 @@ Definido en documentos, pendiente de experimentos reales de NÉMESIS: la ausenci
 
 ### D. Decisiones pendientes del propietario
 
-Las 21 del `CLOSURE_REPORT` §11, con tres que esta ronda hace más visibles: el **suelo de `S(0)` en 20 puntos** y la reserva **+15** (D-18), la **ratificación de B como comparador primario** de H2 (D-19) y la **interpretación estadística de H1** (D-21). Ninguna se aprueba aquí. Tampoco se aprueba la fase: **no hay aprobación final**.
+Las **22** del `CLOSURE_REPORT` §11, con cuatro que esta ronda hace más visibles: el **suelo de `S(0)` en 20 puntos** y la reserva **+15** (D-18), la **ratificación de B como comparador primario** de H2 (D-19), la **interpretación estadística de H1** entre las alternativas A y B (D-21) y la **lectura de H1 entre las dos ramas** (D-22). Ninguna se aprueba aquí. Tampoco se aprueba la fase: **no hay aprobación final**.
 
 La prioridad no era que la documentación pareciera terminada. Es que, cuando se implemente, el experimento pueda distinguir un éxito de un fracaso sin que la respuesta venga regalada por el contrato, la estadística o una suma mal hecha.
+
+---
+
+## 11. Revisión OMEGA — registro de hallazgos (OMEGA-AUD-001 a OMEGA-AUD-010)
+
+Método: **modo A de la skill NÉMESIS OMEGA** (auditoría independiente del trabajo de otro agente), leída desde la rama `feature/nemesis-omega-research-skill` de este mismo repositorio y **no fusionada** en este PR. Cada hallazgo se contrastó contra el artefacto —no contra el resumen que el agente hizo de su propio trabajo— y toda cifra se recalculó fuera del repositorio. Severidad: **A** alta (compromete la validez estadística o una cifra que decide), **M** media (ambigüedad o evidencia ausente que induce a error), **B** baja (trazabilidad o etiquetado).
+
+| ID | Sev. | Ubicación | Requisito | Evidencia observada | Diagnóstico e impacto | Corrección aplicada | Criterio de verificación | Estado |
+|---|---|---|---|---|---|---|---|---|
+| **OMEGA-AUD-001** | **A** | `HYPOTHESIS_MATRIX` §2.3, §2.4, §5.9; `EXPERIMENT_PLAN` §1, §6; `CLOSURE_REPORT`; este informe | Calibrar el **procedimiento adaptativo completo**, no la probabilidad de rama ni una potencia condicional | Simulación de selección + prueba, 20.000 réplicas por celda (§2.4.2): el error de tipo I de cada rama queda en 0,0059–0,0263 (CR) y 0,0000–0,0117 (CR′), **pero** con la nula global verdadera (`E[ΔS] = 12,8 ≤ 15`) el procedimiento rechaza el **0,6695 [0,6630; 0,6760]**, y con `E[ΔS] = 15,0`, el 0,4739 | La regla no estaba calibrada como procedimiento y **la unión de las dos nulas no controla el error**; además, medir `S(0)` antes del tratamiento no hace que la selección sea independiente de `ΔS` (`corr(S(0), ΔS) = 0,28–0,34` con `ρ_{S0,CR} = 0`) | §2.4.1 con las cuatro hipótesis completas de cada rama; §2.4.2 con notación por pareja, modelo declarado, tres resultados y estado **parcial / no verificado**; tres lecturas posibles sin adoptar, elevadas a **D-22** | Recuentos y denominadores por celda; las dos lecturas distinguidas de forma explícita; ninguna afirmación de validez del procedimiento | **PARTIAL** + **OWNER DECISION (D-22)** |
+| **OMEGA-AUD-002** | **A** | §5.6 | Garantía de Holm correcta y con fuente primaria | El texto limitaba el control fuerte a «independencia o dependencia positiva» | Falso: eso describe Hochberg y Hommel. Holm controla el FWER con **dependencia arbitraria** si los valores p marginales son válidos; la afirmación anterior debilitaba una garantía válida y confundía el método | Reescrito: garantía matemática + condiciones de validez de los valores p + simulación como comprobación de implementación + configuraciones simuladas, por separado. Referencias: Holm (1979), *Scand. J. Statist.* **6**(2):65–70, JSTOR 4615733; Lehmann y Romano (2005), *Testing Statistical Hypotheses*, 3.ª ed., §9.1 | Cita primaria comprobada (paginación, revista y enunciado); ninguna frase del repositorio vuelve a exigir independencia | **VERIFIED** |
+| **OMEGA-AUD-003** | **A** | §5.6 | Interpretación correcta de los intervalos FWER | La tabla mostraba ρ = 0: 0,049 [0,046; 0,052] y ρ = 0,2: 0,0475 [0,0446; 0,0505], y el texto decía que «ningún límite superior supera 0,05» | Contradicción directa con la propia tabla; presentaba como demostrado lo que la simulación no demuestra | Reescrito: los dos intervalos **incluyen** 0,05 y sus límites superiores lo superan; la simulación es compatible con α y no lo establece; el 0,052 histórico se explica como ruido (1,3 SE) y no como valor inferior a 0,05 | Relectura de cada intervalo contra su celda y contra su recuento | **VERIFIED** |
+| **OMEGA-AUD-004** | **A** | §5.6, §5.9 | Incertidumbre Monte Carlo válida por celda | «±0,005 como máximo con 20.000 réplicas» y «±0,009 con 8.000»; con p = 0,807 y N = 8.000 el intervalo es [0,7982; 0,8155] | No son cotas generales: el semiancho depende de p y de N; una celda de 0,807 con 8.000 réplicas **no** garantiza 0,80 | Todas las tablas sustituidas por **intervalos de Wilson por celda con recuento y denominador**; eliminado el margen genérico; potencia marginal con N = 80.000; familia completa, nulidad parcial y barrido de n incluidos | 0 celdas de las tablas de §2.4.2, §5.6 y §5.9 sin intervalo; recuentos que multiplican exactamente por el denominador | **VERIFIED** |
+| **OMEGA-AUD-005** | **M** | §5.6 | Delimitar o ampliar la sensibilidad de `n ≈ 53` | El barrido solo cubría ρ ∈ {0,2; 0,5} y se presentaba como valor adoptado | Extrapolación fuera de lo simulado; con ρ = 0, n = 53 da 0,7855 [0,7764; 0,7944] y el objetivo se alcanza en n = 54 (0,8059 [0,8003; 0,8113]) | ρ = 0 añadido al barrido; conclusión **limitada expresamente a ρ ≥ 0,2**, con 54–55 semillas para ρ = 0; supuestos enumerados (efecto, dependencia, m, criterio, réplicas) | Barrido con 8.000 réplicas por celda y comprobación a 20.000 en n = 54–56 | **VERIFIED** |
+| **OMEGA-AUD-006** | **M** | Todo el aparato estadístico | Trazabilidad suficiente para reconstruir los cálculos | No había versión de intérprete, de librerías, generador, semilla, regla por celda, fórmulas ni recuentos | Irrastreable: las cifras no se podían auditar | §5.11 nueva: Python 3.12.3, NumPy 2.5.5, SciPy 1.18.1, PCG64, semilla maestra 20261128, regla por celda, distribuciones, fórmulas, réplicas, Wilson, criterio de mínimos y clasificación de la evidencia | Sección completa; se declara que el programa temporal **no se conserva** y que un tercero puede reimplementar pero no reejecutar | **PARTIAL** (script no conservado; se declara) |
+| **OMEGA-AUD-007** | **M** | `EXPERIMENT_PLAN` §3.3 y E4; `HYPOTHESIS_MATRIX` §5.1, §5.10; `MVP_AND_ROADMAP` §5 | Relación operacional entre H1 y H2 | No se decía si comparten semillas, si E4 mide a 30 h dentro de las mismas corridas, ni cómo se evita contar dos veces | Ambigüedad que permitía leer 41 + 41 semillas o dos campañas distintas | Bloque nuevo en §3.3 con las seis preguntas respondidas (mismas 41 semillas, 30 h dentro de las corridas de 100 h, emparejamiento por semilla, secuencia fija como única protección, campaña separada solo si el propietario lo pide); E4 y `MVP` remiten a él | Las seis preguntas tienen respuesta explícita y ninguna tabla suma 41 + 41 | **VERIFIED** |
+| **OMEGA-AUD-008** | **A** | `HYPOTHESIS_MATRIX` §2.4 | Potencia de CR′ correcta | «Las dos potencias coinciden por construcción del modelo estandarizado»: 0,880 en ambas ramas | Falso sobre los mismos datos: `ΔS = CR·S(0)` implica `δ_CR′ = (μ_CR·E[S(0)] − 15)/SD_ΔS`; con los supuestos del propio documento sale 0,11–0,30 y potencia 0,17–0,56 a n = 41, no 0,880 | Derivación explícita, tabla de rama corregida (0,887 en CR; «no derivable» en CR′) y estado **parcial / no verificado**; `SD_ΔS` queda como cantidad por medir | Álgebra comprobada y simulación de 20.000 réplicas por celda; `SD_ΔS` inducido 11–16 puntos frente a los 6 que exigiría `δ = 0,5` | **PARTIAL** (el valor real depende del piloto) |
+| **OMEGA-AUD-009** | **M** | §5.2, §5.3, §5.7; `EXPERIMENT_PLAN` §6 | Etiquetado correcto de la potencia de una prueba única | «0,808 bilateral (0,811 unilateral al 5 %)» | El 0,811 era el valor bilateral con otra etiqueta; la unilateral al 5 % con `d_z = 0,5` y n = 34 es **0,888** (40.000 réplicas) | Corregido en los cuatro documentos, con la aclaración de dónde venía la cifra | Simulación de una prueba unilateral: 0,8875; bilateral: 0,8082; `t_{0,95;33} = 1,6924` | **VERIFIED** |
+| **OMEGA-AUD-010** | **B** | `CLOSURE_REPORT` §0; `DECISION_LOG` DEC-015; cuerpo del PR #2 | Trazabilidad inequívoca de `main` | «Se integraron los dos commits de `main`… byte a byte» / «los dos commits… are integrated byte-for-byte» | Formulación ambigua y falsa en lo de «integrados»: los ocho documentos están, la historia no | Sustituida por: «Los ocho documentos originales están presentes en la rama con contenido y SHA de blob idénticos a los de `main`. Sin embargo, los dos commits correspondientes no están integrados en la historia Git de esta rama: la rama sigue dos commits por detrás de `main`» | `git ls-tree f88b064` frente a `git ls-tree HEAD`: los ocho blobs (`b4f5109`, `3afe706`, `030a858`, `63722f4`, `6a5650a`, `b383811`, `df00984`, `3197b00`), más `AGENTS.md` y `.gitignore`, son idénticos; `git rev-list --count f88b064..HEAD` y `HEAD..f88b064` dan 17 y 2 | **VERIFIED** |
+
+**Total: 10 hallazgos — 5 altos, 4 medios, 1 bajo.** Nueve corregidos; uno (OMEGA-AUD-001) queda **parcial** por decisión pendiente, y dos más (006 y 008) son parciales por naturaleza: uno porque el programa de cálculo no se conserva, otro porque el valor verdadero exige el piloto.
+
+### 11.1 Lo que la revisión OMEGA **no** hizo
+
+- **No fusionó** la rama de la skill, no hizo cherry-pick y no tocó `.agents/skills/nemesis-omega/`. La skill se usó como método, no como código.
+- **No rehizo** la auditoría de los 46 hallazgos ni reconstruyó la arquitectura.
+- **No cambió** ningún umbral reservado al propietario: el suelo `S(0) < 20`, la reserva `+15`, `n = 41` y el comparador de H2 siguen como estaban.
+- **No ejecutó** ningún experimento de NÉMESIS ni escribió código del producto.
+- **No emitió** aprobación ni veredicto: la firma el mismo agente que redactó los documentos, así que la independencia es metodológica, no personal.
+
+### 11.2 Clasificación de la evidencia de esta ronda
+
+| Etiqueta | Qué incluye |
+|---|---|
+| **Recalculado independientemente** | Todas las tablas de §2.4.2, §5.6 y §5.9 de la matriz, los mínimos de n, la probabilidad de rama y la calibración del selector. Recuentos nuevos |
+| **Verificado matemáticamente** | Wilson; garantía de Holm (Holm 1979); cota del IUT; valores críticos de t; `1 − (1−p)^41`; identidad `ΔS = CR·S(0)` y su consecuencia sobre `δ_CR′` |
+| **Simulado y documentado por el agente** | Todas las probabilidades de Monte Carlo. Comprueban implementación, no teoremas |
+| **No reproducido** | Las cifras de las fases 3 y 4 cuyo generador y semilla no se conservaron; quedan marcadas como superadas |
+| **Pendiente de medición experimental** | `SD_CR`, `SD_VD`, `SD_ΔS`, las cuatro correlaciones, la distribución de `S(0)`, la potencia de H2 y toda cifra de NÉMESIS |
+
+### 11.3 Qué impide llamar «resuelto» a esto
+
+1. **La lectura de H1 entre ramas** (D-22) cambia el error de tipo I de 0,05 a 0,67 en el mismo escenario. Sin decisión, H1 no tiene una sola interpretación.
+2. **La potencia de la rama CR′** no se puede afirmar: con los supuestos escritos es 0,17–0,56 a n = 41, y el valor verdadero depende de `SD_ΔS`.
+3. **`n ≈ 53` solo vale con ρ ≥ 0,2**, y `n = 41` solo vale con `δ_VD = 0,5`; ninguna de esas dos cantidades está medida.
+4. **El programa de cálculo no se conserva**: los recuentos son auditables por reimplementación, no por reejecución.
+5. **La potencia de H2 sigue sin simular** (cuatro puertas, dos rutas al 2,5 %, correlaciones desconocidas).
+6. **La auditoría es interna.** La ronda OMEGA aplica el método de auditoría independiente, pero no la ejerce una persona distinta.

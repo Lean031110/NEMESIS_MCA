@@ -58,25 +58,32 @@ The owner's third review found problems that survive a coherence pass because th
   `S = 100·(4T₁+5T₂+4T₃)/13` for `S(0)`, `S(50)`, `S(100)` and every baseline. T4–T5 stay out.
 - **Joint power is computed.** The conjunction of CR and VD is not 0.808. With the procedure the
   documents now adopt — a union-free **intersection-union test with one-sided 5 % tests**, no alpha
-  split — n = 34 gives **0.789–0.856** and n = 41 gives **0.873–0.912** across ρ_c ∈ [0; 0,9]. The
-  rejected alternative (lower bound of a two-sided 95 % CI, i.e. 2.5 % per component) would give
-  0.646–0.758 and 0.772–0.840, so it does not reach 0.80 at n = 41 unless ρ_c ≥ 0.4. The minimum is
-  34–35; **41 is a declared scope choice, not the minimum**.
+  split — n = 34 gives **0.781–0.858** and n = 41 gives **0.871–0.910** across ρ_c ∈ [0; 0,9], each
+  cell with its Wilson interval and its rejection count. The rejected alternative (lower bound of a
+  two-sided 95 % CI, i.e. 2.5 % per component) would give 0.654–0.757 and 0.765–0.840, so it does not
+  reach 0.80 at n = 41 unless ρ_c is high. The minimum is 30–35 depending on ρ_c; **41 is a declared
+  scope choice, not the minimum**.
 - **H1 has one statistical reading.** The documents previously said one-sided tests in one section,
   a bilateral α in another and simulated two-sided tests in a third. Both coherent alternatives were
   computed and the IUT one-sided form was adopted because an intersection does not require splitting
   alpha — a union does, which is why H2 splits α/2 between S1 and S2. The change is recorded as an
   owner decision to ratify, not as an approval.
 - **The CR′ fallback is a hypothesis, not a footnote.** It has its own null (`μ_ΔS ≤ 15`), its own
-  variable (`S(100) − S(0)` in points), its own rejection rule and its own power; it is selected
-  campaign-wide and only from `S(0)`, before `S(100)` is read. The 20-point floor and the +15 reserve
-  remain the owner's decisions.
+  variable (`S(100) − S(0)` in points), its own rejection rule and its own power — **not** CR's:
+  because `ΔS = CR·S(0)`, the standardised effect differs, and with the document's planning
+  assumptions the reserve branch reaches 0.17–0.56 at n = 41. It is selected campaign-wide and only
+  from `S(0)`, before `S(100)` is read. The branch-conditional type I error stays at or below 0.05 in
+  the simulated grid, but the **union** of the two branch nulls is not controlled (up to 0.67 in a
+  declared scenario), so the branch reading of H1 is an open owner decision (D-22). The 20-point floor
+  and the +15 reserve also remain the owner's decisions.
 - **Holm is re-simulated with paired t statistics** rather than normal `z`, over four scenarios and
-  four correlations: FWER **0.034–0.049** with Wilson intervals that include 0.05 at ρ = 0 and 0.2,
-  marginal power 0.69–0.73, whole-family power 0.39–0.62, and a partial-null FWER of 0.033–0.044.
-  The confirmatory size is **n ≈ 53**, not 50/56, and the m = 6 variant is retired. Strong control is
-  a mathematical property of Holm; the simulation illustrates it and caught an implementation bug, but
-  it does not prove it — the report says both things separately.
+  four correlations: FWER **0.033–0.0495** with per-cell Wilson intervals and counts whose upper limits
+  reach 0.05 at ρ = 0 (so the simulation is compatible with α and does not establish it), marginal
+  power 0.69–0.73, whole-family power 0.39–0.61, and a partial-null FWER of 0.032–0.044. The
+  confirmatory size is **n ≈ 53 only for ρ ≥ 0.2** (54–55 at ρ = 0), not 50/56, and the m = 6 variant
+  is retired. Strong control is a mathematical property of Holm under **arbitrary dependence** (Holm
+  1979), valid whenever the marginal p-values are valid; the simulation illustrates the implementation
+  and caught a shared-factor bug, but it proves nothing — the report says both things separately.
 - **A single comparator for H2.** The matrix still demanded a win over both A and B while the
   procedural section said A does not decide. Now **B decides, A is a pre-registered secondary check
   that is reported, and D is a retrospective oracle**, in every document.

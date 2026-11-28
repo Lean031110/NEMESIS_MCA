@@ -1,6 +1,6 @@
 # Matriz canónica de hipótesis y experimentos
 
-**NÉMESIS MCA** · Versión 1.1 · 2026-11-28 · Revisión de coherencia de las fases 2–4
+**NÉMESIS MCA** · Versión 1.2 · 2026-11-28 · Revisión de coherencia de las fases 2–4 y auditoría OMEGA
 Esta tabla es la **única** definición válida de H1–H6. Cualquier otro documento que use estos identificadores se remite aquí.
 
 ---
@@ -99,16 +99,16 @@ La tabla estadística anterior definía la nula como `Δcapacidad = 0` y añadí
 | Regla de aceptación de la conjunción | ambas componentes rechazan | ambas componentes rechazan |
 | Error de tipo I de la conjunción | ≤ 0,05 | ≤ 0,025 |
 | Cota que se reporta | inferior **unilateral del 95 %** | inferior del IC **bilateral del 95 %** |
-| Potencia conjunta a n = 41, ρ_c ∈ [0; 0,9], `δ = 0,5` | **0,873–0,912** | 0,772–0,840 |
+| Potencia conjunta a n = 41, ρ_c ∈ [0; 0,9], `δ = 0,5` | **0,871–0,910** | 0,765–0,840 |
 | n para 0,80 con ρ_c = 0,5 | **34** | 41 |
 | n para 0,80 con ρ_c = 0 | **35** | 44 |
-| n para 0,80 con `δ_VD = 0,35` | **54–55** | 68 |
+| n para 0,80 con `δ_VD = 0,35` | **52–56** | 66–70 |
 
 **Se adopta la Alternativa A.** La razón es estructural, no de conveniencia:
 
 1. **H1 es una intersección, y una intersección no se reparte α.** Bajo `H0₁` (unión) al menos una componente es nula; exigir que **ambas** rechacen hace que `P(rechazar ambas) ≤ P(rechazar la nula) ≤ 0,05`. Ésa es la propiedad definitoria del IUT. Repartir α es obligatorio en una **unión** de éxitos —por eso H2 sí reparte α/2 entre S1 y S2 (§5.10)— y es innecesario aquí.
 2. **La Alternativa B no compra nada inferencial y cuesta potencia.** B es exactamente «α = 0,025 por componente»: es válida, pero su error de tipo I ya está por debajo de 0,025 y su potencia conjunta a n = 41 cae a 0,772 con ρ_c = 0 —por debajo del objetivo—. La frase anterior «0,80 a n = 41» solo era cierta para ρ_c ≥ 0,4, una condición que ningún documento declaraba.
-3. **Con A, n = 41 deja de ser el mínimo y pasa a ser holgado.** El mínimo con `δ = 0,5` es 34–35; 41 da 0,873–0,912. Mantener 41 **no** es consecuencia de A: es la decisión de alcance ya pendiente (§11.17 de `CLOSURE_REPORT`) y compra margen frente a ρ_c ≈ 0 y frente a un `δ_VD` menor. Si el propietario prefiere 35, A lo permite sin bajar de 0,80; con B no.
+3. **Con A, n = 41 deja de ser el mínimo y pasa a ser holgado.** El mínimo con `δ = 0,5` es 30–35 según ρ_c (35 con ρ_c = 0, 34 en 0,3–0,5, 30 con ρ_c = 0,9), o 30–36 si se exige que el **límite inferior** del IC de Wilson supere 0,80 (§5.9); 41 da 0,871–0,910. Mantener 41 **no** es consecuencia de A: es la decisión de alcance ya pendiente (§11.17 de `CLOSURE_REPORT`) y compra margen frente a ρ_c ≈ 0 y frente a un `δ_VD` menor. Si el propietario prefiere 35, A lo permite sin bajar de 0,80; con B no.
 
 **Procedimiento normativo.** Para `j ∈ {CR, VD}` se hace una prueba t pareada **unilateral** sobre las diferencias por semilla, α = 0,05 por componente (y bootstrap de 10 000 remuestreos sobre semillas para la cota, como sensibilidad). Se rechaza `H0₁` si la cota inferior unilateral del 95 % de `μ_CR` supera 0,30 **y** la de `μ_VD` supera 10. La cota unilateral del 95 % es el límite inferior de un IC **bilateral del 90 %**; el IC bilateral del 95 % se reporta **además**, para estimación, y no se usa para decidir. Lo que cuesta la conjunción frente a una prueba única se cuantifica en §5.9.
 
@@ -140,16 +140,91 @@ CR divide por `S(0)`. Si `S(0)` es 0, la razón no existe; si es muy pequeño, l
 | Umbral de éxito | 0,30 | 15 puntos |
 | Regla de rechazo | t pareada unilateral, α = 0,05; cota inferior unilateral del 95 % > 0,30 | ídem, cota > 15 |
 | Potencia (procedimiento) | `δ_CR = (μ_CR − 0,30)/SD_CR`; simulación de la conjunción con VD (§5.9) | `δ_CR′ = (μ_ΔS − 15)/SD_ΔS`; simulación de la conjunción con VD (§5.9) |
-| Potencia a `δ = 0,5`, n = 41, ρ_c = 0,5 | **0,880** | **0,880** (mismo valor por construcción del modelo estandarizado; ver más abajo) |
-| n para 0,80 con `δ = 0,5` | 34 (ρ_c = 0,5) / 35 (ρ_c = 0) | 34 / 35 |
-| n para 0,80 con `δ = 0,35` | 54–55 | 54–55 |
-| Estado | aprobable; umbral propuesto pendiente del propietario | **pendiente del propietario** (suelo 20 y reserva +15) |
+| Potencia a `δ = 0,5`, n = 41, ρ_c = 0,5 | **0,887** | **no derivable de `δ = 0,5`**: con `ΔS = CR·S(0)` sale 0,17–0,56 según el modelo (§2.4.2) |
+| n para 0,80 con `δ = 0,5` | 34 (ρ_c = 0,5) / 35 (ρ_c = 0) | no aplicable sin `SD_ΔS` |
+| n para 0,80 con `δ = 0,35` | 52–56 | no aplicable sin `SD_ΔS` |
+| Estado | aprobable; umbral propuesto pendiente del propietario | **parcial / no verificado** (§2.4.2); umbrales pendientes (D-18) |
 
-**Por qué las potencias coinciden y por qué eso no es reutilizar la de CR.** Bajo el modelo declarado, la potencia depende solo de `δ_j`, de n y de ρ_c: si `δ_CR = δ_CR′ = 0,5`, los dos contrastes son el mismo cálculo estandarizado. La coincidencia es un **resultado derivado**, no una herencia: lo que no se hereda es el supuesto sobre la desviación. `SD_CR` es adimensional y `SD_ΔS` está en puntos de `S`; no son intercambiables y ninguna de las dos está medida (véase §5.8). Si `SD_ΔS` resulta ser 25 puntos en vez de 20, `δ = 0,5` ya no corresponde a `μ_ΔS = 25` sino a 27,5, y la potencia para un margen de 15 puntos sube; si es 15, baja. La tabla de sensibilidad de §5.9 se aplica con el `δ` que salga del piloto.
+**Por qué la potencia de CR′ no se hereda de la de CR.** La versión anterior afirmaba que las dos potencias coinciden «por construcción del modelo estandarizado». Eso solo vale si `δ_CR = δ_CR′ = 0,5` se postula **dos veces, por separado**, y si las dos ramas se aplicaran a datos distintos. Sobre los mismos datos no es así: por definición `ΔS_i = CR_i · S(0)_i`, de modo que
 
-**Lo que falta para cerrar la potencia de CR′ sin supuestos.** (i) `SD_ΔS`, que el piloto estima con n = 5 y un IC ancho; (ii) `ρ_c` entre `ΔS` y `VD`; (iii) la distribución de `S(0)`, que decide **con qué probabilidad** se entra en la rama. Ninguno de los tres es un parámetro del proyecto: son cantidades por medir. Sin ellas, la potencia de CR′ es condicional, y así se reporta.
+    δ_CR′ = (μ_CR · E[S(0)] − 15) / SD_ΔS
 
-**Consecuencia de la regla «alguna corrida».** Con 41 semillas independientes y probabilidad por semilla `p` de que `S(0) < 20`, la probabilidad de que la campaña entera caiga en CR′ es `1 − (1 − p)^41`: con `p = 0,02` es 0,56; con `p = 0,05`, 0,88; con `p = 0,10`, 0,99. Es aritmética, no una estimación de `p`. Si el piloto sugiere que `S(0)` ronda el suelo en una fracción no despreciable de semillas, CR′ deja de ser una reserva y se convierte en la rama probable; el propietario debería decidirlo **antes** de la campaña, porque cambia qué margen se está probando. La regla actual se conserva tal como está y no se aprueba aquí.
+y el numerador no vale 10 puntos salvo por coincidencia. Con `μ_CR = 0,45` y `E[S(0)] ≈ 40`, el exceso sobre el margen es 18 − 15 = **3 puntos**; para que `δ_CR′` fuera 0,5 haría falta `SD_ΔS = 6` puntos. Con los valores de planificación que este mismo documento ya usa (`SD_CR = 0,30`, `S(0) ∼ N(40; 12²)`, cinco mediciones con SD 3), el `SD_ΔS` inducido es **11–16 puntos** y `δ_CR′` queda en **0,11–0,30**, no en 0,5 (§2.4.2). La rama de reserva **no** tiene la potencia que se le atribuía.
+
+Ninguna de las dos `δ` está medida. Lo que se corrige aquí no es su valor: es la afirmación de que una se deduce de la otra.
+
+### 2.4.1 Definición completa de H1 en cada rama
+
+La regla de §2.4 elige **una** rama para toda la campaña, y cada rama es un contraste completo con su nula, su alternativa y su margen. Las definiciones son éstas y no otras:
+
+| | **Rama CR** (todas las `S(0) ≥ 20`) | **Rama CR′** (alguna `S(0) < 20`) |
+|---|---|---|
+| Nula de la componente relativa | `H0_CR: μ_CR ≤ 0,30` | `H0_CR′: μ_ΔS ≤ 15` |
+| Alternativa de la componente relativa | `H1_CR: μ_CR > 0,30` | `H1_CR′: μ_ΔS > 15` |
+| Nula de H1 (global de la rama) | `H0₁,CR: μ_CR ≤ 0,30` **o** `μ_VD ≤ 10` | `H0₁,CR′: μ_ΔS ≤ 15` **o** `μ_VD ≤ 10` |
+| Alternativa de H1 (global de la rama) | `H1₁,CR: μ_CR > 0,30` **y** `μ_VD > 10` | `H1₁,CR′: μ_ΔS > 15` **y** `μ_VD > 10` |
+| Unidades | `μ_CR` adimensional; `μ_VD` en puntos de `S` (0–100) | `μ_ΔS` y `μ_VD` en puntos de `S` (0–100) |
+| Márgenes | 0,30 (30 % del cero propio) y 10 puntos | 15 puntos y 10 puntos |
+
+**H1 es condicional a la rama, y eso hay que escribirlo.** La rama la fija `S(0)`, que se mide antes de la experiencia; el contraste que decide es el de la rama elegida. La consecuencia, que ningún documento declaraba: **el contenido de H1 depende de una cantidad pre-tratamiento** —«+30 % sobre el cero propio» en una rama, «+15 puntos absolutos» en la otra— y la probabilidad de cada rama es parte del diseño, no un detalle de implementación.
+
+### 2.4.2 Calibración del procedimiento adaptativo (OMEGA-AUD-001)
+
+**Una notación por pareja de variables.** El símbolo `ρ_c` se usaba para cualquier correlación. Se fija:
+
+| Símbolo | Pareja | Dónde se usa |
+|---|---|---|
+| `ρ_{S0,CR}` | `corr(S(0), CR)` | selección y sesgo de la rama CR |
+| `ρ_{S0,ΔS}` | `corr(S(0), ΔS)` | selección y sesgo de la rama CR′ |
+| `ρ_{S0,VD}` | `corr(S(0), VD)` | selección frente a VD |
+| `ρ_{CR,VD}` | `corr(CR, VD)` | conjunción de §5.9 (**es lo que antes se llamaba `ρ_c`**) |
+| `ρ_{ΔS,VD}` | `corr(ΔS, VD)` | conjunción en la rama CR′ |
+
+`ρ_c` se conserva como alias de `ρ_{CR,VD}` en §5.9 y en los documentos que ya lo citan; **no** se usa para ninguna otra pareja. `ρ_{S0,ΔS}` **no** es independiente de `ρ_{S0,CR}`: con `ΔS = CR·S(0)`, `corr(S(0), ΔS)` es positiva aunque `ρ_{S0,CR}` sea 0 (en la simulación, 0,28–0,34). Ésa es la razón por la que medir `S(0)` antes del tratamiento **no** basta para tratar la selección como independiente.
+
+**Modelo declarado (detalle en §5.11).** Por semilla: `S(0)_i ∼ N(μ0, σ0²)`, cinco mediciones `S(0)_i + N(0; 3²)` y la media de las cinco; `CR_i` y `VD_i` normales con `SD_CR = 0,30`, `SD_VD = 20` y correlaciones `ρ_{S0,CR}`, `ρ_{S0,VD}`, `ρ_{CR,VD} = 0,5`; `ΔS_i = CR_i · S(0)_i`. Se simulan las 41 semillas, se elige **una** rama por el mínimo de `S(0)`, se aplica la t unilateral de esa rama y se cuenta el rechazo de la conjunción. 20.000 réplicas por celda.
+
+**Resultado 1 — la probabilidad de cada rama es una cantidad de diseño.** Con `S(0) ∼ N(40; 12²)` la rama CR′ aparece en el **87,1 %** de las campañas; con `N(45; 12²)`, en el 54,1 %; con `N(30; 10²)`, en el 99,9 %. La aritmética de más abajo describe lo mismo por semilla; lo que aporta la simulación es que el mínimo de 41 valores **no** se comporta como el de uno: la cola izquierda se explora 41 veces.
+
+| Media de `S(0)` | SD entre semillas | SD de las 5 mediciones | P(rama CR′), 41 semillas |
+|---:|---:|---:|---|
+| 40 | 1,8700 | 3 | 0,8714 |
+| 30 | 1,5600 | 3 | 0,9992 |
+| 45 | 1,8900 | 3 | 0,5414 |
+| 35 | 1,2700 | 3 | 0,7339 |
+
+**Resultado 2 — con la nula de la rama en el margen, el selector no infla el error de tipo I de esa rama.** En la rejilla `ρ_{S0,CR} ∈ {−0,5; −0,25; 0; 0,5}`, `ρ_{S0,VD} ∈ {0; 0,3}`, el error de tipo I de la rama CR queda en **0,0059–0,0263** y el de la rama CR′, en **0,0000–0,0117**: por debajo de 0,05 en todas las celdas. El signo del sesgo es el esperable: seleccionar por el mínimo de `S(0)` trunca los denominadores pequeños (rama CR) y arrastra `ΔS` hacia abajo (rama CR′). **Eso no demuestra** que el selector sea inocuo en general: es un resultado del modelo declarado, con `S(0)` normal y relación lineal.
+
+| ρ(S(0), CR) | ρ(S(0), VD) | P(rama CR′) | Error de tipo I en la rama CR (recuento / N) | Error de tipo I en la rama CR′ |
+|---:|---:|---|---|---|
+| −0,5 | 0 | 0,8729 | 0,0059 (15/2.543) [0,0036; 0,0097] | 0,0000 (0/17.457) [0,0000; 0,0002] |
+| −0,5 | 0,3 | 0,8685 | 0,0065 (17/2.631) [0,0040; 0,0103] | 0,0000 (0/17.369) [0,0000; 0,0002] |
+| −0,25 | 0 | 0,8670 | 0,0060 (16/2.660) [0,0037; 0,0097] | 0,0001 (2/17.340) [0,0000; 0,0004] |
+| −0,25 | 0,3 | 0,8744 | 0,0119 (30/2.512) [0,0084; 0,0170] | 0,0001 (1/17.488) [0,0000; 0,0003] |
+| 0 | 0 | 0,8729 | 0,0134 (34/2.542) [0,0096; 0,0186] | 0,0002 (4/17.458) [0,0001; 0,0006] |
+| 0 | 0,3 | 0,8726 | 0,0129 (33/2.549) [0,0092; 0,0181] | 0,0004 (7/17.451) [0,0002; 0,0008] |
+| 0,5 | 0 | 0,8700 | 0,0150 (39/2.601) [0,0110; 0,0204] | 0,0019 (34/17.399) [0,0014; 0,0027] |
+| 0,5 | 0,3 | 0,8689 | 0,0263 (69/2.622) [0,0208; 0,0332] | 0,0035 (61/17.378) [0,0027; 0,0045] |
+
+**Resultado 3 — la unión de las dos nulas no está controlada; ése es el defecto real.** Las dos ramas no son dos pruebas de la misma cantidad: son dos operacionalizaciones de la misma afirmación sustantiva, y el selector decide cuál se juzga. Si H1 se lee como «la rama aplicable supera su margen **y** la otra condición también se cumple» —lectura que invita el llamar «hipótesis global» a cada nula y el declarar la reserva como criterio de H1—, el procedimiento puede rechazar con la condición de reserva incumplida:
+
+| Media de `S(0)` (SD) | μ_CR | E[ΔS] | μ_VD | P(rama CR) | Rechazo con la nula global verdadera |
+|---|---:|---:|---:|---|---|
+| 32 (3) | 0,40 | 12,8 | 25 | 0,9953 | **0,6695 (13.391/20.000) [0,6630; 0,6760]** |
+| 25 (2) | 0,55 | 13,75 | 25 | 0,4558 | **0,4577 (9.153/20.000) [0,4508; 0,4646]** |
+| 40 (4) | 0,375 | 15,0 | 30 | 0,9999 | **0,4739 (9.478/20.000) [0,4670; 0,4808]** |
+
+En la primera fila `E[ΔS] = 12,8 ≤ 15`: la condición de reserva **no** se cumple y, sin embargo, el procedimiento declara H1 en el **67,0 %** de las campañas, porque la rama CR se elige el 99,5 % de las veces y allí se prueba el 30 % relativo. En la tercera fila `E[ΔS] = 15,0`, exactamente el margen: cualquier rechazo es un falso rechazo, y se rechaza el **47,4 %**. Con la lectura contraria —H1 estrictamente condicional a la rama— esas mismas cifras **no** son errores de tipo I, porque la nula pertinente es la de la rama aplicada.
+
+Las dos lecturas son incompatibles y ninguna está escrita. Hay tres salidas, y **ninguna la adopta este documento**:
+
+1. **H1 estrictamente condicional a la rama.** Se declara que la hipótesis probada es la de la rama elegida; el 67 % deja de ser un error de tipo I, y el precio es que el contenido de H1 depende de `S(0)` y que la potencia de la campaña es la **mezcla** de las dos ramas.
+2. **Condiciones anidadas.** Aplicar el 30 % relativo solo si la mejora absoluta también supera los 15 puntos (o al revés), de forma que no puedan contradecirse.
+3. **Las dos condiciones en las dos ramas.** Cuadruplica las comparaciones y exige repartir α.
+
+**Estado: parcial / no verificado.** El procedimiento no se valida con los datos disponibles: la distribución de `S(0)` no está medida (la simulación usa normales declaradas); `SD_ΔS`, `ρ_{S0,CR}` y `ρ_{S0,VD}` los estima el piloto; y la lectura de H1 que se adopte es una decisión del propietario (**D-22**). El umbral `S(0) < 20` y la reserva `+15` siguen pendientes (**D-18**) y **no se cambian aquí**.
+
+**Consecuencia de la regla «alguna corrida».** **Consecuencia de la regla «alguna corrida».** Con 41 semillas independientes y probabilidad por semilla `p` de que `S(0) < 20`, la probabilidad de que la campaña entera caiga en CR′ es `1 − (1 − p)^41`: con `p = 0,02` es 0,56; con `p = 0,05`, 0,88; con `p = 0,10`, 0,99. Es aritmética, no una estimación de `p`. Si el piloto sugiere que `S(0)` ronda el suelo en una fracción no despreciable de semillas, CR′ deja de ser una reserva y se convierte en la rama probable; el propietario debería decidirlo **antes** de la campaña, porque cambia qué margen se está probando. La regla actual se conserva tal como está y no se aprueba aquí.
 
 ---
 
@@ -223,8 +298,8 @@ Las cifras de referencia del propietario (n = 34, α = 0,05 → 0,81; α = 0,012
 
 ### 5.3 Qué justifica y qué no justifica n = 34
 
-- **Justifica** una comparación pareada simple: potencia **0,808** bilateral (0,811 unilateral al 5 %) para `d_z = 0,5` (no 0,83: esa cifra venía de la aproximación normal).
-- **No justifica P1.** H1 exige dos condiciones conjuntas (§2.3). La potencia de la conjunción a n = 34 es **0,789–0,856** con el procedimiento adoptado (IUT unilateral, ρ_c de 0 a 0,9) y **0,646–0,758** si se usara el IC bilateral (§5.9). La cifra de 0,808 describe una prueba, no la que decide H1.
+- **Justifica** una comparación pareada simple: potencia **0,808** bilateral y **0,888** unilateral al 5 % para `d_z = 0,5` (no 0,83: esa cifra venía de la aproximación normal; el «0,811 unilateral» que publicaban las versiones anteriores era el valor bilateral con otra etiqueta).
+- **No justifica P1.** H1 exige dos condiciones conjuntas (§2.3). La potencia de la conjunción a n = 34 es **0,781–0,858** con el procedimiento adoptado (IUT unilateral, ρ_c de 0 a 0,9) y **0,654–0,757** si se usara el IC bilateral (§5.9). La cifra de 0,808 describe una prueba, no la que decide H1.
 - **No justifica** declarar confirmatoria la familia secundaria: a n = 34 la potencia marginal con t es 0,69–0,73 y la de rechazar toda la familia, 0,39–0,62 (§5.6).
 - **Tampoco** autoriza a decir «Holm = prueba con α/4»: el procedimiento completo tiene más potencia que su primer paso porque los contrastes siguientes se prueban con umbrales mayores.
 - Por tanto: n = 34 se conserva solo como referencia de una **prueba única**, no de la campaña. **Las primarias se dimensionan con §5.9 y las secundarias con §5.6.** La cifra no se infla para conservar la potencia: se declara la potencia real y se cambia el tamaño o el estatus de la familia.
@@ -265,57 +340,66 @@ La simulación de la fase 3 calibró el **procedimiento de multiplicidad** con e
 | Escenarios | (a) ninguna con efecto; (b) todas con efecto; (c) solo una con efecto |
 | Réplicas | 20.000 por celda a n = 34; 8.000 en el barrido de n |
 | Generador | generador PCG64 con semilla fija 20261127, una corriente por celda derivada de `(n, ρ, escenario)` |
-| Incertidumbre Monte Carlo | intervalo de Wilson al 95 % sobre cada probabilidad simulada: **±0,005 como máximo** con 20.000 réplicas en el rango 0,03–0,95, y ±0,009 con 8.000 |
+| Incertidumbre Monte Carlo | **el intervalo de Wilson al 95 % de cada celda**, con su recuento y su denominador (§5.11). No se usa un margen genérico: el semiancho va de 0,002 (p ≈ 0,90) a 0,003 (p ≈ 0,05) con 20.000 réplicas, y es mayor en valores extremos |
 | Criterios | FWER ≤ 0,05 en (a); potencia **marginal** en (b); potencia de la única verdadera en (c); P(rechazar **todas**) ≥ 0,80 si se quiere afirmar la familia entera |
 
 **Resultados (n = 34, α = 0,05, t pareada, 20.000 réplicas):**
 
-| ρ | FWER con todo nulo (IC 95 %) | Potencia marginal (todas con efecto) | P(rechazar todas) (IC 95 %) | Potencia de la única verdadera (IC 95 %) |
+| ρ | FWER con todo nulo (recuento / 20.000; IC 95 %) | Potencia marginal (N = 80.000) | P(rechazar todas) (recuento / 20.000; IC 95 %) | P(rechazar la única verdadera) (recuento / 20.000; IC 95 %) |
 |---:|---|---|---|---|
-| 0 (independientes) | **0,049** [0,046; 0,052] | 0,726 | 0,393 [0,387; 0,400] | 0,606 [0,599; 0,613] |
-| 0,2 | **0,0475** [0,0446; 0,0505] | 0,719 | 0,446 [0,439; 0,453] | 0,610 [0,603; 0,616] |
-| 0,5 | **0,0431** [0,0404; 0,0460] | 0,712 | 0,535 [0,528; 0,542] | 0,607 [0,600; 0,614] |
-| 0,8 | **0,0339** [0,0315; 0,0365] | 0,694 | 0,619 [0,612; 0,626] | 0,610 [0,603; 0,617] |
+| 0 (independientes) | **0,0495 (990/20.000) [0,0466; 0,0526]** | 0,7284 | 0,3919 (7.838/20.000) [0,3852; 0,3987] | 0,6108 (12.216/20.000) [0,6040; 0,6175] |
+| 0,2 | **0,0464 (928/20.000) [0,0436; 0,0494]** | 0,7194 | 0,4479 (8.957/20.000) [0,4410; 0,4548] | 0,6100 (12.201/20.000) [0,6033; 0,6168] |
+| 0,5 | **0,0430 (861/20.000) [0,0403; 0,0460]** | 0,7101 | 0,5302 (10.604/20.000) [0,5233; 0,5371] | 0,6126 (12.252/20.000) [0,6058; 0,6193] |
+| 0,8 | **0,0328 (655/20.000) [0,0304; 0,0353]** | 0,6882 | 0,6125 (12.250/20.000) [0,6057; 0,6192] | 0,6076 (12.152/20.000) [0,6008; 0,6143] |
 
-**Barrido de n (8.000 réplicas por celda, `d_z = 0,5`):**
+**Barrido de n (8.000 réplicas por celda, `d_z = 0,5`; ρ = 0 añadido en esta ronda — OMEGA-AUD-005):**
 
-| n | ρ = 0,2: marginal / P(todas) | ρ = 0,5: marginal / P(todas) |
-|---:|---:|---:|
-| 34 | 0,719 / 0,446 | 0,712 / 0,535 |
-| 40 | 0,817 / 0,594 | 0,801 / 0,654 |
-| 44 | 0,857 / 0,666 | 0,847 / 0,721 |
-| 48 | 0,893 / 0,730 | 0,889 / 0,780 |
-| 52 | 0,924 / 0,793 | 0,912 / 0,823 |
-| 53 | 0,929 / **0,807** | 0,916 / 0,829 |
-| 56 | 0,945 / 0,846 | 0,931 / 0,854 |
+| n | ρ = 0: P(todas) (8.000 réplicas) | ρ = 0: marginal | ρ = 0,2: P(todas) | ρ = 0,2: marginal | ρ = 0,5: P(todas) | ρ = 0,5: marginal |
+|---:|---|---|---|---|---|---|
+| 34 | 0,3884 (3.107/8.000) [0,3778; 0,3991] | 0,7270 | 0,4454 (3.563/8.000) [0,4345; 0,4563] | 0,7202 | 0,5367 (4.294/8.000) [0,5258; 0,5477] | 0,7120 |
+| 40 | 0,5437 (4.350/8.000) [0,5328; 0,5546] | 0,8202 | 0,5821 (4.657/8.000) [0,5713; 0,5929] | 0,8127 | 0,6494 (5.195/8.000) [0,6388; 0,6598] | 0,7991 |
+| 44 | 0,6332 (5.066/8.000) [0,6226; 0,6437] | 0,8663 | 0,6670 (5.336/8.000) [0,6566; 0,6772] | 0,8579 | 0,7252 (5.802/8.000) [0,7154; 0,7349] | 0,8506 |
+| 48 | 0,7154 (5.723/8.000) [0,7054; 0,7252] | 0,9032 | 0,7352 (5.882/8.000) [0,7255; 0,7448] | 0,8946 | 0,7766 (6.213/8.000) [0,7674; 0,7856] | 0,8824 |
+| 52 | 0,7750 (6.200/8.000) [0,7657; 0,7840] | 0,9276 | 0,7927 (6.342/8.000) [0,7837; 0,8015] | 0,9215 | 0,8196 (6.557/8.000) [0,8110; 0,8279] | 0,9100 |
+| 53 | 0,7855 (6.284/8.000) [0,7764; 0,7944] | 0,9318 | 0,8107 (6.486/8.000) [0,8020; 0,8192] | 0,9299 | 0,8341 (6.673/8.000) [0,8258; 0,8421] | 0,9182 |
+| 56 | 0,8327 (6.662/8.000) [0,8244; 0,8408] | 0,9482 | 0,8419 (6.735/8.000) [0,8337; 0,8497] | 0,9444 | 0,8665 (6.932/8.000) [0,8589; 0,8738] | 0,9379 |
+| 60 | 0,8778 (7.022/8.000) [0,8704; 0,8847] | 0,9635 | 0,8742 (6.994/8.000) [0,8668; 0,8813] | 0,9575 | 0,8934 (7.147/8.000) [0,8864; 0,9000] | 0,9513 |
 
 **Qué se sigue de aquí.**
 
-1. **El control de tipo I es compatible con α, con la incertidumbre declarada.** Las cuatro estimaciones de FWER son 0,049, 0,0475, 0,0431 y 0,0339; sus intervalos de Wilson al 95 % son [0,046; 0,052], [0,0446; 0,0505], [0,0404; 0,0460] y [0,0315; 0,0365]. Ninguna supera 0,05 en el límite superior, y las dos primeras **incluyen** 0,05, que es lo esperable: la cifra de 0,052 publicada en la fase 4 está a 1,3 errores típicos de 0,05 (`SE = √(0,05·0,95/20.000) = 0,0015`) y **no es una infracción**, es ruido de Monte Carlo. Lo que se afirma es «compatible con α», no «0,052 < 0,05».
-2. **La simulación no demuestra el control fuerte.** Holm controla el FWER en el sentido fuerte porque, bajo cualquier configuración de hipótesis nulas, el primer rechazo exige `p_(1) ≤ α/m` y la comparación siguiente se hace al nivel que corresponde a las que quedan; eso es una propiedad matemática del procedimiento bajo independencia o dependencia positiva, no el resultado de contar rechazos en 20.000 réplicas. La simulación **ilustra** el control en los escenarios simulados y puede descubrir un error de implementación —de hecho descubrió uno, el factor compartido entre semillas que infló el FWER a 0,34—, pero no sustituye la demostración. Se reportan las dos cosas por separado: propiedad (matemática) y comprobación (empírica, limitada a los escenarios simulados).
-3. **La potencia marginal a n = 34 es 0,69–0,73**, no 0,76. La simulación con `z` de la fase 3 sobreestimaba la potencia de cada contraste entre 0,03 y 0,07 y publicaba 0,761 / 0,726. La reproducción con otro generador da 0,726 / 0,719 / 0,712 / 0,694, dentro de ±0,004 de las cifras de la fase 4 (0,727 / 0,718 / 0,709 / 0,692): la diferencia es ruido, no una corrección.
-4. **La probabilidad de rechazar toda la familia a n = 34 es 0,39–0,62**, y depende mucho de la correlación: cuanto más se mueven juntas las hipótesis, más probable es que un buen lote de semillas las sostenga todas. Ninguna de esas cifras es 0,80.
-5. **Tamaños necesarios (t, α = 0,05):**
+1. **Los intervalos no demuestran que el FWER quede por debajo de 0,05 en todas las celdas.** Las cuatro estimaciones son 0,0495, 0,0464, 0,0430 y 0,0328 (990, 928, 861 y 655 rechazos sobre 20.000), con intervalos de Wilson [0,0466; 0,0526], [0,0436; 0,0494], [0,0403; 0,0460] y [0,0304; 0,0353]. El de ρ = 0 **incluye 0,05 y su límite superior (0,0526) está por encima**; el de ρ = 0,2 queda por debajo en esta ejecución (0,0494) y quedaba por encima en la registrada en la reconciliación ([0,0446; 0,0505]). Por tanto **la simulación es compatible con FWER ≤ 0,05 y no establece que se cumpla en todas las celdas**: con 20.000 réplicas, un FWER verdadero de 0,05 produce límites superiores por encima de 0,05 con probabilidad no despreciable. La cifra histórica de 0,052 de la fase 4 está a 1,3 errores típicos (`SE = sqrt(0,05·0,95/20.000) = 0,0015`) y **no es una infracción ni una confirmación**: es ruido de Monte Carlo en torno a 0,05, del lado alto.
 
-| Criterio | ρ = 0,2 | ρ = 0,5 | Adoptado |
-|---|---:|---:|---:|
-| Potencia marginal ≥ 0,80 | n ≈ 40 | n ≈ 40 | 40 |
-| P(rechazar todas) ≥ 0,80 | n ≈ 53 | n ≈ 52 | **53** |
+2. **Garantía matemática: Holm controla el FWER bajo dependencia arbitraria.** El procedimiento escalonado de Holm garantiza `FWER ≤ α` para **cualquier** estructura de dependencia entre los valores p, con la única condición de que cada valor p marginal sea válido para su propia nula (uniforme, o estocásticamente mayor que uniforme, bajo `H0_j`). Holm (1979, *Scandinavian Journal of Statistics* **6**(2):65–70, JSTOR 4615733) lo demuestra «for any combination of true hypotheses»; la prueba corta está en Lehmann y Romano (2005, *Testing Statistical Hypotheses*, 3.ª ed., §9.1). La frase anterior de este documento —«bajo independencia o dependencia positiva»— describía **Hochberg y Hommel**, no Holm, y era falsa. Lo que sí hay que exigir aquí es la validez de los cuatro valores p: (i) el supuesto de la t pareada (diferencias aproximadamente normales, o n suficiente para el teorema central del límite; con n = 34 se reporta Shapiro-Wilk como descriptivo y la sensibilidad por Wilcoxon); (ii) la prueba fijada de antemano (bilateral, `df = n−1`, sin parada opcional y sin elegir la transformación después de ver los datos); (iii) una nula propia por contraste, con el efecto declarado en 0; (iv) la familia definida antes de mirar los valores p; (v) las cuatro diferencias calculadas sobre las mismas 41 corridas —la dependencia inducida **no** hay que modelarla para la garantía, solo para la potencia—.
 
-6. **Nulidad parcial: qué ocurre cuando solo una de las cuatro es verdadera.** Es el escenario (c) y es el que revela si Holm se comporta como debe:
+3. **La simulación es una comprobación de la implementación, no una demostración.** Comprueba que el código aplica los umbrales en el orden correcto y que los estadísticos tienen la distribución supuesta; de hecho descubrió un error real (un factor compartido entre semillas que inflaba el FWER a 0,34). Su alcance son los escenarios simulados: ρ ∈ {0; 0,2; 0,5; 0,8}, m = 4, n = 34, `d_z = 0,5`. No dice nada de configuraciones no simuladas ni sustituye al punto 2.
+
+4. **La potencia marginal a n = 34 es 0,688–0,728**, no 0,76. La simulación con `z` de la fase 3 publicaba 0,761 / 0,726. Las reproducciones con t pareada dan 0,7284 / 0,7194 / 0,7101 / 0,6882 en esta ronda (0,727 / 0,718 / 0,709 / 0,692 en la fase 4): coinciden dentro de Monte Carlo.
+
+5. **La probabilidad de rechazar toda la familia a n = 34 es 0,392–0,613** y depende mucho de la correlación: cuanto más se mueven juntas las hipótesis, más probable es que un buen lote de semillas las sostenga todas. Ninguna de esas cifras es 0,80.
+
+6. **Tamaños necesarios (t, α = 0,05), con ρ = 0 incluido:**
+
+| Criterio | ρ = 0 | ρ = 0,2 | ρ = 0,5 | Adoptado |
+|---|---:|---:|---:|---:|
+| Potencia marginal ≥ 0,80 | n ≈ 40 | n ≈ 40 | n ≈ 40 | 40 |
+| P(rechazar todas) ≥ 0,80 | n ≈ 54–55 | n ≈ 53 | n ≈ 52 | **53**, condicionado (§8) |
+
+7. **Nulidad parcial: qué ocurre cuando solo una de las cuatro es verdadera.** Es el escenario que revela si Holm se comporta como debe:
 
 | ρ | P(rechazar la única verdadera) | FWER parcial (≥ 1 falso rechazo entre las 3 nulas) | P(≥ 2 falsos rechazos) | Falsos rechazos esperados | P(rechazar las 4) |
 |---:|---|---|---|---|---|
-| 0 | 0,606 [0,599; 0,613] | **0,0442** [0,0415; 0,0472] | 0,0008 | 0,045 | 0,0001 |
-| 0,2 | 0,610 [0,603; 0,616] | **0,0423** [0,0396; 0,0452] | 0,0021 | 0,045 | 0,0001 |
-| 0,5 | 0,607 [0,600; 0,614] | **0,0401** [0,0375; 0,0429] | 0,0057 | 0,048 | 0,0011 |
-| 0,8 | 0,610 [0,603; 0,617] | **0,0333** [0,0309; 0,0359] | 0,0138 | 0,054 | 0,0048 |
+| 0 | 0,6108 (12.216/20.000) [0,6040; 0,6175] | **0,0439 (877/20.000) [0,0411; 0,0468]** | 0,0013 | 0,0452 | 0,0010 |
+| 0,2 | 0,6100 (12.201/20.000) [0,6033; 0,6168] | **0,0435 (869/20.000) [0,0407; 0,0464]** | 0,0023 | 0,0460 | 0,0020 |
+| 0,5 | 0,6126 (12.252/20.000) [0,6058; 0,6193] | **0,0405 (810/20.000) [0,0379; 0,0433]** | 0,0060 | 0,0481 | 0,0034 |
+| 0,8 | 0,6076 (12.152/20.000) [0,6008; 0,6143] | **0,0321 (641/20.000) [0,0297; 0,0346]** | 0,0137 | 0,0536 | 0,0092 |
 
-El FWER parcial queda **por debajo de 0,05 en los cuatro escenarios**, que es exactamente lo que exige el control fuerte: la garantía no depende de cuántas nulas sean verdaderas. Con dos verdaderas y dos nulas (comprobación adicional) el FWER es 0,0385 / 0,0379 / 0,0350 para ρ = 0 / 0,2 / 0,5 y la probabilidad de rechazar las cuatro, 0,0006 / 0,0013 / 0,0039. Los falsos rechazos son raros pero no imposibles, y cuando ocurren casi siempre son **uno**: con ρ alta, el factor común hace que un lote afortunado de semillas arrastre a la vez la verdadera y una nula.
-7. **De dónde sale `n ≈ 53` y de dónde no.** Sale de: `d_z = 0,5` en las cuatro hipótesis con efecto, 0 en las nulas; modelo exchangeable con factor por semilla; ρ ∈ {0,2; 0,5}; t pareada bilateral, `df = n−1`; m = 4; criterio «P(rechazar las cuatro) ≥ 0,80»; 8.000 réplicas por celda (IC ±0,009). **No** sale de una medición, ni de NÉMESIS, ni de un supuesto de independencia entre las cuatro. Con ρ = 0 la familia necesitaría más semillas que con ρ = 0,2; el valor adoptado es el mayor de los dos escenarios simulados y **no es universal**: un `d_z` menor o una ρ menor lo aumentan.
-8. **Decisión de diseño:** a n = 41 la familia H3–H6 se declara **exploratoria**, con sus IC y sin corrección interpretativa, y no se usa para afirmar la tesis (a n = 34, el tamaño histórico, también lo era). Convertirla en confirmatoria exige **n ≈ 53** y el criterio que elija el propietario (`CLOSURE_REPORT` §11.13). Los 50/56 de la fase 3 se retiran: eran la salida de una simulación con `z`, y la variante m = 6 no corresponde a ninguna lista de seis hipótesis del diseño.
+El FWER parcial queda **por debajo de 0,05 en los cuatro escenarios**, que es lo que exige el control fuerte: la garantía no depende de cuántas nulas sean verdaderas. Con dos verdaderas y dos nulas, el FWER es 0,0397 / 0,0398 / 0,0362 / 0,0312 para ρ = 0 / 0,2 / 0,5 / 0,8 y la probabilidad de rechazar las cuatro, 0,0010 / 0,0020 / 0,0034 / 0,0093. Los falsos rechazos son raros pero no imposibles, y cuando ocurren casi siempre son **uno**.
 
-**Cómo se comprobó la propia simulación.** Una simulación de multiplicidad solo vale si reproduce lo que ya se sabe: (i) con ρ = 0 la potencia marginal debe coincidir con la de una t pareada única menos el coste de Holm, y da 0,726 frente a 0,808 sin corrección; (ii) el FWER debe quedar en α o por debajo dentro de su intervalo, y queda en 0,0339–0,049 con límites superiores ≤ 0,052; (iii) al aumentar n la potencia debe crecer de forma monótona, y crece; (iv) en el escenario de nulidad parcial el FWER debe seguir ≤ α, y queda en 0,033–0,044. Una primera versión de esta simulación compartía **un solo** factor entre todas las semillas, lo que rompía la independencia dentro de cada columna e inflaba el FWER hasta 0,34; se detectó por (ii) y se corrigió antes de publicar ninguna cifra.
+8. **De dónde sale `n ≈ 53` y de dónde no.** Sale de: `d_z = 0,5` en las cuatro hipótesis con efecto y 0 en las nulas; modelo exchangeable con factor por semilla; t pareada bilateral; m = 4; criterio «P(rechazar las cuatro) ≥ 0,80»; 8.000 réplicas por celda. **No** sale de una medición, ni de NÉMESIS, ni de un supuesto de independencia. Y **no es universal**: con ρ = 0, `n = 53` da 0,7855 [0,7764; 0,7944] y el objetivo se alcanza en **n = 54** (0,8059 [0,8003; 0,8113]). Por tanto la conclusión se limita expresamente a **ρ ≥ 0,2**: con ρ = 0 hacen falta 54–55 semillas, y con un `d_z` menor o un m mayor, más.
+
+9. **Decisión de diseño:** a n = 41 la familia H3–H6 se declara **exploratoria**, con sus IC y sin corrección interpretativa, y no se usa para afirmar la tesis. Convertirla en confirmatoria exige **n ≈ 53 con ρ ≥ 0,2** (54–55 con ρ = 0) y el criterio que elija el propietario (`CLOSURE_REPORT` §11.13). Los 50/56 de la fase 3 se retiran: eran la salida de una simulación con `z`, y la variante m = 6 no corresponde a ninguna lista de seis hipótesis del diseño.
+
+**Cómo se comprobó la propia simulación.** Una simulación de multiplicidad solo vale si reproduce lo que ya se sabe: (i) con ρ = 0 la potencia marginal debe coincidir con la de una t pareada única menos el coste de Holm, y da 0,726 frente a 0,808 sin corrección; (ii) el FWER debe quedar compatible con α dentro de su intervalo, y queda en 0,0328–0,0495 con límites superiores de hasta 0,0526 —lo que **no** demuestra FWER ≤ 0,05 y sí descarta una infracción grande, que es lo que la comprobación busca—; (iii) al aumentar n la potencia debe crecer de forma monótona, y crece; (iv) en el escenario de nulidad parcial el FWER debe seguir ≤ α, y queda en 0,033–0,044. Una primera versión de esta simulación compartía **un solo** factor entre todas las semillas, lo que rompía la independencia dentro de cada columna e inflaba el FWER hasta 0,34; se detectó por (ii) y se corrigió antes de publicar ninguna cifra.
 
 ### 5.7 Secuencia de las pruebas primarias (F3-05, F4-05)
 
@@ -332,7 +416,7 @@ La frase «H2 se prueba si H1 se rechaza» era ambigua: no distinguía entre rec
 
 **Reglas de lenguaje, vinculantes.** «Rechazar H1» significa rechazar `H0₁`; nunca se escribe «rechazar la hipótesis» para referirse a la sustantiva. Un resultado no significativo no es evidencia de la nula: se reporta la cota y se distingue «no sostenida» de «falsada» con el criterio de §2 (CR/VD y la cota de la diferencia).
 
-**Multiplicidad de CR y VD.** Son dos condiciones conjuntas de la misma prueba, no dos pruebas independientes: se rechaza `H0₁` solo si ambas se cumplen y no se reparte α entre ellas, porque una intersección no lo exige (§2.3). El precio es que la potencia de P1 es menor que la de una sola comparación: **0,789–0,811** a n = 34 según ρ_c, frente a 0,808 bilateral (0,811 unilateral) de una prueba única; y **0,873–0,912 a n = 41** (§5.9). Ese precio está calculado, no supuesto.
+**Multiplicidad de CR y VD.** Son dos condiciones conjuntas de la misma prueba, no dos pruebas independientes: se rechaza `H0₁` solo si ambas se cumplen y no se reparte α entre ellas, porque una intersección no lo exige (§2.3). El precio es que la potencia de P1 es menor que la de una sola comparación: **0,781–0,809** a n = 34 según ρ_c, frente a 0,808 bilateral (0,888 unilateral) de una prueba única; y **0,871–0,910 a n = 41** (§5.9). Ese precio está calculado, no supuesto.
 
 ### 5.8 De `d_z` a la importancia práctica (F3-06)
 
@@ -354,7 +438,7 @@ La frase «H2 se prueba si H1 se rechaza» era ambigua: no distinguía entre rec
 
 La versión anterior aplicaba a CR la desviación de VD («la misma convención de §5.8 con `SD_diff = 20` puntos»), lo que solo tiene sentido si CR estuviera en puntos. No lo está. Los dos `δ` se declaran por separado y el piloto estima cada uno; mientras no haya estimación, **los dos son supuestos de planificación**, no parámetros observados.
 3. **El piloto estima `SD_CR`, `SD_VD`, `SD_ΔS` y `ρ_c`** (n = 5, IC bootstrap) y con ellas se fija el `δ` que se usará para dimensionar F5. La regla anti-sesgo: el numerador es siempre el umbral de importancia Δ = 10 puntos, **nunca el efecto observado en el piloto**. Si el piloto muestra un efecto mayor, no se usa para reducir n.
-4. **Si la `SD` del piloto es alta**, el `δ` resultante baja y n sube: para VD, `SD_VD = 20` → `δ = 0,5` → n = 34–35; `SD_VD = 25` → `δ = 0,4` → n ≈ 50; `SD_VD = 14` → `δ = 0,71` → n ≈ 18. La tabla de §5.2 da el tamaño de una prueba única y §5.9 el de la conjunción, que es la que decide.
+4. **Si la `SD` del piloto es alta**, el `δ` resultante baja y n sube: para VD, `SD_VD = 20` → `δ = 0,5` → n = 30–35; `SD_VD = 25` → `δ = 0,4` → n ≈ 50; `SD_VD = 14` → `δ = 0,71` → n ≈ 18. La tabla de §5.2 da el tamaño de una prueba única y §5.9 el de la conjunción, que es la que decide.
 5. **Si el tamaño resultante supera 60 semillas**, el propietario decide entre ampliar la campaña o aceptar menor potencia con un IC más ancho; no se recorta el umbral para que quepa.
 6. El piloto **puede** estimar `SD_diff`, pero **no** puede fijar Δ: si al ver los datos se cambiara Δ, el pre-registro quedaría invalidado.
 
@@ -362,45 +446,49 @@ La versión anterior aplicaba a CR la desviación de VD («la misma convención 
 
 Los 0,808 de §5.2 son la potencia de **una** comparación pareada. H1 exige **dos** condiciones a la vez (§2.3), y la potencia de una conjunción no es la de sus partes: es menor, y depende de cómo se muevan juntas.
 
-**Modelo declarado.** Por semilla se observan dos diferencias pareadas, `(CR_i, VD_i)`, con correlación `ρ_c`. Cada condición se estandariza por **su propia** desviación: `δ_CR = (μ_CR − 0,30)/SD_CR` y `δ_VD = (μ_VD − 10)/SD_VD` (§5.8). «`δ = 0,5`» significa «el efecto verdadero está medio desvío típico por encima del margen»; **no** afirma que las dos desviaciones valgan 20 puntos. Se aplica el procedimiento adoptado en §2.3 —Alternativa A: dos t pareadas **unilaterales** a α = 0,05, exigiendo que ambas rechacen— y se compara con la Alternativa B. Simulación propia con generador de semilla fija (20261127), 20.000 réplicas por celda; el intervalo Monte Carlo al 95 % es de ±0,006 como máximo en el rango de potencias 0,65–0,95 (Wilson).
+**Modelo declarado.** Por semilla se observan dos diferencias pareadas, `(CR_i, VD_i)`, con correlación `ρ_{CR,VD}` (alias `ρ_c`, §2.4.2). Cada condición se estandariza por **su propia** desviación: `δ_CR = (μ_CR − 0,30)/SD_CR` y `δ_VD = (μ_VD − 10)/SD_VD` (§5.8). «`δ = 0,5`» significa «el efecto verdadero está medio desvío típico por encima del margen»; **no** afirma que las dos desviaciones valgan 20 puntos. Se simulan las 41 semillas, se calculan las dos t pareadas **unilaterales** a α = 0,05 sobre las diferencias por semilla (Alternativa A de §2.3) y se exige que **ambas** rechacen; se compara con la Alternativa B (α = 0,025 por componente). 20.000 réplicas por celda, **cada celda con su intervalo de Wilson y su recuento**.
 
-**Potencia de la conjunción — Alternativa A adoptada — con `δ_CR = δ_VD = 0,5`:**
+Esta tabla es la conjunción de las dos componentes **dentro de una rama**, con la rama ya fijada. La rama CR′ y la selección por `S(0)` **no** se leen de aquí: se calibran en §2.4.2, y su potencia no es la de esta tabla.
+
+**Potencia de la conjunción — Alternativa A adoptada — con `δ_CR = δ_VD = 0,5` (p̂ [IC 95 %], 20.000 réplicas):**
 
 | n | ρ_c = 0 | ρ_c = 0,3 | ρ_c = 0,5 | ρ_c = 0,7 | ρ_c = 0,9 |
-|---:|---:|---:|---:|---:|---:|
-| 34 | 0,789 | 0,800 | 0,811 | 0,826 | 0,856 |
-| 41 | **0,873** | **0,880** | **0,880** | **0,896** | **0,912** |
-| 44 | 0,896 | 0,904 | 0,907 | 0,916 | 0,926 |
-| 48 | 0,925 | 0,931 | 0,934 | 0,937 | 0,947 |
-| 52 | 0,948 | 0,948 | 0,949 | 0,955 | 0,961 |
-| 56 | 0,958 | 0,961 | 0,962 | 0,966 | 0,970 |
+|---:|---|---|---|---|---|
+| 34 | 0,7815 [0,7757; 0,7872] | 0,8031 [0,7975; 0,8085] | 0,8086 [0,8031; 0,8140] | 0,8273 [0,8219; 0,8324] | 0,8578 [0,8528; 0,8625] |
+| 41 | **0,8714** [0,8667; 0,8760] | **0,8751** [0,8704; 0,8796] | **0,8871** [0,8826; 0,8914] | **0,8989** [0,8946; 0,9030] | **0,9096** [0,9055; 0,9135] |
+| 44 | 0,8940 [0,8897; 0,8982] | 0,9032 [0,8990; 0,9072] | 0,9045 [0,9004; 0,9085] | 0,9090 [0,9049; 0,9129] | 0,9298 [0,9262; 0,9333] |
+| 48 | 0,9238 [0,9200; 0,9274] | 0,9281 [0,9244; 0,9315] | 0,9331 [0,9295; 0,9364] | 0,9344 [0,9309; 0,9377] | 0,9459 [0,9427; 0,9490] |
+| 52 | 0,9435 [0,9402; 0,9466] | 0,9473 [0,9441; 0,9503] | 0,9515 [0,9484; 0,9544] | 0,9537 [0,9507; 0,9565] | 0,9631 [0,9604; 0,9657] |
+| 56 | 0,9609 [0,9582; 0,9635] | 0,9597 [0,9568; 0,9623] | 0,9625 [0,9598; 0,9650] | 0,9645 [0,9618; 0,9670] | 0,9703 [0,9679; 0,9726] |
 
 **La misma tabla con la Alternativa B (IC bilateral del 95 %, rechazada), para que el coste sea visible:**
 
 | n | ρ_c = 0 | ρ_c = 0,3 | ρ_c = 0,5 | ρ_c = 0,7 | ρ_c = 0,9 |
-|---:|---:|---:|---:|---:|---:|
-| 34 | 0,646 | 0,679 | 0,697 | 0,726 | 0,758 |
-| 41 | 0,772 | 0,787 | 0,798 | 0,817 | 0,840 |
-| 44 | 0,812 | 0,825 | 0,829 | 0,851 | 0,865 |
-| 48 | 0,853 | 0,860 | 0,870 | 0,879 | 0,899 |
+|---:|---|---|---|---|---|
+| 34 | 0,6541 [0,6474; 0,6606] | 0,6754 [0,6688; 0,6818] | 0,7000 [0,6936; 0,7063] | 0,7168 [0,7106; 0,7231] | 0,7570 [0,7510; 0,7629] |
+| 41 | 0,7652 [0,7593; 0,7710] | 0,7863 [0,7806; 0,7919] | 0,7984 [0,7928; 0,8040] | 0,8133 [0,8078; 0,8186] | 0,8399 [0,8348; 0,8449] |
+| 44 | 0,8124 [0,8069; 0,8177] | 0,8191 [0,8137; 0,8244] | 0,8318 [0,8266; 0,8369] | 0,8477 [0,8426; 0,8526] | 0,8676 [0,8628; 0,8722] |
+| 48 | 0,8573 [0,8524; 0,8621] | 0,8646 [0,8597; 0,8692] | 0,8707 [0,8659; 0,8752] | 0,8795 [0,8749; 0,8839] | 0,8949 [0,8905; 0,8990] |
 
-**Sensibilidad a la correlación y al efecto de VD (Alternativa A, n = 41):**
+**Sensibilidad a la correlación y al efecto de VD:**
 
-| Escenario | ρ_c = 0 | ρ_c = 0,3 | ρ_c = 0,5 | ρ_c = 0,7 | ρ_c = 0,9 | n para 0,80 |
-|---|---:|---:|---:|---:|---:|---:|
-| `δ_CR = δ_VD = 0,5` | 0,873 | 0,880 | 0,880 | 0,896 | 0,912 | 34 (ρ_c ≥ 0,5) / 35 (ρ_c ≤ 0,3) |
-| `δ_CR = 0,5`; `δ_VD = 0,35` | 0,662 | 0,677 | 0,691 | 0,706 | 0,714 | 54–55 |
+| Escenario (n = 41, Alternativa A) | ρ_c = 0 | ρ_c = 0,3 | ρ_c = 0,5 | ρ_c = 0,7 | ρ_c = 0,9 | n para 0,80 |
+|---|---|---|---|---|---|---|
+| `δ_CR = δ_VD = 0,5` | 0,8714 | 0,8751 | 0,8871 | 0,8989 | 0,9096 | 35 (ρ_c = 0) – 30 (ρ_c = 0,9); 34 en 0,3–0,5 |
+| `δ_CR = 0,5`; `δ_VD = 0,35` | 0,6674 | 0,6731 | 0,6886 | 0,7022 | 0,7118 | 56 (ρ_c = 0) – 52 (ρ_c = 0,9) ± 1 |
+
+**Cómo se lee «n para 0,80».** La columna anterior es el menor `n` en el que la **estimación puntual** de la potencia alcanza 0,80 (20.000 réplicas por celda, pasos de 1). Ese criterio **no garantiza** 0,80: una estimación puntual de 0,8038 tiene límite inferior de Wilson 0,7982. Con la regla más exigente —límite inferior del IC de Wilson ≥ 0,80— el mínimo sube una o dos semillas: **30–36** con `δ_VD = 0,5` y **52–56** con `δ_VD = 0,35`, según ρ_c. Ninguna de las dos columnas es una garantía, y **±1 semilla está dentro del ruido de Monte Carlo** (error típico ≈ 0,003 con 20.000 réplicas en esta zona de potencia): los mínimos deben leerse como rangos, no como cuentas exactas. Dependen además de supuestos que no están medidos (`SD_CR`, `SD_VD`, `ρ_{CR,VD}`).
 
 **Lectura.**
 
-1. **Con el procedimiento adoptado, n = 34 ya roza 0,80** (0,789 con ρ_c = 0 y 0,811 con ρ_c = 0,5). La cifra de 0,808 describe una comparación simple; la conjunción no es gratis, pero cuesta menos de lo que la versión anterior publicaba, porque aquella simulaba la Alternativa B sin declararlo.
-2. **Con la Alternativa B, n = 34 da 0,646–0,758 y n = 41 da 0,772–0,840**: el objetivo de 0,80 solo se alcanza para ρ_c ≥ 0,4. Ésa es la razón por la que B no se adopta, no el tamaño.
-3. **La correlación importa en la dirección contraria a la intuición.** Para una conjunción, ρ_c **baja** es el caso malo (ambas condiciones deben cruzar su margen por separado); ρ_c alta concentra el riesgo en una sola dimensión. El peor caso con A es ρ_c = 0, y a n = 41 sigue dando 0,873.
-4. **Un `δ_VD = 0,35` cambia el plan, no la conclusión.** A n = 41 la conjunción cae a 0,66–0,71 y harían falta **54–55** semillas. Ningún tamaño razonable protege a la vez contra ρ_c = 0 y `δ_VD = 0,35` sin declararlo; por eso el piloto estima ambas y el propietario decide el coste.
-5. **No se describe n = 41 como conservador sin límite.** Lo es frente a ρ_c: 41 supera el mínimo 34–35 y da ≥ 0,873 en todo el rango. **No** lo es frente a `δ_VD`: si VD cae a 0,35, 41 no llega a 0,80. Y nada de esto demuestra un límite inferior de ρ_c: el piloto de cinco semillas da una estimación con un IC muy ancho, no una cota poblacional.
-6. **Nada de esto es una medición.** `SD_CR`, `SD_VD`, `SD_ΔS` y `ρ_c` son supuestos de planificación; el piloto las estima y con ellas se **revisa n al alza**. La regla anti-sesgo de §5.8 sigue vigente: el numerador es el margen, nunca el efecto observado.
+1. **Con el procedimiento adoptado, n = 34 roza 0,80 y no lo alcanza en el peor caso**: 0,7815 [0,7757; 0,7872] con ρ_c = 0 y 0,8086 [0,8031; 0,8140] con ρ_c = 0,5. El intervalo de ρ_c = 0 **no contiene 0,80**, así que con n = 34 y correlación baja la potencia no está establecida; hace falta n = 35 (0,8009) para que la estimación puntual cruce 0,80 en ese extremo.
+2. **Con la Alternativa B, n = 34 da 0,654–0,757 y n = 41 da 0,765–0,840**: el objetivo de 0,80 solo se alcanza a partir de n = 41 y con ρ_c alta. Ésa es la razón por la que B no se adopta, no el tamaño.
+3. **La correlación importa en la dirección contraria a la intuición.** Para una conjunción, ρ_c **baja** es el caso malo (ambas condiciones deben cruzar su margen por separado); ρ_c alta concentra el riesgo en una sola dimensión. El peor caso con A es ρ_c = 0 y a n = 41 sigue dando 0,8714 [0,8667; 0,8760].
+4. **Un `δ_VD = 0,35` cambia el plan, no la conclusión.** A n = 41 la conjunción cae a 0,667–0,712 y harían falta **52–56** semillas. Ningún tamaño razonable protege a la vez contra ρ_c = 0 y `δ_VD = 0,35` sin declararlo; por eso el piloto estima ambas y el propietario decide el coste.
+5. **No se describe n = 41 como conservador sin límite.** Lo es frente a ρ_c: 41 supera el mínimo 30–35 y da ≥ 0,871 en todo el rango, con intervalos que no tocan 0,80. **No** lo es frente a `δ_VD`: si VD cae a 0,35, 41 no llega a 0,80. Y nada de esto demuestra un límite inferior de ρ_c: el piloto de cinco semillas da una estimación con un IC muy ancho, no una cota poblacional.
+6. **Nada de esto es una medición.** `SD_CR`, `SD_VD`, `SD_ΔS` y `ρ_{CR,VD}` son supuestos de planificación; el piloto las estima y con ellas se **revisa n al alza**. La regla anti-sesgo de §5.8 sigue vigente: el numerador es el margen, nunca el efecto observado. Y la rama de reserva **no** hereda esta potencia (§2.4.2).
 
-**Decisión de alcance pendiente.** Planificar F5 con **n = 41** (100 h por corrida) en lugar del mínimo 34–35 es una decisión del propietario (`CLOSURE_REPORT` §11.17), porque cambia el coste. Lo que este documento ya no permite es presentar n = 34 como potencia suficiente para H1 **bajo la Alternativa B**, ni presentar 41 como el mínimo bajo la Alternativa A.
+**Decisión de alcance pendiente.** Planificar F5 con **n = 41** (100 h por corrida) en lugar del mínimo 30–35 es una decisión del propietario (`CLOSURE_REPORT` §11.17), porque cambia el coste. Lo que este documento ya no permite es presentar n = 34 como potencia suficiente para H1 **bajo la Alternativa B**, ni presentar 41 como el mínimo bajo la Alternativa A.
 
 ### 5.10 H2 como procedimiento estadístico (F4-05, F4-06, F4-07)
 
@@ -445,6 +533,42 @@ El contraste primario de H2 es **C frente a B**. **A** no es una política compe
 | 5 | **CPU total por horizonte virtual fijo** | `(3) / 10 h virtuales`, y su equivalente por 1.000 ticks del mundo | derivada |
 
 **La métrica que decide H2 es la (5)**, no la (4): dos brazos que generan distinto número de decisiones cambian el denominador, y un brazo que decide menos «ahorra» por decisión sin ser más eficiente por hora. La (4) se reporta siempre al lado, porque es la que exige H1 y la que hace comparables los brazos con el mismo tráfico. Ambas incluyen el coste de aprendizaje; excluirlo invalida la tabla (F3-13).
+
+### 5.11 Reproducibilidad estadística (OMEGA-AUD-006)
+
+Todos los cálculos de planificación de esta matriz se ejecutaron **fuera del repositorio**, en un directorio temporal, y **no se añadió ningún script**. Esta sección existe para que un revisor pueda reconstruirlos y para que no se confunda «reconstruible» con «reproducido».
+
+| Elemento | Valor exacto |
+|---|---|
+| Intérprete | CPython 3.12.3 (GCC 13.3.0), Linux x86-64 |
+| NumPy | 2.5.5 |
+| SciPy | 1.18.1 |
+| Generador | `numpy.random.Generator(numpy.random.PCG64)`, instanciado con `numpy.random.SeedSequence([20261128, c])` |
+| Semilla maestra | `20261128`; `c` es un entero distinto por celda |
+| Regla por celda | numeración correlativa por sección: 1–4 Holm (ρ = 0), 5–8 (ρ = 0,2), 9–12 (ρ = 0,5), 13–16 (ρ = 0,8), en el orden ninguna / todas / una / dos; 100+ el barrido de n; 200+ la conjunción; 300+ los mínimos; 400+ el adaptativo; 500+ las probabilidades de rama; 600+ las nulas de la rama CR; 700+ las de CR′; 800+ la potencia; 900+ la nula global de §2.4.2 |
+| Distribuciones | normal estándar para factores y errores; t de Student para los estadísticos y los valores críticos (`df = n−1`) |
+| Réplicas | 20.000 por celda en §2.4.2, §5.6 (tabla principal) y §5.9; 8.000 por celda en los barridos de n; 50.000 por n en la determinación de mínimos; 40.000 en la potencia de una prueba única |
+| Wilson | `p̂_w = (p̂ + z²/2n)/(1 + z²/n)`, semiancho `h = z·sqrt(p̂(1−p̂)/n + z²/(4n²))/(1 + z²/n)`, `z = 1,959964`; sin corrección de continuidad |
+| Mínimos | menor n cuya **estimación puntual** ≥ 0,80; se comprueba además el menor n cuya **cota inferior de Wilson** ≥ 0,80 (35 en lugar de 34, 36 en lugar de 35, etc.) |
+| Clasificación de la evidencia | recalculado independientemente · simulado y documentado por el agente · verificado matemáticamente · no reproducido · pendiente de medición |
+
+**Fórmulas.** (i) t pareada por semilla: `t_j = (d̄_j − m_j)/(s_{d,j}/sqrt(n))`, con `m_CR = 0,30`, `m_ΔS = 15`, `m_VD = 10`, `df = n−1`; rechazo si `t_j > t_{0,95;n−1}` (A) o `t_j > t_{0,975;n−1}` (B). (ii) Holm: `p_(k) ≤ α/(m−k+1)` de forma escalonada, `p = 2(1 − F_t(|t|; n−1))`. (iii) Dependencia de la familia: `D_ij = δ_j + sqrt(ρ)·F_i + sqrt(1−ρ)·E_ij`, con `F_i` compartido por las cuatro hipótesis de la misma semilla. (iv) Conjunción: `X_ij = δ_j + sqrt(ρ_{CR,VD})·Z_i + sqrt(1−ρ_{CR,VD})·ε_ij`. (v) Adaptativo: `S(0)_i ∼ N(μ0, σ0²)`, mediciones `S(0)_i + N(0; 3²)`, `CR_i = μ_CR + ρ_{S0,CR}·SD_CR·Z_i + sqrt(1−ρ²_{S0,CR})·SD_CR·W1_i`, `VD_i` análogo con `ρ_{S0,VD}` y `ρ_{CR,VD}`, `ΔS_i = CR_i·S(0)_i`; rama `CR′` si `min_i S(0)_i < 20`.
+
+**Conteos y denominadores.** Están en cada celda de §2.4.2, §5.6 y §5.9: recuento de rechazos, denominador (réplicas, o réplicas × 4 en la potencia marginal) y denominador efectivo cuando la celda es condicional a una rama.
+
+**Comandos.** El procedimiento completo es: crear un entorno virtual, instalar `numpy==2.5.5` y `scipy==1.18.1`, ejecutar un único programa de ~200 líneas que (a) construye la matriz de diferencias por semilla para cada celda, (b) calcula los estadísticos y aplica Holm o la conjunción, (c) acumula recuentos y (d) formatea el intervalo de Wilson. No hay paralelización ni estado entre celdas.
+
+**Qué se reprodujo y qué no.**
+
+| Clasificación | Qué abarca |
+|---|---|
+| **Recalculado independientemente en esta ronda** | Todas las tablas de §2.4.2, §5.6 y §5.9, y los mínimos de n. Recuentos nuevos, no copiados |
+| **Verificado matemáticamente** | Fórmula de Wilson; garantía de Holm bajo dependencia arbitraria (Holm 1979); cota `P(rechazo de la conjunción) ≤ P(rechazo de una componente) ≤ α` del IUT; valores críticos `t_{0,95;33} = 1,6924`, `t_{0,975;33} = 2,0345`, `t_{0,975;4} = 2,7764`; `1 − (1−p)^41` |
+| **Simulado y documentado por el agente** | Todas las probabilidades de Monte Carlo de esta matriz. Comprueban la implementación, no los teoremas |
+| **No reproducido** | Las cifras de la fase 3 y de la fase 4 cuyo generador y semilla no se conservaron. Están marcadas como superadas donde aparecen y **no** deben citarse como vigentes |
+| **Pendiente de medición** | `SD_CR`, `SD_VD`, `SD_ΔS`, `ρ_{S0,CR}`, `ρ_{S0,VD}`, `ρ_{CR,VD}`, `ρ_{ΔS,VD}`, la distribución de `S(0)`, y toda cifra de NÉMESIS |
+
+**Limitación que se declara sin adornos.** El programa era temporal y **no se conserva**. Un tercero **no** puede reejecutarlo a partir del repositorio: puede reimplementarlo a partir de esta sección —modelo, generador, semilla, réplicas y fórmulas están especificados—, y una reimplementación que reproduzca los recuentos dentro del error de Monte Carlo sería una comprobación válida, pero **no es lo mismo que una reejecución**. Ningún número de este documento debe presentarse como «reproducido por un tercero».
 
 ---
 
