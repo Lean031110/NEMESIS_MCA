@@ -250,9 +250,10 @@ a correction that the audit demonstrated was necessary.
 - **Owner approval:** Pending (D-22 and D-18).
 
 
-### DEC-018 — OMEGA-2: el selector sale del procedimiento inferencial; tres reclamaciones fijas comparadas
+### DEC-018 — OMEGA-2 (PROPUESTA): el selector saldría del procedimiento inferencial; tres reclamaciones fijas comparadas
 
-- **Status:** Accepted (correction); the choice among F-A, F-B and F-C is owner decision D-22
+- **Status:** **Proposed — pending D-22** (reclasificado en la revisión 2 de OMEGA-2, OMEGA2-REV-002). La primera versión decía «Accepted (correction)»; eso era incorrecto: retirar el selector cambia la hipótesis primaria y ninguna decisión de alcance es del auditor. Lo que sí queda como corrección es el **diagnóstico** y la sustitución de la tabla de tipo I, que era falsa.
+- **Effect while pending:** none on the normative procedure. `HYPOTHESIS_MATRIX` §2.3–§2.4 stays in force, including the branch and `branch_decision.json`.
 - **Date:** 2026-11-28
 - **Context:** The owner opened OMEGA-2 after the OMEGA round: close the diagnosis of the adaptive selector, compare alternatives with a mathematical guarantee, make the planning calculations reproducible, and re-audit the statistical guarantees. The OMEGA round had documented that the union of the two branch nulls was not controlled and that three readings of H1 existed; it had not established **what** the 0.6695 counted, and the calculations were not retained.
 - **Decision:**
@@ -267,3 +268,20 @@ a correction that the audit demonstrated was necessary.
 - **Evidence:** `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §1–§6; `HYPOTHESIS_MATRIX` §2.4.2, §2.4.3, §5.11, §5.12; `tools/statistical-audit/` (`results/omega2_results.json`); `FINAL_COHERENCE_REVIEW` §12.
 - **Consequences:** the phase remains **open**; the 22 owner decisions are untouched; D-22 now carries four readings instead of three. Any document that still presents the CR/CR′ branch as a procedure with a guarantee is inconsistent with this entry.
 - **Owner approval:** Pending (D-22, D-21, D-18, D-17 untouched).
+
+### DEC-019 — Second OMEGA-2 pass: declared estimand, like-for-like D comparison, measurement error and sensitivity
+
+- **Status:** Accepted (correction of the audit's own work); the estimand itself is owner decision D-23
+- **Date:** 2026-11-28
+- **Context:** The owner's second review found four defects in the OMEGA-2 delivery: the report recommended a ratio-of-means estimand that contradicted H1's normative definition and that the engine never implemented; the presentation of the selector's removal read as an adopted decision; the D comparison used two different decision rules; the measurement error of `S(0)` and the sensitivity of F-B were absent; and one test and the document checker overstated their coverage.
+- **Decision:**
+  1. **The normative estimand is the mean of ratios** (`μ_CR = E[CR_i]`), as `HYPOTHESIS_MATRIX` §2.3 stated. The recommendation of ratio of means is **withdrawn**, not because it is wrong but because choosing it changes what H1 says. Ratio of means is documented as an alternative with its own test (a linear contrast), its interval methods and its unbounded case; the choice is **D-23**.
+  2. **The engine's declared path implements estimand 1** and now also implements estimand 2, on the same simulated sample, so the two are compared paired: 0.8844 vs 0.8688 under the declared model at n = 41.
+  3. **D is compared with one rule, not two.** Both columns now come from `calibrated_selector`. Measured to `α_c = 10⁻⁸`: the false-clause rate reaches 0.0257 and the legitimate power of the same rule falls to 0.0001. The conclusion is scoped to the studied configurations.
+  4. **Measurement error and sensitivity are measured, not assumed away.** Five measurements with SD 3 add 1.3 % to `Var(S(0))` and move F-A's power by less than 0.002; F-B's band is 0.38–0.93 across reasonable values of `SD_VD`, `SD_CR`, `μ_CR` and `μ_VD`, so 0.887 is the best plausible case, not the expected one.
+  5. **The test suite and the checker state what they cover.** The prefix test now checks the generator stream, not an aggregate; the checker matches each published value to a distinct number and its 9 rows / 22 values are listed, with everything else declared outside.
+  6. **The scope expansion is recorded, not justified.** Seven files were added under `tools/` in the first pass without express authorisation; that is registered as pending ratification. No new file is added in this pass.
+- **Alternatives considered:** deleting the tooling (would restore the irreproducibility defect and destroy the evidence for §2.4.3); keeping ratio of means as normative (would silently change H1); keeping the D table with its two rules (would keep an invalid comparison).
+- **Evidence:** `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §3.4, §4.4, §4.5, §4.7, §7.1–§7.2, §8; `tools/statistical-audit/` (`results/omega2_results.json`, 27 tests, 9 rows / 22 values); `HYPOTHESIS_MATRIX` §2.3, §2.4.3, §5.12; `EXPERIMENT_PLAN` §1, §6, §10.
+- **Consequences:** the phase remains **open**; the normative procedure is unchanged; D-22 keeps its four readings and D-23 is added. Every number that depends on the estimand is now labelled with the estimand it uses.
+- **Owner approval:** Pending (D-22, D-23, D-21, D-18, D-17 untouched).

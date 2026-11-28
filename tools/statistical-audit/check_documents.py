@@ -14,6 +14,20 @@ simulation breaks it.
 Numbers are comma-decimal in the documents and dot-decimal in JSON.  Counts
 such as "20.000" are parsed as 20000 and never match a probability.
 
+Scope of the check (read before quoting it as validation).  It covers exactly
+the nine rows listed in CHECKS, 22 published values in total: three rows of the
+Holm family in HYPOTHESIS_MATRIX 5.6, three rows of conjunction power in 5.9,
+and three rows of the adaptive procedure in 2.4.2.  Everything else is outside
+it: the OMEGA2 report, the tables of 2.4.3 and 5.12, the sensitivity bands, the
+D comparison and every figure in the other documents.  A row that is not here
+can drift without this script noticing, and the existence of this script does
+not make the documents validated.
+
+Each published value is matched to a DISTINCT number in the line, so one number
+cannot satisfy several checks by accident.  When the number of matches is
+ambiguous the nearest total assignment wins and anything left unmatched counts
+as a discrepancy.
+
 Usage:
     python check_documents.py --json results/omega2_results.json
 """
@@ -67,6 +81,40 @@ def find_line(text: str, prefix: str) -> str | None:
         if line.strip().startswith(prefix):
             return line
     return None
+
+
+def assign_one_to_one(specs: Sequence[Tuple[str, float]], toks: Sequence[float],
+                      data: Any) -> List[Tuple[float, float, bool]]:
+    """Match every spec to a distinct number of the line.
+
+    Cheapest pairs are fixed first (global nearest-neighbour), so a number that
+    sits next to two specs cannot be used twice and the assignment does not
+    depend on the order of the list.  Returns (published, expected, matched)
+    per spec; `matched` is False when the line has too few numbers left.
+    """
+    candidates = []
+    for i, (path, _tol) in enumerate(specs):
+        expected = float(lookup(data, path))
+        for j, tok in enumerate(toks):
+            candidates.append((abs(tok - expected), i, j))
+    candidates.sort()
+    taken_spec: set[int] = set()
+    taken_tok: set[int] = set()
+    chosen: dict[int, int] = {}
+    for _dist, i, j in candidates:
+        if i in taken_spec or j in taken_tok:
+            continue
+        taken_spec.add(i)
+        taken_tok.add(j)
+        chosen[i] = j
+    out = []
+    for i, (path, _tol) in enumerate(specs):
+        expected = float(lookup(data, path))
+        if i in chosen:
+            out.append((toks[chosen[i]], expected, True))
+        else:
+            out.append((float("nan"), expected, False))
+    return out
 
 
 # (document, section heading or None, line prefix, [(json pointer, tolerance)])
@@ -130,17 +178,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             failures += 1
             continue
         toks = numbers_in(line)
-        for json_path, tol in specs:
-            expected = float(lookup(data, json_path))
-            best = min(toks, key=lambda t: abs(t - expected)) if toks else float("nan")
-            ok = abs(best - expected) <= tol
+        assigned = assign_one_to_one(specs, toks, data)
+        for (json_path, tol), (best, expected, matched) in zip(specs, assigned):
+            ok = matched and abs(best - expected) <= tol
             failures += 0 if ok else 1
             if not a.quiet or not ok:
-                print(f"{'ok  ' if ok else 'FAIL'}  {doc.split('/')[-1]} {prefix[:22]!r} "
-                      f"published={best:.4f} recomputed={expected:.4f} tol={tol:.3f}")
+                note = "" if matched else "  (no distinct number left in the line)"
+                print(f"{'ok  ' if ok else 'FAIL'}  {doc.split('/')[-1]} "
+                      f"[{heading or '-'}] {prefix[:22]!r} "
+                      f"published={best:.4f} recomputed={expected:.4f} "
+                      f"tol={tol:.3f}{note}")
 
-    print(f"\n{len(CHECKS)} document rows checked; {failures} discrepanc"
+    rows = len(CHECKS)
+    values = sum(len(specs) for *_rest, specs in CHECKS)
+    print(f"\n{rows} document rows checked ({values} published values, each matched "
+          f"to a distinct number in its line); {failures} discrepanc"
           f"{'y' if failures == 1 else 'ies'}")
+    print("Coverage: HYPOTHESIS_MATRIX 5.6 (3 rows), 5.9 (3 rows), 2.4.2 (3 rows). "
+          "Every other number in docs/ is outside this check.")
     return 1 if failures else 0
 
 

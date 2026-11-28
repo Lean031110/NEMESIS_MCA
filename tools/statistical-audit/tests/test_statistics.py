@@ -162,11 +162,85 @@ class TestReproducibility(unittest.TestCase):
         b = o.adaptive_cell(32.0, 3.0, 0.40, 25.0, reps=2000, tag=77)
         self.assertEqual(a["e_decision"]["k"], b["e_decision"]["k"])
 
-    def test_prefix_stability(self):
-        # A longer run must share the first replicates of the shorter one.
-        short = o.adaptive_cell(32.0, 3.0, 0.40, 25.0, reps=2000, tag=78)
-        long = o.adaptive_cell(32.0, 3.0, 0.40, 25.0, reps=2000, tag=78)
-        self.assertEqual(short["branch_cr"]["k"], long["branch_cr"]["k"])
+    def test_rng_stream_prefix_is_stable(self):
+        # What the engine actually promises: `rng(cell)` is a fixed stream, so a
+        # 2000-replicate run shares its first draws with a 4000-replicate run of
+        # the same cell.  This checks the generator, NOT the aggregate cells: a
+        # count over 2000 replicates is not a prefix of a count over 4000.
+        short = o.rng("prefix", 7).standard_normal(2000)
+        long = o.rng("prefix", 7).standard_normal(4000)
+        self.assertTrue(np.array_equal(short, long[:2000]))
+
+    def test_different_cells_get_different_streams(self):
+        a = o.rng("prefix", 7).standard_normal(5)
+        b = o.rng("prefix", 8).standard_normal(5)
+        self.assertFalse(np.array_equal(a, b))
+
+
+class TestEstimand(unittest.TestCase):
+    """The two readings of CR are different parameters (OMEGA2-REV-001)."""
+
+    def test_ratio_of_means_differs_from_mean_of_ratios(self):
+        # bias_cell reports both on the same draws: with rho(S0, CR) = -0.5 they
+        # differ by about 0.045, 15 % of the 0.30 margin.
+        c = o.bias_cell(40.0, 12.0, 0.45, 20.0, reps=8000, rho_s0_cr=-0.5, tag=91)
+        self.assertGreater(abs(c["unconditional_cr"] - c["ratio_of_means_cr"]), 0.03)
+
+    def test_both_estimands_are_at_level_at_their_own_boundary(self):
+        # mu_CR = 0.30 and mu_dS = 0.30 * mu0 are the same configuration here, so
+        # both nulls are true and both marginal tests must sit near alpha.
+        mean_ratios = o.formulation_cell(0.30, 40.0, 12.0, 20.0, 41, 6000,
+                                         estimand="mean_ratios", tag=92)
+        ratio_means = o.formulation_cell(0.30, 40.0, 12.0, 20.0, 41, 6000,
+                                         estimand="ratio_of_means", tag=92)
+        self.assertLessEqual(mean_ratios["F_B_rel_vd"]["p"], 0.07)
+        self.assertLessEqual(ratio_means["F_B_rel_vd"]["p"], 0.07)
+
+    def test_ratio_of_normals_model_is_not_the_normal_model(self):
+        # When the gain is normal and S(0) is normal, CR = dS / S(0) is skewed
+        # with a heavy left tail; the declared normal model does not reproduce it.
+        c = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000,
+                               model="ratio_of_normals", mu_ds=18.0, sd_ds=12.0, tag=93)
+        self.assertGreater(c["skew_cr"], 0.5)
+        self.assertGreater(c["p_cr_negative"], 0.0)
+
+
+class TestMeasurementError(unittest.TestCase):
+    """Five measurements with SD 3 points enter dS and only dS (OMEGA2-REV-005)."""
+
+    def test_relative_clause_is_unaffected(self):
+        # The relative clause never reads S(0), so its power must not move.
+        clean = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000, measure_sd=0.0, tag=94)
+        noisy = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000, measure_sd=3.0, tag=95)
+        self.assertAlmostEqual(clean["F_B_rel_vd"]["p"], noisy["F_B_rel_vd"]["p"],
+                               delta=0.02)
+
+    def test_measurement_error_barely_moves_the_absolute_clause(self):
+        # Five measurements with SD 3 add 3^2/5 = 1.8 to Var(S(0)), about 1 % of
+        # the 12^2 between-seed variance, so the power change is below Monte Carlo
+        # noise.  That is the measured answer: the declared error is not what
+        # limits the absolute clause, its effect size is.
+        clean = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000, measure_sd=0.0, tag=94)
+        noisy = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000, measure_sd=3.0, tag=95)
+        self.assertLess(abs(noisy["F_A_abs_vd"]["p"] - clean["F_A_abs_vd"]["p"]), 0.03)
+        self.assertAlmostEqual(noisy["mean_ds"], clean["mean_ds"], delta=0.3)
+
+
+class TestOptionD(unittest.TestCase):
+    """One decision rule at two levels: a false clause and a true one."""
+
+    def test_tightening_removes_the_legitimate_power(self):
+        loose = o.calibrated_selector(40.0, 12.0, 0.45, 20.0, 41, 6000, 0.05, tag=95)
+        tight = o.calibrated_selector(40.0, 12.0, 0.45, 20.0, 41, 6000, 1e-6, tag=96)
+        self.assertGreater(loose["decision"]["p"], 0.30)
+        self.assertLess(tight["decision"]["p"], 0.05)
+
+    def test_a_true_absolute_clause_is_asserted_with_every_branch(self):
+        # mu_CR = 0.45 gives E[dS] = 18 > 15, so a decision in either branch is
+        # a decision about a true claim: that is the power a calibration must keep.
+        c = o.calibrated_selector(40.0, 12.0, 0.45, 20.0, 41, 6000, 0.05, tag=97)
+        self.assertGreater(c["p_abs_true"]["p"], 0.30)
+        self.assertGreater(c["p_rel_true"]["p"], 0.80)
 
 
 if __name__ == "__main__":

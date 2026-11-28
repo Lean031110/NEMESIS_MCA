@@ -5,6 +5,10 @@ Estado: **informe de auditoría**. No aprueba nada, no cierra la fase y no afirm
 
 Este informe responde a la instrucción OMEGA-2. Todos sus números se recomputan desde `tools/statistical-audit/` (ver §7) y se contrastan automáticamente con los documentos (§2).
 
+**Revisión 2 (OMEGA2-REV-001 a 009).** Tres conclusiones de la primera versión de este informe han cambiado y el cambio se registra en el sitio donde estaba la afirmación, no en una nota al final: (i) la recomendación de «razón de medias» contradecía la definición normativa de H1 y al motor — se retira, y el estimando normativo sigue siendo la **media de razones** (§3.4); (ii) la columna de potencia legítima de la opción D aplicaba α a todas las condiciones y no era la misma regla — corregida y ampliada hasta `10⁻⁸` **medido**, no extrapolado (§4.4); (iii) todo lo que esta ronda propone está clasificado como **PROPUESTA OMEGA-2 — PENDIENTE DE APROBACIÓN D-22**, no como decisión adoptada (§5.0, §8).
+
+**Lectura de la palabra «propuesta» en este informe.** Ningún procedimiento normativo ha sido sustituido. El que rige sigue siendo el de `HYPOTHESIS_MATRIX` §2.3–§2.4: dos condiciones, IUT unilateral, rama elegida por `S(0)` y registrada en `branch_decision.json`. Lo que este informe hace es (a) demostrar qué falla en ese procedimiento, (b) comparar alternativas y (c) dejar la sustitución escrita como propuesta. Adoptarla es D-22, y D-22 no es del auditor.
+
 ---
 
 ## 0. Veredicto en una tabla
@@ -13,11 +17,11 @@ Este informe responde a la instrucción OMEGA-2. Todos sus números se recomputa
 |---|---|---|---|
 | 1 | Diagnóstico definitivo del selector | **Resuelto**: es rechazo de una **componente**, no de la conjunción; no hay inflación de α, hay **afirmación de una cláusula no probada** | §1 |
 | 2 | Reproducción de los resultados anteriores | **Lograda**: 22 valores publicados, 0 discrepancias fuera de Monte Carlo; 2 defectos de documentación corregidos | §2 |
-| 3 | Comparación matemática de alternativas A–E | **Completa**, con dos resultados de imposibilidad | §4 |
+| 3 | Comparación matemática de alternativas A–E | **Completa**, con un resultado de imposibilidad de A–C y un resultado de inviabilidad de D **limitado a los escenarios estudiados** | §4 |
 | 4 | Simulación de las alternativas viables | **Hecha** para A, C, D y E; B es estructuralmente A | §4 |
-| 5 | Propuesta de diseño corregido | **F-B** (reclamación fija relativa + VD) conserva la potencia; F-A/F-C son válidas pero piden ≈126 semillas | §5 |
+| 5 | Propuesta de diseño corregido | **Propuesta, no decisión**: F-B (reclamación fija relativa + VD) conserva la potencia bajo el modelo declarado; F-A/F-C son válidas pero piden ≈126 semillas. **Pendiente de D-22** | §5.0 |
 | 6 | Tabla de garantías y limitaciones | Separadas en matemáticas / simulación / supuestos | §6 |
-| 7 | Código reproducible y pruebas | 19 pruebas y un verificador de documentos; sin servicios de pago | §7 |
+| 7 | Código reproducible y pruebas | 27 pruebas y un verificador de documentos con cobertura declarada (9 filas, 22 valores); sin servicios de pago. La creación de `tools/` **no estuvo autorizada expresamente** y se registra como ampliación de alcance (§7.2) | §7 |
 | 8 | Decisiones que requieren aprobación | Las **22** siguen abiertas; D-22 pasa a tener cuatro lecturas y ninguna se adopta | §8 |
 | 9 | Registro de lo modificado en GitHub | Un commit nuevo, sin reescribir historia | §9 |
 
@@ -164,9 +168,41 @@ Medido con `S(0) ∼ N(40; 12²)`, `μ_CR = 0,45`, 41 semillas, 20 000 réplicas
 
 El selector **desplaza `ΔS` hacia abajo 0,70 puntos** (0,05 SD) y elige la rama en la que el margen relativo es más flojo. Y `corr(S(0), ΔS) = 0,41` aunque `ρ_{S0,CR} = 0`: **medir `S(0)` antes del tratamiento no hace la selección independiente del resultado**, porque `ΔS` contiene `S(0)` por construcción. Ésa es la refutación numérica de la premisa que sostenía el diseño.
 
-### 3.4 Estimando: media de razones frente a razón de medias
+### 3.4 Los dos estimandos de CR (OMEGA2-REV-001)
 
-`μ_CR` como media de razones no es lo mismo que `E[ΔS]/E[S(0)]` (razón de medias). Con `ρ_{S0,CR} = −0,5` la simulación da **0,450 frente a 0,405**: una diferencia de **0,045**, el 15 % del margen de 0,30. La elección no es inocua y ningún documento la declaraba. Para la rama relativa hay que declarar el estimando (recomendado: razón de medias, con IC de Fieller o bootstrap; la media de razones es sesgada y su varianza depende de `1/S(0)²`).
+`μ_CR` admite dos definiciones que **no son la misma cantidad**, y hasta esta ronda el informe recomendaba una mientras el código implementaba la otra. Ésta es la reconciliación.
+
+| | **Estimando 1 — media de razones** | **Estimando 2 — razón de medias** |
+|---|---|---|
+| Definición | `μ_CR = E[(S_i(100) − S_i(0))/S_i(0)]` | `R = (E[S(100)] − E[S(0)])/E[S(0)]` |
+| Qué afirma | el crecimiento relativo **medio de una semilla típica** | el crecimiento relativo del **agregado** |
+| Cantidad que se prueba | `CR_i` por semilla; t pareada unilateral sobre `CR_i − 0,30` | contraste lineal `E[ΔS − 0,30·S(0)] > 0`; t pareada sobre la diferencia |
+| Bien definido si | `S(0) > 0` en **todas** las semillas | `E[S(0)] ≠ 0` |
+| Sensible a | la cola izquierda de `1/S(0)` | la media de `S(0)` |
+| Qué documento lo usa | **`HYPOTHESIS_MATRIX` §2.3 y §2.4**: «la media poblacional del crecimiento relativo por semilla». Es la definición **normativa** y no se cambia aquí | ningún documento lo definía; `EXPERIMENT_PLAN` §6 lo nombraba por error y se corrige |
+| Motor | `formulation_cell(model="normal_ratio", estimand="mean_ratios")` | `formulation_cell(..., estimand="ratio_of_means")` |
+
+**Qué calcula realmente el motor.** La ruta que produjo el 0,887 —`formulation_cell` con sus valores por omisión— genera `CR_i ∼ N(μ_CR, SD_CR²)` y aplica la t unilateral a las **razones individuales**. Implementa el **estimando 1**, que es el normativo; **no** implementa la razón de medias. La recomendación de la ronda anterior («razón de medias con IC de Fieller») no estaba respaldada por el código ni por la definición de H1: **se retira como recomendación**. OMEGA2-AUD-007 queda como *declaración del estimando*, que era su objeto, no como cambio de estimando.
+
+**Consecuencias de elegir cada uno.**
+
+- *Media de razones.* Es lo que H1 dice y lo que el motor simula. Su debilidad es estructural: `CR_i = ΔS_i/S(0)_i` tiene la cola izquierda de `1/S(0)`. Con `S(0) ∼ N(40; 12²)` un 0,04 % de las semillas cae en `S(0) ≤ 0` y la media muestral de razones deja de tener varianza finita; bajo el modelo `ratio_of_normals` de §3.4.1 la asimetría de `CR` es **−359** y `E[CR]` medido es **0,505** frente a una razón de medias de **0,450**. No es un defecto del contraste: es la razón por la que el suelo `S(0) ≥ 20` (D-18) **no es opcional** bajo este estimando, y por la que `CR` no se define con `S(0) = 0`.
+- *Razón de medias.* Es más estable y no depende de `1/S(0)`, pero afirma otra cosa: un crecimiento del agregado, que puede ser positivo con la mayoría de las semillas planas. Además exige un método de intervalo propio —Fieller, delta o bootstrap— y su IC **no está acotado** cuando el denominador no se distingue de cero (con `E[S(0)] ≈ 40` y `SD 12/√41 ≈ 1,9` el intervalo está acotado en el régimen planificado; deja de estarlo si `S(0)` puede rondar 0, que es justo la situación que D-18 excluye). **Fieller no está implementado**: se documenta la condición de no acotación y no se publica ningún intervalo de ese tipo.
+
+**La elección no cambia el veredicto sobre F-B, y eso se midió.** Sobre las **mismas** réplicas (misma semilla por celda), a n = 41 y con `μ_CR = 0,45`:
+
+| Modelo generador | Estimando | Potencia de la condición relativa | Media de razones | Razón de medias | Asimetría de `CR` | `P(CR < 0)` |
+|---|---|---:|---:|---:|---:|---:|
+| `normal_ratio` (declarado) | media de razones | **0,8844** [0,8799; 0,8888] | 0,4497 | 0,4499 | ≈0 | 0,067 |
+| `normal_ratio` (declarado) | razón de medias | **0,8688** [0,8641; 0,8734] | 0,4497 | 0,4499 | ≈0 | 0,067 |
+| `ratio_of_normals` | media de razones | 0,8978 [0,8935; 0,9019] | **0,5046** | **0,4495** | **−359,27** | 0,068 |
+| `ratio_of_normals` | razón de medias | 0,9049 [0,9008; 0,9089] | 0,5046 | 0,4495 | −359,27 | 0,068 |
+
+En la frontera de cada nula (donde `μ_CR = 0,30` y `μ_ΔS = 12` a la vez), las dos pruebas dan **0,0502 [0,0473; 0,0533]** y **0,0496 [0,0467; 0,0527]**: compatibles con α, no demostrativas de α.
+
+La diferencia de potencia entre estimandos es **1,6 puntos** bajo el modelo declarado y **0,7** bajo el modelo de razones: el veredicto de F-B —que hay potencia suficiente si los parámetros son los de planificación— **no depende de esta elección**. Lo que sí depende es la **interpretación** de la frase publicada, y por eso la decisión sigue siendo del propietario: **D-23**, en §8.
+
+**Qué no se hace.** No se cambia la definición normativa de H1. No se adopta la razón de medias. No se declara equivalente lo que no lo es: `0,5046` frente a `0,4495` es una diferencia de 0,055, el 18 % del margen de 0,30, y aparece en cuanto el modelo deja de ser normal en `S(0)`.
 
 ### 3.5 Potencia real de la rama de reserva
 
@@ -224,11 +260,11 @@ Notación común: `n` = semillas confirmatorias; `S(0)_i` medido cinco veces (me
 - **Ventajas.** Es el reparto honesto si se insiste en adaptar: selección y confirmación no comparten datos.
 - **Riesgos.** El mismo problema del mínimo con `k` pequeño (discrepancia alta) **y** menos potencia. Es el peor de los dos mundos si la regla sigue siendo `min S(0)`.
 
-### 4.4 D — Selector calibrado por simulación
+### 4.4 D — Selector calibrado por simulación (comparación corregida, OMEGA2-REV-004)
 
 - **Formulación.** Mantener la regla y bajar el nivel de la componente, `α_c < 0,05`, hasta que la tasa de decisión con la cláusula absoluta falsa sea ≤ 0,05 en las configuraciones nulas.
 - **Nula.** «La cláusula seleccionada no supera su margen o `μ_VD ≤ 10`», con la reclamación leída como conjunción.
-- **Garantía.** **No existe.** Es el resultado de imposibilidad de esta ronda.
+- **Garantía.** **Ninguna en los escenarios estudiados**: ninguna elección de `α_c` separa la cláusula falsa de la verdadera, porque la calibración usa el mismo contraste para las dos. No es una imposibilidad demostrada para todo el espacio de parámetros —depende de `μ_ΔS`, que no se conoce—, y así se declara.
 - **Prueba.** Tómese `μ0 = 20`, `σ0 = 2` (rama CR casi segura) y `μ_CR = 0,75`: entonces `E[ΔS] = 15`, la cláusula absoluta es falsa (su nula es verdadera en el margen) y `δ_CR = 1,5`. La probabilidad de decisión es **0,9789**, de las cuales **0,9414** afirman la cláusula absoluta falsa. Para bajarla a 0,05 hay que tomar `α_c` dos órdenes de magnitud por debajo de `10⁻⁶`:
 
 | `α_c` | Decisión con cláusula absoluta falsa | Potencia de la reclamación **verdadera** (F-B, n = 41) |
@@ -240,7 +276,20 @@ Notación común: `n` = semillas confirmatorias; `S(0)_i` medido cinco veces (me
 | 10⁻⁵ | 0,4874 | 0,0219 |
 | 10⁻⁶ | 0,2567 | 0,0036 |
 
-  Con `α_c ≈ 10⁻⁸` (extrapolación de la misma curva) la tasa llega a 0,05 y la potencia es indistinguible de 0. **La calibración no separa las dos cosas porque usa el mismo contraste para ambas.**
+  Las dos columnas de esa tabla **no describían la misma regla** en la primera versión de este informe: la de la izquierda aplicaba `α_c` sólo a la componente seleccionada y mantenía α = 0,05 para VD, y la de la derecha aplicaba `α_c` a **todas** las condiciones. Se ha corregido: ahora ambas columnas salen de `calibrated_selector`, con la regla de D escrita una sola vez, y la columna derecha es la potencia de **esa misma regla** en una configuración en la que las dos cláusulas son verdaderas (`μ_CR = 0,45 ⇒ E[ΔS] = 18 > 15`). La curva se ha medido hasta `α_c = 10⁻⁸`, sin extrapolar:
+
+| `α_c` | Decisión con la cláusula absoluta **falsa** | Potencia de la **misma regla** con ambas cláusulas **verdaderas** |
+|---:|---:|---:|
+| 0,05 | 0,9414 | **0,4102** [0,4034; 0,4170] |
+| 0,01 | 0,9366 | 0,2011 [0,1956; 0,2067] |
+| 10⁻³ | 0,8800 | 0,0760 [0,0724; 0,0797] |
+| 10⁻⁴ | 0,7299 | 0,0287 [0,0265; 0,0311] |
+| 10⁻⁵ | 0,4874 | 0,0088 [0,0076; 0,0101] |
+| 10⁻⁶ | 0,2567 | 0,0026 [0,0020; 0,0034] |
+| 10⁻⁷ | 0,1013 | 0,0008 [0,0005; 0,0012] |
+| **10⁻⁸** | **0,0257** [0,0243; 0,0272] | **0,0001** [0,00003; 0,0003] |
+
+  El 0,41 de la segunda columna merece explicación, porque es más bajo de lo que sugeriría la potencia de cada componente (0,887 relativa, 0,389 absoluta): es la **mezcla** de las dos ramas, 13 % en CR y 87 % en CR′, y por eso la regla de D no es «la mejor de las dos» sino la que el selector impone. Con `α_c = 10⁻⁸` la regla **sí** acota la cláusula falsa (0,0257 ≤ 0,05) y la potencia legítima es **0,0001**: la calibración compra el nivel destruyendo la potencia. El alcance de la conclusión es el declarado: **en estas dos configuraciones**, D sólo cumple el objetivo a un coste de potencia que lo hace inútil, y esto es una medición, no una demostración de imposibilidad general.
 - **Por qué falla, en una línea.** El nivel necesario depende de `μ_ΔS`, que no se conoce; una calibración uniforme sobre un parámetro desconocido tiene que cubrir el peor caso, y el peor caso es la configuración en la que la rama elegida es cierta y la otra cláusula no.
 - **Ventaja.** Ninguna que no se obtenga fijando la reclamación.
 - **Riesgo.** Presentar un `α_c` calibrado como garantía sin declarar que la potencia legítima se ha perdido.
@@ -249,8 +298,8 @@ Notación común: `n` = semillas confirmatorias; `S(0)_i` medido cinco veces (me
 
 - **Formulación.** F-A, F-B o F-C de §3.6; se elige **una** antes de la campaña y no depende de ningún dato.
 - **Nula / alternativa.** Unión / intersección de conjuntos fijos, como en §2.3 de la matriz.
-- **Garantía de tipo I.** **Matemática y exacta**: `P(rechazar) ≤ α` bajo la unión nula, para cualquier dependencia entre las componentes (propiedad del IUT). Verificado por simulación en los cinco puntos de frontera (§6): 0,0006–0,0523, todos ≤ α dentro de Monte Carlo.
-- **Potencia medida** (`μ_CR = 0,45`, `E[ΔS] = 18`, `μ_VD = 20`, `ρ = 0,5`):
+- **Garantía de tipo I.** **Matemática, y condicional**: `P(rechazar todas) ≤ α` bajo la unión nula, para cualquier dependencia entre las componentes (propiedad del IUT), **siempre que cada p marginal sea válido para su propia nula** — condiciones en §6: i.i.d. entre semillas, media finita y normalidad aproximada a n = 41. La simulación de los cinco puntos de frontera da 0,0006–0,0523; el 0,0523 tiene IC [0,0493; 0,0555], es **compatible con α y no lo demuestra**. Una simulación favorable no es una prueba de validez: ilustra la implementación y detecta errores (OMEGA2-REV-003, -008).
+- **Potencia medida** (`μ_CR = 0,45`, `E[ΔS] = 18`, `μ_VD = 20`, `ρ = 0,5`). Todas las cifras de la tabla son del **estimando 1** (media de razones), con `SD_CR = 0,30`, `SD_VD = 20`, error de medición **excluido**; §4.7 da la banda de sensibilidad y el párrafo siguiente dice lo que **no** significan:
 
 | n | F-A (`ΔS` y VD) | **F-B (`CR` y VD)** | F-C (las tres) |
 |---:|---:|---:|---:|
@@ -262,7 +311,9 @@ Notación común: `n` = semillas confirmatorias; `S(0)_i` medido cinco veces (me
 | 120 | 0,7801 | 0,9999 | 0,7801 |
 | 200 | 0,9336 | 1,0000 | 0,9336 |
 
-- **Semillas para 0,80** (estimación puntual / cota inferior de Wilson): **F-A 126/128**, **F-B 34/34**, **F-C 126/128**.
+- **Semillas para 0,80** (estimación puntual / cota inferior de Wilson): **F-A 126/128**, **F-B 34/34**, **F-C 126/128**. Con `ρ_{CR,VD} = 0` el mínimo de F-B también es **34/34**.
+- **Error de medición de `S(0)` (OMEGA2-REV-005).** El error declarado —cinco mediciones con SD 3, media de las cinco— añade `3²/5 = 1,8` a `Var(S(0))`, un **1,3 %** de la varianza entre semillas (`12² = 144`), y entra sólo en `ΔS`. Medido: `SD_ΔS` pasa de **13,63 a 13,67**, la potencia de F-A de **0,3796 a 0,3806** y la de F-B de **0,8853 a 0,8833**; en la frontera absoluta, de 0,0391 a 0,0408. **El error de medición no es lo que limita la cláusula absoluta**: su efecto está por debajo del ruido de Monte Carlo. Lo que la limita es el tamaño de efecto (`δ_ΔS = 0,22`) y el coste de las ≈126 semillas. Todos los escenarios de esta sección se publican **sin** ese error salvo donde se dice, y no se mezclan cifras de los dos escenarios.
+- **Qué NO significa el 0,887.** No es una propiedad del sistema real ni una promesa de potencia: es la potencia **bajo el modelo declarado**, con `SD_CR`, `SD_VD`, `μ_CR`, `μ_VD` y `ρ_{CR,VD}` fijados a los valores de planificación, que **no están medidos**. La banda medida está en §4.7: va de **0,38 a 0,93** dentro de valores razonables de esos parámetros. Presentar 0,887 como garantía sería el error que esta ronda corrige (OMEGA2-REV-006).
 - **Coste.** F-B: el mismo que el diseño actual (41 × 100 h). F-A/F-C: ≈ 126 campañas de 100 h, tres veces el plan.
 - **Supuestos.** `SD_CR`, `SD_VD`, `ρ_{CR,VD}` y la distribución de `S(0)`: los cuatro siguen siendo supuestos de planificación y los estima el piloto.
 - **Ventajas.** Es la única familia que cumple el objetivo obligatorio; elimina el selector, la rama, la regla del mínimo y la indefinición de `CR` cuando `S(0) = 0`.
@@ -272,7 +323,7 @@ Notación común: `n` = semillas confirmatorias; `S(0)_i` medido cinco veces (me
 
 | | A piloto | B basal | C división | D calibrado | E fija (F-B) | E fija (F-A/F-C) |
 |---|---|---|---|---|---|---|
-| ¿Cumple α ≤ 0,05 para la **reclamación completa**? | **no** | **no** | **no** | **no** (imposible) | **sí** | **sí** |
+| ¿Cumple α ≤ 0,05 para la **reclamación completa**? | **no** | **no** | **no** | **no** en los escenarios estudiados | **sí** | **sí** |
 | α de su propia nula | sí | sí | sí | sí, por construcción | sí (IUT) | sí (IUT) |
 | Potencia a n = 41 | 0,69–0,78 | ≈ 0,89 | 0,84 (k=5) | ≈ 0,89 pero α inservible | **0,887** | 0,383 |
 | Semillas para 0,80 | 41 + n_p | 41 | 41 (−k) | — | **34** | **126** |
@@ -280,11 +331,44 @@ Notación común: `n` = semillas confirmatorias; `S(0)_i` medido cinco veces (me
 | Depende de un supuesto no medido | `p` del mínimo | deriva basal | `p` del mínimo | `μ_ΔS` | `SD_CR` | `SD_ΔS` |
 | Riesgo que permanece | discrepancia 0,58–0,71 | discrepancia ≈0,23 | discrepancia + potencia | potencia nula | reclamación relativa | coste |
 
+### 4.7 Sensibilidad de F-B (OMEGA2-REV-006)
+
+F-B es la única formulación que conserva el plan de 41 semillas, así que su robustez importa más que su valor puntual. Barrido de un factor cada vez alrededor del punto de planificación (`μ_CR = 0,45`, `μ_VD = 20`, `SD_CR = 0,30`, `SD_VD = 20`, `ρ_{CR,VD} = 0,5`, n = 41, 8.000 réplicas por celda):
+
+| Factor | Valor | Potencia F-B | IC 95 % |
+|---|---:|---:|---|
+| `ρ_{CR,VD}` | 0 | 0,8745 | [0,8671; 0,8816] |
+| | 0,2 | 0,8745 | [0,8671; 0,8816] |
+| | 0,5 | 0,8906 | [0,8836; 0,8973] |
+| | 0,7 | 0,8939 | [0,8869; 0,9004] |
+| `SD_CR` | 0,20 | 0,9331 | [0,9274; 0,9384] |
+| | 0,25 | 0,9226 | [0,9166; 0,9283] |
+| | 0,30 | 0,8852 | [0,8781; 0,8921] |
+| | 0,35 | 0,8179 | [0,8093; 0,8262] |
+| `SD_VD` | 12 | 0,9335 | [0,9278; 0,9388] |
+| | 20 | 0,8868 | [0,8796; 0,8935] |
+| | 28 | **0,7067** | [0,6967; 0,7166] |
+| `μ_CR` | 0,375 | 0,4680 | [0,4571; 0,4789] |
+| | 0,40 | 0,6625 | [0,6521; 0,6728] |
+| | 0,45 | 0,8848 | [0,8776; 0,8916] |
+| | 0,50 | 0,9283 | [0,9224; 0,9337] |
+| `μ_VD` | 15 | 0,4635 | [0,4526; 0,4744] |
+| | 20 | 0,8845 | [0,8773; 0,8913] |
+| | 25 | 0,9254 | [0,9194; 0,9309] |
+| Conjunto pesimista | `SD_CR = 0,35`, `ρ = 0` | 0,7913 | [0,7822; 0,8000] |
+| | `SD_VD = 28`, `μ_CR = 0,40`, `μ_VD = 18`, `ρ = 0` | **0,3816** | [0,3710; 0,3923] |
+
+**Lectura.** F-B es robusta a la correlación (0,87–0,89 en todo el rango 0–0,7) y **frágil a `SD_VD` y a `μ_CR`**: con `SD_VD = 28` cae a 0,71 y con `μ_CR = 0,40` a 0,66; el conjunto pesimista la deja en **0,38**, es decir, en el mismo orden que F-A. Ninguno de los cuatro parámetros está medido, de modo que **0,887 es el mejor de los escenarios plausibles, no el esperado**. Si el piloto devuelve `SD_VD ≈ 28` o `μ_CR ≈ 0,40`, el plan de 41 semillas deja de alcanzar 0,80 y habría que replanificar antes de la campaña.
+
 **Ninguna se adopta aquí.** La comparación está para que la decisión sea del propietario (§8).
 
 ---
 
 ## 5. Propuesta de diseño corregido
+
+### 5.0 PROPUESTA OMEGA-2 — PENDIENTE DE APROBACIÓN D-22
+
+**Nada de esta sección está vigente.** El procedimiento normativo sigue siendo el de `HYPOTHESIS_MATRIX` §2.3–§2.4, con su rama y su selector, porque retirarlo cambia la hipótesis primaria y eso es D-22. Lo que sigue es una **propuesta del auditor** con su precio medido, para que el propietario pueda aceptarla o rechazarla. La matriz distingue las cuatro cosas en §2.4.3: diseño anterior diagnosticado, opciones alternativas, procedimiento vigente y decisión pendiente.
 
 ### 5.1 Lo que hay que cambiar y lo que no
 
@@ -325,12 +409,12 @@ La distinción que el propietario pidió, aplicada a cada pieza:
 | Pieza | Garantía **matemática** | Comprobación por **simulación** | **Supuesto** pendiente de medición |
 |---|---|---|---|
 | Holm (H3–H6) | `FWER ≤ α` bajo dependencia arbitraria si cada p marginal es válido (Holm 1979; Lehmann–Romano §9.1) | 0,0430–0,0494 y 0,0328 con las cuatro nulas; 0,032–0,044 en nulidad parcial | normalidad aproximada de las diferencias; Shapiro–Wilk descriptivo |
-| p marginales | válidos si la prueba está fijada de antemano y la nula es propia | tasa nula 0,05 ✓ (prueba `test_null_pvalues_are_uniform`) | `CR` es una razón: su distribución es sesgada; el IC de Fieller no está implementado |
+| p marginales | válidos si la prueba está fijada de antemano, la nula es propia **y la cantidad muestreada cumple las condiciones de la t**: i.i.d. entre semillas, media finita, y normalidad **aproximada** a n = 41 | tasa nula 0,05 ✓ con datos normales (`test_null_pvalues_are_uniform`) y 0,0502 / 0,0496 en las dos fronteras de §3.4 | `CR` es una razón: su media puede no existir si `S(0)` cruza 0 (asimetría medida **−359** bajo `ratio_of_normals`); el IC de Fieller no está implementado; la normalidad de `CR` a n = 41 **no está comprobada** |
 | Secuencia P1 → P2 | `FWER ≤ α` por gatekeeping: P2 sólo si P1 rechaza | no simulada en esta ronda (estructura, no números) | que P2 se lea a 30 h y P1 a 100 h sin contaminación |
 | Mismas 41 semillas | la dependencia no afecta a la validez, sólo a la potencia | Holm con factor por semilla ✓ | que el apareamiento se mantenga (`world_hash` por semilla) |
 | Checkpoint 30 h (H2) | ninguna: es un endpoint anidado | no simulada | que 30 h basten para que C1 aprenda (E4) |
 | Medición 100 h (H1) | ninguna | no simulada | que la compactación a 100 h sea representativa |
-| Multiplicidad primaria | IUT: `P(rechazar todas) ≤ P(rechazar una) ≤ α` | frontera de las tres reclamaciones: 0,0006–0,0523 | independencia entre las dos rutas de H2 (α/2) no verificado empíricamente |
+| Multiplicidad primaria | IUT: `P(rechazar todas) ≤ P(rechazar una) ≤ α`, **condicionado a que cada p marginal sea válido** (fila anterior) | frontera de las tres reclamaciones: 0,0006–0,0523. **El 0,0523 no es «≤ 0,05»**: su IC es [0,0493; 0,0555], compatible con 0,05 y con 0,055; la simulación no demuestra el control, lo ilustra (OMEGA2-REV-008) | independencia entre las dos rutas de H2 (α/2) no verificado empíricamente |
 | IC de Monte Carlo | Wilson es una aproximación binomial exacta en el límite | cada celda con su recuento y su intervalo | nada: es aritmética |
 | Potencia familiar | ninguna (es un cálculo) | 0,39–0,61 de rechazar toda la familia a n = 34 | `d_z = 0,5` en las cuatro, `ρ` entre 0,2 y 0,5 |
 | Sensibilidad a ρ | ninguna | barrida ρ ∈ {0; 0,2; 0,5; 0,8} y ρ_{S0,CR} ∈ {−0,5…+0,5} | el valor real de cada correlación |
@@ -347,7 +431,7 @@ Todo está en `tools/statistical-audit/`, aislado de la aplicación y sin depend
 |---|---|
 | `omega_sim.py` | motor: modelos, estimadores, Wilson, registro de celdas, CLI |
 | `check_documents.py` | contraste documento ↔ recómputo, con tolerancias y salida distinta de cero ante discrepancia |
-| `tests/test_statistics.py` | **19 pruebas**: Wilson (valores publicados), Holm (caso a mano), distribución t bajo la nula, nivel del IUT en cinco fronteras, mecanismo del selector, mapa de umbrales, determinismo |
+| `tests/test_statistics.py` | **27 pruebas**: Wilson (valores publicados), Holm (caso a mano), distribución t bajo la nula, nivel del IUT en cinco fronteras, mecanismo del selector, mapa de umbrales, determinismo |
 | `requirements.txt` | `numpy==2.5.5`, `scipy==1.18.1` |
 | `results/omega2_results.json` | el registro de la ejecución que citan los documentos |
 | `README.md` | instalación, ejecución, semilla, qué reproduce qué |
@@ -358,12 +442,32 @@ Comandos exactos (verificados en esta ronda):
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 python omega_sim.py --sections all      # ~1 min 40 s, escribe results/omega2_results.json
 python check_documents.py               # 9 filas / 22 valores, 0 discrepancias
-python -m unittest discover -s tests    # 19 pruebas, OK
+python -m unittest discover -s tests    # 27 pruebas, OK
 ```
 
 Un tercero puede ahora: instalar dependencias gratuitas, ejecutar desde cero, obtener las mismas tablas dentro del error de Monte Carlo, verificar semillas y configuración por celda, recalcular los intervalos de Wilson, comprobar las hipótesis estadísticas con las pruebas y detectar discrepancias con `check_documents.py`.
 
-**Nota sobre la puerta de fase.** `AGENTS.md` prohíbe «simulation code» en la fase de investigación. Este directorio es la excepción que el propietario pidió expresamente en la instrucción OMEGA-2 («conserva el código exacto utilizado para los cálculos»), está aislado de `src/`, no importa nada de la aplicación y no produce evidencia sobre NÉMESIS. Se declara aquí para que la excepción sea explícita y no un descuido.
+### 7.1 Qué comprueba el verificador, y qué no
+
+`check_documents.py` cubre **9 filas y 22 valores publicados**, y sólo ésos:
+
+| Documento | Sección | Fila | Valores |
+|---|---|---|---:|
+| `HYPOTHESIS_MATRIX` | 5.6 | Holm ρ = 0 | 4 |
+| | 5.6 | Holm ρ = 0,2 | 3 |
+| | 5.6 | Holm ρ = 0,5 | 3 |
+| | 5.9 | conjunción A, n = 41 | 5 |
+| | 5.9 | conjunción A, n = 34 | 2 |
+| | 5.9 | conjunción B, n = 41 | 2 |
+| | 2.4.2 | P(rama CR′), fila 40 | 1 |
+| | 2.4.2 | Result 3, fila (32;3) | 1 |
+| | 2.4.2 | Result 3, fila (40;4) | 1 |
+
+**Fuera del verificador:** todo este informe, las tablas de §2.4.3, §5.12 y §5.9 completas, las bandas de sensibilidad de §4.7, la comparación de D de §4.4, las cifras de estimandos de §3.4, las potencias de F-A/F-C y todo lo publicado en los demás documentos. Una cifra de esas puede desviarse sin que el script lo detecte, y por eso el script **no se presenta como validación integral de las tablas**. Lo que sí garantiza es que cada valor publicado está emparejado con un número **distinto** de su línea: un mismo número no puede satisfacer dos comprobaciones por accidente.
+
+### 7.2 Ampliación de alcance, registrada y no autorizada expresamente
+
+La instrucción de la ronda OMEGA-2 pedía conservar el código de cálculo con pruebas automatizadas **y**, en el mismo documento, prohibía añadir scripts; `AGENTS.md` prohíbe además «simulation code» en esta fase. Se añadieron **siete archivos** nuevos en `tools/statistical-audit/` (motor, verificador, pruebas, requisitos, JSON de resultados y README) interpretando la primera parte de la instrucción. **No hubo autorización expresa y no se afirma que la hubiera.** Se registra como ampliación de alcance pendiente de ratificación, con estos límites: está aislada, no importa nada de la aplicación, no produce evidencia sobre NÉMESIS y no crea workflows ni dependencias de pago. La ronda actual **no añade ningún archivo nuevo**: modifica los doce existentes.
 
 ---
 
@@ -378,15 +482,22 @@ Un tercero puede ahora: instalar dependencias gratuitas, ejecutar desde cero, ob
 | **D-18** (suelo 20 y reserva +15) | abierta | §3.1 documenta que, por debajo de `S(0) = 50`, la reserva es **más estricta** que el 30 %; no se cambia ningún valor |
 | **D-17** (41 frente a 30–35) | abierta | depende de la reclamación: F-B mantiene 34–41; F-A/F-C exigen ≈126 |
 
-**Lo que sí se declara decidido (corrección, no decisión de alcance):** el selector deja de formar parte del procedimiento inferencial en todos los documentos; `S(0) < 20` pasa a bandera descriptiva; la tabla de tipo I de §2.4.2 se sustituye por la corregida; y la reproducibilidad deja de ser una limitación declarada.
+**Lo que sí es una corrección y no una decisión de alcance:** la tabla de tipo I de §2.4.2 se sustituye por la corregida (era falsa), el estimando de §3.4 se declara y se retira la recomendación que contradecía la definición normativa, y la reproducibilidad deja de ser una limitación declarada. **Lo que NO se declara decidido:** que el selector salga del procedimiento, que `S(0) < 20` deje de ser conmutador, y que F-A, F-B o F-C sean la hipótesis primaria. Eso es **D-22** y sigue abierto; `DEC-018` queda reclasificado como **propuesta** en el registro de decisiones.
+
+**Decisión nueva de esta ronda.**
+
+| ID | Qué decide el propietario | Estado |
+|---|---|---|
+| **D-23** | Qué estimando define `μ_CR`: **media de razones** (la definición vigente en §2.3 y la que el motor simula) o **razón de medias** (alternativa, con IC de Fieller o bootstrap y su condición de no acotación). Cambia el significado de la frase de H1, no su umbral | **abierta**; nada adoptado |
 
 ---
 
 ## 9. Registro de cambios en GitHub
 
 - Rama: **`audit/design-corrections-01`** (la del PR #2). `main` no se toca; no hay merge, ni force-push, ni reescritura de historia; el PR sigue en **borrador**.
-- Commit de esta ronda (uno, identificable, sobre `f9872fe`): herramientas nuevas, informe OMEGA-2, corrección de §2.4.2, §2.4.3 y §5.12 de la matriz, actualización de §5.11, registro en `FINAL_COHERENCE_REVIEW` §12, `DEC-018`, y las notas de estado en `CLOSURE_REPORT`, `EXPERIMENT_PLAN` y el checklist.
-- Archivos modificados y su motivo están en el cuerpo del PR, que se actualiza en esta misma ronda.
+- **Primera entrega OMEGA-2:** commit `dbe9cd5` sobre `f9872fe` — informe, §2.4.2/§2.4.3/§5.12 de la matriz, `DEC-018`, registro en `FINAL_COHERENCE_REVIEW` §12, notas en `CLOSURE_REPORT`, `EXPERIMENT_PLAN` y `README`, y los siete archivos de `tools/statistical-audit/` (§7.2).
+- **Segunda pasada (esta):** un commit nuevo sobre `dbe9cd5`, sin reescribir el anterior. Corrige el estimando (§3.4), la comparación de D (§4.4), incorpora el error de medición y la sensibilidad (§4.5, §4.7), reclasifica la propuesta (§5.0, §8), corrige el verificador y las pruebas (§7.1) y reconcilia `EXPERIMENT_PLAN` §1 y §6, `DECISION_LOG` y `README`. El historial conserva la primera entrega con sus defectos: **no se reescribe**.
+- El mensaje del commit `dbe9cd5` dice «replace it with a fixed-claim test», lo que describía la propuesta como si estuviera adoptada. No se reescribe el historial; la corrección de lenguaje está en §5.0 y §8, y el cuerpo del PR lo declara.
 
 ---
 
@@ -394,7 +505,9 @@ Un tercero puede ahora: instalar dependencias gratuitas, ejecutar desde cero, ob
 
 1. **NÉMESIS no ha sido validado.** Ninguna cifra de este informe es evidencia sobre el sistema real: son propiedades del diseño estadístico.
 2. **Las cuatro cantidades que gobiernan la potencia siguen sin medirse**: `SD_CR`, `SD_VD`, `SD_ΔS`, `ρ_{CR,VD}`, más `ρ_{S0,CR}`, `ρ_{S0,VD}` y la distribución de `S(0)`. Todo lo que depende de ellas es planificación, no resultado.
-3. **La normalidad de `CR` a n = 41 no está comprobada.** `CR` es una razón; con `S(0) ≈ 40` y `SD_CR = 0,30` el modelo es razonable, pero en el estrato `S(0) < 20` no lo es. El IC de Fieller para la razón de medias **no está implementado**.
+3. **La normalidad de `CR` a n = 41 no está comprobada.** `CR` es una razón; con `S(0) ≈ 40` y `SD_CR = 0,30` el modelo declarado es razonable, pero en el estrato `S(0) < 20` no lo es, y bajo un modelo de razones de normales la asimetría medida es **−359**: el estimando 1 exige el suelo de D-18 para estar bien definido. El IC de Fieller **no está implementado**.
+3.b. **El error de medición se midió y no explica la falta de potencia**: contribuye un 1,3 % a la varianza de `ΔS` y mueve la potencia de F-A menos de 0,002. La causa es el tamaño de efecto (`δ_ΔS = 0,22`) y el coste de 126 semillas.
+3.c. **La banda de F-B (0,38–0,93) es una banda de supuestos, no de incertidumbre muestral**: los cuatro parámetros que la mueven no están medidos y el piloto de 5 semillas no puede estimarlos con precisión suficiente para decidir con 41.
 4. **H2 no se ha simulado en esta ronda** (secuencia, 30 h, α/2 por ruta). Su estructura se mantiene; sus números no se han re-verificado.
 5. **La alternativa B no se ha simulado**: su discrepancia (≈0,23) es aritmética, no Monte Carlo.
 6. **La calibración de D se ha explorado hasta `α_c = 10⁻⁶`**; la extrapolación a `10⁻⁸` está declarada como extrapolación.

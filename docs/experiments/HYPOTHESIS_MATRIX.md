@@ -88,6 +88,8 @@ La tabla estadística anterior definía la nula como `Δcapacidad = 0` y añadí
 
 `μ_CR` es la media poblacional del crecimiento relativo por semilla y `μ_VD` la de la ventaja sobre B4 en puntos. Cada semilla aporta un par `(CR_i, VD_i)`; no hay dos experimentos, hay dos condiciones del mismo.
 
+**El estimando de `μ_CR`, declarado (OMEGA2-REV-001).** «Media poblacional del crecimiento relativo por semilla» significa **`μ_CR = E[(S_i(100) − S_i(0))/S_i(0)]`**: la media de las razones individuales, y **no** la razón de medias `E[ΔS]/E[S(0)]`. Las dos no son la misma cantidad (con `ρ_{S0,CR} = −0,5` difieren en 0,045; bajo un modelo de razones de normales, en 0,055) y la prueba que las contrasta es distinta: una t sobre `CR_i − 0,30`, o un contraste lineal sobre `ΔS_i − 0,30·S(0)_i`. Esta es la definición **vigente** y es la que el motor simula. La razón de medias se documenta como alternativa y **su elección es D-23**, del propietario: cambia el significado de la frase de H1, no su umbral. Consecuencia que hay que declarar: el estimando 1 exige `S(0) > 0` en todas las semillas y sufre la cola de `1/S(0)`, de modo que el suelo de §2.4 (D-18) **no es opcional** bajo esta definición (`docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §3.4).
+
 **Dos lecturas posibles de «IC del 95 %» (resuelto aquí, no por redacción).** La versión anterior decía a la vez «pruebas unilaterales» (§2.3), «α = 0,05 bilateral» (§5.1) y simulaba dos pruebas bilaterales (§5.9). Son tres procedimientos distintos. Se evaluaron las dos alternativas coherentes:
 
 | | **Alternativa A — IUT unilateral** | **Alternativa B — IC bilateral del 95 %** |
@@ -233,7 +235,18 @@ Las dos lecturas son incompatibles y ninguna está escrita. Hay tres salidas, y 
 
 ### 2.4.3 Diagnóstico del selector y formulaciones de reclamación fija (OMEGA-2)
 
-La ronda OMEGA-2 cerró el diagnóstico de §2.4.2. El detalle —recuentos, denominadores e intervalos de Wilson de cada evento— está en `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §1, y el motor que lo produce en `tools/statistical-audit/`. Aquí quedan sólo las conclusiones que obligan a cambiar el procedimiento.
+> **PROPUESTA OMEGA-2 — PENDIENTE DE APROBACIÓN D-22.** Esta sección **no** sustituye el procedimiento de §2.3–§2.4, que sigue siendo el vigente. Documenta un defecto demostrado y las alternativas, y deja la elección al propietario. Nada de lo que sigue puede citarse como «el procedimiento de H1» mientras D-22 no se resuelva.
+
+**Las cuatro cosas, separadas (OMEGA2-REV-002).**
+
+| | Qué es | Dónde |
+|---|---|---|
+| 1. **Diseño anterior, diagnosticado** | Rama CR/CR′ elegida por `min S(0)`, dos condiciones, una contrastada. Sigue siendo el procedimiento vigente hasta que el propietario decida | §2.3, §2.4, §2.4.1, §2.4.2 |
+| 2. **Opciones estadísticas alternativas** | A (piloto), B (basal independiente), C (división), D (selector calibrado, inviable), E (reclamación fija: F-A, F-B, F-C) | §5.12 y `OMEGA2` §4 |
+| 3. **Procedimiento normativo vigente** | §2.3: IUT unilateral de `μ_CR > 0,30` y `μ_VD > 10`, con el selector de §2.4 fijando la rama. **No se ha cambiado** | §2.3, §2.4 |
+| 4. **Decisión pendiente del propietario** | **D-22**: qué lectura de H1 se adopta. Y **D-23**: qué estimando define `μ_CR` | `CLOSURE_REPORT` §11.21–22, `OMEGA2` §8 |
+
+La ronda OMEGA-2 cerró el diagnóstico de §2.4.2. El detalle —recuentos, denominadores e intervalos de Wilson de cada evento— está en `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §1, y el motor que lo produce en `tools/statistical-audit/`. Aquí quedan sólo las conclusiones del diagnóstico, que son las que no se retiran: el 0,6695 es el rechazo de una componente y no de la conjunción; la tasa condicional no es un nivel; y los umbrales del propietario no se tocan.
 
 **Qué se contabilizó.** La cifra de 0,6695 cuenta `p_comp ≤ 0,05 ∧ p_VD ≤ 0,05`, donde `p_comp` es el valor p de **la componente que la rama seleccionada decide**. Es el rechazo de una **hipótesis componente**, no el de la conjunción que H1 enuncia. La descomposición lo muestra sin ambigüedad: en la celda `(32; 3)`, `μ_CR = 0,40`, `E[ΔS] = 12,8`, las **13.400** decisiones de 20.000 provienen **todas** de la rama CR y **ninguna** de CR′; sólo **11** (0,0006) sobreviven a la lectura anidada. Son rechazos correctos de la nula equivocada.
 
@@ -245,7 +258,7 @@ La ronda OMEGA-2 cerró el diagnóstico de §2.4.2. El detalle —recuentos, den
 2. *Desplazamiento del estimando*: condicionar sobre `min_i S(0)_i ≥ 20` cambia la distribución del estimando. La tasa condicional en la rama CR va de **0,0208** (ρ = −0,5) a **0,0918** (ρ = +0,5), y vale **0,0580 [0,0497; 0,0676]** con ρ = 0 — **por encima de α** (OMEGA2-AUD-002).
 3. *Inversión de márgenes*: por debajo de `S(0) = 50`, `CR > 0,30` pide **menos** que 15 puntos (a `S(0) = 40`, 12). El selector, al buscar el mínimo de `S(0)`, prefiere el régimen de margen flojo en el **87 %** de las campañas planificadas, y desplaza `E[ΔS]` hacia abajo 0,70 puntos. `corr(S(0), ΔS) = 0,41` aunque `ρ_{S0,CR} = 0`: medir `S(0)` antes del tratamiento **no** hace la selección independiente del resultado.
 
-**Qué se conserva de §2.4.** La regla de §2.4 se conserva **documentada** —es una decisión del propietario (D-18) y describe lo que el manifiesto registra en `branch_decision.json`—, pero deja de usarse como conmutador de la hipótesis: el umbral no se toca; lo que se retira es su papel inferencial. Si el propietario mantiene la lectura condicional, el precio está medido y es el de §2.4.2.
+**Qué se propone, y qué no se ha hecho.** Se **propone** que la regla de §2.4 deje de usarse como conmutador de la hipótesis y que `S(0) < 20` se conserve como bandera descriptiva. **No se ha hecho**: §2.4 sigue redactada como procedimiento y `branch_decision.json` sigue siendo el registro obligatorio. La diferencia entre «propuesta» y «vigente» no es redaccional y por eso se repite en §2.3, aquí y en `OMEGA2` §5.0: si el propietario mantiene la lectura condicional, el precio está medido y es el de §2.4.2, y no hay ningún defecto que lo impida.
 
 **Las tres reclamaciones fijas posibles.** Ninguna cambia un umbral del propietario; las tres eliminan el selector y tienen nivel exacto por ser intersección-unión de conjuntos fijos del espacio de parámetros:
 
@@ -255,7 +268,11 @@ La ronda OMEGA-2 cerró el diagnóstico de §2.4.2. El detalle —recuentos, den
 | **F-B** | `μ_CR > 0,30` **y** `μ_VD > 10` | ídem | **0,887** | **34** | el actual |
 | **F-C** | `μ_CR > 0,30` **y** `μ_ΔS > 15` **y** `μ_VD > 10` | IUT de tres | 0,383 | **126–128** | ×3 |
 
-Potencia con `μ_CR = 0,45`, `S(0) ∼ N(40; 12²)`, `μ_VD = 20`, `ρ_{CR,VD} = 0,5`, `SD_CR = 0,30`, `SD_VD = 20`, 20.000 réplicas. F-A y F-C coinciden porque la cláusula absoluta los domina. **Ninguna se adopta aquí:** elegir entre ellas es la decisión **D-22**, ampliada con la lectura «F-B» (reclamación relativa fija). Lo que este documento ya no permite es presentar la rama condicional como un procedimiento con garantía.
+Potencia con `μ_CR = 0,45`, `S(0) ∼ N(40; 12²)`, `μ_VD = 20`, `ρ_{CR,VD} = 0,5`, `SD_CR = 0,30`, `SD_VD = 20`, 20.000 réplicas, **estimando media de razones** y **sin** el error de medición de `S(0)`. F-A y F-C coinciden porque la cláusula absoluta los domina.
+
+**Esas potencias son condicionales a cuatro parámetros que no están medidos.** La banda de F-B, con un factor cada vez, va de **0,71** (`SD_VD = 28`) a **0,93** (`SD_CR = 0,20`) y cae a **0,38** en el conjunto pesimista (`SD_VD = 28`, `μ_CR = 0,40`, `μ_VD = 18`, `ρ = 0`); el detalle está en `OMEGA2` §4.7. **0,887 es el mejor de los escenarios plausibles, no el esperado**, y no puede citarse como potencia del sistema real. El error de medición de `S(0)` contribuye un 1,3 % a la varianza de `ΔS` y no explica ninguna de estas cifras.
+
+**Ninguna se adopta aquí:** elegir entre ellas es la decisión **D-22**, ampliada con la lectura «F-B» (reclamación relativa fija), y la definición de `μ_CR` es **D-23**. Lo que este documento ya no permite es presentar la rama condicional como un procedimiento con garantía.
 
 ---
 
@@ -567,7 +584,7 @@ El contraste primario de H2 es **C frente a B**. **A** no es una política compe
 
 ### 5.11 Reproducibilidad estadística (OMEGA-AUD-006)
 
-Todos los cálculos de planificación de esta matriz se ejecutaron **fuera del repositorio**, en un directorio temporal, y **no se añadió ningún script**. Esta sección existe para que un revisor pueda reconstruirlos y para que no se confunda «reconstruible» con «reproducido».
+Los cálculos de planificación de esta matriz se ejecutaron primero **fuera del repositorio**, en un directorio temporal que no se conservó. Desde la ronda OMEGA-2 viven en `tools/statistical-audit/` —motor, verificador y pruebas—, añadidos **sin autorización expresa** y registrados como ampliación de alcance (`docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §7.2). Esta sección existe para que un revisor pueda reejecutarlos y para que no se confunda «reconstruible» con «reproducido». El motor es una **reimplementación** del modelo declarado, no el programa original.
 
 | Elemento | Valor exacto |
 |---|---|
@@ -583,11 +600,11 @@ Todos los cálculos de planificación de esta matriz se ejecutaron **fuera del r
 | Mínimos | menor n cuya **estimación puntual** ≥ 0,80; se comprueba además el menor n cuya **cota inferior de Wilson** ≥ 0,80 (35 en lugar de 34, 36 en lugar de 35, etc.) |
 | Clasificación de la evidencia | recalculado independientemente · simulado y documentado por el agente · verificado matemáticamente · no reproducido · pendiente de medición |
 
-**Fórmulas.** (i) t pareada por semilla: `t_j = (d̄_j − m_j)/(s_{d,j}/sqrt(n))`, con `m_CR = 0,30`, `m_ΔS = 15`, `m_VD = 10`, `df = n−1`; rechazo si `t_j > t_{0,95;n−1}` (A) o `t_j > t_{0,975;n−1}` (B). (ii) Holm: `p_(k) ≤ α/(m−k+1)` de forma escalonada, `p = 2(1 − F_t(|t|; n−1))`. (iii) Dependencia de la familia: `D_ij = δ_j + sqrt(ρ)·F_i + sqrt(1−ρ)·E_ij`, con `F_i` compartido por las cuatro hipótesis de la misma semilla. (iv) Conjunción: `X_ij = δ_j + sqrt(ρ_{CR,VD})·Z_i + sqrt(1−ρ_{CR,VD})·ε_ij`. (v) Adaptativo: `S(0)_i ∼ N(μ0, σ0²)`, mediciones `S(0)_i + N(0; 3²)`, `CR_i = μ_CR + ρ_{S0,CR}·SD_CR·Z_i + sqrt(1−ρ²_{S0,CR})·SD_CR·W1_i`, `VD_i` análogo con `ρ_{S0,VD}` y `ρ_{CR,VD}`, `ΔS_i = CR_i·S(0)_i`; rama `CR′` si `min_i S(0)_i < 20`.
+**Fórmulas.** (i) t pareada por semilla: `t_j = (d̄_j − m_j)/(s_{d,j}/sqrt(n))`, con `m_CR = 0,30`, `m_ΔS = 15`, `m_VD = 10`, `df = n−1`; rechazo si `t_j > t_{0,95;n−1}` (A) o `t_j > t_{0,975;n−1}` (B). (ii) Holm: `p_(k) ≤ α/(m−k+1)` de forma escalonada, `p = 2(1 − F_t(|t|; n−1))`. (iii) Dependencia de la familia: `D_ij = δ_j + sqrt(ρ)·F_i + sqrt(1−ρ)·E_ij`, con `F_i` compartido por las cuatro hipótesis de la misma semilla. (iv) Conjunción: `X_ij = δ_j + sqrt(ρ_{CR,VD})·Z_i + sqrt(1−ρ_{CR,VD})·ε_ij`. (v) Adaptativo: `S(0)_i ∼ N(μ0, σ0²)`, mediciones `S(0)_i + N(0; 3²)`, `CR_i = μ_CR + ρ_{S0,CR}·SD_CR·Z_i + sqrt(1−ρ²_{S0,CR})·SD_CR·W1_i`, `VD_i` análogo con `ρ_{S0,VD}` y `ρ_{CR,VD}`, `ΔS_i = CR_i·S(0)_i`; rama `CR′` si `min_i S(0)_i < 20`. **(vi)** El estimando de la rama relativa es `E[CR_i] > 0,30` —**media de razones**, §2.3—, no `E[ΔS]/E[S(0)]`; la alternativa de razón de medias se contrasta con `E[ΔS_i − 0,30·S(0)_i] > 0` y su elección es D-23 (`OMEGA2` §3.4). **(vii)** El error de medición de `S(0)` (cinco mediciones, SD 3) entra sólo en `ΔS`: aporta `3²/5` de varianza y su efecto medido sobre la potencia es < 0,002 (`OMEGA2` §4.5).
 
 **Conteos y denominadores.** Están en cada celda de §2.4.2, §5.6 y §5.9: recuento de rechazos, denominador (réplicas, o réplicas × 4 en la potencia marginal) y denominador efectivo cuando la celda es condicional a una rama.
 
-**Comandos.** El código se conserva en `tools/statistical-audit/` (aislado de la aplicación; instalación y alcance en su `README.md`): `python3 -m venv .venv`, `pip install -r requirements.txt`, `python omega_sim.py --sections all` (≈1 min 40 s; escribe `results/omega2_results.json`), `python check_documents.py` (contrasta 9 filas publicadas con una ejecución nueva y falla ante discrepancia) y `python -m unittest discover -s tests` (19 pruebas). Semilla maestra 20261128; una corriente PCG64 por celda; cada celda guarda `k`, `n`, estimación e intervalo.
+**Comandos.** El código se conserva en `tools/statistical-audit/` (aislado de la aplicación; instalación y alcance en su `README.md`): `python3 -m venv .venv`, `pip install -r requirements.txt`, `python omega_sim.py --sections all` (≈1 min 40 s; escribe `results/omega2_results.json`), `python check_documents.py` (contrasta 9 filas publicadas con una ejecución nueva y falla ante discrepancia) y `python -m unittest discover -s tests` (27 pruebas). Semilla maestra 20261128; una corriente PCG64 por celda; cada celda guarda `k`, `n`, estimación e intervalo.
 
 **Qué se reprodujo y qué no.**
 
@@ -608,7 +625,7 @@ El diagnóstico de §2.4.3 obliga a comparar salidas, no a elegir una. El detall
 
 | | A — piloto | B — basal independiente | C — división | D — calibrado | E — reclamación fija |
 |---|---|---|---|---|---|
-| ¿α ≤ 0,05 para la **reclamación completa**? | **no** | **no** | **no** | **no (imposible)** | **sí** (IUT) |
+| ¿α ≤ 0,05 para la **reclamación completa**? | **no** | **no** | **no** | **no** en los escenarios estudiados | **sí** (IUT) |
 | α de su propia nula | sí | sí | sí | sí, por construcción | sí |
 | Potencia a n = 41 | 0,69–0,78 | ≈ 0,89 | 0,84 / 0,77 / 0,69 (k = 5/10/15) | ≈ 0,89, pero a un α inservible | **0,887** (F-B) / 0,383 (F-A, F-C) |
 | Semillas para 0,80 | 41 + n_p | 41 | 41 (−k) | — | **34** (F-B) / **126–128** (F-A, F-C) |
@@ -617,11 +634,11 @@ El diagnóstico de §2.4.3 obliga a comparar salidas, no a elegir una. El detall
 
 **Resultados de imposibilidad, no de preferencia.**
 
-- **D no puede funcionar.** Con `μ0 = 20`, `μ_CR = 0,75` (`E[ΔS] = 15`, cláusula absoluta falsa) la decisión se produce en **0,9789** de las campañas y **0,9414** afirman la cláusula falsa. Bajar de 0,05 exige `α_c` dos órdenes de magnitud por debajo de `10⁻⁶`, donde la potencia de la reclamación verdadera es **0,004**. El nivel necesario depende de `μ_ΔS`, que no se conoce; la calibración usa el mismo contraste para la cláusula cierta y la falsa, así que no las separa.
+- **D no funciona en los escenarios estudiados.** Con `μ0 = 20`, `μ_CR = 0,75` (`E[ΔS] = 15`, cláusula absoluta falsa) la decisión se produce en **0,9789** de las campañas y **0,9414** afirman la cláusula falsa. Con la **misma regla**, cuando las dos cláusulas son verdaderas (`μ_CR = 0,45`), la potencia es **0,4102**: el selector no elige la mejor de las dos ramas, mezcla una rama con potencia 0,887 y otra con 0,389. Bajar la cláusula falsa a ≤ 0,05 exige `α_c ≈ 10⁻⁸` —medido: 0,0257— y allí la potencia legítima es **0,0001**. El alcance es el de la simulación, no una imposibilidad general: el nivel necesario depende de `μ_ΔS`, que no se conoce, y la calibración usa el mismo contraste para la cláusula cierta y la falsa.
 - **A y B no cumplen el objetivo obligatorio** porque la rama sigue eligiendo qué se contrasta. A añade un problema propio: la regla es un **mínimo sobre n**, y un piloto de 5 semillas estima `P(min_{5} S(0) ≥ 20)` (0,78), no `P(min_{41} S(0) ≥ 20)` (0,13). Se arreglaría con una regla sobre la **proporción** de semillas bajo el suelo, no sobre el mínimo.
 - **C** es el reparto honesto si se insiste en adaptar, y es el que más potencia cuesta por unidad de información.
 
-**Conclusión.** Sólo la familia E alcanza el objetivo obligatorio, y dentro de ella la elección entre F-A, F-B y F-C es de coste y de alcance, no de validez: F-B conserva el plan de 41 semillas y renuncia a la cláusula **absoluta** como confirmatoria; F-A y F-C la conservan y piden ≈126. **La decisión es D-22 y no se toma aquí.**
+**Conclusión, en términos de propuesta.** Sólo la familia E alcanza el objetivo obligatorio **bajo los supuestos declarados**, y dentro de ella la elección entre F-A, F-B y F-C es de coste y de alcance, no de validez: F-B conserva el plan de 41 semillas y renuncia a la cláusula **absoluta** como confirmatoria; F-A y F-C la conservan y piden ≈126. **La decisión es D-22 y no se toma aquí.** Nada de §5.12 está en vigor: el procedimiento vigente sigue siendo §2.3–§2.4.
 
 ---
 

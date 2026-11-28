@@ -8,10 +8,12 @@ can be recomputed by someone who is not the author.
 ## Scope and phase gate
 
 `AGENTS.md` restricts the research phase to documentation and forbids "simulation code".
-This directory is the exception the project owner requested explicitly in the OMEGA-2
-instruction ("conserva el código exacto utilizado para los cálculos … si añades
-herramientas, deben estar aisladas de la aplicación principal y no introducir
-dependencias innecesarias en NÉMESIS"). It is:
+This directory was added **without express authorisation**: the OMEGA-2 instruction asked for
+the exact calculation code to be kept, with automated tests, and in the same document forbade
+adding scripts. That contradiction was resolved in favour of reproducibility, and the result is
+recorded as a **scope expansion pending ratification** in
+`docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §7.2 and `docs/review/FINAL_COHERENCE_REVIEW.md`
+§13.1 (OMEGA2-REV-009). It is:
 
 - **isolated**: nothing under `src/`, no import from the future application, no build step;
 - **audit tooling only**: it computes sampling distributions of the *design*, not of NÉMESIS;
@@ -42,13 +44,30 @@ python omega_sim.py --quick --sections all
 # compare the published numbers with a fresh run (exit status 1 on discrepancy)
 python check_documents.py
 
-# automated checks of the statistical claims (19 tests, ~3 s)
+# automated checks of the statistical claims (27 tests, ~3 s)
 python -m unittest discover -s tests -v
 ```
 
 Sections: `holm` (H3–H6 family), `conj` (H1 conjunction power and minimum n),
 `adaptive` (branch selector and its error rates), `omega2` (the OMEGA-2 diagnostics:
-fixed-claim formulations, alternatives A–E, threshold map, selection bias).
+fixed-claim formulations, alternatives A–E, threshold map, selection bias, the two estimands
+of `CR`, the measurement-error scenarios, the F-B sensitivity bands and the corrected
+comparison of option D).
+
+### Two modelling choices, two arguments
+
+`formulation_cell` takes `model` and `estimand` explicitly, because they answer different
+questions and must not be mixed:
+
+| Argument | Value | What it means |
+|---|---|---|
+| `estimand` | `mean_ratios` (default) | tests `E[CR_i] > 0.30`: a one-sided t on the individual ratios. **This is the definition in `HYPOTHESIS_MATRIX` §2.3** |
+| | `ratio_of_means` | tests `E[dS]/E[S0] > 0.30`, i.e. the linear contrast `E[dS − 0.30·S0] > 0`. An **alternative**, not the normative one: choosing it is owner decision D-23 |
+| `model` | `normal_ratio` (default) | `CR ~ N(mu_cr, sd_cr²)`, `dS = CR·S0`. The declared planning model |
+| | `ratio_of_normals` | `dS` normal and independent of `S0`, so `CR = dS/S0` is skewed and heavy tailed (measured skewness −359 at the planning point) |
+
+Passing the same `tag` runs both estimands on the **same** simulated sample, so the comparison
+between them is paired.
 
 ## Determinism
 
@@ -71,10 +90,17 @@ interval, so no probability is published without its uncertainty.
 | `conj_A`, `conj_B`, `conj_vd035`, `minn_*` | §5.9 (H1 conjunction, both readings) |
 | `branch_prob`, `typeI_grid`, `globalnull` | §2.4.2 (the adaptive branch) |
 | `formulations_*`, `minn`, `pilot`, `split`, `calibrated`, `bias` | `OMEGA2_STATISTICAL_VALIDITY` §3–§5 |
+| `estimand`, `measure_error`, `measure_error_boundary` | §3.4 and §4.5 (the two estimands, the SD-3 measurement error) |
+| `fb_sensitivity`, `fb_minn` | §4.7 (one-factor-at-a-time bands and two pessimistic joint cases) |
+| `calibrated`, `calibrated_legit` | §4.4: **one** decision rule at two levels, null and legitimate configuration |
 
-`check_documents.py` verifies 9 published rows (22 individual values) against a fresh run,
-with tolerances of three Monte Carlo standard errors. A missing line, a missing value or a
-difference beyond the tolerance is a **DISCREPANCY** and the command exits non-zero.
+`check_documents.py` verifies **9 published rows (22 individual values)** against a fresh run,
+with tolerances of three Monte Carlo standard errors. Each published value is matched to a
+**distinct** number in its line, so one number cannot satisfy two checks by accident. A missing
+line, a missing value or a difference beyond the tolerance is a **DISCREPANCY** and the command
+exits non-zero. The nine rows and everything that is **outside** the check are listed in
+`docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §7.1; the checker is not a validation of every
+table in `docs/`.
 
 Two published items are deliberately *not* asserted, because they were not reproducible:
 the type-I grid of §2.4.2 Result 2 (recomputed values differ; see the OMEGA-2 report §2.4)
@@ -86,6 +112,6 @@ and the `SD entre semillas` column of Result 1 (its values are not the seed-leve
 |---|---|
 | `omega_sim.py` | engine: models, estimators, Wilson intervals, cell registry, CLI |
 | `check_documents.py` | document-versus-recomputation checker |
-| `tests/test_statistics.py` | unit tests (Wilson, Holm, t distribution, IUT level, selector mechanism, thresholds, determinism) |
+| `tests/test_statistics.py` | 27 unit tests: Wilson, Holm, t distribution, IUT level, selector mechanism, thresholds, generator prefix, the two estimands, the ratio model, measurement error, and the single decision rule of option D |
 | `results/omega2_results.json` | the record of the run quoted by the documents |
 | `requirements.txt` | pinned, free dependencies |

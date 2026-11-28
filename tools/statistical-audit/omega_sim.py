@@ -351,13 +351,31 @@ FORMULATIONS = {
 def formulation_cell(mu_cr: float, mu0: float, sd0: float, mu_vd: float,
                      n: int, reps: int, sd_cr: float = 0.30, sd_vd: float = 20.0,
                      rho_cr_vd: float = 0.5, measure_sd: float = 0.0,
-                     alpha: float = ALPHA, tag: int = 0) -> Dict:
+                     alpha: float = ALPHA, tag: int = 0,
+                     model: str = "normal_ratio", estimand: str = "mean_ratios",
+                     mu_ds: float | None = None, sd_ds: float = 12.0) -> Dict:
     """Power and error of the fixed-claim intersection-union tests.
 
-    Natural units: S0 ~ N(mu0, sd0^2), CR ~ N(mu_cr, sd_cr^2),
-    dS = CR * S0, corr(CR, VD) = rho_cr_vd.  No branch, no selector: the
-    claim is one fixed subset of the parameter space, so the IUT bound
-    P(reject) <= alpha per component applies without qualification.
+    Two modelling choices are explicit arguments, because they answer different
+    questions and the documents must not mix them (OMEGA2-REV-001):
+
+    model="normal_ratio"       CR ~ N(mu_cr, sd_cr^2), dS = CR * S0.
+                               The individual ratio is declared normal.
+    model="ratio_of_normals"   dS ~ N(mu_ds, sd_ds^2) independent of S0, so
+                               CR = dS / S0 is a ratio of normals: skewed,
+                               heavy tailed, undefined when S0 = 0.
+
+    estimand="mean_ratios"     the relative component tests E[CR_i] > 0.30:
+                               a one-sided t on the individual ratios.
+    estimand="ratio_of_means"  it tests E[dS] / E[S0] > 0.30, which is the
+                               linear contrast E[dS - 0.30*S0] > 0 (paired t).
+
+    The same `tag` reuses the same simulated sample for both estimands, so the
+    comparison between them is paired.
+
+    No branch, no selector: the claim is one fixed subset of the parameter
+    space, so the IUT bound P(reject all) <= alpha holds mathematically whenever
+    each marginal p-value is valid for its own null.
     """
     r = rng(4, tag, n, int(round(mu_cr * 1000)), int(round(mu0 * 10)),
             int(round(mu_vd)), int(round(rho_cr_vd * 100)))
@@ -367,10 +385,23 @@ def formulation_cell(mu_cr: float, mu0: float, sd0: float, mu_vd: float,
         S0 = S0 + (measure_sd / math.sqrt(N_MEAS)) * r.standard_normal((reps, n))
     W1 = r.standard_normal((reps, n))
     W2 = r.standard_normal((reps, n))
-    CR = mu_cr + sd_cr * W1
     VD = mu_vd + sd_vd * (rho_cr_vd * W1 + math.sqrt(1.0 - rho_cr_vd ** 2) * W2)
-    dS = CR * S0
-    p_rel, _ = t_one_sided(CR, 0.30)
+    if model == "normal_ratio":
+        CR = mu_cr + sd_cr * W1
+        dS = CR * S0
+    elif model == "ratio_of_normals":
+        mean_ds = mu_cr * mu0 if mu_ds is None else mu_ds
+        dS = mean_ds + sd_ds * (rho_cr_vd * W1 + math.sqrt(1.0 - rho_cr_vd ** 2) * W2)
+        CR = dS / S0
+    else:
+        raise ValueError(f"unknown model {model!r}")
+
+    if estimand == "mean_ratios":
+        p_rel, _ = t_one_sided(CR, 0.30)
+    elif estimand == "ratio_of_means":
+        p_rel, _ = t_one_sided(dS - 0.30 * S0, 0.0)
+    else:
+        raise ValueError(f"unknown estimand {estimand!r}")
     p_abs, _ = t_one_sided(dS, 15.0)
     p_vd, _ = t_one_sided(VD, 10.0)
     P = {"rel": p_rel, "abs": p_abs, "vd": p_vd}
@@ -381,9 +412,18 @@ def formulation_cell(mu_cr: float, mu0: float, sd0: float, mu_vd: float,
             rej &= P[c] <= alpha
         out[name] = cell(int(rej.sum()), reps)
     out["components"] = {k: cell(int((v <= alpha).sum()), reps) for k, v in P.items()}
+    out["model"] = model
+    out["estimand"] = estimand
     out["mean_ds"] = float(dS.mean())
     out["sd_ds"] = float(dS.std(ddof=1))
     out["mean_cr"] = float(CR.mean())
+    out["mean_cr_campaign"] = float(CR.mean(axis=1).mean())
+    out["ratio_of_means"] = float(dS.mean() / S0.mean())
+    out["skew_cr"] = float(stats.skew(CR.ravel()))
+    out["kurt_cr"] = float(stats.kurtosis(CR.ravel()))
+    out["p_cr_negative"] = float((CR < 0).mean())
+    out["p_s0_nonpositive"] = float((S0 <= 0).mean())
+    out["corr_s0_cr"] = float(np.corrcoef(S0.mean(axis=1), CR.mean(axis=1))[0, 1])
     return out
 
 
@@ -466,11 +506,19 @@ def split_cell(mu_cr: float, mu0: float, sd0: float, mu_vd: float,
 
 def calibrated_selector(mu0: float, sd0: float, mu_cr: float, mu_vd: float,
                         n: int, reps: int, alpha_comp: float, tag: int = 0) -> Dict:
-    """Option D: the branch test at a tightened level alpha_comp.
+    """Option D, exactly as written: the branch test at a tightened level.
 
-    Demonstrates that tightening the component level cannot bound
-    P(assert a false absolute clause), because the truth can sit inside the
-    branch that is selected.
+    Decision rule (one rule, both configurations):
+      branch   = CR' if min S0m < 20 else CR
+      e_comp   = (p_rel <= alpha_comp) in CR, (p_abs <= alpha_comp) in CR'
+      e_vd     = p_vd <= ALPHA          <-- VD keeps the owner's 0.05
+      decision = e_comp and e_vd
+
+    The same function is used for the null configuration (a false clause can be
+    asserted) and for the legitimate configuration (both clauses are true), so
+    the two columns of the comparison describe the same procedure.  An earlier
+    version compared this rule against a different rule applied to every
+    condition, which was not a like-for-like comparison (OMEGA2-REV-004).
     """
     r = rng(6, tag, n, int(round(mu_cr * 1000)), int(round(alpha_comp * 10000)))
     Z = r.standard_normal((reps, n))
@@ -489,6 +537,10 @@ def calibrated_selector(mu0: float, sd0: float, mu_cr: float, mu_vd: float,
         "alpha_comp": alpha_comp,
         "decision": cell(int(dec.sum()), reps),
         "decision_with_abs_false": cell(int((dec & ~(p_abs <= ALPHA)).sum()), reps),
+        "decision_in_cr": cell(int((dec & branch_cr).sum()), int(branch_cr.sum())),
+        "decision_in_crp": cell(int((dec & ~branch_cr).sum()), int((~branch_cr).sum())),
+        "p_abs_true": cell(int((p_abs <= ALPHA).sum()), reps),
+        "p_rel_true": cell(int((p_rel <= ALPHA).sum()), reps),
     }
 
 
@@ -658,15 +710,90 @@ def run_all(reps: int = 20000, reps_sweep: int = 8000, reps_min: int = 20000,
         # D: tightening the branch level.  Config chosen so the absolute clause is
         # FALSE (mu_dS = 0.75 * 20 = 15) while the CR branch is almost always taken,
         # which gives the selector's worst case its best chance to be selected.
-        ALPHAS = (0.05, 0.01, 1e-3, 1e-4, 1e-5, 1e-6)
+        ALPHAS = (0.05, 0.01, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8)
         # mu0 = 28 keeps the CR branch almost surely taken; mu_CR = 0.53 puts the
         # absolute clause at 14.8 <= 15, i.e. FALSE, while the CR test has power ~1.
         S["calibrated"] = {f"{a:g}": calibrated_selector(28.0, 2.0, 0.53, 25.0, 41, reps, a, tag=49)
                            for a in ALPHAS}
-        # Legitimate configuration at the same tightened levels: power to assert the
-        # TRUE relative claim.  A calibration that fixes the error must keep this usable.
-        S["calibrated_legit"] = {f"{a:g}": formulation_cell(0.45, 40.0, 12.0, 20.0, 41, reps, alpha=a, tag=50)
+        # Same decision rule, legitimate configuration: mu_CR = 0.45 > 0.30 and
+        # E[dS] = 18 > 15, so whichever branch is selected its claim is TRUE.
+        # This is the power that a calibration must preserve (OMEGA2-REV-004).
+        S["calibrated_legit"] = {f"{a:g}": calibrated_selector(40.0, 12.0, 0.45, 20.0, 41, reps, a, tag=50)
                                  for a in ALPHAS}
+
+        # (9) Estimand comparison (OMEGA2-REV-001).  Same tag = same sample, so
+        # mean-of-ratios and ratio-of-means are compared on identical draws.
+        S["estimand"] = {
+            "plan_mean_ratios_normal_model": formulation_cell(
+                0.45, 40.0, 12.0, 20.0, 41, reps, estimand="mean_ratios", tag=61),
+            "plan_ratio_of_means_normal_model": formulation_cell(
+                0.45, 40.0, 12.0, 20.0, 41, reps, estimand="ratio_of_means", tag=61),
+            "plan_mean_ratios_ratio_model": formulation_cell(
+                0.45, 40.0, 12.0, 20.0, 41, reps, model="ratio_of_normals", mu_ds=18.0,
+                sd_ds=12.0, estimand="mean_ratios", tag=62),
+            "plan_ratio_of_means_ratio_model": formulation_cell(
+                0.45, 40.0, 12.0, 20.0, 41, reps, model="ratio_of_normals", mu_ds=18.0,
+                sd_ds=12.0, estimand="ratio_of_means", tag=62),
+            # boundary cells: the null of each estimand is true in its own units
+            "rel_boundary_mean_ratios": formulation_cell(
+                0.30, 40.0, 12.0, 20.0, 41, reps, estimand="mean_ratios", tag=63),
+            "rel_boundary_ratio_of_means": formulation_cell(
+                0.30, 40.0, 12.0, 20.0, 41, reps, estimand="ratio_of_means", tag=63),
+            "abs_boundary_both": formulation_cell(
+                0.375, 40.0, 12.0, 20.0, 41, reps, tag=64),
+        }
+
+        # (10) Measurement error of S(0): five measurements with SD 3 points
+        # (OMEGA2-REV-005).  It enters dS only; the relative clause uses CR, the
+        # VD clause uses neither, so the two clauses must react differently.
+        S["measure_error"] = {
+            f"{label}_measure0": formulation_cell(mu_cr, 40.0, 12.0, 20.0, n, reps,
+                                                 measure_sd=0.0, tag=65)
+            for label, (mu_cr, n) in {"n41": (0.45, 41), "n126": (0.45, 126)}.items()
+        }
+        S["measure_error"].update({
+            f"{label}_measure3": formulation_cell(mu_cr, 40.0, 12.0, 20.0, n, reps,
+                                                 measure_sd=MEASURE_SD, tag=66)
+            for label, (mu_cr, n) in {"n41": (0.45, 41), "n126": (0.45, 126)}.items()
+        })
+        # Effect of measurement error on the absolute clause at its own boundary.
+        S["measure_error_boundary"] = {
+            "abs_boundary_measure0": formulation_cell(0.375, 40.0, 12.0, 20.0, 41, reps,
+                                                     measure_sd=0.0, tag=67),
+            "abs_boundary_measure3": formulation_cell(0.375, 40.0, 12.0, 20.0, 41, reps,
+                                                     measure_sd=MEASURE_SD, tag=67),
+        }
+
+        # (11) Sensitivity of F-B (OMEGA2-REV-006): one factor at a time around
+        # the planning point, plus two joint cases.  Fewer replicates than the
+        # main cells: these are sensitivity bands, not published point estimates.
+        rs2 = max(4000, reps_sweep)
+        S["fb_sensitivity"] = {
+            "rho_cr_vd": {f"{r}": formulation_cell(0.45, 40.0, 12.0, 20.0, 41, rs2,
+                                                  rho_cr_vd=r, tag=71)
+                          for r in (0.0, 0.2, 0.5, 0.7)},
+            "sd_cr": {f"{s}": formulation_cell(0.45, 40.0, 12.0, 20.0, 41, rs2,
+                                               sd_cr=s, tag=72)
+                      for s in (0.20, 0.25, 0.30, 0.35)},
+            "sd_vd": {f"{s}": formulation_cell(0.45, 40.0, 12.0, 20.0, 41, rs2,
+                                               sd_vd=s, tag=73)
+                      for s in (12.0, 20.0, 28.0)},
+            "mu_cr": {f"{m}": formulation_cell(m, 40.0, 12.0, 20.0, 41, rs2, tag=74)
+                      for m in (0.375, 0.40, 0.45, 0.50)},
+            "mu_vd": {f"{m}": formulation_cell(0.45, 40.0, 12.0, m, 41, rs2, tag=75)
+                      for m in (15.0, 20.0, 25.0)},
+            "joint_pessimistic": {
+                "rho0_sdcr035": formulation_cell(0.45, 40.0, 12.0, 20.0, 41, rs2,
+                                                 sd_cr=0.35, rho_cr_vd=0.0, tag=76),
+                "rho0_sdvd28_mucr04": formulation_cell(0.40, 40.0, 12.0, 18.0, 41, rs2,
+                                                       sd_vd=28.0, rho_cr_vd=0.0, tag=77),
+            },
+        }
+        # Seeds needed for 0.80 for F-B under two correlation assumptions.
+        S["fb_minn"] = {
+            "rho0.0": min_n_formulation("F_B_rel_vd", 0.45, 40.0, 12.0, 20.0, reps_min),
+            "rho0.5": S["minn"]["F_B_rel_vd"],
+        }
     return S
 
 

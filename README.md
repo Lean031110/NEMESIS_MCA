@@ -13,9 +13,15 @@ through experience while keeping computational cost bounded and controlled.
 ## Current status
 
 **Phases 2–4, plus the final statistical reconciliation — review delivered, phase NOT closed.**
-**Implementation is not authorized.** No code, no simulation, no training script exists in this
-repository, and none may be added until the project owner explicitly approves the design and
-authorizes implementation.
+**Implementation is not authorized.** No NÉMESIS implementation exists in this repository: no agent
+code, no world, no training script, and none may be added until the project owner explicitly
+approves the design and authorizes implementation. What does exist is **isolated statistical-audit
+instrumentation** in `tools/statistical-audit/` — the planning calculations behind the hypothesis
+matrix, a document checker and an automated test suite. It is not the product, it imports nothing
+from it, it produces no evidence about the system, and it was added **without express authorisation**;
+the expansion is recorded in
+[`docs/review/OMEGA2_STATISTICAL_VALIDITY.md`](docs/review/OMEGA2_STATISTICAL_VALIDITY.md) §7.2 and
+remains pending ratification.
 
 What changed in phase 2: the preliminary delivery had three conflicting hypothesis numbering
 schemes, a perceptual contract that leaked semantic labels and hidden state, an unmeasurable
@@ -115,8 +121,9 @@ that produced the documents — not independent and not peer review.
 | [Design review](docs/DESIGN_REVIEW.md) | updated ten-question defense and verdict |
 | [Design review checklist](docs/DESIGN_REVIEW_CHECKLIST.md) | seven states: by definition / designed / calculated / sourced / measured / owner / unverified |
 | [Hypothesis matrix](docs/experiments/HYPOTHESIS_MATRIX.md) | the only valid H1–H6 definitions |
-| [OMEGA-2 statistical validity](docs/review/OMEGA2_STATISTICAL_VALIDITY.md) | diagnosis of the adaptive selector, alternatives A–E, the corrected fixed-claim design, guarantees and open owner decisions |
-| [Statistical-audit engine](tools/statistical-audit/README.md) | reproducible planning calculations: pinned dependencies, master seed, document checker, 19 tests |
+| [OMEGA-2 statistical validity](docs/review/OMEGA2_STATISTICAL_VALIDITY.md) | diagnosis of the adaptive selector, the two estimands of CR, alternatives A–E, the fixed-claim **proposal pending D-22**, the corrected comparison of D, F-B sensitivity and open owner decisions |
+| [Statistical-audit engine](tools/statistical-audit/README.md) | reproducible planning calculations: pinned dependencies, master seed, per-cell streams, document checker (9 rows / 22 values), 27 tests |
+| [Decision log](docs/DECISION_LOG.md) | DEC-018 is a **proposal** pending D-22; DEC-019 records the second OMEGA-2 pass |
 
 ## Core research question
 
