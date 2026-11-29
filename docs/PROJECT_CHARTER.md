@@ -10,6 +10,18 @@ NÉMESIS is not intended to reproduce a biological human brain. It is an artific
 
 Can an agent with a small initial computational footprint learn incrementally from experience, preserve useful knowledge, adapt to unfamiliar situations, and allocate computation selectively without its resource requirements growing in direct proportion to accumulated experience?
 
+## First flagship mission — life-simulation director
+
+NÉMESIS's first major integrated application, after the current cognitive research and MVP gates, is to act as the **Chief Simulation Intelligence** (informally, the game's "CEO") of a persistent life-simulation world populated by many autonomous, individually differentiated agents.
+
+The director will govern world-scale processes and allocate simulation resources; inhabitants will retain their own needs, goals, beliefs, memories, skills and relationships. The director must not micromanage every action or dictate a scripted story. A deterministic world engine remains authoritative for physics, time, economy, permissions and action validation.
+
+A large language model is **not mandatory** for the cognitive core. The research target is a compact, adaptive, brain-inspired architecture able to represent experience, predict consequences, learn skills, choose actions and coordinate without translating every decision into natural language. Language models may be optional at the dialogue or player-interface boundary.
+
+A key scaling hypothesis is to share compact neural mechanisms across many inhabitants while maintaining distinct per-agent states and memories, and to activate deeper computation only when events, uncertainty, urgency or expected value justify it. This must be tested against rule-based and independent-model baselines on matched hardware and tasks.
+
+This mission is a project direction, not a claim of human-brain equivalence, consciousness, proven superiority or a validated resource saving. Its complete research brief is [LIFE_SIMULATION_DIRECTOR.md](vision/LIFE_SIMULATION_DIRECTOR.md). It does not change the current MVP, hypothesis matrix or implementation gate.
+
 ## Research hypotheses
 
 These are hypotheses to test, not established facts:
