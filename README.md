@@ -125,7 +125,19 @@ that produced the documents — not independent and not peer review.
 | [Statistical-audit engine](tools/statistical-audit/README.md) | reproducible planning calculations: pinned dependencies, master seed, per-cell streams, document checker (9 rows / 22 values), 27 tests |
 | [Decision log](docs/DECISION_LOG.md) | DEC-018 is a **proposal** pending D-22; DEC-019 records the second OMEGA-2 pass |
 
-## Core research question
+## Fundamental research question
+
+> **Can we create an artificial neural architecture whose components are as small and computationally efficient as possible, yet which, through interaction and learning over time, develops increasingly complex cognitive capabilities collectively?**
+
+This is the central question NÉMESIS MCA must answer. It asks whether a population of minimal, adaptive neural components can acquire capabilities through their interactions, rather than relying on one large, monolithic model. The architecture must be evaluated as a whole: the capabilities of individual components, the capabilities that arise from their interaction, and the computational cost of both.
+
+### Primary deployment objective: run locally on a smartphone
+
+The first major engineering constraint is that the resulting AI should run **locally on an ordinary mobile phone**, without requiring a permanent cloud connection or a large external language model. The research must set and measure explicit budgets for RAM, CPU time, latency, storage, battery/energy use and thermal behavior. It must also measure capability and resource consumption together: an architecture is not more efficient if it saves resources by losing the ability to learn or solve tasks.
+
+The intended result is to investigate a potentially new class of compact, adaptive and collectively organized AI. Its novelty, intelligence and efficiency are research questions—not established achievements. No particular neural mechanism is assumed to be the winner, and human-like behavior is not evidence of consciousness or human-equivalent cognition.
+
+The previous supporting question remains relevant:
 
 > Can an artificial cognitive system learn progressively from a persistent world, keep useful
 > capabilities, and allocate its computation so that total cost does not grow in proportion to
