@@ -66,19 +66,30 @@ def wilson(k: int, n: int, z: float = Z95) -> Tuple[float, float, float]:
     return (p, max(0.0, centre - half), min(1.0, centre + half))
 
 
+# Zero-variance convention (OMEGA3-009), identical in the three t routines:
+#   one-sided test of mean > margin:  mean > margin -> p = 0
+#                                     mean < margin -> p = 1
+#                                     mean == margin -> p = 1 (no evidence)
+#   two-sided test centred at zero:   mean != 0 -> p = 0
+#                                     mean == 0 -> p = 1 (no evidence)
+# The statistic itself is reported as +-inf where the SD is zero; the p-value is
+# decided by the convention above, never by the sign of a 0/0.
+
+
 def t_one_sided(x: np.ndarray, margin: float) -> Tuple[np.ndarray, np.ndarray]:
     """One-sided paired t test of mean(x) > margin, vectorised over replicates.
 
     t = (mean(x) - margin) / (sd(x)/sqrt(n)),  df = n - 1,  p = P(T > t).
-    x has shape (R, n).  A zero-variance column is decided by the sign of
-    (mean - margin) and documented as such in the manifest.
+    x has shape (R, n).  Zero-variance columns follow the convention at the top
+    of this block: p = 0 above the margin, p = 1 at or below it.
     """
     n = x.shape[1]
     m = x.mean(axis=1)
     s = x.std(axis=1, ddof=1)
+    zero = s == 0.0
     with np.errstate(divide="ignore", invalid="ignore"):
-        t = np.where(s > 0.0, (m - margin) / (s / math.sqrt(n)), np.sign(m - margin) * np.inf)
-    p = np.where(np.isposinf(t), 0.0, np.where(np.isneginf(t), 1.0, stats.t.sf(t, n - 1)))
+        t = np.where(zero, np.sign(m - margin) * np.inf, (m - margin) / (s / math.sqrt(n)))
+    p = np.where(zero, np.where(m > margin, 0.0, 1.0), stats.t.sf(t, n - 1))
     return p, t
 
 
@@ -86,24 +97,32 @@ def t_cols(x: np.ndarray, margin=0.0) -> np.ndarray:
     """One-sided t statistics per column of x (R, n, m) -> p (R, m).
 
     Rows are independent campaigns, axis 1 are the n seeds, axis 2 the m
-    hypotheses measured on the same seeds.
+    hypotheses measured on the same seeds.  Zero-variance columns follow the
+    convention at the top of this block.
     """
     n = x.shape[1]
     m = x.mean(axis=1)
     s = x.std(axis=1, ddof=1)
+    zero = s == 0.0
     with np.errstate(divide="ignore", invalid="ignore"):
-        t = np.where(s > 0.0, (m - margin) / (s / math.sqrt(n)), np.sign(m - margin) * np.inf)
-    return np.where(np.isposinf(t), 0.0, np.where(np.isneginf(t), 1.0, stats.t.sf(t, n - 1)))
+        t = np.where(zero, np.sign(m - margin) * np.inf, (m - margin) / (s / math.sqrt(n)))
+    return np.where(zero, np.where(m > margin, 0.0, 1.0), stats.t.sf(t, n - 1))
 
 
 def t_two_sided_cols(x: np.ndarray) -> np.ndarray:
-    """Two-sided paired-t p-values per column of x (R, n, m) -> p (R, m)."""
+    """Two-sided paired-t p-values per column of x (R, n, m) -> p (R, m).
+
+    Zero-variance columns: p = 0 if the mean is not exactly zero (the difference
+    is certain), p = 1 if it is exactly zero (no evidence at all).
+    """
     n = x.shape[1]
     m = x.mean(axis=1)
     s = x.std(axis=1, ddof=1)
+    zero = s == 0.0
     with np.errstate(divide="ignore", invalid="ignore"):
-        t = np.where(s > 0.0, m / (s / math.sqrt(n)), np.sign(m) * np.inf)
-    return np.where(np.isinf(t), 0.0, 2.0 * stats.t.sf(np.abs(t), n - 1))
+        t = np.where(zero, np.sign(m) * np.inf, m / (s / math.sqrt(n)))
+    return np.where(zero, np.where(m == 0.0, 1.0, 0.0),
+                    2.0 * stats.t.sf(np.abs(t), n - 1))
 
 
 def holm_reject(p: np.ndarray, alpha: float = ALPHA) -> np.ndarray:
@@ -316,21 +335,59 @@ def infer_sd0(target_p_crp: float, mu0: float, n: int = 41, reps: int = 40000,
               measure_sd: float = MEASURE_SD, floor: float = FLOOR) -> float:
     """sd0 that reproduces a published P(branch CR') for the declared model.
 
-    Used only to document that a published branch probability implies a
-    different seed-level SD than the one printed next to it.
+    The seed-level draws are fixed once, before the search, and shared by every
+    candidate value (common random numbers).  The candidate enters only as a
+    scale, never as a seed, so the bisection compares candidates on the same
+    sample and the result is a monotone inversion of one fixed stream
+    (OMEGA3-007).  It is still a Monte Carlo inversion, not an independent
+    recovery: the same engine that produced the target inverts it.
     """
+    r = rng(9, "infer_sd0", reps, n)
+    Z = r.standard_normal((reps, n))
+    E = r.standard_normal((reps, n)) if measure_sd > 0 else None
     lo, hi = 0.5, 40.0
     for _ in range(40):
         mid = 0.5 * (lo + hi)
-        r = rng(9, int(round(mid * 1000)))
-        S0m = mu0 + mid * r.standard_normal((reps, n))
-        S0m = S0m + (measure_sd / math.sqrt(N_MEAS)) * r.standard_normal((reps, n))
+        S0m = mu0 + mid * Z
+        if E is not None:
+            S0m = S0m + (measure_sd / math.sqrt(N_MEAS)) * E
         p = float((S0m.min(axis=1) < floor).mean())
         if p > target_p_crp:
             hi = mid
         else:
             lo = mid
     return 0.5 * (lo + hi)
+
+
+def ratio_moments_diagnostic(mu0: float, sd0: float, mu_ds: float,
+                             sd_ds: float) -> Dict:
+    """Why E[CR] does not exist for CR = dS / S0 with a normal S0.
+
+    This is arithmetic, not a simulation.  For S0 ~ N(mu0, sd0^2) the density at
+    zero is phi(0) = exp(-mu0^2 / (2 sd0^2)) / (sd0 sqrt(2 pi)) > 0, so
+    P(|S0| < eps) > 0 for every eps > 0.  If dS has a density that is positive
+    and bounded away from zero on a neighbourhood of mu_ds != 0, then
+
+        E|CR| = E|dS| * E[1/|S0|]  and  E[1/|S0|] >= c * E[1/|S0| ; |S0|<eps]
+              = infinity,
+
+    because the integral of 1/|s| against a density bounded below near 0
+    diverges logarithmically.  Hence E[CR] and Var[CR] do not exist; the
+    "tail constant" reported here is the limit of t * P(|CR| > t), which is
+    finite and non-zero, the signature of an undefined mean.
+
+    A selection rule on S(0) does not remove this: choosing seeds after seeing
+    S(0) is not a truncation of the distribution (D-18).
+    """
+    phi0 = float(stats.norm.pdf(0.0, mu0, sd0))
+    p_nonpos = float(stats.norm.cdf(0.0, mu0, sd0))
+    m, s = mu_ds, sd_ds
+    e_abs_ds = s * math.sqrt(2.0 / math.pi) * math.exp(-0.5 * (m / s) ** 2) \
+        + m * (2.0 * float(stats.norm.cdf(m / s)) - 1.0)
+    return {"phi_s0_at_0": phi0, "p_s0_nonpositive_analytic": p_nonpos,
+            "e_abs_ds": e_abs_ds, "tail_constant_2_phi0_e_abs_ds": 2.0 * phi0 * e_abs_ds,
+            "e_cr": "undefined (does not exist)", "var_cr": "undefined (does not exist)",
+            "method": "analytic: positive density of S0 at 0 and dS bounded away from 0 near its mean"}
 
 
 # --------------------------------------------------------------------------
@@ -348,22 +405,95 @@ FORMULATIONS = {
 }
 
 
+def formulation_sample(mu_cr: float, mu0: float, sd0: float, mu_vd: float,
+                       n: int, reps: int, sd_cr: float = 0.30,
+                       sd_vd: float = 20.0, rho_cr_vd: float | None = None,
+                       measure_sd: float = 0.0, model: str = "normal_ratio",
+                       mu_ds: float | None = None, sd_ds: float = 12.0,
+                       rho_ds_vd: float | None = None, tag: int = 0) -> Dict:
+    """Draw one sample under the declared model, with named correlations.
+
+    model="normal_ratio"      CR ~ N(mu_cr, sd_cr^2), dS = CR * S0, and the
+                              parameter `rho_cr_vd` is corr(CR, VD) exactly.
+    model="ratio_of_normals"  dS ~ N(mu_ds, sd_ds^2) and CR = dS / S0.  Its
+                              correlation parameter is `rho_ds_vd` = corr(dS,
+                              VD); it is NOT corr(CR, VD).  Passing no
+                              `rho_ds_vd` is an error, and passing a
+                              `rho_cr_vd` to this model is an error: the model
+                              does not set the correlation of CR with VD.
+
+    The two models draw CR, dS and VD from *different* linear combinations on
+    purpose (OMEGA3-002).  Each correlation is built from its own independent
+    component, so the generated correlation is the one declared instead of the
+    perfect dependence an accidental shared draw would create.
+
+    Two independent random streams are used (OMEGA3-006):
+      `base`  the seed-level sample (S0, CR/dS, VD);
+      `meas`  the measurement noise of S(0).
+    Switching `measure_sd` on therefore keeps the base sample bit for bit and
+    only adds noise, so the paired comparison of the two branches is exact.
+    """
+    if model == "normal_ratio":
+        if rho_ds_vd is not None:
+            raise ValueError("rho_ds_vd names corr(dS, VD) of ratio_of_normals; "
+                             "the normal model takes rho_cr_vd = corr(CR, VD)")
+        rho = 0.5 if rho_cr_vd is None else float(rho_cr_vd)
+    elif model == "ratio_of_normals":
+        if rho_ds_vd is None:
+            raise ValueError("ratio_of_normals requires rho_ds_vd = corr(dS, VD); "
+                             "rho_cr_vd would name a magnitude this model does not set")
+        if rho_cr_vd is not None:
+            raise ValueError("ratio_of_normals does not take rho_cr_vd: it sets "
+                             "corr(dS, VD) = rho_ds_vd, not corr(CR, VD)")
+        rho = float(rho_ds_vd)
+    else:
+        raise ValueError(f"unknown model {model!r}")
+
+    base = rng(4, tag, model, n, int(round(rho * 100)), int(round(mu_cr * 1000)),
+               int(round(mu0 * 10)), int(round(mu_vd)), int(round(sd_cr * 1000)))
+    meas = rng(4, "meas", tag, n, int(round(mu0 * 10)))
+    Z = base.standard_normal((reps, n))
+    S0 = mu0 + sd0 * Z
+    if measure_sd > 0:
+        S0 = S0 + (measure_sd / math.sqrt(N_MEAS)) * meas.standard_normal((reps, n))
+    W1 = base.standard_normal((reps, n))
+    W2 = base.standard_normal((reps, n))
+    root = math.sqrt(max(0.0, 1.0 - rho ** 2))
+    if model == "normal_ratio":
+        CR = mu_cr + sd_cr * W1
+        dS = CR * S0
+        VD = mu_vd + sd_vd * (rho * W1 + root * W2)
+    else:
+        # dS is the unit-variance driver here, so corr(dS, VD) = rho exactly.
+        # Reusing the same combination for both variables would give rho^2, and
+        # reusing one draw for both would give perfect dependence (OMEGA3-002).
+        mean_ds = mu_cr * mu0 if mu_ds is None else mu_ds
+        dS = mean_ds + sd_ds * W1
+        VD = mu_vd + sd_vd * (rho * W1 + root * W2)
+        CR = dS / S0
+    return {"S0": S0, "CR": CR, "dS": dS, "VD": VD, "rho": rho, "model": model,
+            "rho_cr_vd": rho if model == "normal_ratio" else None,
+            "rho_ds_vd": rho if model == "ratio_of_normals" else None}
+
+
 def formulation_cell(mu_cr: float, mu0: float, sd0: float, mu_vd: float,
-                     n: int, reps: int, sd_cr: float = 0.30, sd_vd: float = 20.0,
-                     rho_cr_vd: float = 0.5, measure_sd: float = 0.0,
+                     n: int, reps: int, sd_cr: float = 0.30,                      sd_vd: float = 20.0, rho_cr_vd: float | None = None,
+                     measure_sd: float = 0.0,
                      alpha: float = ALPHA, tag: int = 0,
                      model: str = "normal_ratio", estimand: str = "mean_ratios",
-                     mu_ds: float | None = None, sd_ds: float = 12.0) -> Dict:
+                     mu_ds: float | None = None, sd_ds: float = 12.0,
+                     rho_ds_vd: float | None = None) -> Dict:
     """Power and error of the fixed-claim intersection-union tests.
 
     Two modelling choices are explicit arguments, because they answer different
-    questions and the documents must not mix them (OMEGA2-REV-001):
+    questions and the documents must not mix them (OMEGA2-REV-001, D-25):
 
-    model="normal_ratio"       CR ~ N(mu_cr, sd_cr^2), dS = CR * S0.
-                               The individual ratio is declared normal.
-    model="ratio_of_normals"   dS ~ N(mu_ds, sd_ds^2) independent of S0, so
-                               CR = dS / S0 is a ratio of normals: skewed,
-                               heavy tailed, undefined when S0 = 0.
+    model="normal_ratio"       CR ~ N(mu_cr, sd_cr^2), dS = CR * S0.  Normative
+                               model: E[CR] and Var[CR] exist and the t test is
+                               used on a quantity with a finite mean.
+    model="ratio_of_normals"   dS ~ N(mu_ds, sd_ds^2), CR = dS / S0.  Diagnostic
+                               only: S0 has positive density at 0, so E[CR]
+                               does not exist (see ratio_moments_diagnostic).
 
     estimand="mean_ratios"     the relative component tests E[CR_i] > 0.30:
                                a one-sided t on the individual ratios.
@@ -371,30 +501,18 @@ def formulation_cell(mu_cr: float, mu0: float, sd0: float, mu_vd: float,
                                linear contrast E[dS - 0.30*S0] > 0 (paired t).
 
     The same `tag` reuses the same simulated sample for both estimands, so the
-    comparison between them is paired.
+    comparison between them is paired.  The `sample_*` outputs are sample
+    statistics and are labelled as such: under `ratio_of_normals` they are not
+    estimates of population moments, because those moments do not exist.
 
     No branch, no selector: the claim is one fixed subset of the parameter
     space, so the IUT bound P(reject all) <= alpha holds mathematically whenever
     each marginal p-value is valid for its own null.
     """
-    r = rng(4, tag, n, int(round(mu_cr * 1000)), int(round(mu0 * 10)),
-            int(round(mu_vd)), int(round(rho_cr_vd * 100)))
-    Z = r.standard_normal((reps, n))
-    S0 = mu0 + sd0 * Z
-    if measure_sd > 0:
-        S0 = S0 + (measure_sd / math.sqrt(N_MEAS)) * r.standard_normal((reps, n))
-    W1 = r.standard_normal((reps, n))
-    W2 = r.standard_normal((reps, n))
-    VD = mu_vd + sd_vd * (rho_cr_vd * W1 + math.sqrt(1.0 - rho_cr_vd ** 2) * W2)
-    if model == "normal_ratio":
-        CR = mu_cr + sd_cr * W1
-        dS = CR * S0
-    elif model == "ratio_of_normals":
-        mean_ds = mu_cr * mu0 if mu_ds is None else mu_ds
-        dS = mean_ds + sd_ds * (rho_cr_vd * W1 + math.sqrt(1.0 - rho_cr_vd ** 2) * W2)
-        CR = dS / S0
-    else:
-        raise ValueError(f"unknown model {model!r}")
+    smp = formulation_sample(mu_cr, mu0, sd0, mu_vd, n, reps, sd_cr, sd_vd,
+                             rho_cr_vd, measure_sd, model, mu_ds, sd_ds,
+                             rho_ds_vd, tag)
+    S0, CR, dS, VD = smp["S0"], smp["CR"], smp["dS"], smp["VD"]
 
     if estimand == "mean_ratios":
         p_rel, _ = t_one_sided(CR, 0.30)
@@ -410,32 +528,75 @@ def formulation_cell(mu_cr: float, mu0: float, sd0: float, mu_vd: float,
         rej = np.ones(reps, dtype=bool)
         for c in conds:
             rej &= P[c] <= alpha
-        out[name] = cell(int(rej.sum()), reps)
+        # Provenance travels with every cell: which correlation was declared, in
+        # which model, at which measurement error (OMEGA3-001).
+        out[name] = cell(int(rej.sum()), reps, model=model,
+                         rho_cr_vd=smp["rho_cr_vd"], rho_ds_vd=smp["rho_ds_vd"],
+                         measure_sd=measure_sd, estimand=estimand)
     out["components"] = {k: cell(int((v <= alpha).sum()), reps) for k, v in P.items()}
     out["model"] = model
     out["estimand"] = estimand
-    out["mean_ds"] = float(dS.mean())
-    out["sd_ds"] = float(dS.std(ddof=1))
-    out["mean_cr"] = float(CR.mean())
-    out["mean_cr_campaign"] = float(CR.mean(axis=1).mean())
-    out["ratio_of_means"] = float(dS.mean() / S0.mean())
-    out["skew_cr"] = float(stats.skew(CR.ravel()))
-    out["kurt_cr"] = float(stats.kurtosis(CR.ravel()))
+    out["moments"] = ("population moments exist: the relative quantity is normal"
+                      if model == "normal_ratio" else
+                      "sample statistics only: E[CR] does not exist because S0 has "
+                      "positive density at 0")
+    out["rho_requested"] = smp["rho"]
+    out["rho_cr_vd"] = smp["rho_cr_vd"]
+    out["rho_ds_vd"] = smp["rho_ds_vd"]
+    out["corr_cr_vd"] = float(np.corrcoef(CR.ravel(), VD.ravel())[0, 1])
+    out["corr_ds_vd"] = float(np.corrcoef(dS.ravel(), VD.ravel())[0, 1])
+    out["corr_s0_ds"] = float(np.corrcoef(S0.ravel(), dS.ravel())[0, 1])
+    out["corr_s0_cr"] = float(np.corrcoef(S0.mean(axis=1), CR.mean(axis=1))[0, 1])
+    out["sample_mean_ds"] = float(dS.mean())
+    out["sample_sd_ds"] = float(dS.std(ddof=1))
+    out["sample_mean_cr"] = float(CR.mean())
+    out["sample_mean_cr_campaign"] = float(CR.mean(axis=1).mean())
+    out["sample_ratio_of_means"] = float(dS.mean() / S0.mean())
+    out["sample_skew_cr"] = float(stats.skew(CR.ravel()))
+    out["sample_kurt_cr"] = float(stats.kurtosis(CR.ravel()))
     out["p_cr_negative"] = float((CR < 0).mean())
     out["p_s0_nonpositive"] = float((S0 <= 0).mean())
-    out["corr_s0_cr"] = float(np.corrcoef(S0.mean(axis=1), CR.mean(axis=1))[0, 1])
     return out
 
 
 def min_n_formulation(name: str, mu_cr: float, mu0: float, sd0: float,
                       mu_vd: float, reps: int, target: float = 0.80,
-                      n_lo: int = 28, n_hi: int = 260) -> Dict:
-    """Smallest n whose point estimate and Wilson lower bound reach target."""
+                      n_lo: int = 28, n_hi: int = 260, step: int = 1,
+                      sd_cr: float = 0.30, sd_vd: float = 20.0,
+                      rho_cr_vd: float | None = 0.5, measure_sd: float = 0.0,
+                      alpha: float = ALPHA, model: str = "normal_ratio",
+                      estimand: str = "mean_ratios", mu_ds: float | None = None,
+                      sd_ds: float = 12.0, rho_ds_vd: float | None = None,
+                      tag: int = 21) -> Dict:
+    """Smallest n whose point estimate and Wilson lower bound reach target.
+
+    The search propagates every parameter it is given: the correlation, the
+    model, the estimand, the measurement error, the planning values and the
+    reproducibility tag all reach `formulation_cell` (OMEGA3-001/002).  The
+    default `step` is 1, so no integer size is skipped: the odd sizes 35 and 36
+    are the ones that matter for F-B.  The returned `params` record is the full
+    description of the search, so two runs can be told apart by inspection.
+
+    `point` and `wilson_lower` are reported separately and neither is a
+    guarantee: one is where the point estimate crossed the target, the other is
+    where the lower confidence bound did.
+    """
     conds = FORMULATIONS[name]
+    if not conds:
+        raise ValueError(f"unknown formulation {name!r}")
+    params = {"formulation": name, "conditions": list(conds), "mu_cr": mu_cr,
+              "mu0": mu0, "sd0": sd0, "mu_vd": mu_vd, "reps": reps,
+              "target": target, "n_lo": n_lo, "n_hi": n_hi, "step": step,
+              "sd_cr": sd_cr, "sd_vd": sd_vd, "rho_cr_vd": rho_cr_vd,
+              "rho_ds_vd": rho_ds_vd, "measure_sd": measure_sd, "alpha": alpha,
+              "model": model, "estimand": estimand, "mu_ds": mu_ds,
+              "sd_ds": sd_ds, "tag": tag}
     point = lower = None
     trace = {}
-    for n in range(n_lo, n_hi + 1, 2):
-        c = formulation_cell(mu_cr, mu0, sd0, mu_vd, n, reps, tag=21)[name]
+    for n in range(n_lo, n_hi + 1, step):
+        c = formulation_cell(mu_cr, mu0, sd0, mu_vd, n, reps, sd_cr, sd_vd,
+                             rho_cr_vd, measure_sd, alpha, tag, model, estimand,
+                             mu_ds, sd_ds, rho_ds_vd)[name]
         trace[n] = c
         if point is None and c["p"] >= target:
             point = n
@@ -443,7 +604,8 @@ def min_n_formulation(name: str, mu_cr: float, mu0: float, sd0: float,
             lower = n
         if point is not None and lower is not None and n > point + 6:
             break
-    return {"point": point, "wilson_lower": lower, "trace": trace}
+    return {"point": point, "wilson_lower": lower, "step": step,
+            "params": params, "trace": trace}
 
 
 # --------------------------------------------------------------------------
@@ -689,8 +851,35 @@ def run_all(reps: int = 20000, reps_sweep: int = 8000, reps_min: int = 20000,
         for mu_cr in (0.30, 0.375, 0.45, 0.60, 1.00):
             err[f"{mu_cr}"] = formulation_cell(mu_cr, 40.0, 12.0, 20.0, 41, reps, tag=44)
         S["formulations_null"] = err
-        S["minn"] = {name: min_n_formulation(name, 0.45, 40.0, 12.0, 20.0, reps_min, n_hi=220)
-                     for name in ("F_A_abs_vd", "F_B_rel_vd", "F_C_all3")}
+        # The minimum size is searched over every integer and with the
+        # correlation propagated (OMEGA3-001).  The three formulations share the
+        # planning correlation rho(CR, VD) = 0.5; fb_minn below reports both
+        # correlations explicitly, each on its own stream.
+        S["minn"] = {
+            name: min_n_formulation(name, 0.45, 40.0, 12.0, 20.0, reps_min,
+                                    n_hi=240, rho_cr_vd=0.5)
+            for name in ("F_A_abs_vd", "F_B_rel_vd", "F_C_all3")
+        }
+        S["fb_minn"] = {
+            "rho0.0": min_n_formulation("F_B_rel_vd", 0.45, 40.0, 12.0, 20.0,
+                                        reps_min, rho_cr_vd=0.0),
+            "rho0.5": min_n_formulation("F_B_rel_vd", 0.45, 40.0, 12.0, 20.0,
+                                        reps_min, rho_cr_vd=0.5),
+        }
+        # Shape diagnostic of the ratio model: its generated correlations and the
+        # analytic reason why E[CR] does not exist (D-25, OMEGA3-004).
+        ratio_cell = formulation_cell(0.45, 40.0, 12.0, 20.0, 41, reps,
+                                      model="ratio_of_normals", mu_ds=18.0,
+                                      sd_ds=12.0, rho_ds_vd=0.5, tag=62)
+        S["ratio_model_diagnostics"] = {
+            "moments": ratio_moments_diagnostic(40.0, 12.0, 18.0, 12.0),
+            "rho_ds_vd_requested": 0.5,
+            "corr_ds_vd_generated": ratio_cell["corr_ds_vd"],
+            "corr_cr_vd_generated": ratio_cell["corr_cr_vd"],
+            "components": ratio_cell["components"],
+            "status": "diagnostic only: shape, tails and sensitivity; no population "
+                      "moment and no power of a test on a mean that does not exist",
+        }
         # Error control of the fixed claims at their own boundary (mu_CR = 0.30 for
         # the relative clause; mu_dS = 15 for the absolute one), several path points.
         S["formulations_error"] = {
@@ -728,12 +917,13 @@ def run_all(reps: int = 20000, reps_sweep: int = 8000, reps_min: int = 20000,
                 0.45, 40.0, 12.0, 20.0, 41, reps, estimand="mean_ratios", tag=61),
             "plan_ratio_of_means_normal_model": formulation_cell(
                 0.45, 40.0, 12.0, 20.0, 41, reps, estimand="ratio_of_means", tag=61),
+            # The diagnostic model states corr(dS, VD); it cannot state corr(CR, VD).
             "plan_mean_ratios_ratio_model": formulation_cell(
                 0.45, 40.0, 12.0, 20.0, 41, reps, model="ratio_of_normals", mu_ds=18.0,
-                sd_ds=12.0, estimand="mean_ratios", tag=62),
+                sd_ds=12.0, rho_ds_vd=0.5, estimand="mean_ratios", tag=62),
             "plan_ratio_of_means_ratio_model": formulation_cell(
                 0.45, 40.0, 12.0, 20.0, 41, reps, model="ratio_of_normals", mu_ds=18.0,
-                sd_ds=12.0, estimand="ratio_of_means", tag=62),
+                sd_ds=12.0, rho_ds_vd=0.5, estimand="ratio_of_means", tag=62),
             # boundary cells: the null of each estimand is true in its own units
             "rel_boundary_mean_ratios": formulation_cell(
                 0.30, 40.0, 12.0, 20.0, 41, reps, estimand="mean_ratios", tag=63),
@@ -746,16 +936,15 @@ def run_all(reps: int = 20000, reps_sweep: int = 8000, reps_min: int = 20000,
         # (10) Measurement error of S(0): five measurements with SD 3 points
         # (OMEGA2-REV-005).  It enters dS only; the relative clause uses CR, the
         # VD clause uses neither, so the two clauses must react differently.
-        S["measure_error"] = {
-            f"{label}_measure0": formulation_cell(mu_cr, 40.0, 12.0, 20.0, n, reps,
-                                                 measure_sd=0.0, tag=65)
-            for label, (mu_cr, n) in {"n41": (0.45, 41), "n126": (0.45, 126)}.items()
-        }
-        S["measure_error"].update({
-            f"{label}_measure3": formulation_cell(mu_cr, 40.0, 12.0, 20.0, n, reps,
-                                                 measure_sd=MEASURE_SD, tag=66)
-            for label, (mu_cr, n) in {"n41": (0.45, 41), "n126": (0.45, 126)}.items()
-        })
+        # Both branches share the SAME tag, hence the same base stream: the
+        # measurement noise has its own stream, so the pair is exactly paired and
+        # the relative clause is bit-identical (OMEGA3-006).
+        S["measure_error"] = {}
+        for label, (mu_cr, n) in {"n41": (0.45, 41), "n126": (0.45, 126)}.items():
+            S["measure_error"][f"{label}_measure0"] = formulation_cell(
+                mu_cr, 40.0, 12.0, 20.0, n, reps, measure_sd=0.0, tag=65)
+            S["measure_error"][f"{label}_measure3"] = formulation_cell(
+                mu_cr, 40.0, 12.0, 20.0, n, reps, measure_sd=MEASURE_SD, tag=65)
         # Effect of measurement error on the absolute clause at its own boundary.
         S["measure_error_boundary"] = {
             "abs_boundary_measure0": formulation_cell(0.375, 40.0, 12.0, 20.0, 41, reps,
@@ -789,11 +978,7 @@ def run_all(reps: int = 20000, reps_sweep: int = 8000, reps_min: int = 20000,
                                                        sd_vd=28.0, rho_cr_vd=0.0, tag=77),
             },
         }
-        # Seeds needed for 0.80 for F-B under two correlation assumptions.
-        S["fb_minn"] = {
-            "rho0.0": min_n_formulation("F_B_rel_vd", 0.45, 40.0, 12.0, 20.0, reps_min),
-            "rho0.5": S["minn"]["F_B_rel_vd"],
-        }
+
     return S
 
 
@@ -809,6 +994,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     a = ap.parse_args(argv)
     reps, rs, rm = (2000, 1000, 1000) if a.quick else (a.reps, a.reps_sweep, a.reps_min)
     S = run_all(reps, rs, rm, a.sections.split(","))
+    import hashlib
+    import os
     S["_meta"] = {
         "master_seed": MASTER_SEED,
         "generator": "numpy.random.PCG64 via SeedSequence([MASTER_SEED, *cell])",
@@ -819,12 +1006,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         "reps": reps, "reps_sweep": rs, "reps_min": rm,
         "wilson_z": Z95, "alpha": ALPHA,
         "sections": sorted(a.sections.split(",")),
+        "streams": {"base": "rng(4, tag, model, n, rho, mu_cr, mu0, mu_vd, sd_cr)",
+                    "measurement_error": "rng(4, 'meas', tag, n, mu0)"},
+        "zero_variance_convention": (
+            "one-sided: mean>margin -> p=0, mean<=margin -> p=1; "
+            "two-sided: mean!=0 -> p=0, mean==0 -> p=1"),
+        "moment_conventions": {
+            "normal_ratio": "population moments exist (normal CR)",
+            "ratio_of_normals": "sample statistics only; E[CR] and Var[CR] do not exist",
+            "s0_floor": "selection rule, not a truncation of the S(0) distribution (D-18)"},
+        "script_sha256": hashlib.sha256(
+            open(os.path.abspath(__file__), "rb").read()).hexdigest(),
     }
-    import os
+    body = json.dumps(S, indent=1, sort_keys=True)
+    S["_meta"]["results_body_sha256"] = hashlib.sha256(body.encode("utf-8")).hexdigest()
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(S, fh, indent=1, sort_keys=True)
     print(f"wrote {a.out}")
+    print(f"script_sha256  {S['_meta']['script_sha256']}")
+    print(f"results_sha256 {S['_meta']['results_body_sha256']}")
     if a.print:
         print(json.dumps(S, indent=1, sort_keys=True))
     return 0

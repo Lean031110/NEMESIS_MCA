@@ -12,6 +12,7 @@ of the declared model.
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import sys
@@ -86,27 +87,42 @@ class TestOneSidedT(unittest.TestCase):
 
 
 class TestIUT(unittest.TestCase):
-    """Mathematical property checked by simulation: a fixed-claim IUT is at
-    level alpha in every configuration where at least one condition is null."""
+    """A fixed-claim IUT is at level alpha when at least one clause is null.
 
-    def _rate(self, mu_cr, mu0, mu_vd, reps=6000, tag=1):
-        c = o.formulation_cell(mu_cr, mu0, 0.5 if mu0 < 25 else 12.0, mu_vd, 41, reps, tag=tag)
-        return c
+    Each configuration puts one clause exactly on its boundary and makes the
+    other clauses reject almost surely, so the rate of the whole conjunction is
+    the level of the null clause.  The criterion is two-sided: the Wilson
+    interval of the observed rate must contain 0.05.  A routine that always
+    returns 0 (interval [0; 0,0002]) or always 1 ([0,9998; 1]) fails; the old
+    one-sided `rate <= 0.05 + tolerance` assertion accepted both (OMEGA3-008).
+    """
+
+    def assert_level(self, c, alpha=0.05):
+        p, lo, hi = o.wilson(c["k"], c["n"])
+        self.assertLessEqual(lo, alpha, f"rate {p:.4f}: interval [{lo:.4f}; {hi:.4f}] is above alpha")
+        self.assertGreaterEqual(hi, alpha, f"rate {p:.4f}: interval [{lo:.4f}; {hi:.4f}] is below alpha")
 
     def test_absolute_clause_at_its_boundary(self):
-        c = self._rate(0.75, 20.0, 25.0, tag=31)   # E[dS] = 15 exactly
-        self.assertAlmostEqual(c["mean_ds"], 15.0, delta=0.2)
-        self.assertLessEqual(c["F_A_abs_vd"]["p"], 0.05 + 0.02)
-        self.assertLessEqual(c["F_C_all3"]["p"], 0.05 + 0.02)
+        # mu0 = 20, mu_CR = 0.75 -> E[dS] = 15 exactly; VD rejects almost surely.
+        c = o.formulation_cell(0.75, 20.0, 0.5, 25.0, 41, 20000, tag=31)
+        self.assertAlmostEqual(c["sample_mean_ds"], 15.0, delta=0.2)
+        self.assertGreater(c["components"]["vd"]["p"], 0.98)
+        self.assert_level(c["F_A_abs_vd"])
+        self.assert_level(c["F_C_all3"])
 
     def test_relative_clause_at_its_boundary(self):
-        c = self._rate(0.30, 40.0, 20.0, tag=32)
-        self.assertLessEqual(c["F_B_rel_vd"]["p"], 0.05 + 0.02)
+        # mu_CR = 0.30 exactly; VD is far from its own boundary.
+        c = o.formulation_cell(0.30, 40.0, 12.0, 30.0, 41, 20000, tag=32)
+        self.assertGreater(c["components"]["vd"]["p"], 0.98)
+        self.assert_level(c["F_B_rel_vd"])
 
     def test_vd_clause_at_its_boundary(self):
-        c = self._rate(0.45, 40.0, 10.0, tag=33)
-        self.assertLessEqual(c["F_A_abs_vd"]["p"], 0.05 + 0.02)
-        self.assertLessEqual(c["F_B_rel_vd"]["p"], 0.05 + 0.02)
+        # mu_VD = 10 exactly; both other clauses reject almost surely.
+        c = o.formulation_cell(0.60, 40.0, 12.0, 10.0, 41, 20000, tag=33)
+        self.assertGreater(c["components"]["rel"]["p"], 0.98)
+        self.assertGreater(c["components"]["abs"]["p"], 0.98)
+        self.assert_level(c["F_A_abs_vd"])
+        self.assert_level(c["F_B_rel_vd"])
 
 
 class TestSelector(unittest.TestCase):
@@ -132,9 +148,14 @@ class TestSelector(unittest.TestCase):
         c = o.adaptive_cell(40.0, 12.0, 0.30, 10.0, reps=6000, rho_s0_cr=0.5, tag=43)
         self.assertGreater(c["e_comp_in_cr"]["p"], 0.06)
 
-    def test_infer_sd0_recovers_the_declared_value(self):
-        sd = o.infer_sd0(0.8714, 40.0, reps=40000)
-        self.assertAlmostEqual(sd, 12.0, delta=0.8)
+    def test_infer_sd0_inverts_one_fixed_stream(self):
+        # The candidate value is a scale on one fixed set of draws (common random
+        # numbers), so the inversion is deterministic and repeating it is exact.
+        # It is NOT an independent recovery: the same engine produced the target.
+        a = o.infer_sd0(0.8714, 40.0, reps=20000)
+        b = o.infer_sd0(0.8714, 40.0, reps=20000)
+        self.assertEqual(a, b)
+        self.assertAlmostEqual(a, 12.0, delta=0.8)
 
 
 class TestThresholds(unittest.TestCase):
@@ -197,33 +218,204 @@ class TestEstimand(unittest.TestCase):
         self.assertLessEqual(ratio_means["F_B_rel_vd"]["p"], 0.07)
 
     def test_ratio_of_normals_model_is_not_the_normal_model(self):
-        # When the gain is normal and S(0) is normal, CR = dS / S(0) is skewed
-        # with a heavy left tail; the declared normal model does not reproduce it.
-        c = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000,
-                               model="ratio_of_normals", mu_ds=18.0, sd_ds=12.0, tag=93)
-        self.assertGreater(c["skew_cr"], 0.5)
-        self.assertGreater(c["p_cr_negative"], 0.0)
+        # Under ratio_of_normals the generated CR has a heavy left tail while the
+        # normal model does not.  The old version asserted skewness > 0.5, i.e.
+        # the sign of a statistic that does not even estimate a population
+        # third moment here; the reference is now corr(dS, VD), the declared
+        # parameter of that model (OMEGA3-002, OMEGA3-005).
+        ratio = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000,
+                                   model="ratio_of_normals", mu_ds=18.0, sd_ds=12.0,
+                                   rho_ds_vd=0.5, tag=93)
+        normal = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000, tag=93)
+        self.assertAlmostEqual(ratio["corr_ds_vd"], 0.5, delta=0.02)
+        self.assertGreater(ratio["p_cr_negative"], normal["p_cr_negative"])
+        self.assertIn("does not exist", ratio["moments"])
+        self.assertIn("moments exist", normal["moments"])
 
 
 class TestMeasurementError(unittest.TestCase):
-    """Five measurements with SD 3 points enter dS and only dS (OMEGA2-REV-005)."""
+    """Five measurements with SD 3 points enter S(0) and only S(0).
 
-    def test_relative_clause_is_unaffected(self):
-        # The relative clause never reads S(0), so its power must not move.
+    The base sample and the measurement noise are drawn from two independent
+    streams, so the two branches share the base sample exactly (OMEGA3-006).
+    The check is an identity on the arrays, not a comparison of two powers that
+    happen to be close.
+    """
+
+    def test_the_two_branches_share_exactly_the_same_base_sample(self):
+        clean = o.formulation_sample(0.45, 40.0, 12.0, 20.0, 41, 4000,
+                                     measure_sd=0.0, tag=7)
+        noisy = o.formulation_sample(0.45, 40.0, 12.0, 20.0, 41, 4000,
+                                     measure_sd=o.MEASURE_SD, tag=7)
+        # The measurement error enters S(0) only, so CR and VD are the same
+        # arrays in both branches; the difference is a mean-zero noise term of
+        # the declared size on S(0) and therefore on dS.
+        for key in ("CR", "VD"):
+            self.assertTrue(np.array_equal(clean[key], noisy[key]),
+                            f"{key} changed when the measurement error was enabled")
+        self.assertFalse(np.array_equal(clean["S0"], noisy["S0"]))
+        self.assertFalse(np.array_equal(clean["dS"], noisy["dS"]))
+        added = noisy["S0"] - clean["S0"]
+        self.assertAlmostEqual(float(added.mean()), 0.0, delta=0.01)
+        self.assertAlmostEqual(float(added.std(ddof=1)), o.MEASURE_SD / math.sqrt(o.N_MEAS),
+                               delta=0.01)
+        self.assertAlmostEqual(float((noisy["dS"] - clean["dS"]).mean()), 0.0, delta=0.2)
+
+    def test_relative_and_vd_clauses_are_bit_identical(self):
+        # Same tag = same base stream, so the counts are equal as integers, not
+        # merely close.  Only dS (the absolute clause) can move.
         clean = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000, measure_sd=0.0, tag=94)
-        noisy = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000, measure_sd=3.0, tag=95)
-        self.assertAlmostEqual(clean["F_B_rel_vd"]["p"], noisy["F_B_rel_vd"]["p"],
-                               delta=0.02)
+        noisy = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000,
+                                   measure_sd=o.MEASURE_SD, tag=94)
+        self.assertEqual(clean["components"]["rel"]["k"], noisy["components"]["rel"]["k"])
+        self.assertEqual(clean["components"]["vd"]["k"], noisy["components"]["vd"]["k"])
 
     def test_measurement_error_barely_moves_the_absolute_clause(self):
         # Five measurements with SD 3 add 3^2/5 = 1.8 to Var(S(0)), about 1 % of
-        # the 12^2 between-seed variance, so the power change is below Monte Carlo
-        # noise.  That is the measured answer: the declared error is not what
-        # limits the absolute clause, its effect size is.
+        # the 12^2 between-seed variance.  That is the measured answer: the
+        # declared error is not what limits the absolute clause, its effect size is.
         clean = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000, measure_sd=0.0, tag=94)
-        noisy = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000, measure_sd=3.0, tag=95)
+        noisy = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 6000,
+                                   measure_sd=o.MEASURE_SD, tag=94)
         self.assertLess(abs(noisy["F_A_abs_vd"]["p"] - clean["F_A_abs_vd"]["p"]), 0.03)
-        self.assertAlmostEqual(noisy["mean_ds"], clean["mean_ds"], delta=0.3)
+        self.assertLess(abs(noisy["sample_mean_ds"] - clean["sample_mean_ds"]), 0.1)
+
+
+class TestZeroVariance(unittest.TestCase):
+    """The zero-variance convention is explicit and identical in all three t
+    routines (OMEGA3-009).  Constant data are not "missing": the test has an
+    answer."""
+
+    def test_one_sided(self):
+        at = np.full((3, 5), 0.4)
+        self.assertTrue((o.t_one_sided(at, 0.4)[0] == 1.0).all())   # exactly at margin
+        self.assertTrue((o.t_one_sided(at, 0.3)[0] == 0.0).all())   # above
+        self.assertTrue((o.t_one_sided(at, 0.5)[0] == 1.0).all())   # below
+
+    def test_one_sided_columns(self):
+        at = np.full((2, 5, 2), 0.4)
+        self.assertTrue((o.t_cols(at, 0.4) == 1.0).all())
+        self.assertTrue((o.t_cols(at, 0.3) == 0.0).all())
+        self.assertTrue((o.t_cols(at, 0.5) == 1.0).all())
+
+    def test_two_sided(self):
+        zero = np.zeros((2, 5, 2))
+        nonzero = np.full((2, 5, 2), 0.4)
+        self.assertTrue((o.t_two_sided_cols(zero) == 1.0).all())
+        self.assertTrue((o.t_two_sided_cols(nonzero) == 0.0).all())
+
+
+class TestCorrelationPropagation(unittest.TestCase):
+    """The generated correlation is the declared one, and the two models name
+    different magnitudes (OMEGA3-002, OMEGA3-003).
+
+    Tolerances are ten Monte Carlo standard errors: with 8000 replicates of 41
+    seeds, sd(corr) = (1-rho^2)/sqrt(328000) <= 0.0014.
+    """
+
+    def test_normal_model_generates_the_declared_cr_vd_correlation(self):
+        for rho in (0.0, 0.5, 0.9):
+            c = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 8000,
+                                   rho_cr_vd=rho, tag=101)
+            self.assertAlmostEqual(c["corr_cr_vd"], rho, delta=0.01)
+            self.assertIsNone(c["rho_ds_vd"])
+
+    def test_ratio_model_generates_the_declared_ds_vd_correlation(self):
+        c = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 8000,
+                               model="ratio_of_normals", mu_ds=18.0, sd_ds=12.0,
+                               rho_ds_vd=0.5, tag=102)
+        self.assertAlmostEqual(c["corr_ds_vd"], 0.5, delta=0.01)
+        # corr(CR, VD) is a different quantity once CR = dS / S(0); the perfect
+        # dependence of the old generator would put it at 1.0.
+        self.assertLess(abs(c["corr_cr_vd"]), 0.2)
+        self.assertGreater(abs(c["corr_cr_vd"] - c["corr_ds_vd"]), 0.2)
+
+    def test_ratio_model_rejects_the_normal_model_parameter_name(self):
+        with self.assertRaises(ValueError):
+            o.formulation_sample(0.45, 40.0, 12.0, 20.0, 41, 100,
+                                 model="ratio_of_normals", mu_ds=18.0, rho_cr_vd=0.5)
+        with self.assertRaises(ValueError):
+            o.formulation_sample(0.45, 40.0, 12.0, 20.0, 41, 100,
+                                 model="ratio_of_normals", mu_ds=18.0)
+        with self.assertRaises(ValueError):
+            o.formulation_sample(0.45, 40.0, 12.0, 20.0, 41, 100, rho_ds_vd=0.5)
+
+    def test_the_two_models_are_not_the_same_generator(self):
+        normal = o.formulation_sample(0.45, 40.0, 12.0, 20.0, 41, 2000, tag=103)
+        ratio = o.formulation_sample(0.45, 40.0, 12.0, 20.0, 41, 2000,
+                                     model="ratio_of_normals", mu_ds=18.0,
+                                     rho_ds_vd=0.5, tag=103)
+        self.assertFalse(np.array_equal(normal["CR"], ratio["CR"]))
+
+
+class TestMinNFormulation(unittest.TestCase):
+    """The minimum-size search propagates its parameters and skips no integer
+    (OMEGA3-001)."""
+
+    def _run(self, rho, n_hi=30, reps=2000):
+        return o.min_n_formulation("F_B_rel_vd", 0.45, 40.0, 12.0, 20.0, reps,
+                                   n_lo=28, n_hi=n_hi, rho_cr_vd=rho)
+
+    def test_every_integer_is_visited_and_recorded(self):
+        m = self._run(0.0, n_hi=32)
+        self.assertEqual(sorted(m["trace"]), [28, 29, 30, 31, 32])
+        self.assertEqual(m["step"], 1)
+        self.assertEqual(m["params"]["step"], 1)
+        self.assertEqual(m["params"]["rho_cr_vd"], 0.0)
+        self.assertEqual(m["params"]["formulation"], "F_B_rel_vd")
+
+    def test_the_correlation_reaches_the_cell(self):
+        z = self._run(0.0)
+        h = self._run(0.5)
+        self.assertEqual(z["trace"][28]["rho_cr_vd"], 0.0)
+        self.assertEqual(h["trace"][28]["rho_cr_vd"], 0.5)
+        self.assertIsNot(z["trace"][28], h["trace"][28])
+        # Different correlation -> different stream -> different rejections.
+        # The generated correlation itself is checked in TestCorrelationPropagation.
+        self.assertNotEqual(z["trace"][28]["k"], h["trace"][28]["k"])
+
+    def test_published_fb_minima_are_two_independent_searches(self):
+        # Regression on the recorded run: the two correlations must carry their
+        # own parameter record and their own trace, and odd sizes must exist.
+        path = os.path.join(os.path.dirname(__file__), "..", "results", "omega2_results.json")
+        with open(path, encoding="utf-8") as fh:
+            fb = json.load(fh)["fb_minn"]
+        self.assertEqual(fb["rho0.0"]["params"]["rho_cr_vd"], 0.0)
+        self.assertEqual(fb["rho0.5"]["params"]["rho_cr_vd"], 0.5)
+        self.assertNotEqual(fb["rho0.0"]["trace"], fb["rho0.5"]["trace"])
+        for key in ("rho0.0", "rho0.5"):
+            self.assertEqual(fb[key]["step"], 1)
+            self.assertIn("35", fb[key]["trace"])
+            self.assertIn(str(fb[key]["point"]), fb[key]["trace"])
+            self.assertIn(str(fb[key]["wilson_lower"]), fb[key]["trace"])
+
+    def test_point_estimate_and_wilson_bound_are_kept_apart(self):
+        m = self._run(0.0, n_hi=40, reps=4000)
+        self.assertLessEqual(m["point"], m["wilson_lower"])
+        self.assertGreaterEqual(m["trace"][m["point"]]["p"], 0.80)
+
+
+class TestRatioModelMoments(unittest.TestCase):
+    """E[CR] does not exist under ratio_of_normals, and the reason is analytic.
+
+    The engine reports the density of S(0) at zero and the limit of
+    t*P(|CR|>t); it does not "test" non-convergence of a sample mean.
+    """
+
+    def test_the_density_at_zero_is_positive(self):
+        d = o.ratio_moments_diagnostic(40.0, 12.0, 18.0, 12.0)
+        self.assertAlmostEqual(d["phi_s0_at_0"], 1.2852e-4, delta=1e-7)
+        self.assertGreater(d["phi_s0_at_0"], 0.0)
+        self.assertGreater(d["tail_constant_2_phi0_e_abs_ds"], 0.0)
+        self.assertIn("undefined", d["e_cr"])
+        self.assertAlmostEqual(d["p_s0_nonpositive_analytic"], 4.2906e-4, delta=1e-7)
+
+    def test_the_ratio_cell_labels_sample_statistics_as_such(self):
+        c = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 41, 4000,
+                               model="ratio_of_normals", mu_ds=18.0, rho_ds_vd=0.5, tag=104)
+        self.assertIn("does not exist", c["moments"])
+        self.assertIn("sample_mean_cr", c)
+        self.assertNotIn("mean_cr", c)
 
 
 class TestOptionD(unittest.TestCase):

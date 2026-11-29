@@ -8,15 +8,16 @@ can be recomputed by someone who is not the author.
 ## Scope and phase gate
 
 `AGENTS.md` restricts the research phase to documentation and forbids "simulation code".
-This directory was added **without express authorisation**: the OMEGA-2 instruction asked for
-the exact calculation code to be kept, with automated tests, and in the same document forbade
-adding scripts. That contradiction was resolved in favour of reproducibility, and the result is
-recorded as a **scope expansion pending ratification** in
-`docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §7.2 and `docs/review/FINAL_COHERENCE_REVIEW.md`
-§13.1 (OMEGA2-REV-009). It is:
+This directory was added **without express authorisation** in the OMEGA-2 round and registered
+as a scope expansion pending ratification. **The owner ratified it on 2026-11-29 (D-24)**, as a
+research and verification tool that stays outside the product. See
+`docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §7.2 and `DECISION_LOG` DEC-020. Limits that D-24
+does not lift:
 
 - **isolated**: nothing under `src/`, no import from the future application, no build step;
 - **audit tooling only**: it computes sampling distributions of the *design*, not of NÉMESIS;
+- **not a runtime component**: no place in the cognitive architecture or the learning
+  mechanisms of the product;
 - **free of paid services**: NumPy and SciPy, installed from the lockfile below.
 
 It is not an implementation of NÉMESIS and it produces no evidence about the system.
@@ -35,8 +36,11 @@ pip install -r requirements.txt          # numpy==2.5.5, scipy==1.18.1
 ## Run
 
 ```bash
-# full reproduction, ~2 minutes on one core, writes results/omega2_results.json
+# full reproduction, ~4 min 30 s on one core, writes results/omega2_results.json
 python omega_sim.py --sections all
+
+# record hashes, versions, seeds and per-cell counts next to the JSON
+python make_manifest.py
 
 # fast smoke run (2 000 replicates per cell) to check that the code executes
 python omega_sim.py --quick --sections all
@@ -44,7 +48,7 @@ python omega_sim.py --quick --sections all
 # compare the published numbers with a fresh run (exit status 1 on discrepancy)
 python check_documents.py
 
-# automated checks of the statistical claims (27 tests, ~3 s)
+# automated checks of the statistical claims (41 tests, ~4 s)
 python -m unittest discover -s tests -v
 ```
 
@@ -61,13 +65,27 @@ questions and must not be mixed:
 
 | Argument | Value | What it means |
 |---|---|---|
-| `estimand` | `mean_ratios` (default) | tests `E[CR_i] > 0.30`: a one-sided t on the individual ratios. **This is the definition in `HYPOTHESIS_MATRIX` §2.3** |
-| | `ratio_of_means` | tests `E[dS]/E[S0] > 0.30`, i.e. the linear contrast `E[dS − 0.30·S0] > 0`. An **alternative**, not the normative one: choosing it is owner decision D-23 |
-| `model` | `normal_ratio` (default) | `CR ~ N(mu_cr, sd_cr²)`, `dS = CR·S0`. The declared planning model |
-| | `ratio_of_normals` | `dS` normal and independent of `S0`, so `CR = dS/S0` is skewed and heavy tailed (measured skewness −359 at the planning point) |
+| `estimand` | `mean_ratios` (default) | tests `E[CR_i] > 0.30`: a one-sided t on the individual ratios. **Normative estimand (D-23)** and the definition in `HYPOTHESIS_MATRIX` §2.3 |
+| | `ratio_of_means` | tests `E[dS]/E[S0] > 0.30`, i.e. the linear contrast `E[dS − 0.30·S0] > 0`. **Secondary** estimand for comparison only (D-23) |
+| `model` | `normal_ratio` (default) | `CR ~ N(mu_cr, sd_cr²)`, `dS = CR·S0`. **Normative model (D-25)**; `E[CR]` and `Var[CR]` exist |
+| | `ratio_of_normals` | `dS ~ N(mu_ds, sd_ds²)` and `CR = dS/S0`. **Diagnostic only**: `S0` has positive density at 0 (1.2852e-4 at the planning point), so `E[CR]` does not exist. Its `sample_*` outputs are sample statistics, never population moments |
 
 Passing the same `tag` runs both estimands on the **same** simulated sample, so the comparison
-between them is paired.
+between them is paired. The two models are *not* the same generator and their results are never
+tabulated together.
+
+### Correlation parameters: two names, two magnitudes
+
+| Model | Parameter | Meaning | Generated (n = 41, 8 000 reps) |
+|---|---|---|---:|
+| `normal_ratio` | `rho_cr_vd` | `corr(CR, VD)` exactly | 0.5001 for 0.5 |
+| `ratio_of_normals` | `rho_ds_vd` | `corr(dS, VD)` exactly | 0.4993 for 0.5 |
+
+`ratio_of_normals` **requires** `rho_ds_vd` and **rejects** `rho_cr_vd` with a `ValueError`:
+the model does not set the correlation of `CR` with `VD`, and calling that parameter
+`rho_cr_vd` would name a magnitude the model never controlled (OMEGA3-002/003). `corr(CR, VD)`
+is a *derived* quantity there: it is 0.0294 when `corr(dS, VD) = 0.5`, not 0.5 and certainly not
+the 1.0000 the old generator produced by reusing one draw for both variables.
 
 ## Determinism
 
@@ -91,14 +109,18 @@ interval, so no probability is published without its uncertainty.
 | `branch_prob`, `typeI_grid`, `globalnull` | §2.4.2 (the adaptive branch) |
 | `formulations_*`, `minn`, `pilot`, `split`, `calibrated`, `bias` | `OMEGA2_STATISTICAL_VALIDITY` §3–§5 |
 | `estimand`, `measure_error`, `measure_error_boundary` | §3.4 and §4.5 (the two estimands, the SD-3 measurement error) |
-| `fb_sensitivity`, `fb_minn` | §4.7 (one-factor-at-a-time bands and two pessimistic joint cases) |
+| `fb_sensitivity`, `fb_minn` | §4.7 and §11.3 (one-factor-at-a-time bands, two pessimistic joints, F-B minimum size at ρ = 0 and ρ = 0.5) |
+| `minn`, `fb_minn` | §11.3: minimum size searched over **every integer** (`step = 1`) with the correlation propagated; point estimate and Wilson bound reported separately |
+| `ratio_model_diagnostics` | §11.5–§11.6: generated correlations of the ratio model and the analytic reason why `E[CR]` does not exist |
 | `calibrated`, `calibrated_legit` | §4.4: **one** decision rule at two levels, null and legitimate configuration |
 
-`check_documents.py` verifies **9 published rows (22 individual values)** against a fresh run,
+`check_documents.py` verifies **16 published rows (40 individual values)** against a fresh run,
 with tolerances of three Monte Carlo standard errors. Each published value is matched to a
 **distinct** number in its line, so one number cannot satisfy two checks by accident. A missing
 line, a missing value or a difference beyond the tolerance is a **DISCREPANCY** and the command
-exits non-zero. The nine rows and everything that is **outside** the check are listed in
+exits non-zero. The rows are: `HYPOTHESIS_MATRIX` 5.6 (3), 5.9 (3) and 2.4.2 (3); `OMEGA2` 4.5
+(1, the three claims at n = 41), 11.3 (4, minimum sizes per correlation) and 11.4 (2, paired
+measurement error). Everything that is **outside** the check is listed in
 `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §7.1; the checker is not a validation of every
 table in `docs/`.
 
@@ -112,6 +134,8 @@ and the `SD entre semillas` column of Result 1 (its values are not the seed-leve
 |---|---|
 | `omega_sim.py` | engine: models, estimators, Wilson intervals, cell registry, CLI |
 | `check_documents.py` | document-versus-recomputation checker |
-| `tests/test_statistics.py` | 27 unit tests: Wilson, Holm, t distribution, IUT level, selector mechanism, thresholds, generator prefix, the two estimands, the ratio model, measurement error, and the single decision rule of option D |
-| `results/omega2_results.json` | the record of the run quoted by the documents |
+| `tests/test_statistics.py` | 41 unit tests: Wilson, Holm, t distribution, IUT level with a two-sided Monte Carlo criterion, the zero-variance convention in all three t routines, correlation propagation in both models, minimum-size search, selector mechanism, thresholds, generator prefix, the two estimands, the ratio model's moments, the paired measurement-error identity, and the single decision rule of option D |
+| `make_manifest.py` | writes `results/omega2_manifest.json`: hashes, versions, seeds, streams, replicate counts and per-cell denominators |
+| `results/omega2_results.json` | the record of the run quoted by the documents (carries `script_sha256` and `results_body_sha256`) |
+| `results/omega2_manifest.json` | the manifest of that run: what was executed, with which versions and seeds, and the hash of every published block |
 | `requirements.txt` | pinned, free dependencies |

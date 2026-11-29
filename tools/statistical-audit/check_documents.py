@@ -15,13 +15,20 @@ Numbers are comma-decimal in the documents and dot-decimal in JSON.  Counts
 such as "20.000" are parsed as 20000 and never match a probability.
 
 Scope of the check (read before quoting it as validation).  It covers exactly
-the nine rows listed in CHECKS, 22 published values in total: three rows of the
-Holm family in HYPOTHESIS_MATRIX 5.6, three rows of conjunction power in 5.9,
-and three rows of the adaptive procedure in 2.4.2.  Everything else is outside
-it: the OMEGA2 report, the tables of 2.4.3 and 5.12, the sensitivity bands, the
-D comparison and every figure in the other documents.  A row that is not here
-can drift without this script noticing, and the existence of this script does
-not make the documents validated.
+the sixteen rows listed in CHECKS, 40 published values in total: three rows of
+the Holm family in HYPOTHESIS_MATRIX 5.6, three rows of conjunction power in
+5.9, three rows of the adaptive procedure in 2.4.2, the n = 41 power row of
+OMEGA2 4.5, the four corrected minimum-size rows of OMEGA2 11.3 and the two
+paired measurement-error rows of OMEGA2 11.4.  Everything else is outside it:
+the rest of OMEGA2 3.4, 4.4, 4.5, 4.6, 4.7 and 5.9, the correlation table of
+11.5, the moment table of 11.6, the tables of HYPOTHESIS_MATRIX 2.4.3 and 5.12,
+the sensitivity bands, the D comparison and every figure in the other
+documents.  A row that is not here can drift without this script noticing, and
+the existence of this script does not make the documents validated.
+
+The OMEGA2 11.3 rows are the corrected minimum-size searches (OMEGA3-001):
+integer step, correlation propagated, point estimate and Wilson bound reported
+separately, each for its own correlation.
 
 Each published value is matched to a DISTINCT number in the line, so one number
 cannot satisfy several checks by accident.  When the number of matches is
@@ -145,6 +152,34 @@ CHECKS: Sequence[Tuple[str, str | None, str, Sequence[Tuple[str, float]]]] = (
      [("/globalnull/32_3/e_decision/p", 0.012)]),
     ("docs/experiments/HYPOTHESIS_MATRIX.md", "### 2.4.2", "| 40 (4) | 0,375 |",
      [("/globalnull/40_4/e_decision/p", 0.012)]),
+    # OMEGA2 4.5 -- the three fixed claims at the campaign size (D-17)
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 4.5", "| **41** | **0,3800**",
+     [("/formulations_plan/41/F_A_abs_vd/p", 0.008),
+      ("/formulations_plan/41/F_B_rel_vd/p", 0.008),
+      ("/formulations_plan/41/F_C_all3/p", 0.008)]),
+    # OMEGA2 11.3 -- corrected minimum sizes, one search per correlation
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 11.3", "| F-A (`ΔS` y VD) | 0,5 |",
+     [("/minn/F_A_abs_vd/point", 0.4),
+      ("/minn/F_A_abs_vd/wilson_lower", 0.4),
+      ("/formulations_plan/41/F_A_abs_vd/p", 0.008)]),
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 11.3", "| F-B (`CR` y VD) | 0,5 |",
+     [("/fb_minn/rho0.5/point", 0.4),
+      ("/fb_minn/rho0.5/wilson_lower", 0.4),
+      ("/formulations_plan/41/F_B_rel_vd/p", 0.008)]),
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 11.3", "| F-B (`CR` y VD) | 0,0 |",
+     [("/fb_minn/rho0.0/point", 0.4),
+      ("/fb_minn/rho0.0/wilson_lower", 0.4)]),
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 11.3", "| F-C (las tres) | 0,5 |",
+     [("/minn/F_C_all3/point", 0.4),
+      ("/minn/F_C_all3/wilson_lower", 0.4),
+      ("/formulations_plan/41/F_C_all3/p", 0.008)]),
+    # OMEGA2 11.4 -- paired measurement error: same base sample, same rel counts
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 11.4", "| n = 41, sin error |",
+     [("/measure_error/n41_measure0/F_A_abs_vd/p", 0.008),
+      ("/measure_error/n41_measure0/F_B_rel_vd/p", 0.008)]),
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 11.4", "| n = 41, con error |",
+     [("/measure_error/n41_measure3/F_A_abs_vd/p", 0.008),
+      ("/measure_error/n41_measure3/F_B_rel_vd/p", 0.008)]),
 )
 
 
@@ -194,7 +229,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"\n{rows} document rows checked ({values} published values, each matched "
           f"to a distinct number in its line); {failures} discrepanc"
           f"{'y' if failures == 1 else 'ies'}")
-    print("Coverage: HYPOTHESIS_MATRIX 5.6 (3 rows), 5.9 (3 rows), 2.4.2 (3 rows). "
+    print("Coverage: HYPOTHESIS_MATRIX 5.6 (3 rows), 5.9 (3 rows), 2.4.2 (3 rows); "
+          "OMEGA2 4.5 (1 row), 11.3 (4 rows, minimum sizes per correlation), "
+          "11.4 (2 rows, paired measurement error). "
           "Every other number in docs/ is outside this check.")
     return 1 if failures else 0
 
