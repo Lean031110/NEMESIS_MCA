@@ -6,7 +6,7 @@ del sistema de visualización (que solo lee estados serializados).
 
 Incluye:
 - Bucle determinista por tick (misma semilla => misma trayectoria).
-- Registro de métricas por tick y agregadas (con curvas por bloques).
+- Registro de métricas por tick y agregadas.
 - Expansión del mundo por capacidades demostradas (con verificación de
   conocimientos contra la verdad del mundo).
 - Propuestas de cambio de reglas probadas en entorno aislado (sandbox).
