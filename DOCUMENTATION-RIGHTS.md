@@ -23,7 +23,7 @@ Rights in contributions remain with their respective copyright holders unless a 
 
 ## No implied permission
 
-Making this repository publicly viewable, if and when its visibility is changed, does not by itself grant permission to copy, redistribute, modify, or commercially exploit documentation or other materials reserved by this notice.
+**GitHub public-repository caveat:** if this repository is made public, GitHub's Terms of Service separately grant other GitHub users a nonexclusive, worldwide permission to view and fork/reproduce repository content through the GitHub Service. That platform permission is not granted by this notice or by PolyForm Strict. Consequently, this notice alone cannot guarantee that GitHub-hosted forks of documentation will not exist. The scope and effect of the GitHub platform permission must be considered separately from copyright permissions for uses outside GitHub. See the current [GitHub Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service), especially the section titled 'License Grant to Other Users'.
 
 Nothing in this notice limits rights that cannot lawfully be restricted, including applicable statutory exceptions such as fair use or fair dealing.
 
