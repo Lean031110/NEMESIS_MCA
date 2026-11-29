@@ -348,6 +348,65 @@ class TestCorrelationPropagation(unittest.TestCase):
         self.assertFalse(np.array_equal(normal["CR"], ratio["CR"]))
 
 
+class TestAdaptiveCorrelation(unittest.TestCase):
+    """The adaptive generator's declared corr(CR, VD) is the generated one.
+
+    CR and VD share the baseline factor Z, so the loading on the shared residual
+    factor is not the total correlation.  `adaptive_cell` inverts the relation
+    analytically and rejects unattainable combinations (OMEGA3-012).
+    """
+
+    def test_residual_inversion_is_the_declared_identity(self):
+        cases = ((0.0, 0.0, 0.5), (0.5, 0.3, 0.5), (0.5, 0.3, -0.3),
+                 (-0.5, 0.3, 0.2), (-0.5, -0.3, 0.5))
+        for a, b, target in cases:
+            r = o.adaptive_correlation_residual(a, b, target)
+            total = a * b + math.sqrt(1 - a * a) * math.sqrt(1 - b * b) * r
+            self.assertAlmostEqual(total, target, places=12)
+
+    def test_generated_correlation_matches_the_declared_total(self):
+        # Pooled correlation over 6000 x 41 draws: sd(corr) ~ (1-rho^2)/sqrt(n).
+        for a, b, target in ((0.0, 0.0, 0.0), (0.0, 0.0, 0.5),
+                             (0.5, 0.3, 0.5), (0.5, 0.3, -0.3),
+                             (-0.5, 0.3, 0.2), (-0.5, -0.3, 0.5)):
+            c = o.adaptive_cell(40.0, 12.0, 0.45, 20.0, reps=6000,
+                                rho_s0_cr=a, rho_s0_vd=b, rho_cr_vd=target, tag=111)
+            self.assertAlmostEqual(c["corr_cr_vd_generated"], target, delta=0.03,
+                                   msg=f"rho_s0_cr={a}, rho_s0_vd={b}, target={target}")
+            self.assertAlmostEqual(c["corr_s0_cr_generated"], a, delta=0.03)
+            self.assertAlmostEqual(c["corr_s0_vd_generated"], b, delta=0.03)
+            self.assertAlmostEqual(c["rho_cr_vd_target"], target, places=12)
+
+    def test_theoretical_matrix_is_positive_semidefinite(self):
+        m = o.adaptive_correlation_matrix(0.5, -0.3, 0.6)
+        self.assertAlmostEqual(m[1, 2], 0.6, places=12)
+        self.assertGreaterEqual(float(np.linalg.eigvalsh(m).min()), -1e-12)
+        self.assertEqual(m[0, 0], 1.0)
+        self.assertTrue(np.allclose(m, m.T))
+
+    def test_infeasible_target_is_rejected_not_generated(self):
+        # When both marginals are fully determined by Z the residual term
+        # vanishes and the only attainable total is 1.0 * 1.0 = 1.
+        with self.assertRaises(ValueError):
+            o.adaptive_correlation_residual(1.0, 1.0, -0.5)
+        # |rho_target - rho_s0_cr*rho_s0_vd| > sqrt((1-a^2)(1-b^2)).
+        with self.assertRaises(ValueError):
+            o.adaptive_correlation_residual(0.9, 0.9, -0.9)
+        self.assertAlmostEqual(o.adaptive_correlation_residual(1.0, 1.0, 1.0), 0.0)
+
+    def test_out_of_range_arguments_are_rejected(self):
+        with self.assertRaises(ValueError):
+            o.adaptive_cell(40.0, 12.0, 0.45, 20.0, reps=10, rho_cr_vd=1.5)
+
+    def test_the_residual_is_what_the_generator_consumes(self):
+        # With rho_s0_cr = 0.5 and rho_s0_vd = 0, the total 0.5 needs a residual
+        # of 0.577, not 0.5: the generated matrix must expose which was used.
+        c = o.adaptive_cell(40.0, 12.0, 0.45, 20.0, reps=2000,
+                            rho_s0_cr=0.5, rho_s0_vd=0.0, rho_cr_vd=0.5, tag=112)
+        self.assertAlmostEqual(c["rho_cr_vd_residual_used"], 0.5 / math.sqrt(0.75), places=12)
+        self.assertEqual(c["params"]["rho_cr_vd_semantics"], "total corr(CR, VD)")
+
+
 class TestMinNFormulation(unittest.TestCase):
     """The minimum-size search propagates its parameters and skips no integer
     (OMEGA3-001)."""

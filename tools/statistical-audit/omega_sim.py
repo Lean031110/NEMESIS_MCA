@@ -247,6 +247,63 @@ def min_n_conj(rho: float, reps: int, target: float = 0.80, delta: float = 0.5,
 # --------------------------------------------------------------------------
 
 
+def adaptive_correlation_residual(rho_s0_cr: float, rho_s0_vd: float,
+                                  rho_cr_vd: float, tol: float = 1e-12) -> float:
+    """Residual correlation that makes corr(CR, VD) equal `rho_cr_vd` exactly.
+
+    `adaptive_cell` builds CR and VD from one shared baseline factor Z and one
+    shared residual factor W1, so the generated correlation is
+
+        corr(CR, VD) = rho_s0_cr * rho_s0_vd
+                       + sqrt(1 - rho_s0_cr^2) * sqrt(1 - rho_s0_vd^2) * rho_res
+
+    (OMEGA3-012).  If the caller declares `rho_cr_vd` as the total correlation,
+    the residual it must pass to the generator is the inversion above.  When the
+    requested total cannot be reached by any residual in [-1, 1] this raises
+    instead of generating a sample whose correlation is not the declared one.
+
+    Degenerate case: if either marginal is perfectly determined by Z
+    (|rho_s0_*| = 1) the residual term disappears and only the product
+    rho_s0_cr * rho_s0_vd is attainable; any other target is rejected.
+    """
+    for name, value in (("rho_s0_cr", rho_s0_cr), ("rho_s0_vd", rho_s0_vd),
+                        ("rho_cr_vd", rho_cr_vd)):
+        if not -1.0 - tol <= value <= 1.0 + tol:
+            raise ValueError(f"{name} = {value!r} is not a correlation")
+    a, b = float(rho_s0_cr), float(rho_s0_vd)
+    target = float(rho_cr_vd)
+    denom = math.sqrt(max(0.0, 1.0 - a * a)) * math.sqrt(max(0.0, 1.0 - b * b))
+    implied = a * b
+    if denom <= tol:
+        if abs(target - implied) > 1e-8:
+            raise ValueError(
+                f"rho_cr_vd = {target} is not attainable when a marginal is fully "
+                f"determined by the baseline factor: only {implied} is")
+        return 0.0
+    residual = (target - implied) / denom
+    if abs(residual) > 1.0 + 1e-8:
+        raise ValueError(
+            f"rho_cr_vd = {target} is infeasible with rho_s0_cr = {a} and "
+            f"rho_s0_vd = {b}: the residual would be {residual}, outside [-1, 1]")
+    return max(-1.0, min(1.0, residual))
+
+
+def adaptive_correlation_matrix(rho_s0_cr: float, rho_s0_vd: float,
+                                rho_cr_vd: float) -> np.ndarray:
+    """Theoretical correlation matrix of (S0, CR, VD) used by adaptive_cell.
+
+    Built from the declared total corr(CR, VD) rather than from the residual, so
+    it can be compared with the empirical matrix.  The construction is a linear
+    map of independent standard normals, so a valid residual in [-1, 1] makes the
+    matrix positive semidefinite automatically; `min_eigenvalue` is reported so
+    the check is explicit.
+    """
+    adaptive_correlation_residual(rho_s0_cr, rho_s0_vd, rho_cr_vd)
+    return np.array([[1.0, rho_s0_cr, rho_s0_vd],
+                     [rho_s0_cr, 1.0, rho_cr_vd],
+                     [rho_s0_vd, rho_cr_vd, 1.0]], dtype=float)
+
+
 def adaptive_cell(mu0: float, sd0: float, mu_cr: float, mu_vd: float,
                   n: int = 41, reps: int = 20000, sd_cr: float = 0.30,
                   sd_vd: float = 20.0, rho_s0_cr: float = 0.0,
@@ -259,11 +316,19 @@ def adaptive_cell(mu0: float, sd0: float, mu_cr: float, mu_vd: float,
       S0_i          ~ N(mu0, sd0^2)                       latent baseline
       S0m_i         = S0_i + N(0, measure_sd^2/n_meas)    mean of 5 measurements
       CR_i          = mu_cr + sd_cr * (a1 Z_i + b1 W1_i), a1 = rho_s0_cr
-      VD_i          = mu_vd + sd_vd * (a2 Z_i + b2 (rho_cr_vd W1_i + sqrt(1-rho^2) W2_i))
+      VD_i          = mu_vd + sd_vd * (a2 Z_i + b2 (r W1_i + sqrt(1-r^2) W2_i))
       dS_i          = CR_i * S0m_i
       branch        = CR' if min_i S0m_i < floor else CR
       component A   = mu_CR > 0.30 (branch CR) | mu_dS > 15 (branch CR')
       component B   = mu_VD > 10 in both branches
+
+    `rho_cr_vd` is the TOTAL corr(CR, VD), as the documents declare it.  The
+    generator cannot use it directly as the loading on W1: with a shared
+    baseline factor the total is rho_s0_cr * rho_s0_vd plus the residual term
+    (OMEGA3-012).  The residual is inverted analytically and rejected when the
+    requested combination is infeasible, so a generated sample always carries
+    the declared correlation.  The empirical and theoretical matrices are
+    returned for regression.
 
     Events are reported separately so "rejection" is never ambiguous:
       e_comp        component A rejects in the branch that was selected
@@ -280,9 +345,10 @@ def adaptive_cell(mu0: float, sd0: float, mu_cr: float, mu_vd: float,
     S0m = S0 + (measure_sd / math.sqrt(N_MEAS)) * r.standard_normal((reps, n))
     W1 = r.standard_normal((reps, n))
     W2 = r.standard_normal((reps, n))
+    rho_res = adaptive_correlation_residual(rho_s0_cr, rho_s0_vd, rho_cr_vd)
     CR = mu_cr + sd_cr * (rho_s0_cr * Z + math.sqrt(max(0.0, 1.0 - rho_s0_cr ** 2)) * W1)
     VD = mu_vd + sd_vd * (rho_s0_vd * Z + math.sqrt(max(0.0, 1.0 - rho_s0_vd ** 2))
-                          * (rho_cr_vd * W1 + math.sqrt(max(0.0, 1.0 - rho_cr_vd ** 2)) * W2))
+                          * (rho_res * W1 + math.sqrt(max(0.0, 1.0 - rho_res ** 2)) * W2))
     dS = CR * S0m
 
     p_rel, _ = t_one_sided(CR, 0.30)
@@ -290,6 +356,8 @@ def adaptive_cell(mu0: float, sd0: float, mu_cr: float, mu_vd: float,
     p_vd, _ = t_one_sided(VD, 10.0)
 
     branch_cr = S0m.min(axis=1) >= floor
+    emp = np.corrcoef(np.stack([S0.ravel(), CR.ravel(), VD.ravel()]))
+    theo = adaptive_correlation_matrix(rho_s0_cr, rho_s0_vd, rho_cr_vd)
     p_comp = np.where(branch_cr, p_rel, p_abs)
     e_comp = p_comp <= alpha
     e_vd = p_vd <= alpha
@@ -318,6 +386,17 @@ def adaptive_cell(mu0: float, sd0: float, mu_cr: float, mu_vd: float,
         "mean_s0": float(S0m.mean()),
         "corr_s0_ds": float(np.corrcoef(S0m.mean(axis=1), dS.mean(axis=1))[0, 1]),
         "corr_s0_cr": float(np.corrcoef(S0m.mean(axis=1), CR.mean(axis=1))[0, 1]),
+        # Correlations as generated vs declared (OMEGA3-012).  `corr_*` are
+        # empirical over the pooled draws; `corr_matrix_*` are the 3x3 matrices
+        # used by the regression tests.
+        "corr_cr_vd_generated": float(emp[1, 2]),
+        "corr_s0_cr_generated": float(emp[0, 1]),
+        "corr_s0_vd_generated": float(emp[0, 2]),
+        "rho_cr_vd_target": float(rho_cr_vd),
+        "rho_cr_vd_residual_used": float(rho_res),
+        "corr_matrix_generated": emp.tolist(),
+        "corr_matrix_theoretical": theo.tolist(),
+        "corr_matrix_min_eigenvalue": float(np.linalg.eigvalsh(theo).min()),
         # shape of the ratio and of the absolute gain (ratio models are skewed)
         "skew_cr": float(stats.skew(CR.ravel())),
         "kurt_cr": float(stats.kurtosis(CR.ravel())),
@@ -326,7 +405,9 @@ def adaptive_cell(mu0: float, sd0: float, mu_cr: float, mu_vd: float,
         "p_cr_negative": float((CR < 0).mean()),
         "params": {"mu0": mu0, "sd0": sd0, "mu_cr": mu_cr, "mu_vd": mu_vd,
                    "sd_cr": sd_cr, "sd_vd": sd_vd, "rho_s0_cr": rho_s0_cr,
-                   "rho_s0_vd": rho_s0_vd, "rho_cr_vd": rho_cr_vd, "n": n},
+                   "rho_s0_vd": rho_s0_vd, "rho_cr_vd": rho_cr_vd,
+                   "rho_cr_vd_semantics": "total corr(CR, VD)",
+                   "rho_cr_vd_residual_used": float(rho_res), "n": n},
     }
     return out
 
@@ -623,6 +704,9 @@ def pilot_selection_cell(mu0: float, sd0: float, mu_cr: float, mu_vd: float,
     sample; the branch is fixed by min S(0) of the pilot and applied to the
     confirmatory seeds.  Reported: branch mismatch rate and the decision rate
     under a configuration whose absolute clause is false.
+
+    `rho_cr_vd` is the total corr(CR, VD), as in `adaptive_cell`; the residual
+    loading is inverted analytically (OMEGA3-012).
     """
     r = rng(5, tag, n_confirm, n_pilot, int(round(mu_cr * 100)))
     # pilot baselines
@@ -635,8 +719,9 @@ def pilot_selection_cell(mu0: float, sd0: float, mu_cr: float, mu_vd: float,
     W1 = r.standard_normal((reps, n_confirm))
     W2 = r.standard_normal((reps, n_confirm))
     CR = mu_cr + 0.30 * (rho_s0_cr * Z + math.sqrt(max(0.0, 1 - rho_s0_cr ** 2)) * W1)
+    rho_res = adaptive_correlation_residual(rho_s0_cr, rho_s0_vd, rho_cr_vd)
     VD = mu_vd + 20.0 * (rho_s0_vd * Z + math.sqrt(max(0.0, 1 - rho_s0_vd ** 2))
-                         * (rho_cr_vd * W1 + math.sqrt(max(0.0, 1 - rho_cr_vd ** 2)) * W2))
+                         * (rho_res * W1 + math.sqrt(max(0.0, 1 - rho_res ** 2)) * W2))
     dS = CR * S0
     p_rel, _ = t_one_sided(CR, 0.30)
     p_abs, _ = t_one_sided(dS, 15.0)
@@ -726,14 +811,25 @@ def threshold_map(s0_values: Sequence[float]) -> List[Dict]:
 
 
 def bias_cell(mu0: float, sd0: float, mu_cr: float, mu_vd: float,
-              n: int = 41, reps: int = 20000, rho_s0_cr: float = 0.0, tag: int = 0) -> Dict:
-    """Selection bias induced by choosing the branch on min S(0)."""
-    r = rng(7, tag, n, int(round(mu_cr * 1000)), int(round(rho_s0_cr * 100)))
+              n: int = 41, reps: int = 20000, rho_s0_cr: float = 0.0,
+              rho_s0_vd: float = 0.0, rho_cr_vd: float = 0.5, tag: int = 0) -> Dict:
+    """Selection bias induced by choosing the branch on min S(0).
+
+    `rho_cr_vd` is the total corr(CR, VD), inverted to a residual loading as in
+    `adaptive_cell` (OMEGA3-012).  An earlier version hard-coded VD's loading on
+    W1 at 0.5 while CR's loading depended on `rho_s0_cr`, so the generated
+    corr(CR, VD) was sqrt(1 - rho_s0_cr^2) * 0.5 rather than a declared value.
+    """
+    r = rng(7, tag, n, int(round(mu_cr * 1000)), int(round(rho_s0_cr * 100)),
+            int(round(rho_s0_vd * 100)))
     Z = r.standard_normal((reps, n))
     S0 = mu0 + sd0 * Z + (MEASURE_SD / math.sqrt(N_MEAS)) * r.standard_normal((reps, n))
     W1 = r.standard_normal((reps, n))
     CR = mu_cr + 0.30 * (rho_s0_cr * Z + math.sqrt(max(0.0, 1 - rho_s0_cr ** 2)) * W1)
-    VD = mu_vd + 20.0 * (0.5 * W1 + math.sqrt(0.75) * r.standard_normal((reps, n)))
+    rho_res = adaptive_correlation_residual(rho_s0_cr, rho_s0_vd, rho_cr_vd)
+    VD = mu_vd + 20.0 * (rho_s0_vd * Z + math.sqrt(max(0.0, 1 - rho_s0_vd ** 2))
+                         * (rho_res * W1 + math.sqrt(max(0.0, 1 - rho_res ** 2))
+                            * r.standard_normal((reps, n))))
     dS = CR * S0
     crbr = S0.min(axis=1) >= FLOOR
     def m(a, mask):
@@ -752,6 +848,9 @@ def bias_cell(mu0: float, sd0: float, mu_cr: float, mu_vd: float,
         "ratio_of_means_cr": float((dS.mean()) / S0.mean()),
         "corr_s0_ds": float(np.corrcoef(S0.mean(axis=1), dS.mean(axis=1))[0, 1]),
         "corr_s0_cr": float(np.corrcoef(S0.mean(axis=1), CR.mean(axis=1))[0, 1]),
+        "corr_cr_vd_generated": float(np.corrcoef(CR.ravel(), VD.ravel())[0, 1]),
+        "rho_cr_vd_target": float(rho_cr_vd),
+        "rho_cr_vd_residual_used": float(rho_res),
     }
 
 
@@ -811,6 +910,26 @@ def run_all(reps: int = 20000, reps_sweep: int = 8000, reps_min: int = 20000,
                 grid[f"{rsc}|{rsv}"] = adaptive_cell(
                     40.0, 12.0, 0.30, 10.0, reps=reps, rho_s0_cr=rsc, rho_s0_vd=rsv, tag=32)
         S["typeI_grid"] = grid
+        # Correlation regression (OMEGA3-012): the declared total corr(CR, VD)
+        # must be the generated one, for null, positive and negative marginals,
+        # and the theoretical matrix must be positive semidefinite.
+        corr_cases = {
+            "zero_marginals_rho0.5": (0.0, 0.0, 0.5),
+            "zero_marginals_rho-0.3": (0.0, 0.0, -0.3),
+            "pos_marginals_rho0.5": (0.5, 0.3, 0.5),
+            "pos_marginals_rho-0.3": (0.5, 0.3, -0.3),
+            "neg_cr_rho0.2": (-0.5, 0.3, 0.2),
+            "neg_both_rho0.5": (-0.5, -0.3, 0.5),
+        }
+        S["adaptive_correlation"] = {}
+        for label, (a, b, t) in corr_cases.items():
+            c = adaptive_cell(40.0, 12.0, 0.45, 20.0, reps=reps,
+                              rho_s0_cr=a, rho_s0_vd=b, rho_cr_vd=t, tag=40)
+            S["adaptive_correlation"][label] = {
+                k: c[k] for k in ("rho_cr_vd_target", "rho_cr_vd_residual_used",
+                                  "corr_cr_vd_generated", "corr_s0_cr_generated",
+                                  "corr_s0_vd_generated", "corr_matrix_theoretical",
+                                  "corr_matrix_min_eigenvalue", "params")}
         S["globalnull"] = {
             "32_3": adaptive_cell(32.0, 3.0, 0.40, 25.0, reps=reps, tag=33),
             "25_2": adaptive_cell(25.0, 2.0, 0.55, 25.0, reps=reps, tag=34),
