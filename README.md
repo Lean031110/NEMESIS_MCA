@@ -20,6 +20,16 @@ The project combines research into:
 
 The initial task is to investigate the field and deliver a technically defensible design. Do not begin implementation until the project owner explicitly approves the design phase deliverables.
 
+## Licensing
+
+Licensing is deliberately separated by material type:
+
+- **Software:** PolyForm Strict License 1.0.0. It permits use for noncommercial purposes, but does not grant permission to distribute the software or make modifications or derivative works. Read [LICENSE](LICENSE).
+- **Documentation and other non-software materials:** All Rights Reserved unless a file contains a separate explicit license. Read [DOCUMENTATION-RIGHTS.md](DOCUMENTATION-RIGHTS.md).
+- **Third-party materials:** Their own licenses, copyright notices, and applicable legal exceptions continue to apply.
+
+Public repository visibility does not grant broader reuse rights. The software license is not an open-source license because it restricts distribution and modification.
+
 ## Start here
 
 1. Read [AGENTS.md](AGENTS.md) before doing any work.
@@ -49,6 +59,8 @@ Can a small artificial cognitive system begin with limited capabilities, learn p
 .
 ├── AGENTS.md
 ├── README.md
+├── LICENSE
+├── DOCUMENTATION-RIGHTS.md
 ├── docs/
 │   ├── PROJECT_CHARTER.md
 │   ├── RESEARCH_PROTOCOL.md
