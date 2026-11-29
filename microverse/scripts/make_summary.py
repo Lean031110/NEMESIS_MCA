@@ -99,7 +99,7 @@ for r in d["runs"]:
 # ---------------- T07 ----------------
 d = load("T07")
 w(f"\n## T07 — {d['name']}\n")
-w("| semilla | modo de herencia | forrajeo primeros 500t | picks✓ 500t |"
+w("| semilla | modo de herencia | forja primeros 500t | picks✓ 500t |"
   " forrajeo final |")
 w("|---|---|---|---|---|")
 for r in d["runs"]:
