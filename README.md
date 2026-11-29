@@ -28,7 +28,7 @@ Licensing is deliberately separated by material type:
 - **Documentation and other non-software materials:** All Rights Reserved unless a file contains a separate explicit license. Read [DOCUMENTATION-RIGHTS.md](DOCUMENTATION-RIGHTS.md).
 - **Third-party materials:** Their own licenses, copyright notices, and applicable legal exceptions continue to apply.
 
-Public repository visibility does not grant broader reuse rights. The software license is not an open-source license because it restricts distribution and modification.
+**Important GitHub caveat:** if this repository is made public, GitHub's Terms of Service grant other GitHub users permission to view and fork/reproduce repository content through GitHub. That platform permission is separate from PolyForm Strict. Therefore, PolyForm Strict alone cannot guarantee that public GitHub forks will be unavailable; it also does not grant general permission to redistribute software outside GitHub or to make modifications. Review the interaction with GitHub's current Terms before making the repository public. The software license is not an open-source license because it restricts distribution and modification.
 
 ## Start here
 
