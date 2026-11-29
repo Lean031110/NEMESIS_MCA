@@ -1,13 +1,26 @@
 import unittest
 from dataclasses import replace
 
+from identity_lab.__main__ import summarize_rows
 from identity_lab.core import (
-    DIM, ActiveProbabilisticAgent, LearnedMetric, NoMemoryAgent,
-    Observation, ProbabilisticAgent, ReferentialGrounder, SCENARIOS, TemporalMemoryAgent,
-    make_stream, public_observation_dict, run_language_seed, run_seed, train_metric,
+    DIM, ActiveProbabilisticAgent, LabeledEvent, LearnedMetric, NoMemoryAgent,
+    Observation, ProbabilisticAgent, PrototypeAgent, ReferentialGrounder, SCENARIOS,
+    TemporalMemoryAgent, evaluate, make_stream, public_observation_dict,
+    run_language_seed, run_seed, train_metric,
 )
 
 class IdentityLabTests(unittest.TestCase):
+    def test_summary_includes_optional_numeric_metrics_after_null_rows(self):
+        rows = [
+            {"scenario": "secuencial", "agent": "activo", "seed": 11,
+             "compression_memory_reduction_fraction": None},
+            {"scenario": "secuencial", "agent": "activo", "seed": 23,
+             "compression_memory_reduction_fraction": 0.6},
+        ]
+        result = summarize_rows(rows)[0]
+        self.assertEqual(result["compression_memory_reduction_fraction_mean"], 0.6)
+        self.assertEqual(result["compression_memory_reduction_fraction_sd"], 0.0)
+
     def test_agent_packet_has_no_truth_fields(self):
         event = make_stream("reconocimiento_sencillo", 11)[0]
         self.assertFalse(hasattr(event.observation, "truth_id"))
@@ -66,6 +79,17 @@ class IdentityLabTests(unittest.TestCase):
         self.assertEqual(keys[1], keys[3])
         self.assertNotEqual(keys[0], keys[1])
 
+    def test_temporal_prediction_uses_candidate_motion_not_query_motion(self):
+        features = (0.4,) * DIM
+        def observation(episode, position, motion, ref):
+            return Observation(features, episode, ref, position, motion, 1.0)
+        agent = TemporalMemoryAgent()
+        key_a, _, _ = agent.observe(observation(0, (0.10, 0.5), (0.05, 0.0), "a0"))
+        key_b, _, _ = agent.observe(observation(0, (0.90, 0.5), (-0.05, 0.0), "b0"))
+        key_a_again, _, _ = agent.observe(observation(1, (0.15, 0.5), (-0.75, 0.0), "a1"))
+        self.assertNotEqual(key_a, key_b)
+        self.assertEqual(key_a_again, key_a)
+
     def test_active_agent_does_not_invent_twin_identity(self):
         obs = make_stream("indistinguibles", 11)[0].observation
         agent = ActiveProbabilisticAgent()
@@ -88,6 +112,50 @@ class IdentityLabTests(unittest.TestCase):
         self.assertIsNone(idx)
         self.assertEqual(action, "ask_clarification")
 
+    def test_referential_grounder_abstains_when_all_candidates_are_out_of_distribution(self):
+        grounder = ReferentialGrounder()
+        demo = Observation((0.0,) * DIM, 0, "demo", (0.0, 0.0), (0.0, 0.0), 1.0,
+                           utterance="rojo", gaze=(0.5, 0.5),
+                           scene_features=((0.0,) * DIM,), scene_positions=((0.5, 0.5),))
+        grounder.observe(demo)
+        query = Observation((0.0,) * DIM, 1, "query", (0.0, 0.0), (0.0, 0.0), 1.0,
+                            utterance="rojo", scene_features=((50.0,) * DIM,))
+        index, confidence, action = grounder.observe(query)
+        self.assertIsNone(index)
+        self.assertEqual(confidence, 0.0)
+        self.assertEqual(action, "ask_clarification")
+
+    def test_abstention_is_not_counted_as_a_false_split(self):
+        stream = make_stream("reconocimiento_sencillo", 11)
+        repeated = [LabeledEvent(stream[i].observation, "same", "reconocimiento_sencillo")
+                    for i in (0, 4)]
+        row = evaluate("sin_memoria", NoMemoryAgent(), repeated)
+        self.assertEqual(row["abstention_rate"], 1.0)
+        self.assertEqual(row["false_splits"], 0)
+        self.assertEqual(row["false_split_rate"], 0.0)
+        self.assertEqual(row["pair_coverage"], 0.0)
+
+    def test_empty_evaluation_returns_defined_zero_latency_metrics(self):
+        row = evaluate("prototipos", PrototypeAgent(), [])
+        self.assertEqual(row["n_observations"], 0)
+        self.assertEqual(row["latency_ms_mean"], 0.0)
+        self.assertEqual(row["latency_ms_p95"], 0.0)
+        self.assertEqual(row["cpu_ms_per_observation"], 0.0)
+        self.assertIsNone(row["learning_exposures"])
+
+    def test_compression_packs_centers_and_reduces_logical_payload(self):
+        agent = PrototypeAgent()
+        for event in make_stream("reconocimiento_sencillo", 11)[:4]:
+            agent.observe(event.observation)
+        before = agent.memory_bytes()
+        agent.compress()
+        item = next(iter(agent.items.values()))
+        self.assertEqual(len(item.quantized_center), (DIM + 1) // 2)
+        self.assertEqual(item.center, [])
+        self.assertLess(agent.memory_bytes(), before)
+        with self.assertRaises(RuntimeError):
+            agent.observe(event.observation)
+
     def test_learned_metric_is_deterministic_and_compact(self):
         a = train_metric(41)
         b = train_metric(41)
@@ -98,6 +166,11 @@ class IdentityLabTests(unittest.TestCase):
     def test_all_scenarios_and_oracle_present(self):
         rows = run_seed(11)
         self.assertEqual({r["scenario"] for r in rows}, set(SCENARIOS) - {"referencias_linguisticas"})
+        self.assertEqual(SCENARIOS[:6], (
+            "reconocimiento_sencillo", "cambios_apariencia", "indistinguibles",
+            "personajes_parecidos", "reaparicion", "aprendizaje_secuencial",
+        ))
+        self.assertEqual(SCENARIOS[6], "referencias_linguisticas")
         self.assertIn("oraculo_evaluativo", {r["agent"] for r in rows})
         self.assertEqual(len(rows), (len(SCENARIOS) - 1) * 8)
         self.assertTrue(all(r["language_accuracy"] is None for r in rows))
@@ -114,6 +187,8 @@ class IdentityLabTests(unittest.TestCase):
                    and r["agent"] == "identificacion_activa")
         self.assertGreater(row["memory_bytes_before_compression"], 0)
         self.assertGreater(row["memory_records"], 0)
+        self.assertLessEqual(row["active_followup_correct"], row["active_followup_resolved"])
+        self.assertLessEqual(row["active_followup_resolved"], row["active_actions"])
 
     def test_language_metrics_are_reported_as_separate_component(self):
         row = run_language_seed(11)

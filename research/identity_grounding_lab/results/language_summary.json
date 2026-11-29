@@ -16,8 +16,8 @@
   "conditional_accuracy_sd": 0.111803,
   "coverage_mean": 0.8,
   "coverage_sd": 0.0,
-  "latency_ms_mean_mean": 0.103158,
-  "latency_ms_mean_sd": 0.001127,
-  "latency_ms_p95_mean": 0.110227,
-  "latency_ms_p95_sd": 0.006257
+  "latency_ms_mean_mean": 0.099427,
+  "latency_ms_mean_sd": 0.001241,
+  "latency_ms_p95_mean": 0.105144,
+  "latency_ms_p95_sd": 0.003123
 }

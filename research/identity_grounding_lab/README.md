@@ -6,7 +6,7 @@
 
 ¿Puede un agente pequeño enlazar observaciones de la misma entidad y aprender referencias palabra–objeto usando únicamente características visibles, continuidad contextual y evidencia acumulada, mientras se abstiene cuando la observación no identifica de forma única una entidad?
 
-El laboratorio enfrenta siete escenarios: reconocimiento sencillo; variación de apariencia; objetos visualmente indistinguibles; personajes muy parecidos con trayectorias distintas; reaparición tras episodios intermedios; grounding lingüístico de una palabra en una escena con ambigüedad explícita; y aprendizaje secuencial con una prueba de retención antes y después de cuantizar recuerdos.
+El benchmark incluye **seis escenarios de identidad**: reconocimiento sencillo; cambios de apariencia; objetos visualmente indistinguibles; personajes parecidos con trayectorias distintas; reaparición tras episodios intermedios; y aprendizaje secuencial con prueba de retención antes y después de cuantizar recuerdos. `referencias_linguisticas` es un componente independiente de grounding referencial, no un escenario de identidad.
 
 ## Instalación y ejecución
 
@@ -20,7 +20,7 @@ python3 -m identity_lab demo
 python3 -m identity_lab run --seeds 11 23 37 41 59
 ```
 
-La instalación debe hacerse primero en línea solo si se instala Python desde cero. Después, los comandos anteriores se ejecutan sin red; no hay descarga de modelos ni lectura de assets externos. La salida por defecto queda en `results/`: corridas y resumen de identidad, más `language_runs.csv/json` y `language_summary.json` para el componente lingüístico independiente. Se puede cambiar el destino con `--out /ruta/de/salida`. Para probar otros seeds, por ejemplo `--seeds 7 13 29`, quedan registrados en cada fila.
+Una vez disponible Python, los comandos anteriores se ejecutan sin red; no hay descarga de modelos ni lectura de assets externos. La salida por defecto queda en `results/`: corridas, resúmenes y manifiesto de identidad, más `language_runs.csv/json` y `language_summary.json` para el componente lingüístico independiente. Se puede cambiar el destino con `--out /ruta/de/salida`. Las semillas alternativas, por ejemplo `--seeds 7 13 29`, quedan registradas en cada fila y manifiesto.
 
 Los datos de demostración se producen con `python3 -m identity_lab demo`. `data/demo_observations.jsonl` contiene el canal visible. `data/demo_evaluator_labels.jsonl` contiene verdad usada solo por el evaluador. Las líneas se alinean por índice, pero el código que recibe `Observation` nunca recibe el archivo evaluador. Los resultados de la campaña se generan para que la persona revisora pueda reproducirlos; no se presentan como datos empíricos del mundo real.
 
@@ -28,7 +28,7 @@ Los datos de demostración se producen con `python3 -m identity_lab demo`. `data
 
 El paquete `Observation` incluye un vector numérico de once rasgos sintéticos, un contador de episodio local, una referencia opaca de la observación, posición y movimiento percibidos, fracción visible, recuento visible de candidatos parecidos y, cuando aplica, texto transcrito, gesto/gaze y características de los candidatos que efectivamente están en escena. No contiene ID persistente, clase verdadera, verdad de identidad, estado fuera de cámara, posición oculta ni resultado de acciones no ejecutadas.
 
-`LabeledEvent` es una envoltura privada del evaluador que combina la observación con la etiqueta de verdad. La etiqueta solo se consulta después de la salida del agente al calcular métricas. Seis escenarios se usan para evaluar identidad; el séptimo, grounding referencial, solo se evalúa como tarea lingüística, porque su vector principal representa el promedio de la escena y no una entidad individual. El oráculo se ejecuta en una rama separada del evaluador y está excluido de `make_agent`; no es una opción implementable del producto.
+`LabeledEvent` es una envoltura privada del evaluador que combina la observación con la etiqueta de verdad. La etiqueta solo se consulta después de la salida del agente al calcular métricas. Los seis escenarios de identidad se evalúan con la tarea de enlace. El componente de grounding referencial se mide por separado, porque su vector principal representa el promedio de la escena y no una entidad individual. El oráculo se ejecuta en una rama separada del evaluador y está excluido de `make_agent`; no es una opción implementable del producto.
 
 ## Sistemas comparados
 
@@ -45,6 +45,8 @@ El “embedding aprendido” implementado es deliberadamente mínimo, lineal y d
 
 ## Interpretación
 
-La decisión de identidad combina similitud y continuidad, pero la verdad de la simulación no atraviesa el adaptador. Una colisión entre dos entidades idénticas es inobservable por definición; si no hay evidencia distinguible, abstenerse es el comportamiento correcto, no un error de clasificación. La aceptación selectiva se debe leer junto con su cobertura y las tasas de falsa fusión y falsa separación.
+La decisión de identidad combina similitud y continuidad, pero la verdad de la simulación no atraviesa el adaptador. Una colisión entre dos entidades idénticas es inobservable por definición; si no hay evidencia distinguible, abstenerse es el comportamiento correcto, no un error de clasificación. En el protocolo v2, las abstenciones no se cuentan como falsas separaciones: quedan sin resolver, reducen la cobertura de pares y no suman verdaderos positivos al recall. La precisión selectiva se lee junto con cobertura, falsas fusiones y abstención.
+
+El grounder lingüístico aplica dos guardas L2: rechaza candidatos cuya distancia euclídea mínima excede `1.0` y se abstiene si la diferencia entre los dos candidatos más cercanos es menor que `0.025`. La identificación activa informa por separado acciones solicitadas, seguimientos resueltos y seguimientos correctos; emitir una acción no se cuenta automáticamente como éxito.
 
 Detalles del protocolo fijado antes de la campaña en [`EXPERIMENTS.md`](EXPERIMENTS.md); resultados medidos en [`RESULTS.md`](RESULTS.md); revisión científica en [`SOURCES.md`](SOURCES.md); interfaz futura en [`ARCHITECTURE_PROPOSAL.md`](ARCHITECTURE_PROPOSAL.md).

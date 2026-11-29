@@ -12,6 +12,27 @@ from .core import SCENARIOS, make_stream, public_observation_dict, run_language_
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def summarize_rows(rows: list[dict]) -> list[dict]:
+    """Aggregate numeric metrics even when early rows contain optional nulls."""
+    grouped: dict[tuple[str, str], list[dict]] = {}
+    for row in rows:
+        grouped.setdefault((str(row["scenario"]), str(row["agent"])), []).append(row)
+    excluded = {"scenario", "agent", "seed", "rss_scope"}
+    metric_keys = list(dict.fromkeys(
+        key for row in rows for key, value in row.items()
+        if key not in excluded and isinstance(value, (float, int))
+    ))
+    summary = []
+    for (scenario, agent), group in sorted(grouped.items()):
+        out = {"scenario": scenario, "agent": agent, "n_runs": len(group)}
+        for key in metric_keys:
+            vals = [float(r[key]) for r in group if isinstance(r.get(key), (float, int))]
+            out[f"{key}_mean"] = round(statistics.mean(vals), 6) if vals else None
+            out[f"{key}_sd"] = round(statistics.stdev(vals), 6) if len(vals) > 1 else (0.0 if vals else None)
+        summary.append(out)
+    return summary
+
+
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -57,20 +78,7 @@ def main() -> None:
     language_summary_path = args.out / "language_summary.json"
     language_summary_path.write_text(json.dumps(language_summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    grouped: dict[tuple[str, str], list[dict]] = {}
-    for row in rows:
-        grouped.setdefault((str(row["scenario"]), str(row["agent"])), []).append(row)
-    metric_keys = [key for key, value in rows[0].items()
-                   if key not in ("scenario", "agent", "seed", "rss_scope")
-                   and isinstance(value, (float, int))]
-    summary = []
-    for (scenario, agent), group in sorted(grouped.items()):
-        out = {"scenario": scenario, "agent": agent, "n_runs": len(group)}
-        for key in metric_keys:
-            vals = [float(r[key]) for r in group if isinstance(r.get(key), (float, int))]
-            out[f"{key}_mean"] = round(statistics.mean(vals), 6) if vals else None
-            out[f"{key}_sd"] = round(statistics.stdev(vals), 6) if len(vals) > 1 else (0.0 if vals else None)
-        summary.append(out)
+    summary = summarize_rows(rows)
     summary_path = args.out / "summary.json"
     summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -79,7 +87,7 @@ def main() -> None:
     digest = hashlib.sha256(core_path.read_bytes() + cli_path.read_bytes()).hexdigest()
     manifest = {
         "lab": "nemesis-identity-grounding-lab",
-        "protocol_version": 1,
+        "protocol_version": 2,
         "seeds": args.seeds,
         "scenarios": list(SCENARIOS),
         "agents": ["sin_memoria", "caracteristicas_manuales", "prototipos", "memoria_temporal",
@@ -90,6 +98,8 @@ def main() -> None:
         "platform": platform.platform(),
         "processor": platform.processor() or "no declarado",
         "dependencies": [],
+        "grounding_margin_threshold_l2": 0.025,
+        "grounding_max_candidate_distance_l2": 1.0,
         "world_generator_sha256": sha256(core_path),
         "build_sha256": digest,
         "truth_channel": "solo-evaluador; fuera de Observation",

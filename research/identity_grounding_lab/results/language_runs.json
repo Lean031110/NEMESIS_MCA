@@ -8,8 +8,8 @@
     "n_ambiguous_abstentions": 1,
     "conditional_accuracy": 1.0,
     "coverage": 0.8,
-    "latency_ms_mean": 0.103833,
-    "latency_ms_p95": 0.107854,
+    "latency_ms_mean": 0.100648,
+    "latency_ms_p95": 0.105843,
     "scenario": "referencias_linguisticas",
     "seed": 11
   },
@@ -22,8 +22,8 @@
     "n_ambiguous_abstentions": 1,
     "conditional_accuracy": 1.0,
     "coverage": 0.8,
-    "latency_ms_mean": 0.102789,
-    "latency_ms_p95": 0.107435,
+    "latency_ms_mean": 0.100103,
+    "latency_ms_p95": 0.110217,
     "scenario": "referencias_linguisticas",
     "seed": 23
   },
@@ -36,8 +36,8 @@
     "n_ambiguous_abstentions": 1,
     "conditional_accuracy": 1.0,
     "coverage": 0.8,
-    "latency_ms_mean": 0.101392,
-    "latency_ms_p95": 0.107411,
+    "latency_ms_mean": 0.098356,
+    "latency_ms_p95": 0.103029,
     "scenario": "referencias_linguisticas",
     "seed": 37
   },
@@ -50,8 +50,8 @@
     "n_ambiguous_abstentions": 1,
     "conditional_accuracy": 0.75,
     "coverage": 0.8,
-    "latency_ms_mean": 0.103502,
-    "latency_ms_p95": 0.107025,
+    "latency_ms_mean": 0.097847,
+    "latency_ms_p95": 0.102414,
     "scenario": "referencias_linguisticas",
     "seed": 41
   },
@@ -64,8 +64,8 @@
     "n_ambiguous_abstentions": 1,
     "conditional_accuracy": 1.0,
     "coverage": 0.8,
-    "latency_ms_mean": 0.104275,
-    "latency_ms_p95": 0.121408,
+    "latency_ms_mean": 0.100182,
+    "latency_ms_p95": 0.104219,
     "scenario": "referencias_linguisticas",
     "seed": 59
   }

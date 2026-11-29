@@ -1,6 +1,6 @@
 {
   "lab": "nemesis-identity-grounding-lab",
-  "protocol_version": 1,
+  "protocol_version": 2,
   "seeds": [
     11,
     23,
@@ -14,8 +14,8 @@
     "indistinguibles",
     "personajes_parecidos",
     "reaparicion",
-    "referencias_linguisticas",
-    "aprendizaje_secuencial"
+    "aprendizaje_secuencial",
+    "referencias_linguisticas"
   ],
   "agents": [
     "sin_memoria",
@@ -34,8 +34,10 @@
   "platform": "Linux-6.18.38+-aarch64-with-glibc2.39",
   "processor": "aarch64",
   "dependencies": [],
-  "world_generator_sha256": "9b2e91613d041f6395bf7d3efd4de3778af38ab6e6ddcf03a884e35ed1d37ad5",
-  "build_sha256": "08133b00fac1e9f4c48ba6c9bd7466b1e57ffa267da7a6df94351a8e80529276",
+  "grounding_margin_threshold_l2": 0.025,
+  "grounding_max_candidate_distance_l2": 1.0,
+  "world_generator_sha256": "33c53bc341427a3b248566fa94621c2c492679d98d21b592ee4e300656ff35d0",
+  "build_sha256": "5cb0ac45b17aa8f2da95dbf74d033fbac034e8ac98eb5b65de021a794f0e60f3",
   "truth_channel": "solo-evaluador; fuera de Observation",
   "execution_mode": "local-offline-compatible"
 }

@@ -44,8 +44,13 @@ class MemoryItem:
     m2: list[float] = field(default_factory=lambda: [0.0] * DIM)
     last_episode: int = 0
     last_position: tuple[float, float] = (0.0, 0.0)
+    last_motion: tuple[float, float] = (0.0, 0.0)
+    quantized_center: bytes | None = None
 
-    def update(self, x: Sequence[float], episode: int, position: tuple[float, float]) -> None:
+    def update(self, x: Sequence[float], episode: int, position: tuple[float, float],
+               motion: tuple[float, float]) -> None:
+        if self.quantized_center is not None:
+            raise RuntimeError("La memoria cuantizada es de solo lectura")
         self.count += 1
         for i, value in enumerate(x):
             delta = value - self.center[i]
@@ -53,6 +58,7 @@ class MemoryItem:
             self.m2[i] += delta * (value - self.center[i])
         self.last_episode = episode
         self.last_position = position
+        self.last_motion = motion
 
 class LearnedMetric:
     """Unsupervised diagonal embedding fitted only from unlabeled view pairs."""
@@ -97,21 +103,39 @@ class IdentityAgent:
         return self.metric.embed(obs.features)
 
     def _new(self, x: Sequence[float], obs: Observation) -> int:
+        if self.compressed:
+            raise RuntimeError("No se pueden añadir recuerdos a una memoria cuantizada")
         key = self.next_key
         self.next_key += 1
-        self.items[key] = MemoryItem(key, list(x), 1, [0.0] * DIM, obs.episode, obs.position)
+        self.items[key] = MemoryItem(
+            key=key, center=list(x), count=1, m2=[0.0] * DIM,
+            last_episode=obs.episode, last_position=obs.position, last_motion=obs.motion,
+        )
         return key
+
+    def _center(self, item: MemoryItem) -> tuple[float, ...]:
+        if item.quantized_center is None:
+            return tuple(item.center)
+        values = []
+        for d, (lo, hi) in enumerate(self.compression_ranges):
+            byte = item.quantized_center[d // 2]
+            code = (byte >> 4) & 0x0F if d % 2 else byte & 0x0F
+            values.append(lo if hi <= lo else lo + code * (hi - lo) / 15.0)
+        return tuple(values)
 
     def _rank(self, x: Sequence[float], obs: Observation) -> list[tuple[float, int]]:
         ranked = []
         for key, item in self.items.items():
-            d = math.sqrt(sum((x[i] - item.center[i]) ** 2 for i in range(DIM)) / DIM)
+            center = self._center(item)
+            d = math.sqrt(sum((x[i] - center[i]) ** 2 for i in range(DIM)) / DIM)
             ranked.append((d, key))
         ranked.sort()
         return ranked
 
     def observe(self, obs: Observation, *, defer_new: bool = False) -> tuple[int | None, float, str | None]:
         """Return agent-internal key, confidence, and optional active action."""
+        if self.compressed:
+            raise RuntimeError("La memoria cuantizada es de solo lectura")
         self.decisions += 1
         x = self.transform(obs)
         ranked = self._rank(x, obs)
@@ -126,7 +150,7 @@ class IdentityAgent:
         if self.should_abstain(obs, distance, confidence, ranked):
             return None, confidence, self.action(obs, confidence)
         if distance <= self.threshold:
-            self.items[key].update(x, obs.episode, obs.position)
+            self.items[key].update(x, obs.episode, obs.position, obs.motion)
             return key, confidence, None
         if defer_new:
             return None, confidence, self.action(obs, confidence)
@@ -143,7 +167,9 @@ class IdentityAgent:
         return None
 
     def compress(self) -> None:
-        """Quantize stored centers to 4-bit levels; this is intentionally lossy."""
+        """Pack centers into 4-bit codes with per-dimension min/max ranges."""
+        if self.compressed:
+            return
         if not self.items:
             self.compressed = True
             return
@@ -153,23 +179,31 @@ class IdentityAgent:
             lo, hi = (min(values), max(values)) if values else (0.0, 0.0)
             self.compression_ranges.append((lo, hi))
         for item in self.items.values():
-            quantized = []
+            codes = []
             for d, value in enumerate(item.center):
                 lo, hi = self.compression_ranges[d]
                 if hi <= lo:
-                    quantized.append(lo)
+                    codes.append(0)
                 else:
-                    q = round((value - lo) / (hi - lo) * 15.0)
-                    quantized.append(lo + q * (hi - lo) / 15.0)
-            item.center[:] = quantized
+                    codes.append(min(15, max(0, round((value - lo) / (hi - lo) * 15.0))))
+            packed = bytearray()
+            for d in range(0, DIM, 2):
+                low = codes[d]
+                high = codes[d + 1] if d + 1 < DIM else 0
+                packed.append(low | (high << 4))
+            item.quantized_center = bytes(packed)
+            item.center.clear()
+            item.m2.clear()
         self.compressed = True
 
     def memory_bytes(self) -> int:
-        # Stable logical payload size, independent of Python allocator noise.
+        # Fixed-width logical payload, not Python object/allocator overhead.
         vector_bytes = (DIM + 1) // 2 if self.compressed else DIM * 8
         variance_bytes = 0 if self.compressed else DIM * 8
         ranges_bytes = DIM * 16 if self.compressed and self.items else 0
-        return len(self.items) * (8 + vector_bytes + variance_bytes + 16) + ranges_bytes
+        # key, count, episode, 2-D position and 2-D observed motion
+        metadata_bytes = 8 + 8 + 8 + 16 + 16
+        return len(self.items) * (vector_bytes + variance_bytes + metadata_bytes) + ranges_bytes
 
 class NoMemoryAgent(IdentityAgent):
     name = "sin_memoria"
@@ -196,12 +230,15 @@ class TemporalMemoryAgent(PrototypeAgent):
     def _rank(self, x: Sequence[float], obs: Observation) -> list[tuple[float, int]]:
         ranked = []
         for key, item in self.items.items():
-            appearance = math.sqrt(sum((x[i] - item.center[i]) ** 2 for i in range(DIM)) / DIM)
+            center = self._center(item)
+            appearance = math.sqrt(sum((x[i] - center[i]) ** 2 for i in range(DIM)) / DIM)
             gap = obs.episode - item.last_episode
             score = appearance
-            if 0 <= gap <= 1:
-                step = max(1, gap)
-                predicted = tuple(item.last_position[d] + obs.motion[d] * step for d in range(2))
+            if gap == 0:
+                continuity = math.dist(item.last_position, obs.position)
+                score = 0.65 * appearance + 0.75 * continuity
+            elif gap == 1:
+                predicted = tuple(item.last_position[d] + item.last_motion[d] for d in range(2))
                 continuity = math.dist(predicted, obs.position)
                 score = 0.65 * appearance + 0.75 * continuity
             ranked.append((score, key))
@@ -240,8 +277,10 @@ class ActiveProbabilisticAgent(ProbabilisticAgent):
 
 class ReferentialGrounder:
     """Minimal incremental word-to-percept association, observation-only."""
-    def __init__(self, margin_threshold: float = 0.025):
+    def __init__(self, margin_threshold: float = 0.025,
+                 max_candidate_distance: float = 1.0):
         self.margin_threshold = margin_threshold
+        self.max_candidate_distance = max_candidate_distance
         self.lexicon: dict[str, list[tuple[float, ...]]] = {}
 
     def observe(self, obs: Observation) -> tuple[int | None, float, str | None]:
@@ -260,7 +299,10 @@ class ReferentialGrounder:
         if not examples:
             return None, 0.0, "ask_clarification"
         prototype = tuple(statistics.mean(x[d] for x in examples) for d in range(DIM))
-        ranked = sorted((math.dist(prototype, x), i) for i, x in enumerate(obs.scene_features))
+        ranked = sorted((math.dist(prototype, x), i)
+                        for i, x in enumerate(obs.scene_features))
+        if not ranked or ranked[0][0] > self.max_candidate_distance:
+            return None, 0.0, "ask_clarification"
         if len(ranked) == 1:
             return ranked[0][1], math.exp(-ranked[0][0]), None
         margin = ranked[1][0] - ranked[0][0]
@@ -410,8 +452,8 @@ def make_stream(scenario: str, seed: int) -> list[LabeledEvent]:
 
 SCENARIOS = (
     "reconocimiento_sencillo", "cambios_apariencia", "indistinguibles",
-    "personajes_parecidos", "reaparicion", "referencias_linguisticas",
-    "aprendizaje_secuencial",
+    "personajes_parecidos", "reaparicion", "aprendizaje_secuencial",
+    "referencias_linguisticas",
 )
 
 # --- Evaluation, isolated from agent calls --------------------------------
@@ -438,6 +480,8 @@ def evaluate(agent_name: str, agent: IdentityAgent | None, events: Sequence[Labe
         confs = [1.0] * len(events)
         recognized = [True] * len(events)
         actions = 0
+        active_followup_resolved = 0
+        active_followup_correct = 0
         latencies = [0.0] * len(events)
         correct_rec = [True] * len(events)
         decisions = [True] * len(events)
@@ -454,6 +498,8 @@ def evaluate(agent_name: str, agent: IdentityAgent | None, events: Sequence[Labe
         decisions: list[bool] = []
         calibration_correct: list[bool] = []
         actions = 0
+        active_followup_resolved = 0
+        active_followup_correct = 0
         wall_latencies = []
         cpu_latencies = []
         for event in events:
@@ -467,6 +513,10 @@ def evaluate(agent_name: str, agent: IdentityAgent | None, events: Sequence[Labe
                 actions += 1
                 key2, c2, _ = agent.observe(event.followup, defer_new=True)
                 if key2 is not None:
+                    active_followup_resolved += 1
+                    prior_truths = [events[j].truth_id for j in range(len(keys)) if keys[j] == key2]
+                    if prior_truths and all(truth == event.truth_id for truth in prior_truths):
+                        active_followup_correct += 1
                     key, confidence = key2, c2
                 else:
                     key = agent.commit_new(event.followup)
@@ -492,21 +542,26 @@ def evaluate(agent_name: str, agent: IdentityAgent | None, events: Sequence[Labe
         pred = [f"cluster_{k}" if k is not None else None for k in keys]
         agent_obj = agent
 
-    # Pairwise link metrics expose false merges and false splits directly.
-    same_true = same_pred = true_pos = false_merge = false_split = 0
+    # Abstentions are unresolved pairs, not false splits; recall still penalizes them.
+    same_true = same_true_resolved = true_pos = false_merge = false_split = 0
+    resolved_pairs = 0
+    total_pairs = len(events) * (len(events) - 1) // 2
     for i in range(len(events)):
         for j in range(i + 1, len(events)):
             st = events[i].truth_id == events[j].truth_id
             sp = pred[i] is not None and pred[i] == pred[j]
             if st:
                 same_true += 1
-                if sp:
-                    true_pos += 1
-                else:
-                    false_split += 1
-            elif sp:
-                same_pred += 1
-                false_merge += 1
+            if pred[i] is not None and pred[j] is not None:
+                resolved_pairs += 1
+                if st:
+                    same_true_resolved += 1
+                    if sp:
+                        true_pos += 1
+                    else:
+                        false_split += 1
+                elif sp:
+                    false_merge += 1
     precision = true_pos / max(1, true_pos + false_merge)
     recall = true_pos / max(1, same_true)
     accepted = sum(recognized)
@@ -524,6 +579,13 @@ def evaluate(agent_name: str, agent: IdentityAgent | None, events: Sequence[Labe
     else:
         retention = recall
     mem_bytes = agent_obj.memory_bytes() if agent_obj else 0
+    wall_mean = statistics.mean(wall_latencies) if wall_latencies else 0.0
+    wall_p95 = (sorted(wall_latencies)[min(len(wall_latencies)-1, math.ceil(0.95 * len(wall_latencies))-1)]
+                if wall_latencies else 0.0)
+    cpu_mean = statistics.mean(cpu_latencies) if cpu_latencies else 0.0
+    first_link = next((i + 1 for i, v in enumerate(recognized) if v), None)
+    if agent_name == "oraculo_evaluativo":
+        first_link = None
     peak_rss = 0
     try:
         import resource
@@ -536,7 +598,8 @@ def evaluate(agent_name: str, agent: IdentityAgent | None, events: Sequence[Labe
         "recognition_precision": round(precision, 6),
         "recall": round(recall, 6),
         "false_merge_rate": round(false_merge / max(1, sum(1 for i in range(len(events)) for j in range(i + 1, len(events)) if events[i].truth_id != events[j].truth_id)), 6),
-        "false_split_rate": round(false_split / max(1, same_true), 6),
+        "false_split_rate": round(false_split / max(1, same_true_resolved), 6),
+        "pair_coverage": round(resolved_pairs / max(1, total_pairs), 6),
         "abstention_rate": round(sum(not d for d in decisions) / max(1, len(events)), 6),
         "selective_recognition_precision": round(selective_precision, 6),
         "ece": round(_ece(confs, correct_flags), 6),
@@ -545,15 +608,17 @@ def evaluate(agent_name: str, agent: IdentityAgent | None, events: Sequence[Labe
         "language_accuracy": None,
         "language_coverage": None,
         "language_ambiguous_abstentions": None,
-        "learning_exposures": next((i + 1 for i, v in enumerate(recognized) if v), len(events)),
+        "learning_exposures": first_link,
         "retention_proxy": round(retention, 6),
         "memory_bytes_per_entity": round(mem_bytes / max(1, len(agent_obj.items) if agent_obj else len(set(e.truth_id for e in events))), 2),
-        "latency_ms_mean": round(statistics.mean(wall_latencies), 6),
-        "latency_ms_p95": round(sorted(wall_latencies)[min(len(wall_latencies)-1, math.ceil(0.95 * len(wall_latencies))-1)], 6),
-        "cpu_ms_per_observation": round(statistics.mean(cpu_latencies), 6),
+        "latency_ms_mean": round(wall_mean, 6),
+        "latency_ms_p95": round(wall_p95, 6),
+        "cpu_ms_per_observation": round(cpu_mean, 6),
         "peak_rss_bytes_process": peak_rss,
         "rss_scope": "proceso_completo_acumulado_no_atribuible_a_agente",
         "active_actions": actions,
+        "active_followup_resolved": active_followup_resolved,
+        "active_followup_correct": active_followup_correct,
         "memory_records": len(agent_obj.items) if agent_obj else len(set(e.truth_id for e in events)),
         "false_merges": false_merge,
         "false_splits": false_split,
