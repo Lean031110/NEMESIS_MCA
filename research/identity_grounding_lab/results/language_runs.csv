@@ -1,0 +1,6 @@
+component,n_demonstrations,n_queries,n_resolved,n_correct,n_ambiguous_abstentions,conditional_accuracy,coverage,latency_ms_mean,latency_ms_p95,scenario,seed
+grounding_referencial,4,5,4,4,1,1.0,0.8,0.103833,0.107854,referencias_linguisticas,11
+grounding_referencial,4,5,4,4,1,1.0,0.8,0.102789,0.107435,referencias_linguisticas,23
+grounding_referencial,4,5,4,4,1,1.0,0.8,0.101392,0.107411,referencias_linguisticas,37
+grounding_referencial,4,5,4,3,1,0.75,0.8,0.103502,0.107025,referencias_linguisticas,41
+grounding_referencial,4,5,4,4,1,1.0,0.8,0.104275,0.121408,referencias_linguisticas,59

@@ -1,0 +1,72 @@
+[
+  {
+    "component": "grounding_referencial",
+    "n_demonstrations": 4,
+    "n_queries": 5,
+    "n_resolved": 4,
+    "n_correct": 4,
+    "n_ambiguous_abstentions": 1,
+    "conditional_accuracy": 1.0,
+    "coverage": 0.8,
+    "latency_ms_mean": 0.103833,
+    "latency_ms_p95": 0.107854,
+    "scenario": "referencias_linguisticas",
+    "seed": 11
+  },
+  {
+    "component": "grounding_referencial",
+    "n_demonstrations": 4,
+    "n_queries": 5,
+    "n_resolved": 4,
+    "n_correct": 4,
+    "n_ambiguous_abstentions": 1,
+    "conditional_accuracy": 1.0,
+    "coverage": 0.8,
+    "latency_ms_mean": 0.102789,
+    "latency_ms_p95": 0.107435,
+    "scenario": "referencias_linguisticas",
+    "seed": 23
+  },
+  {
+    "component": "grounding_referencial",
+    "n_demonstrations": 4,
+    "n_queries": 5,
+    "n_resolved": 4,
+    "n_correct": 4,
+    "n_ambiguous_abstentions": 1,
+    "conditional_accuracy": 1.0,
+    "coverage": 0.8,
+    "latency_ms_mean": 0.101392,
+    "latency_ms_p95": 0.107411,
+    "scenario": "referencias_linguisticas",
+    "seed": 37
+  },
+  {
+    "component": "grounding_referencial",
+    "n_demonstrations": 4,
+    "n_queries": 5,
+    "n_resolved": 4,
+    "n_correct": 3,
+    "n_ambiguous_abstentions": 1,
+    "conditional_accuracy": 0.75,
+    "coverage": 0.8,
+    "latency_ms_mean": 0.103502,
+    "latency_ms_p95": 0.107025,
+    "scenario": "referencias_linguisticas",
+    "seed": 41
+  },
+  {
+    "component": "grounding_referencial",
+    "n_demonstrations": 4,
+    "n_queries": 5,
+    "n_resolved": 4,
+    "n_correct": 4,
+    "n_ambiguous_abstentions": 1,
+    "conditional_accuracy": 1.0,
+    "coverage": 0.8,
+    "latency_ms_mean": 0.104275,
+    "latency_ms_p95": 0.121408,
+    "scenario": "referencias_linguisticas",
+    "seed": 59
+  }
+]

@@ -1,0 +1,41 @@
+{
+  "lab": "nemesis-identity-grounding-lab",
+  "protocol_version": 1,
+  "seeds": [
+    11,
+    23,
+    37,
+    41,
+    59
+  ],
+  "scenarios": [
+    "reconocimiento_sencillo",
+    "cambios_apariencia",
+    "indistinguibles",
+    "personajes_parecidos",
+    "reaparicion",
+    "referencias_linguisticas",
+    "aprendizaje_secuencial"
+  ],
+  "agents": [
+    "sin_memoria",
+    "caracteristicas_manuales",
+    "prototipos",
+    "memoria_temporal",
+    "embedding_aprendido",
+    "memoria_probabilistica",
+    "identificacion_activa",
+    "oraculo_evaluativo"
+  ],
+  "separate_evaluation_components": [
+    "grounding_referencial"
+  ],
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "platform": "Linux-6.18.38+-aarch64-with-glibc2.39",
+  "processor": "aarch64",
+  "dependencies": [],
+  "world_generator_sha256": "9b2e91613d041f6395bf7d3efd4de3778af38ab6e6ddcf03a884e35ed1d37ad5",
+  "build_sha256": "08133b00fac1e9f4c48ba6c9bd7466b1e57ffa267da7a6df94351a8e80529276",
+  "truth_channel": "solo-evaluador; fuera de Observation",
+  "execution_mode": "local-offline-compatible"
+}
