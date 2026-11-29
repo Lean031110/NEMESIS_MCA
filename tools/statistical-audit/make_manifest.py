@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BLOCKS = ("holm_main_n34", "conj_A", "conj_B", "branch_prob", "globalnull",
           "formulations_plan", "formulations_error", "minn", "fb_minn",
           "fb_sensitivity", "measure_error", "measure_error_boundary",
-          "estimand", "ratio_model_diagnostics")
+          "estimand", "ratio_model_diagnostics", "adaptive_correlation")
 
 
 def sha256_file(path: str) -> str:

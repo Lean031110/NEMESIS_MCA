@@ -1,0 +1,100 @@
+name: statistical-audit-fast
+
+# Fast, non-reproducing check of tools/statistical-audit/.
+# Authorised by DEC-022: this workflow exists only for the statistical-audit
+# tooling and its evidence. It is not product infrastructure.
+#
+# It runs the tests, the document checker against the recorded JSON, a smoke
+# test of every section with few replicates, and the manifest/hash integrity
+# check. It never presents itself as a reproduction: the full reproduction is
+# statistical-audit-full.yml.
+
+on:
+  push:
+    branches:
+      - audit/design-corrections-01
+      - fix/omega3-statistical-audit
+    paths:
+      - "tools/statistical-audit/**"
+      - "docs/experiments/HYPOTHESIS_MATRIX.md"
+      - "docs/review/OMEGA2_STATISTICAL_VALIDITY.md"
+      - ".github/workflows/statistical-audit-fast.yml"
+  pull_request:
+    paths:
+      - "tools/statistical-audit/**"
+      - "docs/experiments/HYPOTHESIS_MATRIX.md"
+      - "docs/review/OMEGA2_STATISTICAL_VALIDITY.md"
+      - ".github/workflows/statistical-audit-fast.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fast:
+    name: tests + documents + smoke + manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/statistical-audit
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.3"
+
+      - name: Record environment
+        run: |
+          {
+            echo "commit_sha=$(git rev-parse HEAD)"
+            echo "run_id=${{ github.run_id }}"
+            echo "run_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "runner_os=${{ runner.os }}"
+            echo "python=$(python --version 2>&1)"
+            echo "cpus=$(nproc)"
+            grep -m1 'model name' /proc/cpuinfo || true
+          } | tee "$RUNNER_TEMP/environment.txt"
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -c "import numpy, scipy; print('numpy', numpy.__version__, 'scipy', scipy.__version__)"
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Documents against recorded results
+        run: python check_documents.py --json results/omega2_results.json
+
+      - name: Manifest and hash integrity
+        run: python verify_manifest.py --json results/omega2_results.json --manifest results/omega2_manifest.json
+
+      - name: Smoke test of every section
+        run: |
+          start=$(date +%s)
+          python omega_sim.py --sections all --quick --out "$RUNNER_TEMP/smoke.json"
+          echo "smoke_wall_seconds=$(( $(date +%s) - start ))" | tee -a "$RUNNER_TEMP/environment.txt"
+          python - "$RUNNER_TEMP/smoke.json" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          expected = {"holm_main_n34", "conj_A", "branch_prob", "globalnull",
+                      "adaptive_correlation", "formulations_plan", "minn",
+                      "fb_minn", "estimand", "ratio_model_diagnostics"}
+          missing = sorted(k for k in expected if k not in data)
+          print("smoke blocks present:", len(expected) - len(missing), "of", len(expected))
+          if missing:
+              sys.exit(f"missing smoke blocks: {missing}")
+          PY
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: statistical-audit-fast-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/environment.txt
+            ${{ runner.temp }}/smoke.json
+          if-no-files-found: warn

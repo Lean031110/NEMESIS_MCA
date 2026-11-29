@@ -174,32 +174,51 @@ Las semanas de la tabla de etapas sumaban 13 aunque el total declaraba 12. Ahora
 
 ---
 
-## 11. Decisiones que requieren aprobación del propietario
+## 11. Los 22 puntos: estado real tras la ronda OMEGA-3
 
-Ninguna de estas se toma por defecto:
+Estados usados: **ADOPTADO POR EL PROPIETARIO**, **CORREGIDO TÉCNICAMENTE**, **RESUELTO DOCUMENTALMENTE**, **PENDIENTE DE EVIDENCIA**, **PENDIENTE DE DECISIÓN DEL PROPIETARIO**, **NO APLICABLE O SUPERADO**.
 
-1. **Aprobar la reducción del MVP** (sin ensemble, sin embeddings, sin autoencoder de novedad, sin sueño, sin crecimiento, sin introspección) y el techo de 30 k parámetros.
-2. **Aprobar el calendario de 240 h / 12 semanas** como referencia, y si el trabajo será a 20 o 40 h/semana.
-3. **Aprobar la reformulación de H1:** coste activo por decisión acotado + almacenamiento lineal con límite declarado, en lugar de «coste total acotado».
-4. **Aprobar el diseño estadístico:** dos comparaciones primarias en secuencia fija (P1 con IUT unilateral a α = 0,05; P2 condicionada) y familia secundaria H3–H6 con Holm (m = 4), **exploratoria** a n = 41.
-5. **Decidir el tamaño de la campaña:** **n = 41** para las primarias conjuntas (potencia 0,871–0,910 con el IUT adoptado) o el mínimo 30–35 aceptando 0,78–0,86; y n ≈ 53 si las secundarias deben ser confirmatorias —válido para ρ ≥ 0,2; con ρ = 0, 54–55—. *(Corregido en fase 4: decía «45/49», cifras de la simulación con `z`.)*
-6. **Aprobar el contrato `obs/2`**, en particular la eliminación de identidades estables y del reloj.
-7. **Aprobar que la incertidumbre no se descompone en el MVP** y que la procedencia se juzga con la ablación de cuatro brazos.
-8. **Aprobar la política de retención** (qué detalle se archiva y qué se purga) y los límites de 120 MB en caliente y 1 GB en frío.
-9. **Autorizar (o no) la búsqueda de patentes** y la verificación de los 33 DOI antes de cualquier publicación.
-10. **Autorizar (o no) la implementación** cuando el PR se revise. Esta fase no lo hace.
-11. **Aprobar la regla conjunta de H2** (`G1 ∧ G2 ∧ (S1 ∨ S2)`: capacidad, CPU amortizada, p95/p99 y RSS a la vez), que sustituye a la regla de una sola frase y exige que igualar latencia no cueste más CPU.
-12. **Aprobar el mecanismo de reidentificación** (claves `iid` generadas por el agente, puntuación con umbrales, abstención ante ambigüedad) y su limitación declarada: el MVP no resuelve referencias en escenas con varios candidatos.
-13. **Decidir el estatus de la familia secundaria:** exploratoria a n = 41 (recomendado) o campaña propia de **≈ 53** semillas con ρ ≥ 0,2 —54–55 con ρ = 0— (m = 4, Holm con t pareada) para «rechazar toda la familia» con 0,80. La variante m = 6 se retira: no corresponde a ninguna lista de seis hipótesis del diseño.
-14. **Aprobar que el entrenamiento se contabilice en la CPU amortizada** por decisión y que su frecuencia baje antes que la latencia de decisión.
-15. **Decidir si E4 se ejecuta con el brazo A (ejecutar todo) en el piloto** —5 corridas adicionales de 10 h— o solo en F5.
-16. **Aprobar la separación E5 (50 h, piloto) / F5 (100 h, confirmatorio)** y el endpoint primario `S(100)`.
-17. **Aprobar n = 41** como tamaño de la campaña confirmatoria (frente al mínimo 30–35), con su coste: 41 corridas de 100 h.
-18. **Aprobar el suelo de `S(0)`** en 20 puntos y la reserva CR′ `S(100) − S(0) ≥ +15 puntos` cuando `S(0)` sea menor. *(La calibración de la ronda OMEGA muestra que la reserva **no** comparte la potencia de CR y que la unión de las dos nulas no controla el error: ver D-22.)*
-19. **Aprobar B como único comparador primario de H2**, con A como comprobación secundaria reportada.
-20. **Aprobar el protocolo de acción sin pausa del mundo** (`decision_id` + plazo de validez + revalidación de precondiciones), y la política `auto_vacuum = INCREMENTAL` con `incremental_vacuum` en mantenimiento.
-21. **Ratificar la interpretación estadística de H1:** IUT de dos pruebas unilaterales (α = 0,05 por componente, cotas unilaterales del 95 %) frente a la alternativa del IC bilateral (α efectivo 0,025). La auditoría adopta la primera con los cálculos de `HYPOTHESIS_MATRIX` §2.3 y §5.9; cambiarla mueve la potencia conjunta a n = 41 de 0,871–0,910 a 0,765–0,840 y el tamaño mínimo de 30–35 a 38–44.
-22. **Decidir qué lectura de H1 se adopta entre las dos ramas** (`HYPOTHESIS_MATRIX` §2.4.2): (a) H1 **estrictamente condicional** a la rama que fija `S(0)`, con la potencia documentada como mezcla de las dos ramas; (b) condiciones **anidadas** (el 30 % relativo solo si la mejora absoluta también supera 15 puntos, o al revés); o (c) **las dos** condiciones en **las dos** ramas, repartiendo α. Las tres son defendibles y producen documentos distintos: sin esa decisión, el error de tipo I de «H1» va de 0,05 (lectura condicional) a 0,67 (lectura de unión) en el mismo escenario simulado. **No se adopta ninguna aquí.**  *(La segunda pasada de OMEGA-2 añade que ninguna de las tres propuestas está en vigor: el procedimiento vigente sigue siendo el de §2.4 y `DEC-018` está reclasificado como **propuesta**. La elección de estimando —media de razones o razón de medias— es la nueva **D-23**.)*  **OMEGA-2 añade el resultado que faltaba:** (a) **no alcanza el objetivo obligatorio** (la rama sigue eligiendo qué se contrasta), (b) y (c) son **matemáticamente la misma reclamación** —exigir todas las condiciones fijas, F-C— y **sí lo alcanzan**, a un coste de ≈126 semillas, y existe una **cuarta lectura**: la reclamación fija **relativa** F-B (`μ_CR > 0,30` y `μ_VD > 10`), que lo alcanza con las 41 semillas del plan y renuncia a la cláusula absoluta como confirmatoria. D-22 tiene por tanto cuatro lecturas y sigue abierta.
+Un punto marcado como adoptado lo está porque el propietario lo decidió el 2026-11-29 (`DECISION_LOG` DEC-021); no porque este informe lo haya reescrito. Un punto corregido técnicamente no queda aprobado: sólo deja de ser un defecto de cálculo.
+
+| # | Punto | Estado | Evidencia y resto pendiente |
+|---|---|---|---|
+| 1 | Reducción del MVP y techo de 30 k parámetros | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Sin decisión registrada. Depende de la revisión de `MVP_AND_ROADMAP`. |
+| 2 | Calendario de 240 h / 12 semanas y jornada | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Sin decisión registrada; el cálculo es interno. |
+| 3 | Reformulación de H1 (coste activo + almacenamiento lineal) | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | La formulación está documentada; no hay adopción explícita. |
+| 4 | Diseño estadístico: primarias en secuencia fija + H3–H6 exploratoria | **ADOPTADO POR EL PROPIETARIO (parcial)** | D-21 (IUT unilateral), D-22 (lectura conjunta), D-17 (41) y D-23 (estimando) están adoptadas. Sigue abierta la secuencia de dos comparaciones primarias y el estatus confirmatorio de la familia secundaria (punto 13). |
+| 5 | Tamaño de campaña: 41 frente al mínimo 30–35 | **ADOPTADO POR EL PROPIETARIO** | D-17: 41 es el tamaño de referencia. No aprueba coste económico: no hay datos de coste verificables. |
+| 6 | Contrato `obs/2` (sin identidades estables ni reloj) | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Corrección de diseño documentada; sin ratificación. |
+| 7 | Incertidumbre no descompuesta y ablación de procedencia | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Sin decisión registrada. |
+| 8 | Retención (120 MB caliente / 1 GB frío) | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Sin decisión registrada. |
+| 9 | Búsqueda de patentes y verificación de los 33 DOI | **PENDIENTE DE EVIDENCIA** | No ejecutada; además requiere autorización del propietario. |
+| 10 | Autorización de implementación | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | La fase sigue abierta; nada de este informe autoriza implementación. |
+| 11 | Regla conjunta de H2 | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Documentada y sin contradicciones internas; no adoptada. |
+| 12 | Mecanismo de reidentificación (`iid`, umbrales, abstención) | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Documentado; sin ratificación. |
+| 13 | Estatus de la familia secundaria (exploratoria o ≈53 semillas) | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Afecta al coste de la campaña; no decidido. |
+| 14 | Entrenamiento en la CPU amortizada | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Sin decisión registrada. |
+| 15 | E4 con el brazo A en el piloto | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Sin decisión registrada. |
+| 16 | Separación E5 (50 h) / F5 (100 h) y endpoint `S(100)` | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Sin decisión registrada. |
+| 17 | n = 41 como campaña confirmatoria | **ADOPTADO POR EL PROPIETARIO** | D-17. El mínimo reproducido de F-B es 35/36 con ρ = 0 y 33/34 con ρ = 0,5; 41 conserva margen sobre la formulación más exigente. |
+| 18 | Suelo `S(0)` = 20 y reserva `S(100) − S(0) ≥ 15` | **ADOPTADO POR EL PROPIETARIO** | D-18: reglas **operativas de selección**, no truncación de la distribución; no se usan para justificar momentos poblacionales. El modelo truncado queda como escenario alternativo de investigación. |
+| 19 | B como único comparador primario de H2 | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Sin decisión registrada. |
+| 20 | Protocolo de acción sin pausa y `auto_vacuum = INCREMENTAL` | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Sin decisión registrada. |
+| 21 | IUT unilateral frente al IC bilateral | **ADOPTADO POR EL PROPIETARIO** | D-21: IUT unilateral sobre cláusulas fijadas; los intervalos bilaterales son descriptivos y no sustituyen la regla de decisión. |
+| 22 | Lectura de H1 entre ramas | **ADOPTADO POR EL PROPIETARIO (lectura), ABIERTO (formulación)** | D-22 adopta la lectura conjunta y conservadora y exige distinguir reclamación global / cláusulas respaldadas / no respaldadas / inconclusas. **No** elige entre F-A, F-B y F-C: eso sigue pendiente de decisión. |
+
+### 11.1 Decisiones adoptadas que no estaban en la lista de 22
+
+| Decisión | Estado | Alcance |
+|---|---|---|
+| **D-23** — `E[CR]` como estimando normativo principal; razón de medias secundaria | **ADOPTADO POR EL PROPIETARIO** | El motor implementa los dos y los compara pareados; no se mezclan distribuciones distintas. |
+| **D-24** — ratificación de `tools/statistical-audit/` | **ADOPTADO POR EL PROPIETARIO** | Herramienta de investigación aislada; **no** es componente del producto ni del runtime cognitivo. |
+| **D-25** — `normal_ratio` normativo; `ratio_of_normals` diagnóstico; truncado alternativo; adaptativo como escenario independiente | **ADOPTADO POR EL PROPIETARIO** | Bajo el modelo de razones no se publican momentos poblacionales ni potencias; no se cambia el modelo normativo sin nueva decisión. |
+
+### 11.2 Lo que sigue siendo exclusivamente del propietario
+
+1. Elegir la reclamación primaria entre **F-A**, **F-B** y **F-C** (o mantener la formulación vigente).
+2. Decidir si el selector adaptativo se retira del procedimiento inferencial (D-22 fija la lectura, no la retirada).
+3. Aprobar los puntos 1, 2, 3, 6, 7, 8, 11, 12, 13, 14, 15, 16, 19 y 20 de la tabla.
+4. Autorizar la búsqueda de patentes, la verificación de DOI y cualquier implementación.
 
 ---
 
@@ -222,7 +241,7 @@ No se emite «aprobado». Las trece contradicciones de la revisión del propieta
 | `docs/review/RESIDUAL_REVIEW.md` | tabla problema → corrección → evidencia de la revisión residual |
 | `docs/review/FINAL_COHERENCE_REVIEW.md` | auditorías de fases 3, 4, reconciliación, OMEGA y OMEGA-2: **18 + 16 + 10 + 10 + 9 problemas**, severidad, archivo, corrección, comprobación, pendientes y decisiones |
 | `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` | informe OMEGA-2: diagnóstico del selector, reproducción, alternativas A–E, diseño corregido, garantías y decisiones |
-| `tools/statistical-audit/` | motor de cálculo reproducible, verificador de documentos (**16 filas / 40 valores**, asignación uno a uno), manifiesto de resultados y **41 pruebas**; incluye los dos estimandos de `CR`, la comparación corregida de D, las bandas de sensibilidad y los cuatro escenarios separados. Instrumentación de auditoría aislada de la aplicación, **ratificada por el propietario (D-24)**; no es parte del producto |
+| `tools/statistical-audit/` | motor de cálculo reproducible, verificador de documentos (**31 filas / 68 valores**, asignación uno a uno), manifiesto de resultados validado por `verify_manifest.py` y **47 pruebas**; incluye los dos estimandos de `CR`, la comparación corregida de D, las bandas de sensibilidad y los cuatro escenarios separados. Instrumentación de auditoría aislada de la aplicación, **ratificada por el propietario (D-24)**; no es parte del producto |
 | `docs/research/STATE_OF_THE_ART.md` | estado del arte corregido |
 | `docs/research/SOURCE_REGISTER.md` | 35 fuentes con escala N1–N5 |
 | `docs/design/ARCHITECTURE.md` | arquitectura, `obs/2`, metabolismo de dos presupuestos |

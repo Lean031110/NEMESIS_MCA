@@ -244,7 +244,7 @@ Las dos lecturas son incompatibles y ninguna está escrita. Hay tres salidas, y 
 | 1. **Diseño anterior, diagnosticado** | Rama CR/CR′ elegida por `min S(0)`, dos condiciones, una contrastada. Sigue siendo el procedimiento vigente hasta que el propietario decida | §2.3, §2.4, §2.4.1, §2.4.2 |
 | 2. **Opciones estadísticas alternativas** | A (piloto), B (basal independiente), C (división), D (selector calibrado, inviable), E (reclamación fija: F-A, F-B, F-C) | §5.12 y `OMEGA2` §4 |
 | 3. **Procedimiento normativo vigente** | §2.3: IUT unilateral de `μ_CR > 0,30` y `μ_VD > 10`, con el selector de §2.4 fijando la rama. **No se ha cambiado** | §2.3, §2.4 |
-| 4. **Decisiones del propietario** | **Adoptadas el 2026-11-29**: D-21 (IUT unilateral), D-22 (lectura conjunta y conservadora), D-23 (`E[CR]` normativo), D-25 (`normal_ratio` normativo), D-17 (41 como tamaño de referencia), D-18 (suelo y reserva como reglas operativas). **Sigue pendiente** cuál de F-A, F-B o F-C es la reclamación primaria | `DECISION_LOG` DEC-020, `OMEGA2` §8 y §11.7 |
+| 4. **Decisiones del propietario** | **Adoptadas el 2026-11-29**: D-21 (IUT unilateral), D-22 (lectura conjunta y conservadora), D-23 (`E[CR]` normativo), D-25 (`normal_ratio` normativo), D-17 (41 como tamaño de referencia), D-18 (suelo y reserva como reglas operativas). **Sigue pendiente** cuál de F-A, F-B o F-C es la reclamación primaria | `DECISION_LOG` DEC-021, `OMEGA2` §8 y §11.7 |
 
 La ronda OMEGA-2 cerró el diagnóstico de §2.4.2. El detalle —recuentos, denominadores e intervalos de Wilson de cada evento— está en `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §1, y el motor que lo produce en `tools/statistical-audit/`. Aquí quedan sólo las conclusiones del diagnóstico, que son las que no se retiran: el 0,6695 es el rechazo de una componente y no de la conjunción; la tasa condicional no es un nivel; y los umbrales del propietario no se tocan.
 
@@ -651,7 +651,9 @@ Las cifras de esta matriz pertenecen a **uno** de estos cuatro escenarios y no s
 | 3 | `S(0) ≥ 20` truncado | **Alternativa exploratoria** | Consecuencias de restringir de verdad el soporte del denominador | Ser el procedimiento vigente o equivaler al suelo operativo |
 | 4 | Procedimiento adaptativo de §2.4 | **Escenario operativo independiente** | Sus ramas, su regla de selección y su estimando propios | Confundirse con el escenario 3: seleccionar semillas según `S(0)` **no** trunca la distribución |
 
-El modelo normativo no se cambia sin una nueva decisión expresa del propietario. El detalle de la justificación y las limitaciones está en `OMEGA2` §11.7; las decisiones, en `DECISION_LOG` DEC-020.
+En el escenario 4, `rho_cr_vd` es la correlación **total** `corr(CR, VD)` y el generador invierte analíticamente el residual que exige el factor de línea base compartido; las combinaciones no alcanzables se rechazan en lugar de generar una muestra con otra correlación (OMEGA3-012). Las filas de §2.4.2 con correlaciones de línea base no nulas se regeneraron y siguen siendo las publicadas.
+
+El modelo normativo no se cambia sin una nueva decisión expresa del propietario. El detalle de la justificación y las limitaciones está en `OMEGA2` §11.7; las decisiones, en `DECISION_LOG` DEC-021.
 
 ---
 

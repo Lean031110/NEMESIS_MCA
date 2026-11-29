@@ -1137,6 +1137,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         "script_sha256": hashlib.sha256(
             open(os.path.abspath(__file__), "rb").read()).hexdigest(),
     }
+    # The `trace` of every minimum-size search is keyed by integer n.  JSON
+    # writes those keys as strings, and `sort_keys` orders integer and string
+    # keys differently, so a hash taken from the in-memory object would not be
+    # recomputable from the file.  Normalising every key to `str` before hashing
+    # and writing makes `results_body_sha256` verifiable with `json.load` by any
+    # third party (the defect was found in the OMEGA-3 reproducibility audit).
+    def _str_keys(obj):
+        if isinstance(obj, dict):
+            return {str(k): _str_keys(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_str_keys(v) for v in obj]
+        return obj
+
+    S = _str_keys(S)
     body = json.dumps(S, indent=1, sort_keys=True)
     S["_meta"]["results_body_sha256"] = hashlib.sha256(body.encode("utf-8")).hexdigest()
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)

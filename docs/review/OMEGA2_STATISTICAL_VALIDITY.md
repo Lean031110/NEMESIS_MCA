@@ -7,7 +7,7 @@ Este informe responde a la instrucción OMEGA-2. Todos sus números se recomputa
 
 **Revisión 2 (OMEGA2-REV-001 a 009), superada en las cifras por la revisión 3 (§11).** Las afirmaciones metodológicas de esta revisión siguen en pie; las cifras que dependen de la búsqueda de mínimos o de la correlación del modelo de razones han sido sustituidas por las de §11. Tres conclusiones de la primera versión de este informe han cambiado y el cambio se registra en el sitio donde estaba la afirmación, no en una nota al final: (i) la recomendación de «razón de medias» contradecía la definición normativa de H1 y al motor — se retira, y el estimando normativo sigue siendo la **media de razones** (§3.4); (ii) la columna de potencia legítima de la opción D aplicaba α a todas las condiciones y no era la misma regla — corregida y ampliada hasta `10⁻⁸` **medido**, no extrapolado (§4.4); (iii) todo lo que esta ronda propone está clasificado como **PROPUESTA OMEGA-2 — PENDIENTE DE APROBACIÓN D-22**, no como decisión adoptada (§5.0, §8).
 
-**Revisión 3 (ronda correctiva OMEGA-3, 2026-11-29, rama `fix/omega3-statistical-audit`).** El propietario autorizó reparar la instrumentación y adoptó las decisiones D-17, D-18, D-21, D-22, D-23, D-24 y D-25 (§8, `DECISION_LOG` DEC-020). Esta revisión corrige los once defectos OMEGA3-001…011 (§11), regenera las cifras afectadas desde una ejecución nueva y **retira las que no eran reproducibles o no eran momentos poblacionales**. Los valores de esta revisión sustituyen a los de las dos anteriores; donde una cifra antigua cambia, el texto nuevo lleva la nueva y §11 dice por qué.
+**Revisión 3 (ronda correctiva OMEGA-3, 2026-11-29, rama `fix/omega3-statistical-audit`).** El propietario autorizó reparar la instrumentación y adoptó las decisiones D-17, D-18, D-21, D-22, D-23, D-24 y D-25 (§8, `DECISION_LOG` DEC-021). Esta revisión corrige los once defectos OMEGA3-001…011 (§11), regenera las cifras afectadas desde una ejecución nueva y **retira las que no eran reproducibles o no eran momentos poblacionales**. Los valores de esta revisión sustituyen a los de las dos anteriores; donde una cifra antigua cambia, el texto nuevo lleva la nueva y §11 dice por qué.
 
 **Lectura de la palabra «propuesta» en este informe.** Ningún procedimiento normativo ha sido sustituido. El que rige sigue siendo el de `HYPOTHESIS_MATRIX` §2.3–§2.4: dos condiciones, IUT unilateral, rama elegida por `S(0)` y registrada en `branch_decision.json`. Lo que este informe hace es (a) demostrar qué falla en ese procedimiento, (b) comparar alternativas y (c) dejar la sustitución escrita como propuesta. Adoptarla es D-22, y D-22 no es del auditor.
 
@@ -269,18 +269,9 @@ Notación común: `n` = semillas confirmatorias; `S(0)_i` medido cinco veces (me
 - **Formulación.** Mantener la regla y bajar el nivel de la componente, `α_c < 0,05`, hasta que la tasa de decisión con la cláusula absoluta falsa sea ≤ 0,05 en las configuraciones nulas.
 - **Nula.** «La cláusula seleccionada no supera su margen o `μ_VD ≤ 10`», con la reclamación leída como conjunción.
 - **Garantía.** **Ninguna en los escenarios estudiados**: ninguna elección de `α_c` separa la cláusula falsa de la verdadera, porque la calibración usa el mismo contraste para las dos. No es una imposibilidad demostrada para todo el espacio de parámetros —depende de `μ_ΔS`, que no se conoce—, y así se declara.
-- **Prueba.** Tómese `μ0 = 20`, `σ0 = 2` (rama CR casi segura) y `μ_CR = 0,75`: entonces `E[ΔS] = 15`, la cláusula absoluta es falsa (su nula es verdadera en el margen) y `δ_CR = 1,5`. La probabilidad de decisión es **0,9789**, de las cuales **0,9414** afirman la cláusula absoluta falsa. Para bajarla a 0,05 hay que tomar `α_c` dos órdenes de magnitud por debajo de `10⁻⁶`:
+- **Prueba.** Tómese `μ0 = 20`, `σ0 = 2` (rama CR casi segura) y `μ_CR = 0,75`: entonces `E[ΔS] = 15`, la cláusula absoluta es falsa (su nula es verdadera en el margen) y `δ_CR = 1,5`. La probabilidad de decisión es **0,9789**, de las cuales **0,9414** afirman la cláusula absoluta falsa. Una versión anterior de este informe publicaba aquí una segunda columna (0,8887, 0,6605, …, 0,0036) que no correspondía a la misma regla y que se **retira**: no era comparable con la de la izquierda y mezclaba la potencia de F-B con la de D. La curva corregida, medida con una sola regla en las dos columnas, es la siguiente.
 
-| `α_c` | Decisión con cláusula absoluta falsa | Potencia de la reclamación **verdadera** (F-B, n = 41) |
-|---:|---:|---:|
-| 0,05 | **0,9414** | 0,8887 |
-| 0,01 | 0,9366 | 0,6605 |
-| 10⁻³ | 0,8800 | 0,2990 |
-| 10⁻⁴ | 0,7299 | 0,0912 |
-| 10⁻⁵ | 0,4874 | 0,0219 |
-| 10⁻⁶ | 0,2567 | 0,0036 |
-
-  Las dos columnas de esa tabla **no describían la misma regla** en la primera versión de este informe: la de la izquierda aplicaba `α_c` sólo a la componente seleccionada y mantenía α = 0,05 para VD, y la de la derecha aplicaba `α_c` a **todas** las condiciones. Se ha corregido: ahora ambas columnas salen de `calibrated_selector`, con la regla de D escrita una sola vez, y la columna derecha es la potencia de **esa misma regla** en una configuración en la que las dos cláusulas son verdaderas (`μ_CR = 0,45 ⇒ E[ΔS] = 18 > 15`). La curva se ha medido hasta `α_c = 10⁻⁸`, sin extrapolar:
+La curva se ha medido hasta `α_c = 10⁻⁸`, sin extrapolar:
 
 | `α_c` | Decisión con la cláusula absoluta **falsa** | Potencia de la **misma regla** con ambas cláusulas **verdaderas** |
 |---:|---:|---:|
@@ -483,7 +474,7 @@ La instrucción de la ronda OMEGA-2 pedía conservar el código de cálculo con 
 
 ## 8. Decisiones: adoptadas por el propietario (2026-11-29)
 
-La ronda correctiva OMEGA-3 no propone: **registra decisiones adoptadas**. El detalle completo —decisión, justificación, alcance, limitaciones y documentos afectados— está en `docs/DECISION_LOG.md` DEC-020; aquí queda el resumen operativo.
+La ronda correctiva OMEGA-3 no propone: **registra decisiones adoptadas**. El detalle completo —decisión, justificación, alcance, limitaciones y documentos afectados— está en `docs/DECISION_LOG.md` DEC-021; aquí queda el resumen operativo.
 
 | ID | Decisión adoptada | Efecto en este informe |
 |---|---|---|
@@ -527,7 +518,7 @@ La ronda correctiva OMEGA-3 no propone: **registra decisiones adoptadas**. El de
 
 ### 11.1 Autorización y alcance
 
-El propietario autorizó reparar **exclusivamente** la instrumentación de auditoría existente (`omega_sim.py`, `tests/`, `check_documents.py`, `results/`) y los documentos que reprodujeran cifras invalidadas, como excepción específica a la restricción de fase de `AGENTS.md`. No se tocó `main`, no hubo merge ni force-push, y no se desarrolló producto, prototipo, workflow ni infraestructura. Las decisiones D-17, D-18, D-21, D-22, D-23, D-24 y D-25 se registran como **adoptadas** en `DECISION_LOG` DEC-020 y en §8.
+El propietario autorizó reparar **exclusivamente** la instrumentación de auditoría existente (`omega_sim.py`, `tests/`, `check_documents.py`, `results/`) y los documentos que reprodujeran cifras invalidadas, como excepción específica a la restricción de fase de `AGENTS.md`. No se tocó `main` ni se hizo force-push, y no se desarrolló producto, prototipo ni infraestructura de producto. La fase posterior del encargo autorizó de forma expresa y limitada workflows de GitHub Actions para este laboratorio (DEC-022): afectan sólo a `tools/statistical-audit/` y no convierten la herramienta en parte de NÉMESIS. Las decisiones D-17, D-18, D-21, D-22, D-23, D-24 y D-25 se registran como **adoptadas** en `DECISION_LOG` DEC-021 y en §8.
 
 ### 11.2 Los once hallazgos y su estado
 
@@ -544,6 +535,7 @@ El propietario autorizó reparar **exclusivamente** la instrumentación de audit
 | **OMEGA3-009** | Convención de varianza cero implícita y distinta entre funciones | Convención explícita y común documentada en el código y `_meta`, con pruebas para los tres casos en las tres funciones | **CORREGIDO** |
 | **OMEGA3-010** | El verificador cubría 9 filas y no incluía ninguna cifra de F-B ni de los mínimos | 16 filas / 40 valores, con las nuevas tablas de §4.5, §11.3 y §11.4; cobertura y exclusiones declaradas en la salida del propio verificador | **CORREGIDO** |
 | **OMEGA3-011** | Los cuatro escenarios (normativo, diagnóstico, truncado, adaptativo) se mezclaban en tablas de potencia | §11.7 los separa; ninguna tabla combina sus cifras y el modelo normativo no se sustituye por un alternativo | **CORREGIDO** |
+| **OMEGA3-012** | En `adaptive_cell` el parámetro documentado como `corr(CR, VD)` se usaba como correlación **residual** sobre el factor compartido `W1`; con `rho_s0_*` distintos de cero la correlación total generada era `rho_s0_cr·rho_s0_vd + sqrt(1-rho_s0_cr²)·sqrt(1-rho_s0_vd²)·rho_residual`, no la declarada | Inversión analítica de la correlación residual, rechazo con `ValueError` de las combinaciones no alcanzables, matriz teórica con autovalor mínimo reportado, matrices empírica y teórica en cada celda, y pruebas de regresión con correlaciones nulas, positivas y negativas | **CORREGIDO** |
 
 ### 11.3 Mínimos corregidos (búsqueda entera, correlación propagada)
 
@@ -604,16 +596,16 @@ El suelo de D-18 es una **condición de selección**: no acota por sí mismo el 
 | Elemento | Valor |
 |---|---|
 | Comando | `python omega_sim.py --sections all` |
-| Duración | 4 min 26 s (una CPU) |
+| Duración | 3 min 40 s (una CPU; la ronda de verificación usa 20 000 réplicas igual) |
 | Réplicas | 20 000 por celda principal y por n en las búsquedas de mínimo; 8 000 en las bandas |
 | Intérprete / bibliotecas | CPython 3.12.3; NumPy 2.5.5; SciPy 1.18.1 |
 | Corrientes | `base = rng(4, tag, model, n, rho, mu_cr, mu0, mu_vd, sd_cr)`; `meas = rng(4, 'meas', tag, n, mu0)` |
 | Semilla maestra | 20261128 (PCG64 vía `SeedSequence`) |
-| `script_sha256` | `e53f15f4a2f0c5aed348219bad98b10551acafd4ad3b32c500b71225485de689` |
-| `results_body_sha256` | `ab362dafd4e83a82973facb0b110f3a214f19a2bf46c41d1071617b1da963c4c` |
-| Manifiesto | `tools/statistical-audit/results/omega2_manifest.json` (hashes, versiones, recuentos por celda, semillas, comandos) |
-| Pruebas | `python -m unittest discover -s tests` — **41 pruebas** |
-| Verificador | `python check_documents.py` — **16 filas / 40 valores**, 0 discrepancias |
+| `script_sha256` | `6277941873896075ed7395c3d40411bb8967eef0ed78de3b17e6d6f83a00200d` |
+| `results_body_sha256` | `da4675aef61cc327da5c0f4c215cc4c431c3fa031336859837067422a6f7c1c5` |
+| Manifiesto | `tools/statistical-audit/results/omega2_manifest.json` (hashes, versiones, recuentos por celda, semillas, comandos), validado con `verify_manifest.py` |
+| Pruebas | `python -m unittest discover -s tests` — **47 pruebas** |
+| Verificador | `python check_documents.py` — **31 filas / 68 valores**, 0 discrepancias |
 
 **Qué es y qué no es esta reproducción.** Los resultados los genera y los comprueba la **misma** implementación: es una reproducción **interna** y reproducible por terceros, no una validación independiente. Una segunda implementación escrita por otra persona sigue siendo necesaria para eso.
 
@@ -626,3 +618,30 @@ El suelo de D-18 es una **condición de selección**: no acota por sí mismo el 
 5. **El IC de Fieller no está implementado**, de modo que la razón de medias no tiene intervalo publicado.
 6. **H2 y las alternativas B no se han re-simulado** en esta ronda.
 7. **La fase no se cierra y NÉMESIS no se declara validado.** Nada de este informe es evidencia experimental del comportamiento del sistema.
+
+### 11.10 OMEGA3-012: correlación declarada frente a correlación generada en el escenario adaptativo
+
+La revisión independiente de esta ronda encontró un defecto que los once hallazgos anteriores no cubrían y que afecta sólo al **escenario operativo adaptativo**, no al modelo normativo (`formulation_sample`, que construye `CR` y `VD` con componentes independientes). En `adaptive_cell` —y en el mismo patrón de `pilot_selection_cell` y `bias_cell`— `CR` y `VD` comparten el factor de línea base `Z`:
+
+```
+CR = mu_cr + sd_cr·(a1·Z + b1·W1),              a1 = rho_s0_cr, b1 = sqrt(1-a1²)
+VD = mu_vd + sd_vd·(a2·Z + b2·(r·W1 + sqrt(1-r²)·W2)),  a2 = rho_s0_vd
+```
+
+de modo que
+
+```
+corr(CR, VD) = a1·a2 + b1·b2·r.
+```
+
+El código pasaba el argumento `rho_cr_vd` directamente como `r`. Con `a1 = a2 = 0` coincide; con márgenes no nulos no. Ejemplos medidos antes de la corrección: `rho_s0_cr = 0,5`, `rho_s0_vd = 0` y `rho_cr_vd = 0,5` generaban 0,433; `rho_s0_cr = -0,5` generaba −0,433. La tabla de tipo I de `HYPOTHESIS_MATRIX` §2.4.2 se publicó con esas configuraciones.
+
+**Corrección aplicada.** `rho_cr_vd` se interpreta ahora, como la documentación decía, como la correlación **total**; el residual se obtiene por inversión:
+
+```
+r = (rho_cr_vd - a1·a2) / (b1·b2)
+```
+
+y se rechaza con `ValueError` cuando `|r| > 1` o cuando un marginal está determinado por `Z` (`b1·b2 = 0`) y el objetivo no es exactamente `a1·a2`. La construcción es una aplicación lineal de normales independientes, así que la matriz teórica es semidefinida positiva siempre que el residual sea válido; el autovalor mínimo se reporta en cada celda (`corr_matrix_min_eigenvalue`) en lugar de suponerlo. Cada celda devuelve además `corr_matrix_generated`, `corr_matrix_theoretical`, `rho_cr_vd_target`, `rho_cr_vd_residual_used` y las tres correlaciones empíricas.
+
+**Alcance del cambio en las cifras.** Las celdas con `rho_s0_* = 0` —incluidas las que alimentan las filas publicadas de `HYPOTHESIS_MATRIX` §2.4.2 y el mínimo de F-B— no cambian. Cambian la rejilla de tipo I con correlaciones de línea base no nulas y la celda de sesgo con `rho_s0_cr = -0,5`; sus valores se regeneraron y se sustituyen en el documento. `formulation_sample` no se toca: su correlación declarada ya era la generada y sus pruebas lo cubren.

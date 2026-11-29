@@ -286,7 +286,7 @@ a correction that the audit demonstrated was necessary.
 - **Consequences:** the phase remains **open**; the normative procedure is unchanged; D-22 keeps its four readings and D-23 is added. Every number that depends on the estimand is now labelled with the estimand it uses.
 - **Owner approval:** Pending (D-22, D-23, D-21, D-18, D-17 untouched).
 
-### DEC-020 — Ronda correctiva OMEGA-3: decisiones D-17 a D-25 **adoptadas por el propietario** y reparación de la instrumentación estadística
+### DEC-021 — Ronda correctiva OMEGA-3: decisiones D-17 a D-25 **adoptadas por el propietario** y reparación de la instrumentación estadística
 
 - **Status:** **Aceptada — decisión del propietario** (2026-11-29). No es una propuesta del auditor: las siete decisiones siguientes son instrucciones del propietario y este registro las transcribe con su justificación, alcance, limitaciones y documentos afectados.
 - **Effect:** cambia el estatus de D-17, D-18, D-21, D-22, D-23 y D-25 de «abiertas» a **adoptadas**, y ratifica D-24. **No** elige cuál de F-A, F-B o F-C es la reclamación primaria, no retira el selector del procedimiento vigente y no declara validado NÉMESIS.
@@ -310,3 +310,16 @@ a correction that the audit demonstrated was necessary.
 - **Evidence:** `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §11; `docs/review/FINAL_COHERENCE_REVIEW.md` §14; `tools/statistical-audit/results/omega2_results.json` y `results/omega2_manifest.json`; 41 pruebas y `check_documents.py` (16 filas / 40 valores, 0 discrepancias).
 - **Consequences:** la fase sigue **abierta**; NÉMESIS **no** se declara validado; el tamaño de campaña es 41 y el modelo normativo es `normal_ratio`; los cuatro escenarios dejan de mezclarse; sigue pendiente elegir la reclamación primaria entre F-A, F-B y F-C.
 - **Owner approval:** **Adoptada por el propietario (2026-11-29)** para D-17, D-18, D-21, D-22, D-23, D-24 y D-25.
+
+### DEC-022 — Excepción limitada a la regla de workflows: GitHub Actions sólo para la evidencia de `tools/statistical-audit/`
+
+- **Status:** **Accepted — autorización del propietario** (2026-11-29). Es una excepción explícita y acotada a la regla de `AGENTS.md` que prohíbe crear o modificar workflows de GitHub Actions.
+- **Date:** 2026-11-29
+- **Context:** La reproducibilidad de la ronda OMEGA-3 se había declarado en un README y se había comprobado sólo en la máquina del auditor. Una reproducción que no se ejecuta en infraestructura distinta de la que la produjo no es una reproducción independiente. El propietario autorizó una excepción limitada para ejecutar, comprobar y conservar la evidencia del laboratorio estadístico.
+- **Decision:** se autoriza crear y modificar workflows en `.github/workflows/` **exclusivamente** para `tools/statistical-audit/`: tests, comprobación documental, smoke test de secciones, reproducción completa desde cero, manifiesto y comparación de hashes entre dos jobs. Los workflows usan permisos mínimos, no requieren secretos, no consumen servicios de pago y no publican artefactos que no sean JSON, manifiestos y logs del propio laboratorio.
+- **Scope:** ejecución y conservación de evidencia del laboratorio. **No** autoriza workflows del producto, ni simuladores de NÉMESIS, ni entrenamiento, ni despliegues, ni infraestructura de pago.
+- **Limitations:** un runner de GitHub no mide batería, temperatura ni rendimiento en un teléfono real; sus mediciones de CPU y memoria son del runner, no del dispositivo objetivo. La reproducibilidad entre jobs se declara sólo para los hashes de resultados y los recuentos; las diferencias de plataforma o de versión se registran y no se interpretan como diferencias matemáticas. La infraestructura principal sigue siendo GitHub Actions; Hugging Face Jobs queda como especificación opcional y no se activa.
+- **Evidence:** `.github/workflows/statistical-audit-fast.yml`, `.github/workflows/statistical-audit-full.yml`; `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §12; ejecuciones reales enlazadas en `CLOSURE_REPORT` §14.
+- **Consequences:** el laboratorio deja de depender de una ejecución local no verificable. Cualquier workflow fuera de `tools/statistical-audit/` seguiría violando `AGENTS.md`.
+- **Owner approval:** **Aprobada por el propietario (2026-11-29)**, con el alcance limitado descrito.
+

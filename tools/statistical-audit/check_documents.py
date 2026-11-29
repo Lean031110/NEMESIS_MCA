@@ -15,16 +15,17 @@ Numbers are comma-decimal in the documents and dot-decimal in JSON.  Counts
 such as "20.000" are parsed as 20000 and never match a probability.
 
 Scope of the check (read before quoting it as validation).  It covers exactly
-the sixteen rows listed in CHECKS, 40 published values in total: three rows of
-the Holm family in HYPOTHESIS_MATRIX 5.6, three rows of conjunction power in
-5.9, three rows of the adaptive procedure in 2.4.2, the n = 41 power row of
-OMEGA2 4.5, the four corrected minimum-size rows of OMEGA2 11.3 and the two
-paired measurement-error rows of OMEGA2 11.4.  Everything else is outside it:
-the rest of OMEGA2 3.4, 4.4, 4.5, 4.6, 4.7 and 5.9, the correlation table of
-11.5, the moment table of 11.6, the tables of HYPOTHESIS_MATRIX 2.4.3 and 5.12,
-the sensitivity bands, the D comparison and every figure in the other
-documents.  A row that is not here can drift without this script noticing, and
-the existence of this script does not make the documents validated.
+the rows listed in CHECKS, 68 published values in total: the Holm family in
+HYPOTHESIS_MATRIX 5.6, conjunction power in 5.9, the adaptive procedure and its
+conditional rates in 2.4.2; in OMEGA2 the estimand comparison of 3.4, the
+corrected D curve of 4.4, the fixed-claim power by n in 4.5, the paired
+measurement error of 11.4, the declared-vs-generated correlations of 11.5, the
+F-B sensitivity rows of 4.7 and the corrected minimum-size searches of 11.3.
+Everything else is outside it: the rest of 4.4, 4.5, 4.6, 4.7 and 5.9, the
+moment table of 11.6, the tables of HYPOTHESIS_MATRIX 2.4.3 and 5.12, the
+`adaptive_correlation` block and every figure in the other documents.  A row
+that is not here can drift without this script noticing, and the existence of
+this script does not make the documents validated.
 
 The OMEGA2 11.3 rows are the corrected minimum-size searches (OMEGA3-001):
 integer step, correlation propagated, point estimate and Wilson bound reported
@@ -180,6 +181,59 @@ CHECKS: Sequence[Tuple[str, str | None, str, Sequence[Tuple[str, float]]]] = (
     ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 11.4", "| n = 41, con error |",
      [("/measure_error/n41_measure3/F_A_abs_vd/p", 0.008),
       ("/measure_error/n41_measure3/F_B_rel_vd/p", 0.008)]),
+    # OMEGA2 11.5 -- declared vs generated correlations, one row per model
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 11.5", "| `normal_ratio` | `rho_cr_vd = 0,5` |",
+     [("/formulations_plan/41/corr_cr_vd", 0.01),
+      ("/formulations_plan/41/corr_ds_vd", 0.01)]),
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 11.5", "| `ratio_of_normals` | `rho_ds_vd = 0,5` |",
+     [("/ratio_model_diagnostics/corr_ds_vd_generated", 0.01),
+      ("/ratio_model_diagnostics/corr_cr_vd_generated", 0.01)]),
+    # OMEGA2 3.4 -- the two estimands on the same sample, plus the diagnostic model
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 3.4",
+     "| `normal_ratio` (**normativo**, D-25) | media de razones |",
+     [("/estimand/plan_mean_ratios_normal_model/F_B_rel_vd/p", 0.008),
+      ("/estimand/plan_mean_ratios_normal_model/corr_cr_vd", 0.01),
+      ("/estimand/plan_mean_ratios_normal_model/corr_ds_vd", 0.01)]),
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 3.4",
+     "| `normal_ratio` (**normativo**, D-25) | razón de medias |",
+     [("/estimand/plan_ratio_of_means_normal_model/F_B_rel_vd/p", 0.008)]),
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 3.4",
+     "| `ratio_of_normals` (diagnóstico) | media de razones |",
+     [("/estimand/plan_mean_ratios_ratio_model/F_B_rel_vd/p", 0.008),
+      ("/estimand/plan_mean_ratios_ratio_model/corr_cr_vd", 0.01),
+      ("/estimand/plan_mean_ratios_ratio_model/corr_ds_vd", 0.01)]),
+    # OMEGA2 4.4 -- the corrected D comparison, same rule in both columns
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 4.4", "| 0,05 | 0,9414 | **0,4102**",
+     [("/calibrated/0.05/decision_with_abs_false/p", 0.008),
+      ("/calibrated_legit/0.05/decision/p", 0.008)]),
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 4.4", "| 10⁻³ | 0,8800 |",
+     [("/calibrated/0.001/decision_with_abs_false/p", 0.008),
+      ("/calibrated_legit/0.001/decision/p", 0.008)]),
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 4.4", "| **10⁻⁸** |",
+     [("/calibrated/1e-08/decision_with_abs_false/p", 0.008),
+      ("/calibrated_legit/1e-08/decision/p", 0.008)]),
+    # OMEGA2 4.5 -- F-A and F-C power at n = 80 and 120
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 4.5", "| 80 |",
+     [("/formulations_plan/80/F_A_abs_vd/p", 0.008),
+      ("/formulations_plan/80/F_C_all3/p", 0.008)]),
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 4.5", "| 120 |",
+     [("/formulations_plan/120/F_A_abs_vd/p", 0.008),
+      ("/formulations_plan/120/F_C_all3/p", 0.008)]),
+    # OMEGA2 4.7 -- F-B sensitivity, one factor at a time and the pessimistic set
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 4.7", "| | 28 |",
+     [("/fb_sensitivity/sd_vd/28.0/F_B_rel_vd/p", 0.012)]),
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 4.7", "| Conjunto pesimista | `SD_CR = 0,35`,",
+     [("/fb_sensitivity/joint_pessimistic/rho0_sdcr035/F_B_rel_vd/p", 0.012)]),
+    ("docs/review/OMEGA2_STATISTICAL_VALIDITY.md", "### 4.7",
+     "| | `SD_VD = 28`, `μ_CR = 0,40`,",
+     [("/fb_sensitivity/joint_pessimistic/rho0_sdvd28_mucr04/F_B_rel_vd/p", 0.012)]),
+    # HYPOTHESIS_MATRIX 2.4.2 -- conditional rates with non-zero baseline correlation
+    ("docs/experiments/HYPOTHESIS_MATRIX.md", "### 2.4.2", "| 0 | 0 |",
+     [("/typeI_grid/0.0|0.0/e_comp_in_cr/p", 0.012),
+      ("/typeI_grid/0.0|0.0/e_comp_in_crp/p", 0.004)]),
+    ("docs/experiments/HYPOTHESIS_MATRIX.md", "### 2.4.2", "| 0,5 | 0 | 0,",
+     [("/typeI_grid/0.5|0.0/e_comp_in_cr/p", 0.012),
+      ("/typeI_grid/0.5|0.0/e_comp_in_crp/p", 0.004)]),
 )
 
 
@@ -229,9 +283,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"\n{rows} document rows checked ({values} published values, each matched "
           f"to a distinct number in its line); {failures} discrepanc"
           f"{'y' if failures == 1 else 'ies'}")
-    print("Coverage: HYPOTHESIS_MATRIX 5.6 (3 rows), 5.9 (3 rows), 2.4.2 (3 rows); "
-          "OMEGA2 4.5 (1 row), 11.3 (4 rows, minimum sizes per correlation), "
-          "11.4 (2 rows, paired measurement error). "
+    print("Coverage: HYPOTHESIS_MATRIX 5.6 (3 rows), 5.9 (3 rows), 2.4.2 (5 rows); "
+          "OMEGA2 3.4 (3 rows, estimands), 4.4 (3 rows, option D), 4.5 (3 rows), "
+          "4.7 (3 rows, sensitivity), 11.3 (4 rows, minimum sizes), "
+          "11.4 (2 rows, paired measurement error), 11.5 (2 rows, correlations). "
           "Every other number in docs/ is outside this check.")
     return 1 if failures else 0
 

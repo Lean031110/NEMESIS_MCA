@@ -344,7 +344,7 @@ Revisión solicitada por el propietario sobre la entrega `dbe9cd5`. Objeto: que 
 
 ## 14. Tercera auditoría — registro OMEGA3-001 a 011 (rama `fix/omega3-statistical-audit`)
 
-Revisión solicitada por el propietario sobre `85a28ca`. Objeto: verificar de forma independiente los defectos que alteran conclusiones estadísticas, potencias, tamaños de muestra o decisiones de diseño, **sin** confiar en los informes anteriores. El propietario aceptó OMEGA3-001 a 010, exigió resolver o reclasificar OMEGA3-011 y **autorizó una ronda correctiva limitada** a `tools/statistical-audit/` y a los documentos afectados, con las decisiones D-17 a D-25 adoptadas (`DECISION_LOG` DEC-020).
+Revisión solicitada por el propietario sobre `85a28ca`. Objeto: verificar de forma independiente los defectos que alteran conclusiones estadísticas, potencias, tamaños de muestra o decisiones de diseño, **sin** confiar en los informes anteriores. El propietario aceptó OMEGA3-001 a 010, exigió resolver o reclasificar OMEGA3-011 y **autorizó una ronda correctiva limitada** a `tools/statistical-audit/` y a los documentos afectados, con las decisiones D-17 a D-25 adoptadas (`DECISION_LOG` DEC-021).
 
 | ID | Defecto | Corrección | Estado |
 |---|---|---|---|
@@ -359,13 +359,15 @@ Revisión solicitada por el propietario sobre `85a28ca`. Objeto: verificar de fo
 | **OMEGA3-009** | Convención de varianza cero implícita y distinta entre funciones | Convención explícita común (unilateral: por encima del margen 0, en o por debajo 1; bilateral: distinto de cero 0, exactamente cero 1) con pruebas en las tres funciones | **CORREGIDO** |
 | **OMEGA3-010** | El verificador no cubría ninguna cifra de F-B ni de los mínimos | **16 filas / 40 valores**, con las tablas nuevas, y cobertura declarada en la salida | **CORREGIDO** |
 | **OMEGA3-011** | Los cuatro escenarios se mezclaban en tablas de potencia | Separados en `OMEGA2` §11.7 y `HYPOTHESIS_MATRIX` §5.13; ninguna tabla los combina | **CORREGIDO** |
+| **OMEGA3-012** | `adaptive_cell` usaba el `rho_cr_vd` declarado como correlación **residual**; con `rho_s0_*` no nulos la correlación total generada no era la declarada | Inversión analítica del residual, rechazo de combinaciones no alcanzables, matriz teórica con autovalor mínimo, matrices empírica y teórica en cada celda y cinco pruebas de regresión | **CORREGIDO** |
 
 ### 14.1 Comprobaciones de esta pasada
 
-- `python omega_sim.py --sections all` — **4 min 26 s**, 20.000 réplicas por celda y por n en las búsquedas de mínimo; `script_sha256` y `results_body_sha256` en `_meta`.
+- `python omega_sim.py --sections all` — **3 min 40 s**, 20.000 réplicas por celda y por n en las búsquedas de mínimo; `script_sha256 = 6277941…` y `results_body_sha256 = da4675a…` en `_meta`.
 - `python make_manifest.py` — escribe `results/omega2_manifest.json` con hashes, versiones, semillas, corrientes, recuentos por celda y denominadores.
-- `python check_documents.py` — **16 filas / 40 valores, 0 discrepancias**.
-- `python -m unittest discover -s tests` — **41 pruebas, OK**.
+- `python check_documents.py` — **31 filas / 68 valores, 0 discrepancias**.
+- `python -m unittest discover -s tests` — **47 pruebas, OK**.
+- `python verify_manifest.py` — **6/6 comprobaciones OK** (hash del motor, del fichero, del cuerpo, de los bloques, parámetros y trazas de las búsquedas de mínimo, y denominadores/Wilson de las 818 celdas).
 - Diff: ver el acta de entrega del PR; `main` intacto, PR en borrador, sin merge ni force-push.
 
 ### 14.2 Lo que esta ronda no hace
