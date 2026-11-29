@@ -125,6 +125,14 @@ that produced the documents — not independent and not peer review.
 | [Statistical-audit engine](tools/statistical-audit/README.md) | reproducible planning calculations: pinned dependencies, master seed, per-cell streams, document checker (9 rows / 22 values), 27 tests |
 | [Decision log](docs/DECISION_LOG.md) | DEC-018 is a **proposal** pending D-22; DEC-019 records the second OMEGA-2 pass |
 
+## First flagship mission: life-simulation director
+
+NÉMESIS's first major integrated mission is to become the **Chief Simulation Intelligence** of a persistent life-simulation game: directing world-scale processes while many individually differentiated agents live, learn, work, form relationships and pursue their own goals.
+
+The core must **not depend on a large language model**. Language generation is an optional interface capability; the cognitive architecture should be able to perceive, remember, predict, plan and act through compact internal representations. A leading research hypothesis is to share compact neural mechanisms across agents while preserving separate state, memory, goals and relationships for every inhabitant, then allocate computation dynamically instead of running full reasoning on every frame.
+
+This mission follows the current cognitive MVP and design gates; it does not replace them or authorize implementation. The architecture, population scale and resource advantages remain to be tested. See [the flagship mission brief](docs/vision/LIFE_SIMULATION_DIRECTOR.md).
+
 ## Core research question
 
 > Can an artificial cognitive system learn progressively from a persistent world, keep useful
