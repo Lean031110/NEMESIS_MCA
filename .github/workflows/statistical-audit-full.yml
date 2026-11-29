@@ -39,7 +39,7 @@ permissions:
 jobs:
   reproduce:
     name: reproduce (${{ matrix.run }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -146,7 +146,7 @@ jobs:
   compare:
     name: compare the two independent runs
     needs: reproduce
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Download both runs
