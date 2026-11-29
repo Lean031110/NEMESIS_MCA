@@ -1,0 +1,9 @@
+# NEMESIS MICROVERSE no necesita dependencias externas.
+# Requiere únicamente Python 3.9+ (biblioteca estándar: sqlite3, json,
+# random, http.server...). Este archivo existe para dejarlo explícito.
+#
+# Opcional (NO requerido para ejecutar nada de este proyecto):
+#   - Ollama local ya instalado por el propietario, si se desea experimentar
+#     con el adaptador de motor de decisión compartido
+#     (src/nemesis/ollama_adapter.py). El proyecto no lo descarga ni lo
+#     instala automáticamente.

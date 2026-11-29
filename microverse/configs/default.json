@@ -1,0 +1,64 @@
+{
+  "version": "0.1.0",
+  "world": {
+    "size": 12,
+    "n_walls": 12,
+    "region_split": 8,
+    "spawns": [[2, 2], [5, 9]],
+    "resources": {
+      "food": {"count": 9, "value": 0.3, "regrow": true, "regrow_ticks": 60},
+      "water": {"count": 7, "value": 0.18, "regrow": true, "regrow_ticks": 40},
+      "mineral": {"count": 5, "value": 0.6, "regrow": false, "regrow_ticks": 0}
+    }
+  },
+  "agents": [
+    {
+      "id": "NEMESIS-A01",
+      "engine": "tabular_q",
+      "perception": {"radius": 2, "noise": 0.0},
+      "memory": {
+        "enabled": true,
+        "episodic": true,
+        "semantic": true,
+        "episodic_budget": 400,
+        "consolidation_every": 200,
+        "min_importance": 0.3
+      },
+      "learning": {"alpha": 0.25, "gamma": 0.9, "epsilon": 0.18}
+    },
+    {
+      "id": "NEMESIS-A02",
+      "engine": "tabular_q",
+      "perception": {"radius": 2, "noise": 0.0},
+      "memory": {
+        "enabled": true,
+        "episodic": true,
+        "semantic": true,
+        "episodic_budget": 400,
+        "consolidation_every": 200,
+        "min_importance": 0.3
+      },
+      "learning": {"alpha": 0.25, "gamma": 0.9, "epsilon": 0.18}
+    }
+  ],
+  "language": {
+    "enabled": true,
+    "vocab_size": 8,
+    "policy": "direct",
+    "mode": "grounded",
+    "round_every": 2,
+    "speak_cooldown": 10,
+    "alpha": 0.4,
+    "epsilon_start": 0.25,
+    "epsilon_min": 0.02,
+    "decay_rounds": 2000,
+    "holdout": [["mineral", "north"], ["water", "south"]]
+  },
+  "affect": {"energy_decay": 0.0045},
+  "sim": {
+    "checkpoint_every": 500,
+    "housekeeping_every": 100,
+    "expansion_check_every": 100,
+    "expansion": {"enabled": true, "min_foraging": 0.45, "min_verified_facts": 6}
+  }
+}
