@@ -1,0 +1,23 @@
+{
+  "component": "grounding_referencial",
+  "scenario": "referencias_linguisticas",
+  "n_runs": 5,
+  "n_demonstrations_mean": 4.0,
+  "n_demonstrations_sd": 0.0,
+  "n_queries_mean": 5.0,
+  "n_queries_sd": 0.0,
+  "n_resolved_mean": 4.0,
+  "n_resolved_sd": 0.0,
+  "n_correct_mean": 3.8,
+  "n_correct_sd": 0.447214,
+  "n_ambiguous_abstentions_mean": 1.0,
+  "n_ambiguous_abstentions_sd": 0.0,
+  "conditional_accuracy_mean": 0.95,
+  "conditional_accuracy_sd": 0.111803,
+  "coverage_mean": 0.8,
+  "coverage_sd": 0.0,
+  "latency_ms_mean_mean": 0.099427,
+  "latency_ms_mean_sd": 0.001241,
+  "latency_ms_p95_mean": 0.105144,
+  "latency_ms_p95_sd": 0.003123
+}
