@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>NEMESIS MICROVERSE — Interfaz de observación</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>NEMESIS MICROVERSE <span class="ver">v0.1.0</span></h1>
+  <div class="controls">
+    <button id="btn-start" title="Iniciar">▶ Iniciar</button>
+    <button id="btn-pause" title="Pausar">⏸ Pausar</button>
+    <button id="btn-step"  title="Avanzar un paso">⏭ Paso</button>
+    <button id="btn-reset" title="Reiniciar">⟲ Reiniciar</button>
+    <label>Velocidad <input id="speed" type="range" min="0" max="60" step="1" value="10">
+      <span id="speed-val">10 t/s</span></label>
+    <label>Semilla <input id="seed" type="number" value="42" min="0" max="99999"></label>
+    <label class="researcher"><input type="checkbox" id="researcher" checked>
+      Vista de investigador</label>
+    <span class="clock">t=<span id="tick">0</span></span>
+  </div>
+</header>
+
+<main>
+  <section id="world-panel">
+    <h2>Mundo <span class="hint" id="world-mode">— verdad global (investigador)</span></h2>
+    <canvas id="world" width="640" height="420"></canvas>
+    <div class="legend">
+      <span><i class="sw food"></i> comida</span>
+      <span><i class="sw water"></i> agua</span>
+      <span><i class="sw mineral"></i> mineral</span>
+      <span><i class="sw a1"></i> A01</span>
+      <span><i class="sw a2"></i> A02</span>
+      <span><i class="sw locked"></i> región bloqueada</span>
+    </div>
+    <div class="views">
+      <div class="view-box">
+        <h3>Observación de NEMESIS-A01</h3>
+        <canvas id="view-a01" width="310" height="200"></canvas>
+      </div>
+      <div class="view-box">
+        <h3>Observación de NEMESIS-A02</h3>
+        <canvas id="view-a02" width="310" height="200"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section id="side">
+    <div class="panel" id="agents-panel">
+      <h2>Mentes</h2>
+      <div id="agents"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Comunicación <span class="hint" id="comm-rate">—</span></h2>
+      <canvas id="comm-spark" width="330" height="60"></canvas>
+      <div class="mini-metrics" id="comm-metrics"></div>
+      <div class="log" id="messages"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Memorias</h2>
+      <div id="memory"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Relaciones</h2>
+      <div id="relations"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Rendimiento</h2>
+      <canvas id="perf-spark" width="330" height="60"></canvas>
+      <div class="mini-metrics" id="perf-metrics"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Acontecimientos</h2>
+      <div class="log" id="events"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  NEMESIS MICROVERSE — laboratorio experimental de NEMESIS-MCA. Las variables
+  internas son instrumentales y no constituyen evidencia de sentimientos
+  subjetivos. La vista de investigador muestra información que NUNCA se
+  transmite a las mentes.
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>
