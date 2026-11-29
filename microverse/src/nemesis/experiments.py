@@ -210,6 +210,8 @@ def t02_one_agent_with_memory(seeds=None, iters=3000):
 def t03_independent_memories(seeds=None, iters=3000):
     """Prueba 3: dos agentes con memorias independientes (+ aislamiento)."""
     runs = [run_once("T03", {}, s, iters) for s in (seeds or SEEDS_DEFAULT)]
+    # Comprobación explícita de aislamiento: los hechos de A01 no deben
+    # aparecer en la tienda de A02.
     isolation = []
     for r in runs:
         s = r["summary"]
