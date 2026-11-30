@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      MEASUREMENTS: ${{ runner.temp }}/measurements
+      MEASUREMENTS: ${{ github.workspace }}/../_measurements
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout v7
@@ -166,7 +166,7 @@ jobs:
         with:
           name: statistical-audit-fast-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/measurements
+            ${{ github.workspace }}/../_measurements
             ${{ runner.temp }}/document_coverage.json
             ${{ runner.temp }}/out/smoke.json
           if-no-files-found: error
