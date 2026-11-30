@@ -438,9 +438,9 @@ python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 python omega_sim.py --sections all      # ~1 min 40 s, escribe results/omega2_results.json
 python check_documents.py               # 31 filas / 68 valores, 0 discrepancias
 python make_manifest.py                 # escribe results/omega2_manifest.json
-python -m unittest discover -s tests    # 202 pruebas, OK
-python -m unittest discover -s reference_checks -t . -p "test_*.py"   # 21 pruebas, OK
-python reference_checks/checks.py       # 17 comprobaciones, 2 pendientes
+python -m unittest discover -s tests    # 207 pruebas, OK
+python -m unittest discover -s reference_checks -t . -p "test_*.py"   # 25 pruebas, OK
+python reference_checks/checks.py       # 20 comprobaciones, 1 pendiente
 python reference_checks/conformance.py  # 4 comprobaciones sobre el JSON registrado
 ```
 
@@ -490,7 +490,7 @@ La ronda correctiva OMEGA-3 no propone: **registra decisiones adoptadas**. El de
 | **D-25** | **`normal_ratio`** como modelo normativo; `ratio_of_normals` diagnóstico; truncado alternativo; procedimiento adaptativo escenario operativo independiente | §11.7 separa los cuatro escenarios; ninguna tabla de potencia mezcla sus cifras |
 | **D-26** | **F-B es la reclamación primaria** (`E[CR] > 0,30 AND E[VD] > 10`, IUT unilateral, α = 0,05 por componente); `S(0) ≥ 20` es **elegibilidad basal**, no rama; F-A y F-C son **secundarias**; n = 41 sigue como referencia de diseño; `REF-DIST-CR` sigue pendiente | §8 deja de cerrar con una elección abierta: **F-B queda adoptada** y este informe pasa a ser la justificación de esa elección (§3.4 para el estimando, §4.5 para la potencia de las tres formulaciones, §4.7 para la sensibilidad). El selector y su rama CR′ salen del procedimiento inferencial: `branch_decision.json` es un registro de elegibilidad. Las cifras de F-A y F-C se publican como **secundarias** y con su propio nivel IUT |
 
-**Lo que sigue sin ser una decisión y no se declara decidido:** con D-26 adoptada, la elección de la reclamación primaria **ya no está abierta** y el selector **ya no conmuta la hipótesis**. Lo que sigue abierto es todo lo que depende de parámetros no medidos: `SD_CR`, `SD_VD`, `SD_ΔS`, `ρ_c` y la distribución de `S(0)`, la normalidad de `CR` en el sistema real (`REF-DIST-CR`), el IC de Fieller y la verificación independiente completa del motor (`REF-ENGINE-MIN`). Ninguna cifra de este informe es evidencia experimental de NÉMESIS.
+**Lo que sigue sin ser una decisión y no se declara decidido:** con D-26 adoptada, la elección de la reclamación primaria **ya no está abierta** y el selector **ya no conmuta la hipótesis**. Lo que sigue abierto es todo lo que depende de parámetros no medidos: `SD_CR`, `SD_VD`, `SD_ΔS`, `ρ_c` y la distribución de `S(0)`, la normalidad de `CR` en el sistema real (`REF-DIST-CR`) y el IC de Fieller. La verificación independiente de la traza completa de los mínimos (`REF-ENGINE-MIN`) **dejó de estar en esta lista** el 2026-11-30: la segunda implementación re-simula los 1 105 tamaños declarados y el cruce no resuelto se publica como intervalo (Hito 3, `OMEGA3_REPRODUCIBILITY` §E). Ninguna cifra de este informe es evidencia experimental de NÉMESIS.
 
 ---
 
@@ -608,7 +608,7 @@ El suelo de D-18 es una **condición de selección**: no acota por sí mismo el 
 | `script_sha256` | `7f1fb68a992cb70c733c429687ce6371d6a4257fe9a50d4ac19fc6a28fe5dbf0` |
 | `results_body_sha256` | `98cdec2c03d02166645ff016280858c58e3cee4e162cff576e875a2b4f3e8ace` |
 | Manifiesto | `tools/statistical-audit/results/omega2_manifest.json` (hashes, versiones, recuentos por celda, semillas, comandos), validado con `verify_manifest.py` |
-| Pruebas | `python -m unittest discover -s tests` — **202 pruebas** internas; `reference_checks/` — **21 pruebas** y 20 comprobaciones de referencia (18 superadas, 2 pendientes) |
+| Pruebas | `python -m unittest discover -s tests` — **207 pruebas** internas; `reference_checks/` — **25 pruebas** y 20 comprobaciones de referencia (19 superadas, 1 pendiente: `REF-DIST-CR`) |
 | Verificador | `python check_documents.py` — **31 filas / 68 valores**, 0 discrepancias |
 
 **Qué es y qué no es esta reproducción.** Los resultados los genera y los comprueba la **misma** implementación: es una reproducción **interna** y reproducible por terceros, no una validación independiente. Dos jobs de GitHub Actions con el mismo código tampoco son una segunda implementación. Desde la revisión OMEGA-3 existe `tools/statistical-audit/reference_checks/`, que recalcula por rutas distintas (cuadrática del score, cuadratura de la densidad t, bisección sobre vectores de carga, determinante por cofactores, enumeración entera con binomial exacta) **comprobaciones seleccionadas** —Wilson, Holm, t, varianza cero, IUT, correlación adaptativa, semidefinición positiva, búsqueda de mínimos y momentos del modelo de razones— sin importar el motor auditado. No sustituye a una reimplementación completa del motor escrita por otra persona, que sigue siendo necesaria para declarar el laboratorio validado.

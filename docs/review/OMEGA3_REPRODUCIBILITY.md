@@ -492,9 +492,14 @@ duplicando código fuera de su PR: se resuelve integrando #8 en la base, que es 
 
 Sin cambios y **sin recomendar** ejecutar todavía un piloto sobre datos ficticios:
 
-- **F-A, F-B o F-C** como reclamación primaria: sigue siendo decisión del propietario. No se declara
-  F-B elegida por el hecho de que conserve `n = 41`.
-- **Selector adaptativo**: conservarlo o retirarlo del procedimiento inferencial, decisión del propietario.
+- ~~**F-A, F-B o F-C** como reclamación primaria~~ **Resuelto el 2026-11-30 por D-26** (`DECISION_LOG`
+  DEC-024): la primaria es **F-B** (`E[CR] > 0,30 AND E[VD] > 10`, IUT unilateral, α = 0,05 por
+  componente), con `E[CR]` como estimando y `normal_ratio` como modelo de planificación. F-A y F-C son
+  análisis secundarios de sensibilidad y no rescatan una H1 primaria fallida. n = 41 se conserva como
+  referencia de diseño porque los parámetros reales no se han medido, **no** porque F-B lo conserve.
+- ~~**Selector adaptativo**~~ **Resuelto por D-26**: `S(0) ≥ 20` es condición de **elegibilidad basal**
+  fijada antes de la campaña; los casos que no la cumplen se excluyen de la población confirmatoria, se
+  registran y su tasa se publica. El selector no conmuta la hipótesis ni cambia `CR` por `CR′`.
 - **Parámetros reales** de `CR`, `VD`, `ΔS` y `S(0)`: sin medir. La distribución de `CR` tampoco.
 - **Intervalo de Fieller** para la razón de medias secundaria: no implementado.
 - **Re-simulación de H2 y de la alternativa B**: pendiente.

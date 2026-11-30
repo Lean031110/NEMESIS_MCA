@@ -1,0 +1,216 @@
+# Registro de trabajo de OMEGA-3
+
+Este archivo es el registro **versionado** de los hitos de la auditoría OMEGA-3 sobre la rama
+`fix/omega3-statistical-audit` (PR #8). Existe para que una tarea no se repita por olvido y para que
+cada afirmación tenga fecha, SHA y evidencia ejecutada. Se actualiza al cerrar cada hito, no antes.
+
+Reglas de lectura:
+
+- **Un hito termina cuando su criterio de aceptación está verificado con una ejecución**, no cuando el
+  código compila. Un pendiente no pasa a superado por existir un workflow.
+- **Los bloqueos externos se nombran.** Lo que depende de datos que no existen se queda bloqueado y se
+  dice; no se rellena con cifras plausibles.
+- Los enlaces a Actions apuntan a ejecuciones reales de este repositorio; los SHA son los del commit que
+  las produjo.
+- Este registro **no** declara OMEGA-3 cerrado ni NÉMESIS validado.
+
+| Hito | Alcance | Estado | Commit de cierre |
+|---|---|---|---|
+| 1 | Contrato del motor, comparador, manifiesto y laboratorio de medición en CI | **cerrado** | `a7beb92` |
+| 2 | D-26 y reconciliación científica (F-B primaria, elegibilidad basal, estimando) | **cerrado** | `65ee82b` |
+| 3 | Re-derivación independiente de las trazas **completas** de mínimos | **cerrado** | ver §3 |
+| 4 | Protocolo de datos reales (pilotaje prospectivo) y de medición en Android | pendiente | — |
+| 5 | Revisión integral y preparación de integración | pendiente | — |
+
+---
+
+## 1. Hito 1 — Endurecimiento del contrato, del comparador, del manifiesto y del laboratorio de medición
+
+**Problema.** El contrato del motor admitía conversiones silenciosas y campos sobrescribibles; el
+comparador afirmaba comparar versiones exactas comprobando solo mayor y menor; el manifiesto hasheaba 16
+de 31 bloques sin declararlo; y el laboratorio de CI recogía `/usr/bin/time -v` pero no lo convertía en
+métricas estructuradas, hasta el punto de que un fallo de extracción podía pasar inadvertido. La primera
+ejecución real con el recolector nuevo falló, y ese fallo era real, no de infraestructura.
+
+**Archivos afectados.** `tools/statistical-audit/omega_sim.py`, `verify_manifest.py`, `make_manifest.py`,
+`compare_runs.py`, `check_documents.py`, `collect_metrics.py`, `tests/test_*.py`,
+`.github/workflows/statistical-audit-{fast,full,benchmark}.yml`.
+
+**SHA inicial.** `a31c26c638b21860b3ef0847be03914b10e7e5ae`.
+
+**Cambios realizados (commits).**
+
+| Commit | Cambio |
+|---|---|
+| `9f4a103` | Las mediciones dejan de vivir en `env` del job (`runner` no existe ahí) y pasan a `ci-artifacts/measurements`, porque `upload-artifact` prohíbe rutas con `..` |
+| `d908b2b` | Ruta interna de los artefactos dentro del workspace, sin `..` |
+| `61b91b8` | El detector de BLAS recorre el árbol de NumPy 2 (antes no encontraba `openblas64_`), `cgroup` con límite `max` se declara `unlimited` en vez de fallar, y las ausencias obligatorias emiten anotación `::error::` legible sin permisos de administrador |
+| `a7beb92` | Etiqueta real de los fallos de página (`Minor (reclaiming a frame) page faults`), comparación de etiquetas por núcleo y no por texto exacto, y pruebas herméticas del recolector |
+
+**Decisiones registradas.** Los campos cuya ausencia **es** la medición (`runner_image`,
+`memory_limit_bytes`) se registran con su razón en `unavailable_environment_fields` en lugar de
+inventarse; los campos obligatorios de verdad (tiempos, RSS, versión de las bibliotecas, `pip freeze`)
+siguen haciendo fallar el job. Una etiqueta de `time -v` se compara por su núcleo entre paréntesis, no
+por su texto completo, porque la redacción cambia entre versiones de GNU time.
+
+**Pruebas ejecutadas y resultado.** `python -m unittest discover -s tests` → 207 pruebas OK (25 del
+recolector); `check_documents.py` → 31 filas / 68 valores, 0 discrepancias; `verify_manifest.py` → 9/9;
+`compare_runs.py` con `--tol 1e-9` sobre las dos ejecuciones del runner.
+
+**Ejecuciones de GitHub (SHA `a7beb92`).**
+
+| Ejecución | Workflow | Evento | Resultado |
+|---|---|---|---|
+| [`46511162708`](https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46511162708) | full | push | **éxito** (`reproduce (a)`, `reproduce (b)`, `compare`, subida de artefactos en todos los jobs) |
+| [`46511172584`](https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46511172584) | full | pull_request | **éxito** |
+| [`46511162736`](https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46511162736) | fast | push | **éxito** (artefacto de mediciones subido) |
+
+Ejecuciones en rojo que se corrigieron en este hito: `46509926168` y `46509926089` (fallo por la
+etiqueta de fallos de página). Se conservan como registro de que el fallo era del laboratorio.
+
+**Mediciones obtenidas.** En cada job de reproducción: `metrics.json`, `metrics.csv`,
+`environment.json`, `time.txt` y resumen de paso con tiempo de pared, CPU de usuario y de sistema, % de
+CPU, RSS máximo, fallos de página, cambios de contexto voluntarios e involuntarios, versiones exactas de
+CPython/NumPy/SciPy, `pip freeze`, configuración BLAS e hilos. La diferencia máxima entre los dos
+runners en los estadísticos fue de 4,77·10⁻¹⁵ con recuentos exactos.
+
+**Artefactos.** `statistical-audit-measurements-<sha>-<run>` y los resultados `omega2_results.json` de
+cada job, con retención explícita; nombres estables y SHA de origen en el nombre.
+
+**Criterio de aceptación.** Dos ejecuciones completas verdes con artefactos verificables → **cumplido**
+(`46511162708`, `46511172584`). Sin conversiones silenciosas ni campos sobrescribibles → **cumplido**
+(pruebas negativas en `tests/`, incluidas `cell()` con tipos inválidos, colisión de `extra`, `wilson()`
+fuera de `0 ≤ k ≤ n` y bloque alterado). Manifiesto sin cobertura ambigua → **cumplido** (31 bloques,
+`EXCLUDED_BLOCKS` vacío y declarado).
+
+**Pendiente en este hito.** La lectura de logs de Actions sigue requiriendo permisos de administrador
+(`GET /actions/jobs/{id}/logs` → `403 Must have admin rights`), de modo que la evidencia se comprobó por
+la API pública de check-runs, el HTML de la ejecución y los artefactos, no por el log crudo.
+
+---
+
+## 2. Hito 2 — D-26 y reconciliación científica
+
+**Problema.** `OMEGA2_STATISTICAL_VALIDITY` §8 dejaba tres reclamaciones fijas (F-A, F-B, F-C) y
+ninguna adoptada: el selector `S(0) ≥ 20` podía leerse como una rama que cambiaba la hipótesis, F-A y
+F-C podían presentarse como rescate de una H1 fallida y las cifras de potencia de las tres formulaciones
+convivían como si fueran intercambiables.
+
+**Cambios realizados.** Se registra **DEC-024 (D-26)** en `docs/DECISION_LOG.md` y se reconcilian
+`docs/experiments/HYPOTHESIS_MATRIX.md` (§2.3, §2.4, §5.12, §5.13, con la sección del selector marcada
+como histórica), `docs/experiments/EXPERIMENT_PLAN.md`, `docs/review/OMEGA2_STATISTICAL_VALIDITY.md`
+(§8, §11.7, §12), `docs/review/OMEGA3_REPRODUCIBILITY.md` (§I, §J), `docs/review/CLOSURE_REPORT.md` y
+los dos `README` del motor.
+
+**Decisiones registradas (D-26).**
+
+1. H1 primaria **F-B**: `E[CR] > 0,30 AND E[VD] > 10`, nula como unión, IUT unilateral con α = 0,05
+   **por componente** (sin dividir α), cotas inferiores del 95 % publicadas.
+2. El selector **no decide**: `S(0) ≥ 20` es elegibilidad basal fijada antes de la campaña; los casos
+   que no la cumplen se registran, se identifican antes del análisis confirmatorio, quedan fuera de la
+   población elegible y su **tasa de exclusión se publica** con la conclusión.
+3. F-A y F-C son **secundarias** de sensibilidad; no sustituyen a F-B ni rescatan una H1 fallida.
+4. `n = 41` sigue como referencia de diseño; no se rebaja a 33/34 con las simulaciones ideales, y no se
+   presenta como garantía de potencia real.
+5. `E[CR]` (media de razones individuales) es el estimando primario; Fieller no es necesario para la
+   primaria y, si se implementa para la razón de medias, es secundario y con intervalos no acotados
+   tratados explícitamente.
+6. `normal_ratio` sigue siendo el modelo de planificación y **no** demuestra normalidad de `CR`:
+   `REF-DIST-CR` permanece pendiente y no se inventan `SD_CR`, `SD_VD`, `ΔS`, `S(0)` ni correlaciones.
+
+**Pruebas ejecutadas.** `check_documents.py` sobre el JSON registrado (0 discrepancias, incluidas las
+secciones de `HYPOTHESIS_MATRIX` que citan las potencias de las tres formulaciones) y `grep` de
+contradicciones sobre el corpus: toda mención a «qué reclamación es primaria» está ahora marcada como
+resuelta o como histórica, y la única lista de pendientes que sigue nombrando `REF-ENGINE-MIN` se corrige
+en el Hito 3.
+
+**Criterio de aceptación.** Ninguna contradicción entre H1, F-B, el selector, la elegibilidad y el
+estimando → **cumplido**; el procedimiento vigente y la decisión dicen lo mismo en los siete documentos.
+
+---
+
+## 3. Hito 3 — Re-derivación independiente de las trazas completas
+
+**Problema.** `reference_checks/engine_min.py` reproducía una ventana de cinco tamaños alrededor de cada
+mínimo publicado. Eso no demuestra el mínimo global: la traza del motor no tenía segunda implementación y
+los recuentos eran del motor auditado, de modo que `REF-ENGINE-MIN` no podía declararse superado.
+
+**Archivos afectados.** `reference_checks/engine_min.py` (reescrito), `reference_checks/checks.py`
+(fichas `REF-ENGINE-MIN` y `REF-ENGINE-MIN-1`), `reference_checks/test_reference_checks.py`,
+`reference_checks/engine_min_trace.json` (evidencia nueva), `reference_checks/ENGINE_MIN_TRACE.md`
+(informe generado), `.github/workflows/statistical-audit-trace.yml` (nuevo), `reference_checks/README.md`,
+`docs/review/OMEGA3_REPRODUCIBILITY.md` §E, `docs/DECISION_LOG.md` (actualización de DEC-023 §5) y
+`docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §8.
+
+**Cambios realizados.**
+
+1. **Búsquedas descubiertas, no codificadas.** `discover_searches()` recorre los resultados registrados y
+   devuelve cada búsqueda de mínimos con su formulación, su correlación, su intervalo `n_lo .. n_hi` y sus
+   parámetros. Una búsqueda nueva aparece sin tocar el módulo (hay prueba de ello con un bloque inventado).
+2. **Traza completa.** `trace --shard i/N` re-simula **todos** los enteros de cada intervalo, sin huecos
+   (1 105 tamaños: 233 + 233 + 213 + 213 + 213 en cinco búsquedas), y `merge` fusiona los shards
+   comprobando que no se solapan ni dejan hueco.
+3. **Independencia mantenida.** No se importa `omega_sim.py` ni se copia su implementación: el modelo se
+   re-deriva de los documentos, el par correlacionado se genera con un factor de Cholesky propio, la
+   varianza se calcula en dos pasadas, la cola t se obtiene por la función beta incompleta y cada tamaño
+   usa su propia `SeedSequence`.
+4. **Regla de comparación declarada antes de ver el resultado**, en `COMPARISON_RULE`: cada tamaño del
+   motor dentro de 4 errores estándar de Monte Carlo combinados; mínimos puntuales a ≤ 1 tamaño; mínimos
+   de Wilson a ≤ 2 tamaños **al mismo número de réplicas**.
+5. **Incertidumbre declarada, no redondeada.** `power_resolved()` duplica las réplicas de un tamaño
+   (20 000 → 160 000) mientras su intervalo de Wilson contenga el objetivo. Si lo sigue conteniendo, el
+   tamaño se publica como **no resuelto**; no se convierte en un entero exacto.
+6. **Dos mínimos separados.** Se publican el mínimo **puntual** (primer `n` cuyo estimador alcanza 0,80)
+   y el mínimo de **Wilson** (primer `n` cuya cota inferior alcanza 0,80), comparado este último a
+   igualdad de réplicas y con su valor resuelto aparte.
+7. **Workflow propio y separado del de corrección científica.** `statistical-audit-trace.yml` reparte la
+   traza en ocho jobs, descarga los shards, verifica la cobertura contra la traza comprometida, compara
+   con los resultados registrados y sube la traza fusionada y el informe como artefactos.
+
+**Decisiones registradas.** `REF-ENGINE-MIN` pasa de `PENDIENTE` a **superado** con esta evidencia y
+`REF-ENGINE-MIN-1` se mantiene como la comprobación de los mínimos publicados sobre la misma traza; la
+única comprobación pendiente del laboratorio queda siendo `REF-DIST-CR`, que necesita datos del sistema
+real. Se documenta un hallazgo que la ventana anterior no podía ver: **el mínimo de Wilson no es estable
+frente al número de réplicas** (F-A: 129 con 20 000 frente a 127 con réplicas aumentadas; F-C: 128 frente
+a 126), de modo que un «mínimo de Wilson» sin declarar la precisión no es un número bien definido.
+
+**Mediciones (traza local, semillas 20261130, base 20 000 réplicas).**
+
+| Búsqueda | ρ | Tamaños | Mínimo puntual motor → independiente | Wilson motor → independiente (base / resuelto) | No resueltos | Peor desacuerdo |
+|---|---:|---:|---:|---:|---|---:|
+| `fb_minn/rho0.0` | 0,0 | 233 (28..260) | 35 → 35 | 36 → 36 / 36 | 35 | 1,89 EE |
+| `fb_minn/rho0.5` | 0,5 | 233 (28..260) | 33 → 34 | 34 → 34 / 34 | 33 | 1,91 EE |
+| `minn/F_A_abs_vd` | 0,5 | 213 (28..240) | 125 → 126 | 129 → 129 / 127 | 126 | 2,84 EE |
+| `minn/F_B_rel_vd` | 0,5 | 213 (28..240) | 33 → 34 | 34 → 34 / 34 | 33 | 1,91 EE |
+| `minn/F_C_all3` | 0,5 | 213 (28..240) | 125 → 126 | 129 → 128 / 126 | — | 2,69 EE |
+
+Conclusión medida: **0 problemas** según la regla declarada. El mínimo puntual se reproduce dentro de un
+tamaño en las cinco búsquedas; el cruce **no** está resuelto a un entero en cuatro tamaños y así se
+publica.
+
+**Artefactos.** `tools/statistical-audit/reference_checks/engine_min_trace.json` (355 647 bytes,
+comprometido en Git), `reference_checks/ENGINE_MIN_TRACE.md` (informe legible) y, en cada ejecución del
+workflow, los artefactos `engine-min-trace-shard-<i>-<sha>-<run>` y `engine-min-trace-<sha>-<run>` con
+retención de 90 días.
+
+**Criterio de aceptación.** Toda la traza re-simulada, sin tamaños omitidos, con cruces e incertidumbres
+documentados y evidencia conservada → **cumplido**; `REF-ENGINE-MIN` solo cambia a superado con esa
+evidencia → **cumplido** (la comprobación lee la traza comprometida y falla si falta un tamaño).
+
+**Bloqueos y límites.** La traza valida el **modelo de planificación**, no el sistema real: no mide
+`SD_CR`, `SD_VD`, `ΔS`, `S(0)` ni la normalidad de `CR`. Que dos implementaciones coincidan dentro del
+error de Monte Carlo no es una demostración exacta, y el registro no la presenta como tal.
+
+---
+
+## 4. Hito 4 — Protocolo de datos reales y de medición en Android
+
+Pendiente. Requisito de partida: no puede cerrarse `REF-DIST-CR` con datos simulados, y el protocolo de
+Android debe declarar qué magnitudes son medibles en el dispositivo (PSS, CPU por núcleo, latencias
+p50/p95/p99, arranque, throttling, temperatura) y cuáles no lo son sin instrumentación externa
+(energía por operación, si no hay Power Rails / ODPM).
+
+## 5. Hito 5 — Revisión integral y preparación de integración
+
+Pendiente. Incluye la verificación de PR #8, dependencias, workflows, licencias y el estado de las demás
+ramas, sin fusionar ninguna.
