@@ -1,0 +1,134 @@
+name: statistical-audit-benchmark
+
+# Performance benchmark of tools/statistical-audit/, separate from the
+# correctness workflows on purpose: a benchmark is not a reproduction, and a
+# scientific failure must not be confused with a slow machine.
+#
+# Run manually (`workflow_dispatch`) only. Each architecture is measured in its
+# own job and on its own runner, because a difference between an x64 runner and
+# an ARM64 runner is a difference between two machines, not a controlled
+# comparison of the code. Within a job, one warm-up run and five measured runs
+# execute on the SAME runner with the SAME pinned numerical stack; the summary
+# reports the median, the spread and the individual values, never an average
+# that hides an outlier.
+#
+# Nothing here is published as a performance claim about NEMESIS: the numbers
+# describe this simulator on a GitHub-hosted runner, and the CPU model is
+# recorded with every repetition.
+
+on:
+  workflow_dispatch:
+    inputs:
+      sections:
+        description: "sections passed to omega_sim.py"
+        required: false
+        default: "all"
+      repeats:
+        description: "measured repetitions (must be at least 5)"
+        required: false
+        default: "5"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: tools/statistical-audit
+
+jobs:
+  benchmark:
+    name: benchmark (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      MEASUREMENTS: ${{ runner.temp }}/measurements
+      REPEATS: ${{ github.event.inputs.repeats || '5' }}
+      SECTIONS: ${{ github.event.inputs.sections || 'all' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12.3
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # actions/setup-python v7
+        with:
+          python-version: "3.12.3"
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Collect the environment
+        run: |
+          mkdir -p "$MEASUREMENTS"
+          python collect_metrics.py environment --label "benchmark-${{ matrix.arch }}" \
+            --out "$MEASUREMENTS/environment.json"
+
+      - name: Warm-up run (not measured)
+        run: |
+          mkdir -p "$MEASUREMENTS/warmup"
+          /usr/bin/time -v -o "$RUNNER_TEMP/time-warmup.txt" \
+            python omega_sim.py --sections "$SECTIONS" --out "$RUNNER_TEMP/warmup.json"
+          python collect_metrics.py measure --label benchmark-warmup \
+            --command "python omega_sim.py --sections $SECTIONS" \
+            --time-file "$RUNNER_TEMP/time-warmup.txt" \
+            --environment "$MEASUREMENTS/environment.json" \
+            --out-dir "$MEASUREMENTS/warmup" \
+            --step "phase=warmup" \
+            --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Measured repetitions
+        run: |
+          if [ "$REPEATS" -lt 5 ]; then
+            echo "at least 5 measured repetitions are required, got $REPEATS" >&2
+            exit 1
+          fi
+          for i in $(seq 1 "$REPEATS"); do
+            echo "::group::repetition $i of $REPEATS"
+            mkdir -p "$MEASUREMENTS/rep$i"
+            /usr/bin/time -v -o "$RUNNER_TEMP/time-rep$i.txt" \
+              python omega_sim.py --sections "$SECTIONS" --out "$RUNNER_TEMP/rep$i.json"
+            python collect_metrics.py measure --label "benchmark-rep$i" \
+              --command "python omega_sim.py --sections $SECTIONS" \
+              --time-file "$RUNNER_TEMP/time-rep$i.txt" \
+              --environment "$MEASUREMENTS/environment.json" \
+              --out-dir "$MEASUREMENTS/rep$i" \
+              --step "phase=measured" --step "repetition=$i" \
+              --summary-file "$GITHUB_STEP_SUMMARY"
+            echo "::endgroup::"
+          done
+
+      - name: Summarise the repetitions
+        run: |
+          python collect_metrics.py benchmark \
+            --input "$MEASUREMENTS/rep*/metrics.json" \
+            --json "$MEASUREMENTS/benchmark.json" \
+            --csv "$MEASUREMENTS/benchmark.csv" \
+            --summary-file "$GITHUB_STEP_SUMMARY" \
+            --min-reps 5
+
+      - name: Hash the artefacts
+        if: always()
+        run: |
+          cd "$MEASUREMENTS"
+          find . -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload the benchmark
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # actions/upload-artifact v7
+        with:
+          name: statistical-audit-benchmark-${{ matrix.arch }}-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/measurements
+          if-no-files-found: error
+          retention-days: 90

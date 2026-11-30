@@ -1,19 +1,26 @@
 name: statistical-audit-full
 
 # Full reproduction of tools/statistical-audit/ from a clean environment.
-# Authorised by DEC-022, limited to the statistical-audit tooling.
+# Authorised by DEC-022 / D-24, limited to the statistical-audit tooling.
 #
 # Two independent jobs run the same commit on two separate runners with the
 # same pinned dependencies. Each rebuilds the JSON from `omega_sim.py
-# --sections all`, runs the unit tests, the independent reference checks, and
-# checks the documents against the FRESHLY generated JSON (check_documents.py
-# never runs the engine itself), regenerates the manifest, verifies the hashes,
-# and compares its output with the version recorded in Git. A third job compares
-# the two runs structurally: every count exactly, every float within a declared
-# scaled tolerance, so that a last-bit difference in a correlation is reported
-# as rounding instead of being called a failure.
+# --sections all`, runs the unit tests, the reference checks and the document
+# checker against the FRESHLY generated JSON (check_documents.py never runs the
+# engine itself), regenerates the manifest, verifies the hashes, and compares its
+# output with the version recorded in Git. A third job compares the two runs
+# structurally: every count exactly, every float within a declared scaled
+# tolerance, so that a last-bit difference in a correlation is reported as
+# rounding instead of being called a failure.
 #
-# Energy is "not measured": GitHub Actions provides no energy instrumentation.
+# Every job is measured (OMEGA-3 rev. 2): `collect_metrics.py environment`
+# records the machine and the numerical stack, `collect_metrics.py measure`
+# turns the raw `/usr/bin/time -v -o` file into `metrics.json`, `metrics.csv`,
+# the untouched `time.txt` and a `GITHUB_STEP_SUMMARY` table. A mandatory metric
+# that cannot be extracted fails the job; nothing here is hidden with `|| true`
+# and no missing number is written as zero.
+#
+# Energy is not measured: GitHub Actions exposes no energy instrumentation.
 
 on:
   workflow_dispatch:
@@ -37,6 +44,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: tools/statistical-audit
+
 jobs:
   reproduce:
     name: reproduce (${{ matrix.run }})
@@ -46,61 +57,90 @@ jobs:
       fail-fast: false
       matrix:
         run: [a, b]
-    defaults:
-      run:
-        working-directory: tools/statistical-audit
+    env:
+      MEASUREMENTS: ${{ runner.temp }}/measurements
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout v7
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - name: Set up Python 3.12.3
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # actions/setup-python v7
         with:
           python-version: "3.12.3"
-
-      - name: Record environment
-        run: |
-          {
-            echo "job=${{ matrix.run }}"
-            echo "commit_sha=$(git rev-parse HEAD)"
-            echo "run_id=${{ github.run_id }}"
-            echo "run_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            echo "runner_os=${{ runner.os }} ${{ runner.arch }}"
-            echo "python=$(python --version 2>&1)"
-            echo "cpus=$(nproc)"
-            grep -m1 'model name' /proc/cpuinfo || true
-            echo "energy=not measured (GitHub Actions exposes no energy instrumentation)"
-          } | tee "$RUNNER_TEMP/environment.txt"
 
       - name: Clean install of pinned dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-          python -c "import numpy, scipy; print('numpy', numpy.__version__, 'scipy', scipy.__version__)"
 
-      - name: Rebuild results from scratch
+      - name: Collect the environment
         run: |
-          mkdir -p "$RUNNER_TEMP/out"
-          start=$(date +%s)
-          /usr/bin/time -v python omega_sim.py --sections all --out "$RUNNER_TEMP/out/omega2_results.json" 2> "$RUNNER_TEMP/time.txt"
-          echo "engine_wall_seconds=$(( $(date +%s) - start ))" | tee -a "$RUNNER_TEMP/environment.txt"
-          grep -E "Elapsed \(wall clock\)|Maximum resident set size|User time|System time" "$RUNNER_TEMP/time.txt" || true
+          mkdir -p "$MEASUREMENTS"
+          python collect_metrics.py environment --label "full-${{ matrix.run }}" \
+            --out "$MEASUREMENTS/environment.json"
 
-      - name: Unit tests, comparator and manifest suites
-        run: python -m unittest discover -s tests -v
-
-      - name: Independent reference checks
+      - name: Rebuild results from scratch (timed)
+        id: engine
+        continue-on-error: true
         run: |
-          python -m unittest discover -s reference_checks -t . -p "test_*.py" -v
-          python reference_checks/checks.py
-          python reference_checks/conformance.py
+          mkdir -p "$MEASUREMENTS/engine" "$RUNNER_TEMP/out"
+          /usr/bin/time -v -o "$RUNNER_TEMP/time-engine.txt" \
+            python omega_sim.py --sections all --out "$RUNNER_TEMP/out/omega2_results.json"
 
-      - name: Documents against the fresh JSON
-        run: python check_documents.py --json "$RUNNER_TEMP/out/omega2_results.json"
+      - name: Record the engine measurement
+        if: always()
+        run: |
+          python collect_metrics.py measure --label "full-${{ matrix.run }}-engine" \
+            --command "python omega_sim.py --sections all" \
+            --time-file "$RUNNER_TEMP/time-engine.txt" \
+            --environment "$MEASUREMENTS/environment.json" \
+            --out-dir "$MEASUREMENTS/engine" \
+            --step "engine=${{ steps.engine.outcome }}" \
+            --summary-file "$GITHUB_STEP_SUMMARY"
 
-      - name: Manifest of the fresh run
-        run: python make_manifest.py --json "$RUNNER_TEMP/out/omega2_results.json" --out "$RUNNER_TEMP/out/omega2_manifest.json"
+      - name: Fail if the engine failed
+        if: steps.engine.outcome != 'success'
+        run: |
+          echo "the engine did not complete (outcome: ${{ steps.engine.outcome }})" >&2
+          exit 1
 
-      - name: Verify manifest hashes and parameters
-        run: python verify_manifest.py --json "$RUNNER_TEMP/out/omega2_results.json" --manifest "$RUNNER_TEMP/out/omega2_manifest.json"
+      - name: Unit tests, reference checks, documents and manifest (timed)
+        id: checks
+        continue-on-error: true
+        run: |
+          mkdir -p "$MEASUREMENTS/checks"
+          /usr/bin/time -v -o "$RUNNER_TEMP/time-checks.txt" \
+            bash -euo pipefail -c '
+              python -m unittest discover -s tests -v
+              python -m unittest discover -s reference_checks -t . -p "test_*.py" -v
+              python reference_checks/checks.py
+              python reference_checks/conformance.py
+              python check_documents.py --json "$RUNNER_TEMP/out/omega2_results.json" \
+                --coverage-out "$RUNNER_TEMP/document_coverage.json"
+              python make_manifest.py --json "$RUNNER_TEMP/out/omega2_results.json" \
+                --out "$RUNNER_TEMP/out/omega2_manifest.json"
+              python verify_manifest.py --json "$RUNNER_TEMP/out/omega2_results.json" \
+                --manifest "$RUNNER_TEMP/out/omega2_manifest.json"
+            '
+
+      - name: Record the checks measurement
+        if: always()
+        run: |
+          python collect_metrics.py measure --label "full-${{ matrix.run }}-checks" \
+            --command "unittest + reference checks + check_documents + make_manifest + verify_manifest" \
+            --time-file "$RUNNER_TEMP/time-checks.txt" \
+            --environment "$MEASUREMENTS/environment.json" \
+            --out-dir "$MEASUREMENTS/checks" \
+            --step "checks=${{ steps.checks.outcome }}" \
+            --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if the checks failed
+        if: steps.checks.outcome != 'success'
+        run: |
+          echo "the checks failed (outcome: ${{ steps.checks.outcome }})" >&2
+          exit 1
 
       - name: Compare with the version recorded in Git
         run: |
@@ -122,44 +162,61 @@ jobs:
           python compare_runs.py --reference results/omega2_results.json \
                                  --candidate "$RUNNER_TEMP/out/omega2_results.json" --tol 1e-9
 
-      - name: Upload run evidence
+      - name: Hash the artefacts
         if: always()
-        uses: actions/upload-artifact@v4
+        run: |
+          mkdir -p "$MEASUREMENTS"
+          cp -f "$RUNNER_TEMP/out/omega2_results.json" "$MEASUREMENTS/omega2_results.json" 2>/dev/null || true
+          cp -f "$RUNNER_TEMP/out/omega2_manifest.json" "$MEASUREMENTS/omega2_manifest.json" 2>/dev/null || true
+          cd "$MEASUREMENTS"
+          find . -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload the run evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # actions/upload-artifact v7
         with:
-          name: statistical-audit-full-${{ matrix.run }}-${{ github.run_id }}
-          path: |
-            ${{ runner.temp }}/environment.txt
-            ${{ runner.temp }}/time.txt
-            ${{ runner.temp }}/out/omega2_results.json
-            ${{ runner.temp }}/out/omega2_manifest.json
-          if-no-files-found: warn
+          name: statistical-audit-full-${{ matrix.run }}-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/measurements
+          if-no-files-found: error
+          retention-days: 30
 
   compare:
     name: compare the two independent runs
     needs: reproduce
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      MEASUREMENTS: ${{ runner.temp }}/measurements
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout v7
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - name: Set up Python 3.12.3
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # actions/setup-python v7
         with:
           python-version: "3.12.3"
 
       - name: Install pinned dependencies
-        working-directory: tools/statistical-audit
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
+      - name: Collect the environment
+        run: |
+          mkdir -p "$MEASUREMENTS"
+          python collect_metrics.py environment --label compare \
+            --out "$MEASUREMENTS/environment.json"
+
       - name: Download both runs
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # actions/download-artifact v8
         with:
-          pattern: statistical-audit-full-*-${{ github.run_id }}
+          pattern: statistical-audit-full-*-${{ github.sha }}-${{ github.run_id }}
           path: ${{ runner.temp }}/runs
 
-      - name: Compare the two independent runs
-        working-directory: tools/statistical-audit
+      - name: Locate the two independent runs
         run: |
           python - "$RUNNER_TEMP/runs" <<'PY'
           import glob, os, sys
@@ -170,17 +227,41 @@ jobs:
               sys.exit(f"expected 2 independent runs, found {len(paths)}")
           open(os.path.join(os.environ["RUNNER_TEMP"], "pair.txt"), "w").write("\n".join(paths))
           PY
-          A=$(sed -n 1p "$RUNNER_TEMP/pair.txt")
-          B=$(sed -n 2p "$RUNNER_TEMP/pair.txt")
-          python compare_runs.py --reference "$A" --candidate "$B" --tol 1e-9
 
-      - name: Summarise
+      - name: Compare the two independent runs (timed)
+        id: compare
+        continue-on-error: true
         run: |
-          {
-            echo "## statistical-audit-full"
-            echo ""
-            echo "- commit: \`${{ github.sha }}\`"
-            echo "- run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            echo "- two independent jobs compared structurally: every count exactly, every float within a scaled tolerance of 1e-9"
-            echo "- energy: not measured"
-          } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$MEASUREMENTS/compare"
+          /usr/bin/time -v -o "$RUNNER_TEMP/time-compare.txt" \
+            bash -euo pipefail -c '
+              A=$(sed -n 1p "$RUNNER_TEMP/pair.txt")
+              B=$(sed -n 2p "$RUNNER_TEMP/pair.txt")
+              python compare_runs.py --reference "$A" --candidate "$B" --tol 1e-9
+            '
+
+      - name: Record the comparison measurement
+        if: always()
+        run: |
+          python collect_metrics.py measure --label compare \
+            --command "python compare_runs.py --tol 1e-9" \
+            --time-file "$RUNNER_TEMP/time-compare.txt" \
+            --environment "$MEASUREMENTS/environment.json" \
+            --out-dir "$MEASUREMENTS/compare" \
+            --step "compare=${{ steps.compare.outcome }}" \
+            --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if the comparison failed
+        if: steps.compare.outcome != 'success'
+        run: |
+          echo "the comparison failed (outcome: ${{ steps.compare.outcome }})" >&2
+          exit 1
+
+      - name: Upload the comparison evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # actions/upload-artifact v7
+        with:
+          name: statistical-audit-compare-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/measurements
+          if-no-files-found: error
+          retention-days: 30

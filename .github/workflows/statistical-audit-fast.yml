@@ -1,14 +1,25 @@
 name: statistical-audit-fast
 
 # Fast, non-reproducing check of tools/statistical-audit/.
-# Authorised by DEC-022: this workflow exists only for the statistical-audit
-# tooling and its evidence. It is not product infrastructure.
+# Authorised by DEC-022 / D-24: this workflow exists only for the
+# statistical-audit tooling and its evidence. It is not product infrastructure.
 #
-# It runs the unit tests and the dedicated comparator/manifest suites, the
-# document checker against the recorded JSON, the manifest integrity check, the
-# independent reference checks, and a smoke test of every section with few
-# replicates. It never presents itself as a reproduction: the full reproduction
-# is statistical-audit-full.yml.
+# It runs the unit tests, the reference checks, the document checker against the
+# recorded JSON, the manifest integrity check, and a smoke run of every section
+# with few replicates. It never presents itself as a reproduction: the full
+# reproduction is statistical-audit-full.yml and the performance benchmark is
+# statistical-audit-benchmark.yml.
+#
+# Every job is also a measurement (OMEGA-3 rev. 2): `collect_metrics.py
+# environment` records the machine and the numerical stack, and `collect_metrics.py
+# measure` turns the raw `/usr/bin/time -v` output into `metrics.json`,
+# `metrics.csv`, the untouched `time.txt` and a `GITHUB_STEP_SUMMARY` table. A
+# mandatory metric that cannot be extracted fails the job: there is no
+# `... || true` around a required measurement, and a missing one is never written
+# as zero.
+#
+# Energy is not measured. GitHub Actions has no energy instrumentation, and the
+# field says so.
 
 on:
   push:
@@ -38,61 +49,82 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: tools/statistical-audit
+
 jobs:
   fast:
     name: tests + documents + manifest + reference + smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: tools/statistical-audit
+    env:
+      MEASUREMENTS: ${{ runner.temp }}/measurements
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout v7
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - name: Set up Python 3.12.3
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # actions/setup-python v7
         with:
           python-version: "3.12.3"
-
-      - name: Record environment
-        run: |
-          {
-            echo "commit_sha=$(git rev-parse HEAD)"
-            echo "run_id=${{ github.run_id }}"
-            echo "run_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            echo "runner_os=${{ runner.os }}"
-            echo "python=$(python --version 2>&1)"
-            echo "cpus=$(nproc)"
-            grep -m1 'model name' /proc/cpuinfo || true
-            echo "energy=not measured (GitHub Actions exposes no energy instrumentation)"
-          } | tee "$RUNNER_TEMP/environment.txt"
 
       - name: Install pinned dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-          python -c "import numpy, scipy; print('numpy', numpy.__version__, 'scipy', scipy.__version__)"
 
-      - name: Unit tests, comparator and manifest suites
-        run: python -m unittest discover -s tests -v
-
-      - name: Independent reference checks
+      - name: Collect the environment
         run: |
-          python -m unittest discover -s reference_checks -t . -p "test_*.py" -v
-          python reference_checks/checks.py
-          python reference_checks/conformance.py
+          mkdir -p "$MEASUREMENTS"
+          python collect_metrics.py environment --label fast \
+            --out "$MEASUREMENTS/environment.json"
 
-      - name: Documents against recorded results
-        run: python check_documents.py --json results/omega2_results.json
-
-      - name: Manifest and hash integrity
-        run: python verify_manifest.py --json results/omega2_results.json --manifest results/omega2_manifest.json
-
-      - name: Smoke test of every section
+      - name: Run the audit suites (timed)
+        id: suites
+        continue-on-error: true
         run: |
-          start=$(date +%s)
-          python omega_sim.py --sections all --quick --out "$RUNNER_TEMP/smoke.json"
-          echo "smoke_wall_seconds=$(( $(date +%s) - start ))" | tee -a "$RUNNER_TEMP/environment.txt"
-          python - "$RUNNER_TEMP/smoke.json" <<'PY'
+          mkdir -p "$MEASUREMENTS/suites"
+          /usr/bin/time -v -o "$RUNNER_TEMP/time-suites.txt" \
+            bash -euo pipefail -c '
+              python -m unittest discover -s tests -v
+              python -m unittest discover -s reference_checks -t . -p "test_*.py" -v
+              python reference_checks/checks.py
+              python reference_checks/conformance.py
+              python check_documents.py --json results/omega2_results.json \
+                --coverage-out "$RUNNER_TEMP/document_coverage.json"
+              python verify_manifest.py --json results/omega2_results.json \
+                --manifest results/omega2_manifest.json
+            '
+
+      - name: Record the suite measurement
+        if: always()
+        run: |
+          python collect_metrics.py measure --label fast-suites \
+            --command "unittest + reference checks + check_documents + verify_manifest" \
+            --time-file "$RUNNER_TEMP/time-suites.txt" \
+            --environment "$MEASUREMENTS/environment.json" \
+            --out-dir "$MEASUREMENTS/suites" \
+            --step "suites=${{ steps.suites.outcome }}" \
+            --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if the audit suites failed
+        if: steps.suites.outcome != 'success'
+        run: |
+          echo "the audit suites failed (outcome: ${{ steps.suites.outcome }});" \
+               "the measurement above records the failure" >&2
+          exit 1
+
+      - name: Smoke test of every section (timed)
+        id: smoke
+        continue-on-error: true
+        run: |
+          mkdir -p "$MEASUREMENTS/smoke" "$RUNNER_TEMP/out"
+          /usr/bin/time -v -o "$RUNNER_TEMP/time-smoke.txt" \
+            python omega_sim.py --sections all --quick --out "$RUNNER_TEMP/out/smoke.json"
+          python - "$RUNNER_TEMP/out/smoke.json" <<'PY'
           import json, sys
           data = json.load(open(sys.argv[1]))
           expected = {"holm_main_n34", "conj_A", "branch_prob", "globalnull",
@@ -104,12 +136,38 @@ jobs:
               sys.exit(f"missing smoke blocks: {missing}")
           PY
 
-      - name: Upload logs
+      - name: Record the smoke measurement
         if: always()
-        uses: actions/upload-artifact@v4
+        run: |
+          python collect_metrics.py measure --label fast-smoke \
+            --command "python omega_sim.py --sections all --quick" \
+            --time-file "$RUNNER_TEMP/time-smoke.txt" \
+            --environment "$MEASUREMENTS/environment.json" \
+            --out-dir "$MEASUREMENTS/smoke" \
+            --step "smoke=${{ steps.smoke.outcome }}" \
+            --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if the smoke run failed
+        if: steps.smoke.outcome != 'success'
+        run: |
+          echo "the smoke run failed (outcome: ${{ steps.smoke.outcome }})" >&2
+          exit 1
+
+      - name: Hash the artefacts
+        if: always()
+        run: |
+          cd "$MEASUREMENTS"
+          find . -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload the measurements
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # actions/upload-artifact v7
         with:
-          name: statistical-audit-fast-${{ github.run_id }}
+          name: statistical-audit-fast-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/environment.txt
-            ${{ runner.temp }}/smoke.json
-          if-no-files-found: warn
+            ${{ runner.temp }}/measurements
+            ${{ runner.temp }}/document_coverage.json
+            ${{ runner.temp }}/out/smoke.json
+          if-no-files-found: error
+          retention-days: 30
