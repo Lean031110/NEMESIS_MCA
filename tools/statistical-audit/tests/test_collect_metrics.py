@@ -239,6 +239,36 @@ class TestEnvironment(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("run_id", env["missing_environment_fields"])
 
+    def test_the_numpy_two_layout_is_searched_for_blas_and_lapack(self):
+        # NumPy 2 nests the BLAS entry under "Build Dependencies". A top-level
+        # lookup finds nothing and makes the record claim the configuration is
+        # unknown, which is what happened on GitHub Actions.
+        config = {"Compilers": {"c": {"name": "gcc"}},
+                  "Build Dependencies": {"blas": {"name": "scipy-openblas",
+                                                 "version": "0.3.34", "found": True,
+                                                 "include directory": "/x"},
+                                         "lapack": {"name": "scipy-openblas",
+                                                    "version": "0.3.34", "found": True}}}
+        found = m.blas_from_config(config)
+        self.assertEqual(sorted(found), ["blas", "lapack"])
+        self.assertEqual(found["blas"]["name"], "scipy-openblas")
+        self.assertNotIn("include directory", found["blas"])
+        self.assertEqual(m.blas_from_config({}), {})
+        self.assertEqual(m.blas_from_config({"blas": {"found": False}}), {})
+
+    def test_an_absent_field_that_is_itself_the_measurement_is_explained(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "environment.json")
+            m.main(["environment", "--out", out, "--commit", "b" * 40])
+            with open(out, encoding="utf-8") as fh:
+                env = json.load(fh)
+        self.assertIsInstance(env["memory_limit_unlimited"], bool)
+        for name in m.EXPLAINABLE_ABSENCE:
+            self.assertNotIn(name, m.REQUIRED_ENVIRONMENT)
+            if env[name] is None:
+                self.assertIn(name, env["unavailable_environment_fields"])
+                self.assertTrue(env["unavailable_environment_fields"][name])
+
 
 class TestBenchmark(unittest.TestCase):
     def write_run(self, root: str, index: int, wall: float, phase: str = "measured",

@@ -78,10 +78,16 @@ PAGE_CONTEXT = ("minor_page_faults", "major_page_faults",
 # Mandatory environment fields.  A run whose environment is not identified
 # cannot be compared with another run.
 REQUIRED_ENVIRONMENT = ("commit_sha", "workflow", "job", "run_id", "run_attempt",
-                        "run_url", "runner_os", "runner_arch", "runner_image",
-                        "cpu_model", "cpu_count", "cpu_quota", "memory_total_bytes",
-                        "memory_available_bytes", "memory_limit_bytes", "python",
-                        "numpy", "scipy", "pip_freeze", "blas", "threads")
+                        "run_url", "runner_os", "runner_arch", "cpu_model",
+                        "cpu_count", "cpu_quota", "memory_total_bytes",
+                        "memory_available_bytes", "python", "numpy", "scipy",
+                        "pip_freeze", "blas", "threads")
+
+# Fields whose *absence* is itself the measurement: a runner that does not export
+# its image name, or a cgroup that says "no limit", is identified by that fact.
+# They are recorded as null with a reason instead of failing the job, because
+# failing there would force a fabricated value into the record.
+EXPLAINABLE_ABSENCE = ("runner_image", "memory_limit_bytes")
 
 ENERGY_REASON = ("not measured: GitHub Actions exposes no energy instrumentation "
                  "and a battery percentage is not an energy measurement")
@@ -150,10 +156,18 @@ def memory_info() -> Dict[str, Any]:
     path, value = cgroup_value("/sys/fs/cgroup/memory.max",
                                "/sys/fs/cgroup/memory/memory.limit_in_bytes")
     limit = None
-    if value is not None and value.isdigit():
-        limit = int(value)
+    unlimited = False
+    if value is not None:
+        text = value.strip()
+        if text == "max":  # cgroup v2: the string itself says "no limit"
+            unlimited = True
+        elif text.isdigit():
+            # cgroup v1 reports an absurd sentinel for "no limit".
+            unlimited = int(text) >= 1 << 62
+            limit = None if unlimited else int(text)
     return {"total_bytes": total, "available_bytes": available,
-            "limit_bytes": limit, "limit_source": path, "limit_raw": value}
+            "limit_bytes": limit, "limit_unlimited": unlimited,
+            "limit_source": path, "limit_raw": value}
 
 
 def cpu_quota() -> Dict[str, Any]:
@@ -184,6 +198,31 @@ def git(*args: str) -> str | None:
     return out.stdout.strip() or None
 
 
+def blas_from_config(config: Any) -> Dict[str, Dict[str, Any]]:
+    """The BLAS and LAPACK entries of `numpy.show_config(mode="dicts")`.
+
+    NumPy 2 nests them under "Build Dependencies", so looking for a top-level
+    "blas" key silently finds nothing and makes the record claim the BLAS
+    configuration is unknown. Walk the whole tree instead: the key name is what
+    identifies the entry, not its depth.
+    """
+    found: Dict[str, Dict[str, Any]] = {}
+
+    def walk(node: Any) -> None:
+        if not isinstance(node, dict):
+            return
+        for key, value in node.items():
+            if (key in ("blas", "lapack") and isinstance(value, dict)
+                    and value.get("name")):
+                found[key] = {k: v for k, v in value.items()
+                              if k in ("name", "version", "found")}
+            else:
+                walk(value)
+
+    walk(config)
+    return found
+
+
 def numerical_stack() -> Dict[str, Any]:
     """Python, NumPy, SciPy, the BLAS configuration and the thread counts."""
     stack: Dict[str, Any] = {
@@ -196,13 +235,14 @@ def numerical_stack() -> Dict[str, Any]:
         import numpy
         stack["numpy"] = numpy.__version__
         try:
-            config = numpy.show_config(mode="dicts")
-            stack["blas"] = ",".join(sorted(
-                name.ljust(0) for name in ("blas", "lapack") if name in config)) or None
-            stack["blas_detail"] = {
-                name: {k: v for k, v in (config.get(name) or {}).items()
-                       if k in ("name", "version", "found")}
-                for name in ("blas", "lapack") if name in config}
+            detail = blas_from_config(numpy.show_config(mode="dicts"))
+            stack["blas_detail"] = detail
+            stack["blas"] = "; ".join(
+                f"{name}={detail[name]['name']} {detail[name].get('version') or ''}".strip()
+                for name in sorted(detail)) or None
+            if stack["blas"] is None:
+                stack["blas"] = (f"numpy {numpy.__version__} reported no BLAS/LAPACK "
+                                 f"entry in show_config(mode='dicts')")
         except Exception:  # numpy without the dicts mode: keep the text form
             stack["blas"] = "numpy.show_config() text only"
     except ImportError:
@@ -270,19 +310,30 @@ def environment(args: argparse.Namespace) -> int:
         "memory_total_bytes": mem["total_bytes"],
         "memory_available_bytes": mem["available_bytes"],
         "memory_limit_bytes": mem["limit_bytes"],
+        "memory_limit_unlimited": mem["limit_unlimited"],
         "memory": mem,
         "python": stack["python"],
         "numpy": stack["numpy"],
         "scipy": stack["scipy"],
         "pip_freeze": stack["pip_freeze"],
-        "blas": stack["blas"] or "unknown: numpy is not installed",
+        "blas": stack["blas"],
         "blas_detail": stack["blas_detail"],
         "threads": stack["threads"],
         "python_implementation": stack["implementation"],
         "energy": {"measured": False, "reason": ENERGY_REASON},
     }
     missing = [name for name in REQUIRED_ENVIRONMENT if env.get(name) in (None, [], "")]
+    absent = {}
+    for name in EXPLAINABLE_ABSENCE:
+        if env.get(name) in (None, [], ""):
+            if name == "runner_image":
+                absent[name] = ("the runner does not export ImageOS/ImageVersion; "
+                                "the OS, architecture, kernel and CPU are recorded instead")
+            else:
+                absent[name] = (f"the cgroup reports no numeric memory limit "
+                                f"(raw={mem['limit_raw']!r} from {mem['limit_source']!r})")
     env["missing_environment_fields"] = missing
+    env["unavailable_environment_fields"] = absent
     env["status"] = "complete" if not missing else "incomplete"
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as fh:
@@ -295,6 +346,7 @@ def environment(args: argparse.Namespace) -> int:
     print(f"  memory limit: {mem['limit_bytes']} bytes ({mem['limit_raw']!r})")
     if missing:
         print(f"FAIL  missing environment field(s): {missing}")
+        print(f"::error::missing environment field(s): {missing}")
         return 1
     return 0
 
@@ -443,6 +495,7 @@ def measure(args: argparse.Namespace) -> int:
         print(f"  {name}: {metrics[name]['reason']}")
     if failed_steps:
         print(f"FAIL  step(s) not successful: {failed_steps}")
+        print(f"::error::{args.label}: step(s) not successful: {failed_steps}")
 
     if args.summary_file:
         lines = [f"### metrics: {args.label}", "",
@@ -466,8 +519,10 @@ def measure(args: argparse.Namespace) -> int:
 
     if missing:
         print(f"FAIL  missing mandatory metric(s): {missing}")
+        print(f"::error::{args.label}: missing mandatory metric(s): {missing}")
         return 1
     if failed_steps:
+        print(f"::error::{args.label}: step(s) not successful: {failed_steps}")
         return 1
     return 0
 
