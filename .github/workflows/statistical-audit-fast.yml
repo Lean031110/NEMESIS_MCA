@@ -4,10 +4,11 @@ name: statistical-audit-fast
 # Authorised by DEC-022: this workflow exists only for the statistical-audit
 # tooling and its evidence. It is not product infrastructure.
 #
-# It runs the tests, the document checker against the recorded JSON, a smoke
-# test of every section with few replicates, and the manifest/hash integrity
-# check. It never presents itself as a reproduction: the full reproduction is
-# statistical-audit-full.yml.
+# It runs the unit tests and the dedicated comparator/manifest suites, the
+# document checker against the recorded JSON, the manifest integrity check, the
+# independent reference checks, and a smoke test of every section with few
+# replicates. It never presents itself as a reproduction: the full reproduction
+# is statistical-audit-full.yml.
 
 on:
   push:
@@ -16,14 +17,21 @@ on:
       - fix/omega3-statistical-audit
     paths:
       - "tools/statistical-audit/**"
+      # documents whose wording changes the published statistics
       - "docs/experiments/HYPOTHESIS_MATRIX.md"
       - "docs/review/OMEGA2_STATISTICAL_VALIDITY.md"
+      - "docs/review/OMEGA3_REPRODUCIBILITY.md"
+      - "docs/review/CLOSURE_REPORT.md"
+      - "docs/DECISION_LOG.md"
       - ".github/workflows/statistical-audit-fast.yml"
   pull_request:
     paths:
       - "tools/statistical-audit/**"
       - "docs/experiments/HYPOTHESIS_MATRIX.md"
       - "docs/review/OMEGA2_STATISTICAL_VALIDITY.md"
+      - "docs/review/OMEGA3_REPRODUCIBILITY.md"
+      - "docs/review/CLOSURE_REPORT.md"
+      - "docs/DECISION_LOG.md"
       - ".github/workflows/statistical-audit-fast.yml"
   workflow_dispatch:
 
@@ -32,7 +40,7 @@ permissions:
 
 jobs:
   fast:
-    name: tests + documents + smoke + manifest
+    name: tests + documents + manifest + reference + smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -55,6 +63,7 @@ jobs:
             echo "python=$(python --version 2>&1)"
             echo "cpus=$(nproc)"
             grep -m1 'model name' /proc/cpuinfo || true
+            echo "energy=not measured (GitHub Actions exposes no energy instrumentation)"
           } | tee "$RUNNER_TEMP/environment.txt"
 
       - name: Install pinned dependencies
@@ -63,8 +72,14 @@ jobs:
           python -m pip install -r requirements.txt
           python -c "import numpy, scipy; print('numpy', numpy.__version__, 'scipy', scipy.__version__)"
 
-      - name: Unit tests
+      - name: Unit tests, comparator and manifest suites
         run: python -m unittest discover -s tests -v
+
+      - name: Independent reference checks
+        run: |
+          python -m unittest discover -s reference_checks -t . -p "test_*.py" -v
+          python reference_checks/checks.py
+          python reference_checks/conformance.py
 
       - name: Documents against recorded results
         run: python check_documents.py --json results/omega2_results.json

@@ -357,7 +357,7 @@ Revisión solicitada por el propietario sobre `85a28ca`. Objeto: verificar de fo
 | **OMEGA3-007** | `infer_sd0` sembraba con el valor candidato | Números aleatorios comunes fijos; documentado como inversión, no como recuperación independiente | **CORREGIDO** |
 | **OMEGA3-008** | Los tests de IUT aceptaban una cota unilateral (una implementación que siempre devuelve 0 pasaba) | Criterio bilateral: el IC de Wilson de la tasa debe **contener 0,05**, en tres fronteras con las otras cláusulas con potencia ≈ 1 | **CORREGIDO** |
 | **OMEGA3-009** | Convención de varianza cero implícita y distinta entre funciones | Convención explícita común (unilateral: por encima del margen 0, en o por debajo 1; bilateral: distinto de cero 0, exactamente cero 1) con pruebas en las tres funciones | **CORREGIDO** |
-| **OMEGA3-010** | El verificador no cubría ninguna cifra de F-B ni de los mínimos | **16 filas / 40 valores**, con las tablas nuevas, y cobertura declarada en la salida | **CORREGIDO** |
+| **OMEGA3-010** | El verificador no cubría ninguna cifra de F-B ni de los mínimos | **16 filas / 40 valores** en esa ronda, hoy **31 filas / 68 valores**, con las tablas nuevas y cobertura declarada en la salida | **CORREGIDO** |
 | **OMEGA3-011** | Los cuatro escenarios se mezclaban en tablas de potencia | Separados en `OMEGA2` §11.7 y `HYPOTHESIS_MATRIX` §5.13; ninguna tabla los combina | **CORREGIDO** |
 | **OMEGA3-012** | `adaptive_cell` usaba el `rho_cr_vd` declarado como correlación **residual**; con `rho_s0_*` no nulos la correlación total generada no era la declarada | Inversión analítica del residual, rechazo de combinaciones no alcanzables, matriz teórica con autovalor mínimo, matrices empírica y teórica en cada celda y cinco pruebas de regresión | **CORREGIDO** |
 
@@ -366,7 +366,8 @@ Revisión solicitada por el propietario sobre `85a28ca`. Objeto: verificar de fo
 - `python omega_sim.py --sections all` — **3 min 40 s**, 20.000 réplicas por celda y por n en las búsquedas de mínimo; `script_sha256 = 6277941…` y `results_body_sha256 = da4675a…` en `_meta`.
 - `python make_manifest.py` — escribe `results/omega2_manifest.json` con hashes, versiones, semillas, corrientes, recuentos por celda y denominadores.
 - `python check_documents.py` — **31 filas / 68 valores, 0 discrepancias**.
-- `python -m unittest discover -s tests` — **47 pruebas, OK**.
+- `python -m unittest discover -s tests` — **111 pruebas, OK** (47 estadísticas, 38 del comparador, 26 del manifiesto).
+- `python -m unittest discover -s reference_checks -t . -p "test_*.py"` — **13 pruebas, OK**; `reference_checks/checks.py` — 17 comprobaciones superadas y 2 pendientes.
 - `python verify_manifest.py` — **6/6 comprobaciones OK** (hash del motor, del fichero, del cuerpo, de los bloques, parámetros y trazas de las búsquedas de mínimo, y denominadores/Wilson de las 818 celdas).
 - Diff: ver el acta de entrega del PR; `main` intacto, PR en borrador, sin merge ni force-push.
 

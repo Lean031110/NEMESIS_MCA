@@ -23,7 +23,7 @@ Este informe responde a la instrucción OMEGA-2. Todos sus números se recomputa
 | 4 | Simulación de las alternativas viables | **Hecha** para A, C, D y E; B es estructuralmente A | §4 |
 | 5 | Propuesta de diseño corregido | **Propuesta, no decisión**: F-B (reclamación fija relativa + VD) conserva la potencia bajo el modelo declarado; F-A/F-C son válidas pero piden ≈126 semillas. **Pendiente de D-22** | §5.0 |
 | 6 | Tabla de garantías y limitaciones | Separadas en matemáticas / simulación / supuestos | §6 |
-| 7 | Código reproducible y pruebas | **41 pruebas** y un verificador de documentos con cobertura declarada (**16 filas, 40 valores**); sin servicios de pago. `tools/` está **ratificado por el propietario** (D-24, §7.2) | §7 |
+| 7 | Código reproducible y pruebas | **111 pruebas internas** (47 estadísticas, 38 del comparador estructural y 26 del manifiesto) más **13 pruebas** de la suite de referencia independiente, y un verificador de documentos con cobertura declarada (**31 filas, 68 valores**), en el estado posterior a la revisión OMEGA-3; en la primera redacción de este informe eran 41 pruebas y 16 filas / 40 valores; sin servicios de pago. `tools/` está **ratificado por el propietario** (D-24, §7.2) | §7 |
 | 8 | Decisiones que requieren aprobación | **D-17, D-18, D-21, D-22, D-23 y D-25 adoptadas por el propietario**; D-24 ratifica la instrumentación (§8) | §8 |
 | 9 | Registro de lo modificado en GitHub | Un commit nuevo, sin reescribir historia | §9 |
 
@@ -102,7 +102,7 @@ El programa temporal de la ronda OMEGA no se conservó. Se ha escrito un motor n
 
 ### 2.2 Resultado de la comprobación
 
-`python check_documents.py` compara línea a línea las filas que declara (hoy **16 filas, 40 valores**; §7.1 las enumera todas) con una ejecución nueva y falla si algo se sale de la tolerancia (tres errores típicos de Monte Carlo). La tabla siguiente detalla el bloque de `HYPOTHESIS_MATRIX`; las tablas de §4.5, §11.3 y §11.4 se añadieron en la ronda OMEGA-3:
+`python check_documents.py` compara línea a línea las filas que declara (hoy **31 filas, 68 valores**; §7.1 las enumera todas; la primera redacción de este informe declaraba 16 filas y 40 valores) con una ejecución nueva y falla si algo se sale de la tolerancia (tres errores típicos de Monte Carlo). La tabla siguiente detalla el bloque de `HYPOTHESIS_MATRIX`; las tablas de §4.5, §11.3 y §11.4 se añadieron en la ronda OMEGA-3:
 
 | Bloque | Valores publicados | Recomputados | Estado |
 |---|---|---|---|
@@ -426,7 +426,7 @@ Todo está en `tools/statistical-audit/`, aislado de la aplicación y sin depend
 |---|---|
 | `omega_sim.py` | motor: modelos, estimadores, Wilson, registro de celdas, CLI |
 | `check_documents.py` | contraste documento ↔ recómputo, con tolerancias y salida distinta de cero ante discrepancia |
-| `tests/test_statistics.py` | **41 pruebas**: Wilson (valores publicados), Holm (caso a mano), distribución t bajo la nula, nivel del IUT con criterio bilateral en tres fronteras, convención de varianza cero en las tres funciones t, propagación de correlaciones en los dos modelos, mínimos F-B con búsqueda entera, mecanismo del selector, mapa de umbrales, determinismo, los dos estimandos, momentos del modelo de razones y error de medición pareado |
+| `tests/test_statistics.py` | **47 pruebas**: Wilson (valores publicados), Holm (caso a mano), distribución t bajo la nula, nivel del IUT con criterio bilateral en tres fronteras, convención de varianza cero en las tres funciones t, propagación de correlaciones en los dos modelos, mínimos F-B con búsqueda entera, mecanismo del selector, mapa de umbrales, determinismo, los dos estimandos, momentos del modelo de razones y error de medición pareado. Se suman `tests/test_compare_runs.py` (**38 pruebas** del comparador, sin ejecutar la simulación) y `tests/test_verify_manifest.py` (**26 pruebas** sobre manifiestos manipulados), y `reference_checks/` (**13 pruebas**, 19 comprobaciones de referencia de las que 2 quedan pendientes) |
 | `requirements.txt` | `numpy==2.5.5`, `scipy==1.18.1` |
 | `results/omega2_results.json` | el registro de la ejecución que citan los documentos |
 | `README.md` | instalación, ejecución, semilla, qué reproduce qué |
@@ -436,16 +436,19 @@ Comandos exactos (verificados en esta ronda):
 ```
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 python omega_sim.py --sections all      # ~1 min 40 s, escribe results/omega2_results.json
-python check_documents.py               # 16 filas / 40 valores, 0 discrepancias
+python check_documents.py               # 31 filas / 68 valores, 0 discrepancias
 python make_manifest.py                 # escribe results/omega2_manifest.json
-python -m unittest discover -s tests    # 41 pruebas, OK
+python -m unittest discover -s tests    # 111 pruebas, OK
+python -m unittest discover -s reference_checks -t . -p "test_*.py"   # 13 pruebas, OK
+python reference_checks/checks.py       # 17 comprobaciones, 2 pendientes
+python reference_checks/conformance.py  # 4 comprobaciones sobre el JSON registrado
 ```
 
 Un tercero puede ahora: instalar dependencias gratuitas, ejecutar desde cero, obtener las mismas tablas dentro del error de Monte Carlo, verificar semillas y configuración por celda, recalcular los intervalos de Wilson, comprobar las hipótesis estadísticas con las pruebas y detectar discrepancias con `check_documents.py`.
 
 ### 7.1 Qué comprueba el verificador, y qué no
 
-`check_documents.py` cubre **16 filas y 40 valores publicados**, y sólo ésos:
+`check_documents.py` cubre **31 filas y 68 valores publicados**, y sólo ésos:
 
 | Documento | Sección | Fila | Valores |
 |---|---|---|---:|
@@ -496,7 +499,7 @@ La ronda correctiva OMEGA-3 no propone: **registra decisiones adoptadas**. El de
 - **Primera entrega OMEGA-2:** commit `dbe9cd5` sobre `f9872fe` — informe, §2.4.2/§2.4.3/§5.12 de la matriz, `DEC-018`, registro en `FINAL_COHERENCE_REVIEW` §12, notas en `CLOSURE_REPORT`, `EXPERIMENT_PLAN` y `README`, y los siete archivos de `tools/statistical-audit/` (§7.2).
 - **Segunda pasada (esta):** un commit nuevo sobre `dbe9cd5`, sin reescribir el anterior. Corrige el estimando (§3.4), la comparación de D (§4.4), incorpora el error de medición y la sensibilidad (§4.5, §4.7), reclasifica la propuesta (§5.0, §8), corrige el verificador y las pruebas (§7.1) y reconcilia `EXPERIMENT_PLAN` §1 y §6, `DECISION_LOG` y `README`. El historial conserva la primera entrega con sus defectos: **no se reescribe**.
 - El mensaje del commit `dbe9cd5` dice «replace it with a fixed-claim test», lo que describía la propuesta como si estuviera adoptada. No se reescribe el historial; la corrección de lenguaje está en §5.0 y §8, y el cuerpo del PR lo declara.
-- **Tercera entrega (ronda correctiva OMEGA-3):** rama **`fix/omega3-statistical-audit`** desde `85a28ca`, PR en borrador contra `audit/design-corrections-01`. No toca `main`, no fusiona y no cambia el estado de los PR existentes. Contiene la corrección de los once hallazgos OMEGA3, el JSON regenerado con su manifiesto, las 41 pruebas, el verificador ampliado a 16 filas y las correcciones documentales de §3.4, §4.5–§4.7, §6–§8, §10 y este §11.
+- **Tercera entrega (ronda correctiva OMEGA-3):** rama **`fix/omega3-statistical-audit`** desde `85a28ca`, PR en borrador contra `audit/design-corrections-01`. No toca `main`, no fusiona y no cambia el estado de los PR existentes. Contiene la corrección de los once hallazgos OMEGA3, el JSON regenerado con su manifiesto, las 47 pruebas estadísticas de entonces (hoy 111 internas más 13 de referencia), el verificador ampliado primero a 16 filas y después a 31, y las correcciones documentales de §3.4, §4.5–§4.7, §6–§8, §10 y este §11.
 
 ---
 
@@ -533,7 +536,7 @@ El propietario autorizó reparar **exclusivamente** la instrumentación de audit
 | **OMEGA3-007** | `infer_sd0` sembraba con el valor candidato, de modo que la bisección comparaba candidatos en muestras distintas | Números aleatorios comunes fijos (una extracción, el candidato entra sólo como escala); prueba de determinismo y nombre/documentación ajustados: es una **inversión**, no una recuperación independiente | **CORREGIDO** |
 | **OMEGA3-008** | Los tests de IUT usaban una cota unilateral (`tasa ≤ α + tol`), que acepta una implementación que siempre devuelve 0 | Criterio bilateral: el intervalo de Wilson de la tasa observada debe **contener 0,05**, en tres configuraciones con una cláusula en su frontera y las otras con potencia ≈ 1 | **CORREGIDO** |
 | **OMEGA3-009** | Convención de varianza cero implícita y distinta entre funciones | Convención explícita y común documentada en el código y `_meta`, con pruebas para los tres casos en las tres funciones | **CORREGIDO** |
-| **OMEGA3-010** | El verificador cubría 9 filas y no incluía ninguna cifra de F-B ni de los mínimos | 16 filas / 40 valores, con las nuevas tablas de §4.5, §11.3 y §11.4; cobertura y exclusiones declaradas en la salida del propio verificador | **CORREGIDO** |
+| **OMEGA3-010** | El verificador cubría 9 filas y no incluía ninguna cifra de F-B ni de los mínimos | 16 filas / 40 valores en esa ronda, ampliadas a 31 filas / 68 valores, con las nuevas tablas de §4.5, §11.3 y §11.4; cobertura y exclusiones declaradas en la salida del propio verificador | **CORREGIDO** |
 | **OMEGA3-011** | Los cuatro escenarios (normativo, diagnóstico, truncado, adaptativo) se mezclaban en tablas de potencia | §11.7 los separa; ninguna tabla combina sus cifras y el modelo normativo no se sustituye por un alternativo | **CORREGIDO** |
 | **OMEGA3-012** | En `adaptive_cell` el parámetro documentado como `corr(CR, VD)` se usaba como correlación **residual** sobre el factor compartido `W1`; con `rho_s0_*` distintos de cero la correlación total generada era `rho_s0_cr·rho_s0_vd + sqrt(1-rho_s0_cr²)·sqrt(1-rho_s0_vd²)·rho_residual`, no la declarada | Inversión analítica de la correlación residual, rechazo con `ValueError` de las combinaciones no alcanzables, matriz teórica con autovalor mínimo reportado, matrices empírica y teórica en cada celda, y pruebas de regresión con correlaciones nulas, positivas y negativas | **CORREGIDO** |
 
@@ -604,10 +607,10 @@ El suelo de D-18 es una **condición de selección**: no acota por sí mismo el 
 | `script_sha256` | `6277941873896075ed7395c3d40411bb8967eef0ed78de3b17e6d6f83a00200d` |
 | `results_body_sha256` | `da4675aef61cc327da5c0f4c215cc4c431c3fa031336859837067422a6f7c1c5` |
 | Manifiesto | `tools/statistical-audit/results/omega2_manifest.json` (hashes, versiones, recuentos por celda, semillas, comandos), validado con `verify_manifest.py` |
-| Pruebas | `python -m unittest discover -s tests` — **47 pruebas** |
+| Pruebas | `python -m unittest discover -s tests` — **111 pruebas** internas; `reference_checks/` — **13 pruebas** y 19 comprobaciones de referencia (2 pendientes) |
 | Verificador | `python check_documents.py` — **31 filas / 68 valores**, 0 discrepancias |
 
-**Qué es y qué no es esta reproducción.** Los resultados los genera y los comprueba la **misma** implementación: es una reproducción **interna** y reproducible por terceros, no una validación independiente. Una segunda implementación escrita por otra persona sigue siendo necesaria para eso.
+**Qué es y qué no es esta reproducción.** Los resultados los genera y los comprueba la **misma** implementación: es una reproducción **interna** y reproducible por terceros, no una validación independiente. Dos jobs de GitHub Actions con el mismo código tampoco son una segunda implementación. Desde la revisión OMEGA-3 existe `tools/statistical-audit/reference_checks/`, que recalcula por rutas distintas (cuadrática del score, cuadratura de la densidad t, bisección sobre vectores de carga, determinante por cofactores, enumeración entera con binomial exacta) **comprobaciones seleccionadas** —Wilson, Holm, t, varianza cero, IUT, correlación adaptativa, semidefinición positiva, búsqueda de mínimos y momentos del modelo de razones— sin importar el motor auditado. No sustituye a una reimplementación completa del motor escrita por otra persona, que sigue siendo necesaria para declarar el laboratorio validado.
 
 ### 11.9 Lo que sigue sin resolverse
 

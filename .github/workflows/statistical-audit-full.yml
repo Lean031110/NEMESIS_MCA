@@ -5,12 +5,13 @@ name: statistical-audit-full
 #
 # Two independent jobs run the same commit on two separate runners with the
 # same pinned dependencies. Each rebuilds the JSON from `omega_sim.py
-# --sections all`, runs the tests, checks the documents against the FRESHLY
-# generated JSON (check_documents.py never runs the engine itself), regenerates
-# the manifest, verifies the hashes and compares its output with the version
-# recorded in Git. A third job compares the two runs on the reproducible body
-# hash and the counts, and treats platform-dependent metadata as a declared,
-# non-mathematical difference.
+# --sections all`, runs the unit tests, the independent reference checks, and
+# checks the documents against the FRESHLY generated JSON (check_documents.py
+# never runs the engine itself), regenerates the manifest, verifies the hashes,
+# and compares its output with the version recorded in Git. A third job compares
+# the two runs structurally: every count exactly, every float within a declared
+# scaled tolerance, so that a last-bit difference in a correlation is reported
+# as rounding instead of being called a failure.
 #
 # Energy is "not measured": GitHub Actions provides no energy instrumentation.
 
@@ -20,17 +21,17 @@ on:
     branches:
       - fix/omega3-statistical-audit
     paths:
-      - "tools/statistical-audit/omega_sim.py"
-      - "tools/statistical-audit/tests/**"
-      - "tools/statistical-audit/requirements.txt"
-      - "tools/statistical-audit/check_documents.py"
-      - "tools/statistical-audit/verify_manifest.py"
+      # anything that changes the numbers, or the comparison of the numbers
+      - "tools/statistical-audit/**"
+      - "results/**"
+      # the workflows that control the process
+      - ".github/workflows/statistical-audit-fast.yml"
       - ".github/workflows/statistical-audit-full.yml"
   pull_request:
     paths:
-      - "tools/statistical-audit/omega_sim.py"
-      - "tools/statistical-audit/tests/**"
-      - "tools/statistical-audit/requirements.txt"
+      - "tools/statistical-audit/**"
+      - "results/**"
+      - ".github/workflows/statistical-audit-fast.yml"
       - ".github/workflows/statistical-audit-full.yml"
 
 permissions:
@@ -83,8 +84,14 @@ jobs:
           echo "engine_wall_seconds=$(( $(date +%s) - start ))" | tee -a "$RUNNER_TEMP/environment.txt"
           grep -E "Elapsed \(wall clock\)|Maximum resident set size|User time|System time" "$RUNNER_TEMP/time.txt" || true
 
-      - name: Unit tests
+      - name: Unit tests, comparator and manifest suites
         run: python -m unittest discover -s tests -v
+
+      - name: Independent reference checks
+        run: |
+          python -m unittest discover -s reference_checks -t . -p "test_*.py" -v
+          python reference_checks/checks.py
+          python reference_checks/conformance.py
 
       - name: Documents against the fresh JSON
         run: python check_documents.py --json "$RUNNER_TEMP/out/omega2_results.json"
@@ -99,16 +106,18 @@ jobs:
         run: |
           python - "$RUNNER_TEMP/out/omega2_results.json" results/omega2_results.json <<'PY'
           import json, sys
-          a = json.load(open(sys.argv[1]))
-          b = json.load(open(sys.argv[2]))
-          if a["_meta"].get("script_sha256") != b["_meta"].get("script_sha256"):
+          fresh = json.load(open(sys.argv[1]))
+          recorded = json.load(open(sys.argv[2]))
+          if fresh["_meta"].get("script_sha256") != recorded["_meta"].get("script_sha256"):
               sys.exit("engine hash differs from the recorded run: the recorded JSON is stale")
-          print("engine hash matches the recorded run")
+          print(f"engine hash matches the recorded run: {recorded['_meta']['script_sha256'][:16]}")
+          print(f"recorded body sha {recorded['_meta'].get('results_body_sha256')}")
+          print(f"fresh body sha    {fresh['_meta'].get('results_body_sha256')}")
           PY
           # The body hash is a repr-level hash: another CPU can change the last
           # bit of a correlation. The comparison therefore requires every count
-          # to be identical and every float to agree within 1e-9 relative, and
-          # reports the body hashes and the worst difference instead of
+          # to be identical and every float to agree within the declared scaled
+          # tolerance, and reports the worst difference and its path instead of
           # pretending that a hash mismatch is a mathematical difference.
           python compare_runs.py --reference results/omega2_results.json \
                                  --candidate "$RUNNER_TEMP/out/omega2_results.json" --tol 1e-9
@@ -132,6 +141,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.3"
+
+      - name: Install pinned dependencies
+        working-directory: tools/statistical-audit
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
 
       - name: Download both runs
         uses: actions/download-artifact@v4
@@ -162,6 +181,6 @@ jobs:
             echo ""
             echo "- commit: \`${{ github.sha }}\`"
             echo "- run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            echo "- two independent jobs compared on the results body hash"
+            echo "- two independent jobs compared structurally: every count exactly, every float within a scaled tolerance of 1e-9"
             echo "- energy: not measured"
           } >> "$GITHUB_STEP_SUMMARY"

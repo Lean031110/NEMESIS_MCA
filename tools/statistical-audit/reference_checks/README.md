@@ -1,0 +1,106 @@
+# Independent reference checks — statistical audit
+
+**Planning arithmetic only.** Nothing here is a measurement of NÉMESIS, of an agent, or of a phone.
+
+## Why this directory exists
+
+Two GitHub Actions jobs that run the same commit on two runners show that the *engine is
+reproducible*: the same code, the same pinned libraries, two machines, the same counts. They do not
+show that the engine is *right*. A second runner is not a second implementation.
+
+This directory is the second implementation — of selected claims, by different routes, without
+importing the audited engine.
+
+## How independence is enforced, not asserted
+
+1. **No import of the engine.** `reference_math.py`, `checks.py` and `conformance.py` never import
+   `omega_sim`. `test_reference_checks.py` verifies this in two ways: it imports the package in a
+   subprocess and asserts `omega_sim` is absent from `sys.modules`, and it scans the package sources
+   for an engine import. Both run in CI.
+2. **A different route for each quantity.**
+
+| Quantity | The engine | This reference |
+|---|---|---|
+| Wilson interval | closed form `centre ± half` | roots of the score inequality as a quadratic in the unknown coverage |
+| Student t tail | `scipy.stats.t.sf` | quadrature of the density written from `math.lgamma` |
+| Holm | vectorised `argsort` / `take_along_axis` | plain rank loop |
+| Adaptive residual | algebraic inversion | bisection on a correlation computed as a cosine between loading vectors |
+| 3×3 determinant | `numpy.linalg` | cofactor expansion plus the closed-form identity `1 + 2abc − a² − b² − c²` |
+| Minimum sample size | Monte Carlo sweep of the engine's own generator | brute force over every integer against an exact binomial criterion (`math.comb`) |
+| E\|dS\| | closed form | quadrature |
+| Divergence of `E[1/|S0|]` | analytic argument in a docstring | quadrature on a shrinking neighbourhood of zero, with the per-decade increment compared to `f(0)·ln 10` |
+
+3. **Values that come from outside the repository.** Wilson (1927) limits for 5/10 at 95 %, textbook
+   t critical values for df = 10 and df = 30, and the identity `upper(k=0) = z²/(n+z²)`. These are
+   reference cases, not outputs of any implementation here.
+4. **Nothing is promoted silently.** A claim without a valid independent reference is registered as
+   `PENDIENTE`, never as a pass.
+
+## Status vocabulary
+
+| Status | Meaning |
+|---|---|
+| `REPRODUCIDO ENTRE RUNNERS` | two independent GitHub Actions runners produced structurally equivalent results (`compare_runs.py`) |
+| `VERIFICADO POR PRUEBAS INTERNAS` | an internal test checks the property; it cannot validate the property itself |
+| `CONTRASTADO ANALÍTICAMENTE` | established by algebra (an identity or a limit), not by a run |
+| `CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE` | recomputed by a different route and matched |
+| `PENDIENTE DE VALIDACIÓN EXTERNA` | no independent reference exists yet; reported, not claimed |
+
+A claim is only "validated" when the last two categories support it *and* the first one holds.
+`docs/review/OMEGA3_REPRODUCIBILITY.md` keeps the combined table.
+
+## The 19 checks
+
+| id | Proposition | Status |
+|---|---|---|
+| REF-WILSON-1 | Wilson limits are the roots of the score inequality | independent |
+| REF-WILSON-2 | `upper(k=0) = z²/(n+z²)` | analytic |
+| REF-WILSON-3 | interval contains `p̂`, stays in [0,1], is symmetric | analytic |
+| REF-HOLM-1 | step-down stops at the first p above its threshold | analytic |
+| REF-HOLM-2 | the comparison is inclusive; all-null and all-alternative behave | analytic |
+| REF-HOLM-3 | rejections form a prefix and respect `α/(m−k+1)` | analytic |
+| REF-T-1 | quadrature reproduces published t critical values | independent |
+| REF-T-2 | t rebuilt from sample, margin, sd, df; p from the density | independent |
+| REF-ZV-1 | the zero-variance convention is the limit of the t test | analytic |
+| REF-IUT-1 | the conjunction rejects iff every clause rejects (512 configurations) | analytic |
+| REF-CORR-1 | a residual exists and reproduces the declared total correlation | independent |
+| REF-CORR-2 | algebraic inversion and numerical root agree | independent |
+| REF-CORR-3 | infeasible declarations are refused, not clamped | independent |
+| REF-PSD-1 | the declared correlation matrices are positive semidefinite | analytic |
+| REF-MIN-1 | the first size for a 3-clause exact-binomial conjunction | independent |
+| REF-MIN-2 | one clause is cheaper than three | independent |
+| REF-RATIO-1 | `E[CR]` does not exist when `S0` has positive density at 0 | analytic |
+| REF-ENGINE-MIN | the recorded minimum sizes are the first the engine accepts | **pending** |
+| REF-DIST-CR | `CR` is normal in the real system | **pending** |
+
+`REF-ENGINE-MIN` is pending because checking it means re-running the generator that is being
+audited; the manifest can certify the recorded parameters and trace, not the first-crossing
+property. `REF-DIST-CR` is pending because no measurement of `CR` exists.
+
+## Conformance with the recorded artifact
+
+`conformance.py` reads `results/omega2_results.json` and recomputes what can be recomputed from it:
+all 818 recorded Wilson intervals (worst deviation 3.7e-13), every proportion from its own `k` and
+`n`, every theoretical correlation matrix (determinant and eigenvalues; 28 matrices), the ratio
+model's tail identity `2·f_S0(0)·E|dS|`, and the completeness and finiteness of the document.
+
+It also reports one **finding** rather than hiding it: two cells
+(`robustness_sd0/1.0/e_comp_in_crp`, `robustness_sd0/2.0/e_comp_in_crp`) have an empty denominator
+(`n = 0`) and are published as `p = 0` with interval `[0, 1]`. The interval correctly says "no
+information"; the point estimate `0` is not a defensible value for a rate with no trials. It is
+recorded as an open defect to fix the next time the engine's output is regenerated, not passed
+silently.
+
+## Run
+
+From `tools/statistical-audit`:
+
+```bash
+python reference_checks/checks.py            # 19 checks: 17 passed, 0 failed, 2 pending
+python reference_checks/conformance.py       # 4 checks over the recorded JSON
+python -m unittest discover -s reference_checks -t . -p "test_*.py" -v   # 13 tests
+```
+
+No paid service, no network, no secret. `numpy` and `scipy` are the same pinned dependencies the
+engine uses; the independence claimed here is independence of *implementation and route*, not of
+libraries, and the document says so explicitly rather than implying more.

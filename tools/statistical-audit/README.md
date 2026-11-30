@@ -48,8 +48,21 @@ python omega_sim.py --quick --sections all
 # compare the published numbers with a fresh run (exit status 1 on discrepancy)
 python check_documents.py
 
-# automated checks of the statistical claims (41 tests, ~4 s)
+# automated checks of the statistical claims and of the tools (111 tests, ~7 s)
 python -m unittest discover -s tests -v
+
+# independent reference checks: a different route for each selected claim
+python -m unittest discover -s reference_checks -t . -p "test_*.py" -v
+python reference_checks/checks.py        # 19 checks: 17 passed, 2 pending
+python reference_checks/conformance.py   # the recorded JSON against independent recomputation
+
+# structural comparison of two runs (counts exact, floats within a scaled tolerance)
+python compare_runs.py --reference results/omega2_results.json \
+                       --candidate /tmp/out/omega2_results.json --tol 1e-9
+
+# manifest integrity: hashes, exact block set, cell inventory, search parameters
+python verify_manifest.py --json results/omega2_results.json \
+                          --manifest results/omega2_manifest.json
 ```
 
 Sections: `holm` (H3–H6 family), `conj` (H1 conjunction power and minimum n),
@@ -100,6 +113,37 @@ the 1.0000 the old generator produced by reusing one draw for both variables.
 Every cell is stored with its count `k`, its denominator `n`, its estimate and its Wilson
 interval, so no probability is published without its uncertainty.
 
+## Comparing two runs: what the comparison does and does not prove
+
+`compare_runs.py` walks both documents in parallel. At every path it compares the **type**
+(int, float, bool, str, null, list, dict), the **exact set of keys**, the **length of every list**,
+and the value. Integers, booleans, strings and null are compared exactly; floats with this rule,
+stated precisely and not simply as "relative":
+
+```
+|reference - candidate| / max(1, |reference|, |candidate|) <= tolerance
+```
+
+The denominator is floored at 1, so values below 1 are compared with an **absolute** tolerance and
+larger values with a **relative** one. The rule is symmetric. The default `tolerance = 1e-9` is not
+a guess: the largest scaled difference measured between two independent GitHub Actions runners with
+this engine is **4.0e-15** (`/formulations_plan/80/corr_cr_vd`, run 46326750734), so the default is
+~250 000× the observed rounding and still far below half a unit in the fourth decimal, which is the
+precision at which any published number is quoted. The worst difference and its path are printed on
+every run.
+
+Nothing discrete is ever compared with a tolerance: `k`, `n`, sample sizes, degrees of freedom,
+`step`, replicate counts and decision counts are exact, and an integer never passes by being close.
+
+`NaN`, `+Infinity` and `-Infinity` are refused in **both** documents: a comparison in which `NaN`
+fails a tolerance test cannot be reported as agreement. Malformed JSON, a missing `_meta`, an empty
+document, an empty block where the reference has content, a shorter list and any structural
+difference all leave exit status non-zero.
+
+What this proves: **two runs evaluated the same design**. What it does not prove: that the design or
+the implementation is correct. That is what `reference_checks/` is for, and it covers selected claims
+only; a full second implementation of the engine does not exist.
+
 ## What reproduces what
 
 | Output | Reproduces |
@@ -141,9 +185,12 @@ asserted: its values are not the seed-level SD.
 | `omega_sim.py` | engine: models, estimators, Wilson intervals, cell registry, CLI |
 | `check_documents.py` | document-versus-recomputation checker |
 | `tests/test_statistics.py` | 47 unit tests: Wilson, Holm, t distribution, IUT level with a two-sided Monte Carlo criterion, the zero-variance convention in all three t routines, correlation propagation in both models, minimum-size search, selector mechanism, thresholds, generator prefix, the two estimands, the ratio model's moments, the paired measurement-error identity, the single decision rule of option D, and the adaptive correlation inversion with its infeasible-case rejection |
+| `tests/test_compare_runs.py` | 38 tests of the comparator on small in-memory documents: identical, integer, float in and out of tolerance, extra and missing field, renamed path, string, null, type change, non-finite values, incomplete and malformed documents, nested structures, and the CLI exit codes. No simulation is run |
+| `tests/test_verify_manifest.py` | 26 tests on manipulated copies of the recorded run: missing and invented blocks, missing and invented cells, changed denominators, intervals that exclude the estimate, gaps in a search trace, stale and incomplete manifests, non-finite values |
 | `make_manifest.py` | writes `results/omega2_manifest.json`: hashes, versions, seeds, streams, replicate counts and per-cell denominators |
-| `compare_runs.py` | compares two runs: every count exactly, every float within a declared relative tolerance, with the worst difference and its path |
-| `verify_manifest.py` | checks the manifest against the engine and the results file: engine, results and body hashes, block hashes, minimum-search parameters and traces, cell denominators and Wilson intervals |
+| `compare_runs.py` | structural comparison of two runs: type, key set, list length, every count exactly, every float within a declared scaled tolerance, non-finite values refused, the worst difference and its path |
+| `verify_manifest.py` | 9 checks against the engine and the results file: engine, results and body hashes, exact block inventory, block hashes, exact cell inventory, cell validity, minimum-search parameters and consequences, finiteness |
+| `reference_checks/` | independent reference implementations and checks (Wilson, Holm, t, zero variance, IUT, adaptive correlation, positive semidefiniteness, integer minimum search, ratio moments) that never import the engine; see its `README.md` |
 | `results/omega2_results.json` | the record of the run quoted by the documents (carries `script_sha256` and `results_body_sha256`) |
 | `results/omega2_manifest.json` | the manifest of that run: what was executed, with which versions and seeds, and the hash of every published block |
 | `requirements.txt` | pinned, free dependencies |
