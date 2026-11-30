@@ -26,13 +26,32 @@ from typing import Any, Dict, Sequence
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# Blocks whose replay is quoted by a document.  Each is stored with its hash and
-# with every cell that carries a count and a denominator.
-BLOCKS = ("holm_main_n34", "conj_A", "conj_B", "branch_prob", "globalnull",
-          "formulations_plan", "formulations_error", "minn", "fb_minn",
-          "fb_sensitivity", "measure_error", "measure_error_boundary",
-          "estimand", "ratio_model_diagnostics", "adaptive_correlation",
-          "robustness_sd0")
+# Every top-level block of the results file, hashed individually.  The earlier
+# manifest hashed only the 16 blocks a document quotes by name; the run has 31,
+# and the global body hash does not say which block changed, so a block that no
+# document quotes could have been edited unnoticed.  The list is explicit (not
+# read from the file) so that a block that disappears or appears is detected;
+# `verify_manifest.py` requires BLOCKS + EXCLUDED_BLOCKS to equal the blocks of
+# the results file exactly, which leaves no coverage ambiguous.
+BLOCKS = ("adaptive_correlation", "bias", "branch_prob", "branch_prob_at_inferred",
+          "calibrated", "calibrated_legit", "conj_A", "conj_B", "conj_vd035",
+          "estimand", "fb_minn", "fb_sensitivity", "formulations_error",
+          "formulations_null", "formulations_plan", "globalnull", "holm_main_n34",
+          "holm_sweep", "inferred_sd0", "measure_error", "measure_error_boundary",
+          "minn", "minn_conj_A", "minn_conj_A_vd035", "minn_conj_B", "pilot",
+          "ratio_model_diagnostics", "robustness_sd0", "split", "threshold_map",
+          "typeI_grid")
+
+# Blocks deliberately left out of the individual hashes, with the reason.  Empty:
+# every block is hashed.  An entry here is a declared exception that the verifier
+# prints and checks, never a silent omission.
+EXCLUDED_BLOCKS: Dict[str, str] = {}
+
+COVERAGE_RULE = (
+    "every top-level block of the results file is either hashed in `blocks` or "
+    "listed in `block_coverage.excluded` with a reason; the verifier fails on a "
+    "block in neither list, on a hashed block that is missing from the file and "
+    "on a block hashed but not declared")
 
 
 def sha256_file(path: str) -> str:
@@ -108,6 +127,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "wilson_z": meta.get("wilson_z"),
         "alpha": meta.get("alpha"),
         "sections": meta.get("sections"),
+        "block_coverage": {"hashed": list(BLOCKS),
+                           "excluded": dict(EXCLUDED_BLOCKS),
+                           "rule": COVERAGE_RULE,
+                           "blocks_in_results": len([k for k in data if k != "_meta"])},
         "blocks": {k: {"sha256": sha256_obj(data[k])} for k in BLOCKS if k in data},
         "minimum_searches": minima,
         "cells": cells,

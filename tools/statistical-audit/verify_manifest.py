@@ -66,11 +66,20 @@ import sys
 from typing import Any, Dict, List, Sequence, Tuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BLOCKS = ("holm_main_n34", "conj_A", "conj_B", "branch_prob", "globalnull",
-          "formulations_plan", "formulations_error", "minn", "fb_minn",
-          "fb_sensitivity", "measure_error", "measure_error_boundary",
-          "estimand", "ratio_model_diagnostics", "adaptive_correlation",
-          "robustness_sd0")
+# The complete inventory of top-level blocks, declared here rather than read from
+# the file so that a block that disappears or appears fails.  It is the same list
+# `make_manifest.py` hashes; the two are compared by the tests.
+BLOCKS = ("adaptive_correlation", "bias", "branch_prob", "branch_prob_at_inferred",
+          "calibrated", "calibrated_legit", "conj_A", "conj_B", "conj_vd035",
+          "estimand", "fb_minn", "fb_sensitivity", "formulations_error",
+          "formulations_null", "formulations_plan", "globalnull", "holm_main_n34",
+          "holm_sweep", "inferred_sd0", "measure_error", "measure_error_boundary",
+          "minn", "minn_conj_A", "minn_conj_A_vd035", "minn_conj_B", "pilot",
+          "ratio_model_diagnostics", "robustness_sd0", "split", "threshold_map",
+          "typeI_grid")
+
+# Declared exceptions to the individual hashes.  Empty: no block is left out.
+EXCLUDED_BLOCKS: Dict[str, str] = {}
 
 # Parameters a minimum-size search must carry for its result to be meaningful.
 REQUIRED_PARAMS = ("alpha", "estimand", "measure_sd", "step", "target", "reps")
@@ -160,23 +169,34 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # -- block inventory ----------------------------------------------------
     listed = set(man.get("blocks") or {})
-    expected = set(BLOCKS)
+    expected = set(BLOCKS) | set(EXCLUDED_BLOCKS)
     present = set(data) - {"_meta"}
     missing_in_data = sorted(expected - present)
-    missing_in_manifest = sorted(expected - listed)
-    invented = sorted(listed - expected)
-    unhashed = sorted(present - expected)
+    missing_in_manifest = sorted(set(BLOCKS) - listed)
+    invented = sorted(listed - set(BLOCKS))
+    unclassified = sorted(present - expected)
+    absent = sorted(expected - present)
+    coverage = man.get("block_coverage") or {}
+    declared_hashed = set(coverage.get("hashed") or [])
+    declared_excluded = dict(coverage.get("excluded") or {})
     check("block inventory",
-          not missing_in_data and not missing_in_manifest and not invented,
-          f"expected={len(expected)} listed={len(listed)} in_file={len(present)}; "
+          not missing_in_data and not missing_in_manifest and not invented
+          and not unclassified and not absent
+          and declared_hashed == set(BLOCKS) and declared_excluded == EXCLUDED_BLOCKS
+          and coverage.get("blocks_in_results") == len(present)
+          and bool(coverage.get("rule")),
+          f"expected={len(expected)} hashed={len(BLOCKS)} excluded={len(EXCLUDED_BLOCKS)} "
+          f"listed={len(listed)} in_file={len(present)}; "
           f"missing_from_file={missing_in_data} missing_from_manifest={missing_in_manifest} "
-          f"listed_but_not_expected={invented}; "
-          f"present_but_not_hashed={len(unhashed)}")
+          f"listed_but_not_hashed={invented} block_in_neither_list={unclassified}; "
+          f"declared_hashed_differs={sorted(declared_hashed ^ set(BLOCKS))} "
+          f"declared_excluded_differs={sorted(set(declared_excluded) ^ set(EXCLUDED_BLOCKS))}")
 
     bad_blocks = [b for b in BLOCKS if b in data
                   and sha256_obj(data[b]) != (man.get("blocks") or {}).get(b, {}).get("sha256")]
-    check("block hashes", not bad_blocks,
-          f"{len(BLOCKS)} blocks, mismatched={bad_blocks}")
+    check("block hashes", not bad_blocks and len(BLOCKS) == len(set(BLOCKS)),
+          f"{len(BLOCKS)} blocks hashed individually ({len(EXCLUDED_BLOCKS)} declared "
+          f"excluded), mismatched={bad_blocks}")
 
     # -- cell inventory -----------------------------------------------------
     walked = walk_cells({k: data[k] for k in BLOCKS if k in data})

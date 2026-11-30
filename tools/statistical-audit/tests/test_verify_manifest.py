@@ -127,7 +127,7 @@ class TestBlocks(Base):
         self.man["blocks"]["not_a_block"] = {"sha256": "0" * 64}
         code, out = self.run_tool(blocks=False)
         self.assertEqual(code, 1)
-        self.assertIn("listed_but_not_expected=['not_a_block']", out)
+        self.assertIn("listed_but_not_hashed=['not_a_block']", out)
 
     def test_changed_block_content_fails(self):
         self.data["conj_A"]["41"]["0.5"]["k"] += 1
@@ -135,11 +135,24 @@ class TestBlocks(Base):
         self.assertEqual(code, 1)
         self.assertIn("FAIL  block hashes", out)
 
-    def test_extra_data_block_is_reported_as_unhashed(self):
+    def test_extra_data_block_without_classification_fails(self):
+        # A block that exists in the results but appears in neither BLOCKS nor
+        # EXCLUDED_BLOCKS is unclassified coverage: the whole point of the
+        # 31-block inventory is that no block can hide behind the global hash.
         self.data["not_quoted_anywhere"] = {"x": [1, 2, 3]}
         code, out = self.run_tool()
-        self.assertEqual(code, 0, out)
-        self.assertIn("present_but_not_hashed=1", out)
+        self.assertEqual(code, 1)
+        self.assertIn("block_in_neither_list=['not_quoted_anywhere']", out)
+
+    def test_an_exclusion_declared_only_in_the_manifest_is_refused(self):
+        # An exclusion must be declared in code, with its reason (EXCLUDED_BLOCKS),
+        # and reproduced in the manifest. A manifest that excludes a block the
+        # verifier does not exclude is a silent coverage hole.
+        self.data["not_quoted_anywhere"] = {"x": [1, 2, 3]}
+        self.man["block_coverage"]["excluded"] = {"not_quoted_anywhere": "test"}
+        code, out = self.run_tool(blocks=False)
+        self.assertEqual(code, 1)
+        self.assertIn("declared_excluded_differs=['not_quoted_anywhere']", out)
 
     def test_stale_manifest_engine_hash_fails(self):
         self.man["engine_sha256"] = "0" * 64

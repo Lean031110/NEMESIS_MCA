@@ -23,9 +23,9 @@
   "reps": 20000,
   "reps_min": 20000,
   "reps_sweep": 8000,
-  "results_body_sha256": "0e559279fc6551292ce364655e174d6ecfb95483ada02838875ce64f7bc45413",
+  "results_body_sha256": "98cdec2c03d02166645ff016280858c58e3cee4e162cff576e875a2b4f3e8ace",
   "scipy": "1.18.1",
-  "script_sha256": "949592f665e676455212dc5617134bd6c5999549670c3bef54a1e54ff0bed022",
+  "script_sha256": "7f1fb68a992cb70c733c429687ce6371d6a4257fe9a50d4ac19fc6a28fe5dbf0",
   "sections": [
    "all"
   ],
