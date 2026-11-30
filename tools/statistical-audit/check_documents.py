@@ -15,17 +15,23 @@ Numbers are comma-decimal in the documents and dot-decimal in JSON.  Counts
 such as "20.000" are parsed as 20000 and never match a probability.
 
 Scope of the check (read before quoting it as validation).  It covers exactly
-the rows listed in CHECKS, 68 published values in total: the Holm family in
-HYPOTHESIS_MATRIX 5.6, conjunction power in 5.9, the adaptive procedure and its
-conditional rates in 2.4.2; in OMEGA2 the estimand comparison of 3.4, the
-corrected D curve of 4.4, the fixed-claim power by n in 4.5, the paired
-measurement error of 11.4, the declared-vs-generated correlations of 11.5, the
-F-B sensitivity rows of 4.7 and the corrected minimum-size searches of 11.3.
-Everything else is outside it: the rest of 4.4, 4.5, 4.6, 4.7 and 5.9, the
-moment table of 11.6, the tables of HYPOTHESIS_MATRIX 2.4.3 and 5.12, the
-`adaptive_correlation` block and every figure in the other documents.  A row
-that is not here can drift without this script noticing, and the existence of
-this script does not make the documents validated.
+the rows listed in CHECKS and nothing else: the Holm family in HYPOTHESIS_MATRIX
+5.6, conjunction power in 5.9, the adaptive procedure and its conditional rates
+in 2.4.2; in OMEGA2 the estimand comparison of 3.4, the corrected D curve of 4.4,
+the fixed-claim power by n in 4.5, the paired measurement error of 11.4, the
+declared-vs-generated correlations of 11.5, the F-B sensitivity rows of 4.7 and
+the corrected minimum-size searches of 11.3.
+
+The scope is not left to prose any more.  `--coverage-out` writes the declared
+coverage as JSON (`coverage_report`): every row with the section, the line
+prefix, the JSON pointers and the tolerance; the documents and sections that
+are verified; and `OUT_OF_SCOPE`, which names every other document under
+`docs/` with the reason it is not verified.  `tests/test_check_documents.py`
+fails if a document under `docs/` is in neither list, if a declared section no
+longer exists in its document, or if a declared row is not in CHECKS.  A row
+that is not declared can still drift, but it can no longer drift *silently*:
+the declaration is versioned, machine-readable and checked.  None of this makes
+the documents validated.
 
 The OMEGA2 11.3 rows are the corrected minimum-size searches (OMEGA3-001):
 integer step, correlation propagated, point estimate and Wilson bound reported
@@ -237,12 +243,83 @@ CHECKS: Sequence[Tuple[str, str | None, str, Sequence[Tuple[str, float]]]] = (
 )
 
 
+# Every document under `docs/` that this checker does NOT verify, with the
+# reason.  A document that appears under `docs/` and is in neither this table nor
+# CHECKS fails `tests/test_check_documents.py`, so a new document cannot join the
+# corpus with unverified numbers and no declaration.
+OUT_OF_SCOPE: Sequence[Tuple[Sequence[str], str]] = (
+    (("docs/AGENT_START_HERE.md", "docs/DELIVERABLES.md", "docs/DESIGN_REVIEW.md",
+      "docs/PROJECT_CHARTER.md", "docs/RESEARCH_PROTOCOL.md",
+      "docs/research/STATE_OF_THE_ART.md", "docs/archive/preliminary-v0.1/README.md"),
+     "governance, deliverables or literature: no number in it is produced by "
+     "omega_sim.py"),
+    (("docs/DECISION_LOG.md",),
+     "decision text; a number quoted by a decision is verified in the document "
+     "that publishes it"),
+    (("docs/DESIGN_REVIEW_CHECKLIST.md", "docs/review/TECHNICAL_AUDIT.md",
+      "docs/review/RESIDUAL_REVIEW.md", "docs/review/FINAL_COHERENCE_REVIEW.md",
+      "docs/review/CLOSURE_REPORT.md"),
+     "audit prose and severity/inventory counts: they describe documents and "
+     "reviews, not the output of the engine"),
+    (("docs/design/ARCHITECTURE.md", "docs/design/COGNITIVE_SYSTEMS.md",
+      "docs/design/RESOURCE_BUDGET.md", "docs/design/VIRTUAL_WORLD.md",
+      "docs/planning/MVP_AND_ROADMAP.md", "docs/experiments/EXPERIMENT_PLAN.md"),
+     "architecture, budgets, protocol and schedule: design estimates and "
+     "thresholds, not simulated statistics; the simulated numbers they quote are "
+     "published in HYPOTHESIS_MATRIX or OMEGA2 and verified there"),
+    (("docs/research/SOURCE_REGISTER.md",),
+     "bibliography: citations, not measurements"),
+    (("docs/review/OMEGA3_REPRODUCIBILITY.md",),
+     "run evidence: hashes, workflow ids, test counts and durations taken from "
+     "the recorded run and from GitHub Actions, which check_documents.py does not "
+     "recompute; verify_manifest.py checks the hashes it quotes"),
+)
+
+
+def coverage_report() -> dict:
+    """The exact, machine-readable scope of this checker.
+
+    Derived from CHECKS for what is verified, and declared in OUT_OF_SCOPE for
+    what is not: no document can be in neither list (see the test).
+    """
+    rows = []
+    for doc, heading, prefix, specs in CHECKS:
+        rows.append({"document": doc, "section": heading, "line_prefix": prefix,
+                     "json_paths": [path for path, _tol in specs],
+                     "tolerances": [tol for _path, tol in specs]})
+    covered: dict = {}
+    for row in rows:
+        entry = covered.setdefault(row["document"], {"sections": [], "rows": 0,
+                                                     "values": 0})
+        if row["section"] not in entry["sections"]:
+            entry["sections"].append(row["section"])
+        entry["rows"] += 1
+        entry["values"] += len(row["json_paths"])
+    return {
+        "tool": "tools/statistical-audit/check_documents.py",
+        "results_checked_against": "an omega_sim.py results file (recorded or fresh)",
+        "covered_documents": covered,
+        "rows": rows,
+        "row_count": len(rows),
+        "value_count": sum(len(row["json_paths"]) for row in rows),
+        "out_of_scope": [{"documents": list(docs), "reason": reason}
+                         for docs, reason in OUT_OF_SCOPE],
+        "rule": ("a number is verified only if it is listed in `rows`; every "
+                 "other document under docs/ is declared in `out_of_scope` with a "
+                 "reason, and the test suite fails if a document is in neither "
+                 "list"),
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--json", default="results/omega2_results.json")
     ap.add_argument("--doc-root", default=os.path.abspath(
         os.path.join(os.path.dirname(__file__), "..", "..")))
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--coverage-out", default=None,
+                    help="write the declared coverage (which figures and sections "
+                         "are verified, which documents are out of scope) as JSON")
     a = ap.parse_args(argv)
 
     with open(a.json, encoding="utf-8") as fh:
@@ -278,16 +355,23 @@ def main(argv: Sequence[str] | None = None) -> int:
                       f"published={best:.4f} recomputed={expected:.4f} "
                       f"tol={tol:.3f}{note}")
 
-    rows = len(CHECKS)
-    values = sum(len(specs) for *_rest, specs in CHECKS)
+    coverage = coverage_report()
+    if a.coverage_out:
+        os.makedirs(os.path.dirname(a.coverage_out) or ".", exist_ok=True)
+        with open(a.coverage_out, "w", encoding="utf-8") as fh:
+            json.dump(coverage, fh, indent=1, sort_keys=True)
+        print(f"wrote coverage declaration {a.coverage_out}")
+
+    rows = coverage["row_count"]
+    values = coverage["value_count"]
     print(f"\n{rows} document rows checked ({values} published values, each matched "
           f"to a distinct number in its line); {failures} discrepanc"
           f"{'y' if failures == 1 else 'ies'}")
-    print("Coverage: HYPOTHESIS_MATRIX 5.6 (3 rows), 5.9 (3 rows), 2.4.2 (5 rows); "
-          "OMEGA2 3.4 (3 rows, estimands), 4.4 (3 rows, option D), 4.5 (3 rows), "
-          "4.7 (3 rows, sensitivity), 11.3 (4 rows, minimum sizes), "
-          "11.4 (2 rows, paired measurement error), 11.5 (2 rows, correlations). "
-          "Every other number in docs/ is outside this check.")
+    for doc, entry in coverage["covered_documents"].items():
+        print(f"verified  {doc}: sections {', '.join(entry['sections'])} "
+              f"({entry['rows']} rows, {entry['values']} values)")
+    for group in coverage["out_of_scope"]:
+        print(f"out of scope  {', '.join(group['documents'])}: {group['reason']}")
     return 1 if failures else 0
 
 
