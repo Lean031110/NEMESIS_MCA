@@ -99,36 +99,19 @@ jobs:
         run: |
           python - "$RUNNER_TEMP/out/omega2_results.json" results/omega2_results.json <<'PY'
           import json, sys
-          fresh, recorded = sys.argv[1], sys.argv[2]
-          a = json.load(open(fresh))
-          b = json.load(open(recorded))
-          ha = a["_meta"].get("results_body_sha256")
-          hb = b["_meta"].get("results_body_sha256")
-          sa = a["_meta"].get("script_sha256")
-          sb = b["_meta"].get("script_sha256")
-          print(f"fresh body sha   {ha}")
-          print(f"recorded body sha {hb}")
-          print(f"fresh script sha {sa}")
-          print(f"recorded script  {sb}")
-          if sa != sb:
+          a = json.load(open(sys.argv[1]))
+          b = json.load(open(sys.argv[2]))
+          if a["_meta"].get("script_sha256") != b["_meta"].get("script_sha256"):
               sys.exit("engine hash differs from the recorded run: the recorded JSON is stale")
-          if ha != hb:
-              sys.exit("body hash differs from the recorded run: the numbers are not reproduced")
-          print("fresh run reproduces the recorded body bit for bit")
+          print("engine hash matches the recorded run")
           PY
-
-      - name: Write reproducible fingerprint
-        run: |
-          python - "$RUNNER_TEMP/out/omega2_results.json" "$RUNNER_TEMP/fingerprint.json" <<'PY'
-          import json, sys
-          data = json.load(open(sys.argv[1]))
-          keep = {k: v for k, v in data.items() if k != "_meta"}
-          out = {"body_sha256": data["_meta"]["results_body_sha256"],
-                 "script_sha256": data["_meta"]["script_sha256"],
-                 "body": keep}
-          json.dump(out, open(sys.argv[2], "w"), sort_keys=True)
-          print("fingerprint written")
-          PY
+          # The body hash is a repr-level hash: another CPU can change the last
+          # bit of a correlation. The comparison therefore requires every count
+          # to be identical and every float to agree within 1e-9 relative, and
+          # reports the body hashes and the worst difference instead of
+          # pretending that a hash mismatch is a mathematical difference.
+          python compare_runs.py --reference results/omega2_results.json \
+                                 --candidate "$RUNNER_TEMP/out/omega2_results.json" --tol 1e-9
 
       - name: Upload run evidence
         if: always()
@@ -138,7 +121,6 @@ jobs:
           path: |
             ${{ runner.temp }}/environment.txt
             ${{ runner.temp }}/time.txt
-            ${{ runner.temp }}/fingerprint.json
             ${{ runner.temp }}/out/omega2_results.json
             ${{ runner.temp }}/out/omega2_manifest.json
           if-no-files-found: warn
@@ -149,33 +131,29 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+
       - name: Download both runs
         uses: actions/download-artifact@v4
         with:
           pattern: statistical-audit-full-*-${{ github.run_id }}
           path: ${{ runner.temp }}/runs
 
-      - name: Compare fingerprints
+      - name: Compare the two independent runs
+        working-directory: tools/statistical-audit
         run: |
           python - "$RUNNER_TEMP/runs" <<'PY'
-          import glob, json, os, sys
+          import glob, os, sys
           root = sys.argv[1]
-          paths = sorted(glob.glob(os.path.join(root, "**", "fingerprint.json"), recursive=True))
-          print("fingerprints:", paths)
+          paths = sorted(glob.glob(os.path.join(root, "**", "omega2_results.json"), recursive=True))
+          print("results files:", paths)
           if len(paths) != 2:
               sys.exit(f"expected 2 independent runs, found {len(paths)}")
-          runs = [json.load(open(p)) for p in paths]
-          a, b = runs
-          same_body = a["body_sha256"] == b["body_sha256"]
-          same_script = a["script_sha256"] == b["script_sha256"]
-          same_counts = a["body"] == b["body"]
-          print(f"body hash      {a['body_sha256']} vs {b['body_sha256']} -> {same_body}")
-          print(f"script hash    {a['script_sha256']} vs {b['script_sha256']} -> {same_script}")
-          print(f"parsed bodies  equal -> {same_counts}")
-          if not (same_body and same_script and same_counts):
-              sys.exit("the two runs are not reproducible: a difference in results was found")
-          print("REPRODUCED: two independent runners produced the same numbers")
+          open(os.path.join(os.environ["RUNNER_TEMP"], "pair.txt"), "w").write("\n".join(paths))
           PY
+          A=$(sed -n 1p "$RUNNER_TEMP/pair.txt")
+          B=$(sed -n 2p "$RUNNER_TEMP/pair.txt")
+          python compare_runs.py --reference "$A" --candidate "$B" --tol 1e-9
 
       - name: Summarise
         run: |

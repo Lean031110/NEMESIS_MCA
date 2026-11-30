@@ -142,6 +142,7 @@ asserted: its values are not the seed-level SD.
 | `check_documents.py` | document-versus-recomputation checker |
 | `tests/test_statistics.py` | 47 unit tests: Wilson, Holm, t distribution, IUT level with a two-sided Monte Carlo criterion, the zero-variance convention in all three t routines, correlation propagation in both models, minimum-size search, selector mechanism, thresholds, generator prefix, the two estimands, the ratio model's moments, the paired measurement-error identity, the single decision rule of option D, and the adaptive correlation inversion with its infeasible-case rejection |
 | `make_manifest.py` | writes `results/omega2_manifest.json`: hashes, versions, seeds, streams, replicate counts and per-cell denominators |
+| `compare_runs.py` | compares two runs: every count exactly, every float within a declared relative tolerance, with the worst difference and its path |
 | `verify_manifest.py` | checks the manifest against the engine and the results file: engine, results and body hashes, block hashes, minimum-search parameters and traces, cell denominators and Wilson intervals |
 | `results/omega2_results.json` | the record of the run quoted by the documents (carries `script_sha256` and `results_body_sha256`) |
 | `results/omega2_manifest.json` | the manifest of that run: what was executed, with which versions and seeds, and the hash of every published block |

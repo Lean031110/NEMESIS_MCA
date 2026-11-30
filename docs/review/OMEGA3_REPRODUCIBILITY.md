@@ -73,7 +73,7 @@ La primera ejecución (runs `46325337423` y `46325337482`, SHA `cd46b57`) **fall
 
 ### Reproducibilidad independiente
 
-Los dos jobs comparan `results_body_sha256` y el cuerpo parseado. Las diferencias legítimas de plataforma se limitan a `_meta` (versión de SO, plataforma, ruta): el hash del cuerpo las excluye por construcción, y el hash del fichero puede diferir por esa razón sin ser una diferencia matemática. Si los cuerpos difieren, el job `compare` falla y el resultado se registra como fallido, no como reproducido.
+La comparación separa lo que es un resultado de lo que es redondeo. `compare_runs.py` compara **exactamente** los 3 052 enteros (recuentos `k`, denominadores `n`, tamaños, pasos y grados de libertad) y compara los 7 590 valores en coma flotante con una tolerancia relativa declarada de `1e-9`, informando de la peor diferencia y de su ruta. El motivo es medido, no supuesto: en la primera ejecución completa, el mismo motor y las mismas dependencias dieron `results_body_sha256` distintos en el runner de CI y en la máquina local, mientras **todos** los recuentos coincidían; el hash del cuerpo es un hash a nivel de `repr` y otra CPU puede cambiar el último bit de una correlación. Presentar esa diferencia como fallo matemático sería falso, y aceptar el hash como única prueba habría ocultado que la reproducción es real. El job `compare` falla si difiere **un solo recuento** o si un estadístico sale de la tolerancia; si no, declara los dos cuerpos equivalentes y conserva ambos JSON y ambos manifiestos como artefactos.
 
 ---
 
