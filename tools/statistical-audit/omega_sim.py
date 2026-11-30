@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import numbers
 import platform
 import sys
 from typing import Dict, Iterable, List, Sequence, Tuple
@@ -51,21 +52,61 @@ def rng(*cell) -> np.random.Generator:
     return np.random.Generator(np.random.PCG64(np.random.SeedSequence(entropy)))
 
 
+def count(name: str, value: object) -> int:
+    """An exact integer count, or a refusal.
+
+    Defined in one place because a denominator that is silently converted is a
+    published statistic that silently changed: `int(0.999)` is 0, `int("8")`
+    is 8 and `int(True)` is 1, and none of those is a count.  Booleans are
+    refused explicitly (`isinstance(True, numbers.Integral)` is true), and the
+    accepted integers are `numbers.Integral`, so a NumPy scalar count keeps
+    working without a string or a float ever passing through.
+    """
+    if isinstance(value, bool) or not isinstance(value, numbers.Integral):
+        raise TypeError(
+            f"{name} must be an exact integer count, got "
+            f"{type(value).__name__} {value!r}: no count is converted silently")
+    return int(value)
+
+
+def level(z: object, name: str = "z") -> float:
+    """A finite, strictly positive normal quantile, or a refusal."""
+    if isinstance(z, bool) or not isinstance(z, numbers.Real):
+        raise TypeError(f"{name} must be a real number, got "
+                        f"{type(z).__name__} {z!r}")
+    value = float(z)
+    if not math.isfinite(value) or value <= 0.0:
+        raise ValueError(f"{name} must be finite and > 0, got {value!r}")
+    return value
+
+
 def wilson(k: int, n: int, z: float = Z95) -> Tuple[float, float, float]:
     """Wilson score interval without continuity correction.
 
     p_w = (p + z^2/2n) / (1 + z^2/n)
     h   = z * sqrt(p(1-p)/n + z^2/4n^2) / (1 + z^2/n)
 
+    The arguments are validated, not coerced (OMEGA3-013, contract hardening):
+    `k` and `n` must be exact integers with `0 <= k <= n`, `n >= 1` and `z` a
+    finite positive level.  A float count, a string numerator, a negative
+    denominator, an event larger than its denominator and a non-finite level
+    are all refused instead of producing a number.
+
     n = 0 has no estimate: there were no trials, so there is no proportion, no
     standard error and no interval.  This routine raises instead of returning a
-    fabricated point estimate of zero (OMEGA3-013); the explicit no-observation
+    fabricated point estimate of zero; the explicit no-observation
     representation is built by `cell`, which is the only intended caller.
     """
+    k, n, z = count("k", k), count("n", n), level(z)
+    if n < 0:
+        raise ValueError(f"n = {n} is not a denominator")
     if n == 0:
         raise ValueError(
             "wilson(k, n) needs at least one trial: with n = 0 no proportion "
             "exists, so no estimate and no interval can be produced")
+    if not 0 <= k <= n:
+        raise ValueError(f"k = {k} is outside [0, {n}]: a count of events "
+                         "cannot exceed its denominator")
     p = k / n
     den = 1.0 + z * z / n
     centre = (p + z * z / (2.0 * n)) / den
@@ -153,6 +194,13 @@ def holm_reject(p: np.ndarray, alpha: float = ALPHA) -> np.ndarray:
 ESTIMATED = "estimated"
 NO_OBSERVATIONS = "undefined_no_observations"
 
+# The fields every published cell carries.  A cell is the unit the documents
+# quote, so its shape is part of the contract: `cell` is the only constructor
+# and nothing -- least of all its own `extra` arguments -- may redefine these
+# (OMEGA3-013, contract hardening).
+CELL_SCHEMA_VERSION = 2
+CELL_FIELDS = ("k", "n", "p", "status", "wilson", "wilson_informative")
+
 
 def cell(k: int, n: int, **extra) -> Dict:
     """One published cell: count, denominator, estimate, status and interval.
@@ -166,8 +214,15 @@ def cell(k: int, n: int, **extra) -> Dict:
             `wilson_informative: false` and is not an estimate.  The cell keeps
             its original counts (k = 0, n = 0), publishes `p: null` and states
             the status `undefined_no_observations` explicitly (OMEGA3-013).
+
+    The counts are validated by `count`, so a float, a string or a boolean is
+    refused instead of being truncated into a different denominator, and `k >
+    n` is refused rather than clamped.  `extra` carries annotations (labels,
+    parameters, nested rates); it may not redefine a field of the contract --
+    `p`, `status`, `wilson`, `wilson_informative`, `k` or `n` -- because that
+    would be a second, unchecked way to write a cell.
     """
-    k, n = int(k), int(n)
+    k, n = count("k", k), count("n", n)
     if n < 0:
         raise ValueError(f"n = {n} is not a denominator")
     if n == 0:
@@ -181,6 +236,11 @@ def cell(k: int, n: int, **extra) -> Dict:
         p, lo, hi = wilson(k, n)
         d = {"k": k, "n": n, "p": p, "status": ESTIMATED,
              "wilson": [lo, hi], "wilson_informative": True}
+    clash = sorted(set(extra) & set(d))
+    if clash:
+        raise TypeError(
+            f"extra cannot redefine the cell contract field(s) {clash}: the "
+            "value of a published cell is decided by `cell` alone")
     d.update(extra)
     return d
 
@@ -1167,8 +1227,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "zero_variance_convention": (
             "one-sided: mean>margin -> p=0, mean<=margin -> p=1; "
             "two-sided: mean!=0 -> p=0, mean==0 -> p=1"),
-        "cell_schema_version": 2,
-        "cell_fields": ["k", "n", "p", "status", "wilson", "wilson_informative"],
+        "cell_schema_version": CELL_SCHEMA_VERSION,
+        "cell_fields": list(CELL_FIELDS),
         "zero_denominator_convention": (
             "n = 0 -> p = null, status = undefined_no_observations, "
             "wilson = [0, 1] with wilson_informative = false; no proportion is "

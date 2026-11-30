@@ -79,6 +79,17 @@ class TestNoObservationsCell(unittest.TestCase):
         with self.assertRaises(ValueError):
             o.cell(0, -1)
 
+    def test_there_is_exactly_one_no_observation_representation(self):
+        # Every way of writing "no observations" must produce this dict and no
+        # other: k = 0 and n = 0 are kept, p is null, the interval is the whole
+        # parameter range and it is flagged non-informative.
+        self.assertEqual(o.cell(0, 0), {"k": 0, "n": 0, "p": None,
+                                        "status": o.NO_OBSERVATIONS,
+                                        "wilson": [0.0, 1.0],
+                                        "wilson_informative": False})
+        with self.assertRaises(ValueError):
+            o.cell(1, 0)
+
     def test_every_cell_of_a_run_declares_its_state(self):
         c = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 8, 200, tag=91)
         cells = [v for v in c.values() if isinstance(v, dict) and "k" in v]
@@ -106,6 +117,111 @@ class TestNoObservationsCell(unittest.TestCase):
         self.assertIsNone(c["e_comp_in_crp"]["p"])
         self.assertEqual(c["e_comp_in_crp"]["status"], o.NO_OBSERVATIONS)
         self.assertFalse(c["e_comp_in_crp"]["wilson_informative"])
+
+
+class TestCellContract(unittest.TestCase):
+    """`cell` validates its counts and cannot be talked out of its contract.
+
+    Every case here is a way of publishing a statistic that was never measured
+    or that disagrees with its own denominator; each one must fail loudly.
+    """
+
+    def test_a_float_count_is_refused_not_truncated(self):
+        # int(0.999) would be 0: a denominator of one observation silently
+        # becoming zero is exactly the defect the contract prevents.
+        with self.assertRaises(TypeError):
+            o.cell(3, 4.0)
+        with self.assertRaises(TypeError):
+            o.cell(0.999, 4)
+        with self.assertRaises(TypeError):
+            o.cell(3, 4.999)
+
+    def test_a_string_or_boolean_count_is_refused(self):
+        with self.assertRaises(TypeError):
+            o.cell("3", 4)
+        with self.assertRaises(TypeError):
+            o.cell(3, True)
+        with self.assertRaises(TypeError):
+            o.cell(False, False)
+
+    def test_a_numpy_integer_count_is_accepted_and_normalised(self):
+        c = o.cell(np.int64(7), np.int32(20))
+        self.assertIsInstance(c["k"], int)
+        self.assertIsInstance(c["n"], int)
+        self.assertAlmostEqual(c["p"], 0.35)
+
+    def test_an_event_larger_than_its_denominator_is_refused(self):
+        with self.assertRaises(ValueError):
+            o.cell(5, 4)
+        with self.assertRaises(ValueError):
+            o.wilson(5, 4)
+
+    def test_a_negative_event_is_refused(self):
+        with self.assertRaises(ValueError):
+            o.cell(-1, 4)
+
+    def test_extra_cannot_override_a_contract_field(self):
+        for field, value in (("k", 1), ("n", 999), ("p", 0.5), ("status", "estimated"),
+                             ("wilson", [0.0, 1.0]), ("wilson_informative", False)):
+            with self.subTest(field=field):
+                with self.assertRaises(TypeError):
+                    o.cell(3, 4, **{field: value})
+
+    def test_extra_cannot_turn_an_empty_denominator_into_an_estimate(self):
+        for field, value in (("p", 0.0), ("status", o.ESTIMATED),
+                             ("wilson_informative", True), ("k", 1), ("n", 5)):
+            with self.subTest(field=field):
+                with self.assertRaises(TypeError):
+                    o.cell(0, 0, **{field: value})
+
+    def test_extra_annotations_are_kept_beside_the_contract(self):
+        c = o.cell(7, 20, label="F-B", reps=20000)
+        self.assertEqual(c["label"], "F-B")
+        self.assertEqual(c["reps"], 20000)
+        self.assertEqual(set(o.CELL_FIELDS) - set(c), set())
+        for field in o.CELL_FIELDS:
+            self.assertIn(field, c)
+
+    def test_the_declared_cell_fields_are_the_published_ones(self):
+        self.assertEqual(list(o.CELL_FIELDS),
+                         ["k", "n", "p", "status", "wilson", "wilson_informative"])
+        self.assertEqual(o.CELL_SCHEMA_VERSION, 2)
+
+
+class TestWilsonContract(unittest.TestCase):
+    """`wilson` validates k, n and z explicitly."""
+
+    def test_k_outside_the_denominator_is_refused(self):
+        with self.assertRaises(ValueError):
+            o.wilson(21, 20)
+
+    def test_a_float_or_string_count_is_refused(self):
+        with self.assertRaises(TypeError):
+            o.wilson(5.0, 10)
+        with self.assertRaises(TypeError):
+            o.wilson(5, "10")
+
+    def test_a_negative_or_zero_denominator_is_refused(self):
+        with self.assertRaises(ValueError):
+            o.wilson(0, -2)
+        with self.assertRaises(ValueError):
+            o.wilson(0, 0)
+
+    def test_a_non_finite_or_non_positive_level_is_refused(self):
+        for z in (0.0, -1.96, float("nan"), float("inf")):
+            with self.subTest(z=z):
+                with self.assertRaises(ValueError):
+                    o.wilson(5, 10, z=z)
+        with self.assertRaises(TypeError):
+            o.wilson(5, 10, z="1.96")
+        with self.assertRaises(TypeError):
+            o.wilson(5, 10, z=True)
+
+    def test_a_wider_level_widens_the_interval(self):
+        _p, lo90, hi90 = o.wilson(5, 40, z=1.6448536269514722)
+        _p, lo95, hi95 = o.wilson(5, 40, z=1.959963984540054)
+        self.assertLess(lo95, lo90)
+        self.assertGreater(hi95, hi90)
 
 
 class TestHolm(unittest.TestCase):
