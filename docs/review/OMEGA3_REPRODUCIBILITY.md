@@ -121,6 +121,12 @@ Artefactos conservados (enlace al run, el artefacto se descarga desde él):
 URLs: https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46450227585 ·
 https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46450246338
 
+Los commits de documentación posteriores dispararon también ambos workflows, con filtros de rutas y sin
+cambiar código: sobre `6c3f7f8`, `46452883057` (fast, push), `46452896716` (fast, PR) y `46452897175`
+(full, PR), todos en verde; sobre `2cf172f`, `46454010094` (fast, push), `46454023536` (fast, PR) y
+`46454023562` (full, PR), todos en verde. El commit que contiene este informe no se cita a sí mismo;
+sus ejecuciones figuran en la página de Actions de la rama.
+
 **Limitación declarada de esta revisión:** la descarga de logs y artefactos exige autenticación, que
 este entorno no tiene. Por eso **no** se reproducen aquí el tiempo de motor medido con
 `/usr/bin/time -v`, el RSS máximo ni el modelo de CPU de estas cuatro ejecuciones: están dentro de los
