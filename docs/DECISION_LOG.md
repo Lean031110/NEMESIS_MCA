@@ -34,3 +34,254 @@ Use this format:
 - **Decision:** No paid API, cloud compute, subscription, or hosted inference service may be a mandatory dependency.
 - **Consequences:** Optional accelerators may be discussed, but a CPU-only path must be designed.
 - **Owner approval:** Project owner requirement.
+
+---
+
+## Phase 2 audit decisions
+
+All entries below were made during the technical audit (`docs/review/TECHNICAL_AUDIT.md`).
+They are **Proposed** where owner approval is required, and **Accepted** where they merely record
+a correction that the audit demonstrated was necessary.
+
+### DEC-003 — One canonical hypothesis set (supersedes charter numbering)
+
+- **Status:** Accepted (correction); owner confirmation requested for the H1 definition
+- **Date:** 2026-11-27
+- **Context:** Charter, experiment plan, and defense used the same identifiers H1–H6 for different claims.
+- **Decision:** `docs/experiments/HYPOTHESIS_MATRIX.md` is the only valid definition. Charter H2 (event-driven) becomes design property P-01.
+- **Alternatives:** keep per-document numbering with prefixes (rejected: still ambiguous in prose).
+- **Evidence:** audit AUD-01.
+- **Consequences:** every document must cite the matrix; changing a hypothesis requires editing one file.
+- **Owner approval:** Pending (definition of the central hypothesis).
+
+### DEC-004 — Perceptual contract without semantic labels or stable identity
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** `obs/1` delivered `type`, stable `id`, `occluded`, absolute event positions, and the true clock.
+- **Decision:** `obs/2` carries only non-semantic perceptual magnitudes; references are random per episode; absence is not reported; time/weather are sensory magnitudes only.
+- **Alternatives:** keep labels and evaluate T1 on held-out classes (rejected: the label is the answer; held-out classes do not remove the shortcut).
+- **Evidence:** audit AUD-02 to AUD-05; `ARCHITECTURE` §4.
+- **Consequences:** T2 becomes harder; the agent must bind identity by appearance and memory.
+- **Owner approval:** Pending (changes what T2 can measure).
+
+### DEC-005 — Physical cost accounting and calibrated MU
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** MU was undefined and the knapsack assumed negligible cost.
+- **Decision:** primary metrics are CPU-seconds, RSS, latency, and database bytes; MU is defined as 1 ms of CPU on a declared reference machine; the knapsack is solved exactly by enumeration for n ≤ 12.
+- **Alternatives:** keep greedy with declared ratio (rejected: no justification, and exact is cheaper at n ≤ 12).
+- **Evidence:** audit AUD-06, AUD-39; `RESOURCE_BUDGET` §4.
+- **Consequences:** calibration must be re-run per campaign; drift > 20 % invalidates results.
+- **Owner approval:** Not required (measurement correction).
+
+### DEC-006 — No arbitrary conversion between memory and error
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** Growth gate used `Δ > error per MU + MB` with a `tasa_declarada`.
+- **Decision:** growth uses separate constraints (effect size with CI, latency, RAM, module cap) and a Pareto-admissible region. No scalarization.
+- **Alternatives:** pre-register the exchange rate and report sensitivity (rejected: still an arbitrary preference disguised as a measurement).
+- **Evidence:** audit AUD-07.
+- **Consequences:** C4 leaves the MVP; its criterion is pre-registered for E6.
+- **Owner approval:** Pending (accepting that growth is deferred).
+
+### DEC-007 — One predictor in the MVP, ensemble as ablation
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** 4 members in the reference, 3 in the MVP, no justification; calibration literature uses ≥ 5.
+- **Decision:** MVP uses one GRU-32 (7,731 parameters) plus empirical residual quantiles; E11 tests the ensemble.
+- **Alternatives:** 3 members (rejected: same cost problem, no calibration guarantee).
+- **Evidence:** audit AUD-14, AUD-15; SRC-0034.
+- **Consequences:** epistemic uncertainty is not decomposed in the MVP; E3 estimates it by repetition.
+- **Owner approval:** Not required (scope reduction).
+
+### DEC-008 — Episodes are append-only records with separate residency state
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** Documents called episodes immutable and also deleted them.
+- **Decision:** `episodes` rows are never rewritten; `RAW→GIST→SCHEMA_REF→ARCHIVED→PURGED` is recorded in `episode_lifecycle`; purge removes payload, keeps hash and aggregates.
+- **Alternatives:** allow in-place compaction (rejected: destroys auditability).
+- **Evidence:** audit AUD-13.
+- **Consequences:** storage cost is slightly higher; every loss is auditable.
+- **Owner approval:** Not required.
+
+### DEC-009 — Exploratory pilot separated from confirmatory campaign
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** n = 5/10 could not detect the 10–15 % effects used as decision thresholds.
+- **Decision:** MVP is an exploratory pilot with 5 seeds and no decisive p-values; confirmation uses n = 34 with pre-registration. *(Superseded by DEC-015: the confirmatory size for the two joint conditions of H1 is n = 41, pending owner approval.)*
+- **Alternatives:** keep 10 seeds and soften thresholds (rejected: post-hoc threshold adjustment).
+- **Evidence:** audit AUD-10; power calculation in `HYPOTHESIS_MATRIX` §5.
+- **Consequences:** the MVP cannot confirm H1; it can only justify a campaign.
+- **Owner approval:** Pending (accepting a pilot MVP).
+
+### DEC-010 — 240-hour MVP
+
+- **Status:** Accepted (correction)
+- **Date:** 2026-11-27
+- **Context:** 6-week MVP conflicted with a 29 person-week component estimate.
+- **Decision:** bottom-up estimate of 240 h; 12 weeks at 20 h/week, 6 weeks full-time.
+- **Alternatives:** cut features until 6 weeks part-time (rejected: would remove the metabolism condition, i.e. H2).
+- **Evidence:** audit AUD-11; `MVP_AND_ROADMAP` §3.
+- **Consequences:** the schedule nearly doubles; the scope is honest.
+- **Owner approval:** Pending (time commitment).
+
+### DEC-011 — Phase-1 documents are archived by reference, not reproduced
+
+- **Status:** Accepted with limitation
+- **Date:** 2026-11-27
+- **Context:** The eight preliminary documents were never committed; only artifact identifiers exist.
+- **Decision:** `docs/archive/preliminary-v0.1/README.md` records provenance and the mapping to canonical files; verbatim copies are not created.
+- **Alternatives:** reproduce the full texts (rejected: creates two apparently current versions, which is the defect being corrected).
+- **Evidence:** audit AUD-12.
+- **Consequences:** a reader cannot diff the old text in-repo; the artifact IDs are the trace.
+- **Owner approval:** Pending (whether to export the originals verbatim).
+
+### DEC-012 — Novelty remains unestablished
+
+- **Status:** Accepted
+- **Date:** 2026-11-27
+- **Context:** No patent search was run; the literature review is not systematic.
+- **Decision:** no document may claim primacy; allowed wording is "we did not find in the sources searched on 2026-11-27".
+- **Alternatives:** run a shallow patent search and claim novelty (rejected: a shallow search cannot support the claim).
+- **Evidence:** `STATE_OF_THE_ART` §7; `SOURCE_REGISTER` gaps.
+- **Consequences:** publication of novelty claims is blocked until the protocol is executed.
+- **Owner approval:** Pending (authorize patent and DOI verification).
+
+### DEC-013 — Residual corrections after the owner's review of PR #2
+
+- **Status:** Accepted (correction); owner confirmation requested where noted
+- **Date:** 2026-11-27
+- **Context:** The owner's review found twelve contradictions still present after phase 2 (severity counts, neural total, statistical design, H1 horizon and cost claim, metabolism constraints, H2 criteria, confidence model, provenance ablation, curiosity inputs, memory lifecycle, time scale and calendar, bibliography, checklist).
+- **Decision:** all twelve are corrected on `audit/design-corrections-01` and itemised in `docs/review/RESIDUAL_REVIEW.md` (R-01 to R-13).
+- **Key corrections:**
+  - Neural total of the MVP is **10,499** (encoder 2,768 + predictor 7,731); the novelty autoencoder is removed from every total. Reference configuration: 132,500.
+  - H1 now claims a bounded **active cost per decision** and a **linear, capped storage**, not a bounded total cost. Horizons: 50 h (E5), 100 h (confirmatory campaign F5).
+  - Statistics: two primary comparisons (H1; H2 only if H1 is rejected) at α = 0.05 in fixed sequence. The H3–H6 family, with Holm simulated rather than approximated, is **exploratory** at n = 34 (marginal power 0.76 for m = 4 and 0.73 for m = 6; 0.50/0.38 probability of rejecting the whole family). The 0.61 published here was only Holm's first step and is corrected in DEC-014. *(Numbers superseded by DEC-015: those figures came from a normal-`z` simulation; with paired t they are 0.69–0.73 marginal and 0.39–0.62 for the whole family.)*
+  - CPU per cycle (`B_cpu` = 40 ms) and wall latency (`B_wall`, p95 120 ms) are separate constraints.
+  - Cost is a feasibility constraint, not a term in the utility; the `λ` penalty is removed.
+  - Confidence is a Beta model over **deduplicated** pseudo-counts, explicitly not Bayesian, calibrated empirically.
+  - One time-scale definition: 1× = 1 virtual second per real second; 60× = 1 s per virtual hour.
+- **Evidence:** `docs/review/RESIDUAL_REVIEW.md` §2.
+- **Consequences:** the phase is **not closed**; no approval verdict is issued. The owner must decide the items in `CLOSURE_REPORT` §11.
+- **Owner approval:** Pending.
+
+### DEC-014 — Final coherence corrections after the owner's second review
+
+- **Status:** Accepted (correction); owner confirmation requested where noted
+- **Date:** 2026-11-27
+- **Context:** The owner's final review found contradictions that survived phase 2: the old H2 criterion in `ARCHITECTURE` §5.8 and a rule that let the adaptive arm spend more CPU and still win; a time scale shifted by 60; power computed with the normal approximation; Holm power inferred from α/m; H1 without an operational definition; no mechanism for identity across episodes; E10 without a construction for its world pairs; a `RAW → GIST` transition that freed no bytes; FTS5 latency above the 20 ms H1 requirement; training excluded from the consumption figures; the cognitive loop able to run at 20 virtual Hz × 60; MVP conditions unmapped to E4/E8 arms; and a 48–58 week total that counted F5 twice.
+- **Decision:** all are corrected on `audit/design-corrections-01` and itemised in `docs/review/FINAL_COHERENCE_REVIEW.md` (F3-01 to F3-18).
+- **Key corrections:**
+  - H2 is a **joint** rule: G1 latency (`p95 ≤ 120 ms`, `p99 ≤ 250 ms`, `p95 ≤ p95_B + 10 ms`), G2 memory (`RSS ≤ 700 MB`, `≤ RSS_B + 10 %`) and either S1 (+10 points **with** CPU ≤ +5 %) or S2 (−25 % CPU with capacity ≥ −5 points). No unit conversion.
+  - `1×` = 1 virtual second per real second: a virtual day is 24 real hours at 1× and 24 minutes at 60×; "1 real minute = 1 virtual hour" holds only at 60×.
+  - Power uses the **noncentral t**: n = 34 → 0.808; 48 (α/4) and 52 (α/6) for 0.80; the five-seed pilot detects only `d_z ≈ 1.68`. *(Superseded by DEC-015: 0.808 is a single-test figure; the H1 conjunction gives 0.695–0.754 at n = 34 and 0.80 at n ≈ 41.)*
+  - H1 is operational: C1 `(S(50) − S(0))/S(0) ≥ 0.30` **and** C2 `S − S_B4 ≥ +10 points`, with pre/post-compaction checks and slope estimators. Constant parameters are declared not to be evidence. *(Superseded by DEC-015: the criteria are CR and VD on `S(100)`, tested as a conjunction.)*
+  - Identity across episodes is built by the agent (`iid`, `match_conf` 0.45/0.75, `ID_UNCERTAIN` abstention); `agents` and `instances` key on `iid`.
+  - `RAW → GIST` compresses the payload and frees hot bytes; `PURGED` deletes event rows and keeps ≈ 0.5 kB of aggregates; `content_hash`, `payload_sha256`, `archive_sha256` and `restore_hash` are never cross-compared.
+  - FTS5 top-50 over the full corpus is off-cycle (T2); only the indexed path (T1) carries the p95 ≤ 20 ms requirement.
+  - Training runs in a maintenance window and is charged to the **amortised CPU per decision** (5–15 ms per cycle); the loop is capped at 8 cycles/s real with coalescing and `dropped_obs`.
+  - MVP conditions map to arms: M1 = C = M-struct-prov, M2 = M-flat, M3 = B, M4 = C with random curiosity, A = B3, D offline; E4 runs 10 h in the pilot and 30 h in F5.
+  - Single calendar sum: **48 person-weeks** (MVP 12 + F1–F5 36); the previous 48–58 counted F5 twice.
+  - SRC-0014 separates 95.7 % mean / 96.3 % best / 97.3 % mean and 97.5 % best on the pre-threshold top-1 readout; 33 DOIs and every licence remain unverified.
+- **Evidence:** `docs/review/FINAL_COHERENCE_REVIEW.md` §2–§3.
+- **Consequences:** the phase is **not closed**; no approval verdict is issued. The owner must decide the sixteen items in `CLOSURE_REPORT` §11.
+- **Owner approval:** Pending.
+### DEC-015 — Statistical validity, temporal protocol and persistence corrections after the owner's third review
+
+- **Status:** Accepted (correction); owner confirmation requested for the four items marked as scope decisions
+- **Date:** 2026-11-27
+- **Context:** The owner's third review found defects that a coherence pass cannot catch because they are mathematical or physical rather than editorial: H1 carried two primary endpoints and a null of `Δ = 0` that tested neither of its thresholds; the 0–100 score was undefined for the MVP because the T1–T3 weights sum to 0.65; the power of H1's conjunction had never been computed; Holm had been simulated with `z` while the analysis declares a paired `t`; H2 had no margins or interval bounds and no control for its `S1 ∨ S2` union; `CPU_C` was ambiguous between cycle CPU and amortised CPU; `dropped_obs ≤ 1 % of ticks` was arithmetically impossible at 60×; the action protocol could reject every action as stale because the world advances while the brain deliberates; and the documents asserted that SQLite shrinks its file when rows are compressed or deleted.
+- **Decision:** all are corrected on `audit/design-corrections-01` and itemised in `docs/review/FINAL_COHERENCE_REVIEW.md` §6 (F4-01 to F4-16). The owner's eight original documents are present on the branch with content and blob SHA identical to `main` (`b4f5109`, `3afe706`, `030a858`, `63722f4`, `6a5650a`, `b383811`, `df00984`, `3197b00`, verified against `f88b064`). The two corresponding commits are **not** integrated into this branch's Git history: the branch remains two commits behind `main`.
+- **Key corrections:**
+  - **H1 is a conjunction with margins.** `H0₁: μ_CR ≤ 0.30` **or** `μ_VD ≤ 10`; intersection-union with **one-sided 95 % bounds** (DEC-016); α = 0.05 per component without splitting. The old criteria `C1`/`C2` are renamed **CR** and **VD** to stop colliding with the metabolic and curiosity modules. Primary endpoint: `S(100)`; `S(50)` is a declared trajectory.
+  - **One score formula.** `S = 100·(4T₁+5T₂+4T₃)/13`, with 4/13, 5/13, 4/13 obtained by renormalising 0.20/0.25/0.20 over 0.65; identical for `S(0)`, `S(50)`, `S(100)` and every baseline; T4–T5 excluded. Frozen rule when `S(0) < 20`: fallback CR′ `S(100) − S(0) ≥ +15 points`, triggered only by `S(0)`, never by the result.
+  - **Joint power.** Simulated with correlated paired differences: n = 34 gives **0.695 / 0.719 / 0.754** for ρ_c = 0.5 / 0.7 / 0.9; **0.80 at n ≈ 41**. n = 34 is no longer presented as adequate for H1. *(Superseded by DEC-016: those figures are the two-sided-CI alternative; with the adopted one-sided IUT the conjunction is 0.789–0.856 at n = 34 and 0.873–0.912 at n = 41.)*
+  - **Holm re-simulated with paired t** (m = 4, factor shared per seed, 20 000 replicates, fixed seed): FWER 0.032–0.052; marginal 0.69–0.73; whole family 0.39–0.62; **n ≈ 53** for 0.80. The m = 6 variant is retired because the secondary family is H3–H6.
+  - **H2 as a procedure.** Every gate is a contrast with a margin judged on an interval bound (G1a/b/c, G2a/b, S1a/b, S2a/b); `H0₂ = ¬G1 ∨ ¬G2 ∨ (¬S1 ∧ ¬S2)`; **α/2 = 0.025 per route** to control the union; **B is the primary comparator**, A a reported secondary check, D not compared.
+  - **Five CPU quantities**, with **total CPU per fixed virtual horizon** as the efficiency metric of H2; amortised CPU per decision is reported alongside because a different number of decisions changes the denominator.
+  - **Observation counters** with `obs_frames_generated` as denominator; intentional coalescing is not a loss; `critical_events_lost` must be 0.
+  - **Temporal contract.** `tick` is transport metadata stripped before perception; `t_obs` is declared elapsed time and may be inferred from; a new clock-leak test uses ±3 h start offsets. `act/2` carries `decision_id`, `obs_tick` and `valid_until_tick`; preconditions are re-validated on the current state; the world is not paused.
+  - **SQLite frees space only with `auto_vacuum = INCREMENTAL`**, set before the tables exist, plus `incremental_vacuum` in maintenance; six separate measurements replace `page_count` as evidence. `ARCHIVED` (reversible) is separated from `PURGED` (irreversible) in E2 and E5, each with its own battery.
+  - **One `ref` procedure** (`HMAC-SHA256(HKDF(world_seed, "obs-ref"‖episode_key), index)`) and one `iid` definition (counter + hash of the first three 24-d frames, with the field list enumerated); `false_merge_rate ≤ 0.05` and `false_split_rate ≤ 0.10` as interpretability thresholds.
+  - **E10 unified**: three spy families in all documents, model chosen on calibration and AUC judged on held-out episodes; P-verdad, P-texto and P-ambos with distinct expected outcomes.
+  - **Knapsack pseudocode**: iterates over admissible subsets, initialises `mejor_valor`/`mejor_costo`, and states the real operation bound (4 096 × 12 ≈ 4.9 × 10⁴).
+- **Evidence:** `docs/review/FINAL_COHERENCE_REVIEW.md` §6–§7.
+- **Consequences:** the phase is **not closed**; no approval verdict is issued. Twenty items in `CLOSURE_REPORT` §11 need the owner, four of them new scope decisions (n = 41, the `S(0)` floor, B as sole comparator of H2, and the non-pausing action protocol).
+- **Owner approval:** Pending.
+
+### DEC-016 — One statistical reading for H1, a formal CR′ branch and reconciled sample sizes
+
+- **Status:** Accepted (correction); owner ratification requested for the H1 procedure (D-21)
+- **Date:** 2026-11-28
+- **Context:** The documents declared three incompatible procedures for the same hypothesis: one-sided tests in `HYPOTHESIS_MATRIX` §2.3, a bilateral α = 0.05 in §5.1, and a simulation of two two-sided tests in §5.9. "95 % interval" could mean a one-sided bound or the lower limit of a two-sided interval, and the two give different power. At the same time F5 still carried n = 34 in the experimental plan and roadmap while other documents said 41, the secondary family still appeared as 50/56 with an m = 6 variant that matches no list of six hypotheses, the CR′ fallback had no null hypothesis and no power, CR's standard deviation was borrowed from VD's 20 points, Holm's simulated probabilities were published without Monte Carlo intervals and the 0.052 FWER was described as "below 0.05", and the H2 row of the matrix still required a win against both A and B while §5.10 said A does not decide.
+- **Decision:**
+  1. **H1 is an intersection-union test with one-sided 5 % tests per component** (Alternative A). No alpha is split, because under the union null at least one component is null and requiring both rejections already bounds the error at 0.05. The bound that decides is the **one-sided 95 % lower confidence limit** of each component (the lower limit of a two-sided 90 % interval); the two-sided 95 % interval is reported alongside for estimation only. Alternative B — the lower bound of a two-sided 95 % interval, equivalent to 2.5 % per component — was computed and rejected: it is valid but strictly more conservative, and at n = 41 it only reaches 0.80 for ρ_c ≥ 0.4.
+  2. **CR′ is a hypothesis with its own null** (`μ_ΔS ≤ 15`, variable `ΔS = S(100) − S(0)` in points), its own rejection rule and its own power. The branch is chosen campaign-wide, from `S(0)` only, before `S(100)` is read, and recorded in `branch_decision.json`.
+  3. **Sample sizes are one plan:** 5 pilot; **41** primaries (power 0.871–0.910, minimum 30–35); H3–H6 **exploratory** at 41; **≈ 53** for a confirmatory secondary family under the stated assumptions. n = 34 is retained only as labelled planning history.
+  4. **SD_CR ≠ SD_VD.** CR is a dimensionless ratio, VD is in points; the 20-point figure is VD's planning assumption and its validity is unverified. `SD_CR`, `SD_VD`, `SD_ΔS` and `ρ_c` are estimated by the pilot.
+  5. **Every simulated probability carries a Wilson 95 % interval** and its replicate count; the 0.052 FWER is reported as compatible with α (1.3 standard errors away), not as "below 0.05". Strong control of Holm is stated as a mathematical property and separated from the Monte Carlo check, which illustrates it and caught the shared-factor bug.
+  6. **B is the single primary comparator of H2**; A is a pre-registered secondary check that is reported and does not decide; D is a retrospective oracle. α/2 = 0.025 per S1/S2 route still controls the union.
+- **Evidence:** `docs/review/FINAL_COHERENCE_REVIEW.md` §9 (F4-17 to F4-26) and §10; `docs/experiments/HYPOTHESIS_MATRIX.md` §2.3, §2.4, §5.6, §5.8, §5.9, §5.10.
+- **Consequences:** n = 41 stops being the minimum and becomes a declared scope choice that buys margin against ρ_c ≈ 0 and a smaller `δ_VD`; if VD sits at δ = 0.35 even 41 only gives 0.66–0.71 and 54–55 seeds would be needed. The phase remains **open**: `CLOSURE_REPORT` §11 now lists 21 owner decisions, and the H1 procedure itself is D-21.
+- **Owner approval:** Pending.
+
+### DEC-017 — OMEGA review: the adaptive branch procedure is documented as partial, Holm under arbitrary dependence, per-cell Monte Carlo intervals
+
+- **Status:** Accepted (correction); two items are owner decisions (D-22, D-18)
+- **Date:** 2026-11-28
+- **Context:** An independent review round (OMEGA method, Mode A) on top of `4ca5f64` found that the CR/CR′ selector had never been calibrated as a *procedure*: the documents computed the probability of entering CR′ and a branch power under a standardised effect, but never simulated the selection-then-test sequence, never wrote the correlations between `S(0)`, `CR`, `ΔS` and `VD` with distinct symbols, and assumed that measuring `S(0)` before the experience made the selection independent of the outcome. It also found that Holm's guarantee had been stated as requiring independence or positive dependence (that is Hochberg/Hommel, not Holm), that the text said no FWER interval crossed 0.05 while two of them did, that ±0.005 / ±0.009 were presented as generic Monte Carlo bounds, that `n ≈ 53` was extrapolated beyond the simulated correlations, that the calculations had no reproducibility record, and that the operational relation between H1 and H2 was never stated.
+- **Decision:**
+  1. **H1 is defined per branch** with its complete null and alternative (`HYPOTHESIS_MATRIX` §2.4.1) and declared **conditional on the branch** fixed by `S(0)`. `ΔS_i = CR_i · S(0)_i` implies `δ_CR′ = (μ_CR·E[S(0)] − 15)/SD_ΔS`, so **CR′ does not inherit CR's power**: with the document's own planning values it gives 0.11–0.30 and 0.17–0.56 power at n = 41. The branch's documentary status changes to **partial / unverified** (§2.4.2).
+  2. **The union of the two branch nulls is not controlled**: a declared scenario with `E[ΔS] = 12.8 ≤ 15` rejects in 67.0 % of campaigns while the reserve condition fails. Three readings (strictly conditional, nested conditions, both conditions in both branches) are documented; **none is adopted** — owner decision **D-22**.
+  3. **Holm controls the FWER under arbitrary dependence**, provided each marginal p-value is valid (Holm 1979, *Scand. J. Statist.* 6(2):65–70; Lehmann & Romano 2005, §9.1). The document separates the mathematical guarantee, the assumptions for valid marginal p-values, the Monte Carlo check of the implementation, and the specific configurations simulated.
+  4. **Every simulated probability carries its own Wilson interval, its rejection count and its denominator**; no generic margin. The FWER intervals are described as **including** 0.05 where they do, and the historical 0.052 is reported as Monte Carlo noise around 0.05, not as "below 0.05".
+  5. **`n ≈ 53` is delimited to ρ ≥ 0.2**: at ρ = 0 the whole-family criterion needs n = 54 (0.8059 [0.8003; 0.8113]) and 54–55 seeds.
+  6. **Reproducibility section added** (`HYPOTHESIS_MATRIX` §5.11): interpreter, library versions, generator, master seed, per-cell seed rule, distributions, formulas, replica counts, Wilson formula, minimum-n criterion, and an explicit statement that the temporary program is **not** retained, so a third party can re-implement but not re-run it.
+  7. **H1/H2 operational relation stated** (`EXPERIMENT_PLAN` §3.3): same 41 confirmatory seeds, one campaign, H2 read at the 30 h checkpoint inside the 100 h runs, pairing by seed, no seed counted twice, fixed sequence as the only family protection.
+- **Alternatives considered:** keep the CR′ power as a derived identity (rejected: it is only true if `δ_CR = δ_CR′` is postulated twice); state Holm under "positive dependence" (rejected: false for Holm and would weaken a valid guarantee); keep a generic ±0.005 margin (rejected: it is not a bound for the probabilities reported).
+- **Evidence:** `docs/review/FINAL_COHERENCE_REVIEW.md` §11 (OMEGA-AUD-001 to OMEGA-AUD-010); `HYPOTHESIS_MATRIX` §2.4.1, §2.4.2, §5.6, §5.9, §5.11.
+- **Consequences:** CR′ and the reading of H1 are no longer presentable as validated; `CLOSURE_REPORT` §11 grows to **22** decisions; the numbers of the conjunction power, the minimum n and the Holm FWER change within Monte Carlo noise and the previous values are kept only as marked history.
+- **Owner approval:** Pending (D-22 and D-18).
+
+
+### DEC-018 — OMEGA-2 (PROPUESTA): el selector saldría del procedimiento inferencial; tres reclamaciones fijas comparadas
+
+- **Status:** **Proposed — pending D-22** (reclasificado en la revisión 2 de OMEGA-2, OMEGA2-REV-002). La primera versión decía «Accepted (correction)»; eso era incorrecto: retirar el selector cambia la hipótesis primaria y ninguna decisión de alcance es del auditor. Lo que sí queda como corrección es el **diagnóstico** y la sustitución de la tabla de tipo I, que era falsa.
+- **Effect while pending:** none on the normative procedure. `HYPOTHESIS_MATRIX` §2.3–§2.4 stays in force, including the branch and `branch_decision.json`.
+- **Date:** 2026-11-28
+- **Context:** The owner opened OMEGA-2 after the OMEGA round: close the diagnosis of the adaptive selector, compare alternatives with a mathematical guarantee, make the planning calculations reproducible, and re-audit the statistical guarantees. The OMEGA round had documented that the union of the two branch nulls was not controlled and that three readings of H1 existed; it had not established **what** the 0.6695 counted, and the calculations were not retained.
+- **Decision:**
+  1. **The 0.6695 is a component rejection, not a rejection of the conjunction.** With `E[ΔS] = 12.8 ≤ 15` and `μ_CR = 0.40 > 0.30`, 13,400 of 13,400 decisions come from the CR branch and none from CR′; 11 of 20,000 survive the nested reading. The branch test's own error is conservative (0.0020 uncondicional with `ρ_{S0,CR} = 0`). The defect is the **definition of the hypothesis**, not the level, and no calibration of α repairs it (`HYPOTHESIS_MATRIX` §2.4.3).
+  2. **The branch-conditional rate is not a type-I probability.** Conditioning on `min S(0) ≥ 20` shifts the estimand: the rate runs from 0.0208 (ρ = −0.5) to 0.0918 (ρ = +0.5) and exceeds α for `ρ_{S0,CR} ≥ 0`. The published 0.0059–0.0263 does not reproduce (§2.4.2 Result 2).
+  3. **The selector leaves the inferential procedure in every document.** `S(0) < 20` is retained as a **descriptive flag** (stratum and frequency), not as a switch of hypothesis. No owner threshold changes.
+  4. **Three fixed claims are documented and none is adopted**: F-A (`μ_ΔS > 15` ∧ `μ_VD > 10`), F-B (`μ_CR > 0.30` ∧ `μ_VD > 10`), F-C (the three). All have an exact IUT level; their power at n = 41 is 0.383 / 0.887 / 0.383 and the seeds needed for 0.80 are 126 / 34 / 126. F-C is what readings (b) and (c) of D-22 actually mean; reading (a) does not reach the mandatory objective; F-B is a fourth reading.
+  5. **Option D (calibrated thresholds) is infeasible**, not merely unattractive: with the absolute clause false and the CR branch almost sure, the decision rate is 0.9789 and 0.9414 of it asserts the false clause; reaching 0.05 needs `α_c` two orders of magnitude below 1e-6, where the true claim's power is 0.004.
+  6. **Reproducibility is no longer a declared limitation.** The engine lives in `tools/statistical-audit/` with pinned free dependencies, master seed, per-cell PCG64 stream, a document checker (9 rows, 22 values, 0 discrepancies) and 19 tests. It is a **reimplementation** of the declared model, not the lost original.
+  7. **`n = 41` stays as the campaign size** until the owner decides, because F-B keeps 0.887 there; F-A/F-C would require ≈126.
+- **Alternatives considered:** A (independent pilot), B (independent baseline), C (data splitting), D (calibrated selector), E (fixed claim). A, B and C make the branch independent of the confirmatory data but do **not** cover the two-condition claim; A is additionally broken for a min-over-n rule (branch mismatch 0.706 with 5 pilot seeds). Only E reaches the objective.
+- **Evidence:** `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §1–§6; `HYPOTHESIS_MATRIX` §2.4.2, §2.4.3, §5.11, §5.12; `tools/statistical-audit/` (`results/omega2_results.json`); `FINAL_COHERENCE_REVIEW` §12.
+- **Consequences:** the phase remains **open**; the 22 owner decisions are untouched; D-22 now carries four readings instead of three. Any document that still presents the CR/CR′ branch as a procedure with a guarantee is inconsistent with this entry.
+- **Owner approval:** Pending (D-22, D-21, D-18, D-17 untouched).
+
+### DEC-019 — Second OMEGA-2 pass: declared estimand, like-for-like D comparison, measurement error and sensitivity
+
+- **Status:** Accepted (correction of the audit's own work); the estimand itself is owner decision D-23
+- **Date:** 2026-11-28
+- **Context:** The owner's second review found four defects in the OMEGA-2 delivery: the report recommended a ratio-of-means estimand that contradicted H1's normative definition and that the engine never implemented; the presentation of the selector's removal read as an adopted decision; the D comparison used two different decision rules; the measurement error of `S(0)` and the sensitivity of F-B were absent; and one test and the document checker overstated their coverage.
+- **Decision:**
+  1. **The normative estimand is the mean of ratios** (`μ_CR = E[CR_i]`), as `HYPOTHESIS_MATRIX` §2.3 stated. The recommendation of ratio of means is **withdrawn**, not because it is wrong but because choosing it changes what H1 says. Ratio of means is documented as an alternative with its own test (a linear contrast), its interval methods and its unbounded case; the choice is **D-23**.
+  2. **The engine's declared path implements estimand 1** and now also implements estimand 2, on the same simulated sample, so the two are compared paired: 0.8844 vs 0.8688 under the declared model at n = 41.
+  3. **D is compared with one rule, not two.** Both columns now come from `calibrated_selector`. Measured to `α_c = 10⁻⁸`: the false-clause rate reaches 0.0257 and the legitimate power of the same rule falls to 0.0001. The conclusion is scoped to the studied configurations.
+  4. **Measurement error and sensitivity are measured, not assumed away.** Five measurements with SD 3 add 1.3 % to `Var(S(0))` and move F-A's power by less than 0.002; F-B's band is 0.38–0.93 across reasonable values of `SD_VD`, `SD_CR`, `μ_CR` and `μ_VD`, so 0.887 is the best plausible case, not the expected one.
+  5. **The test suite and the checker state what they cover.** The prefix test now checks the generator stream, not an aggregate; the checker matches each published value to a distinct number and its 9 rows / 22 values are listed, with everything else declared outside.
+  6. **The scope expansion is recorded, not justified.** Seven files were added under `tools/` in the first pass without express authorisation; that is registered as pending ratification. No new file is added in this pass.
+- **Alternatives considered:** deleting the tooling (would restore the irreproducibility defect and destroy the evidence for §2.4.3); keeping ratio of means as normative (would silently change H1); keeping the D table with its two rules (would keep an invalid comparison).
+- **Evidence:** `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §3.4, §4.4, §4.5, §4.7, §7.1–§7.2, §8; `tools/statistical-audit/` (`results/omega2_results.json`, 27 tests, 9 rows / 22 values); `HYPOTHESIS_MATRIX` §2.3, §2.4.3, §5.12; `EXPERIMENT_PLAN` §1, §6, §10.
+- **Consequences:** the phase remains **open**; the normative procedure is unchanged; D-22 keeps its four readings and D-23 is added. Every number that depends on the estimand is now labelled with the estimand it uses.
+- **Owner approval:** Pending (D-22, D-23, D-21, D-18, D-17 untouched).

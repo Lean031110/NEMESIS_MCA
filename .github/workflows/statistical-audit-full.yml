@@ -1,0 +1,189 @@
+name: statistical-audit-full
+
+# Full reproduction of tools/statistical-audit/ from a clean environment.
+# Authorised by DEC-022, limited to the statistical-audit tooling.
+#
+# Two independent jobs run the same commit on two separate runners with the
+# same pinned dependencies. Each rebuilds the JSON from `omega_sim.py
+# --sections all`, runs the tests, checks the documents against the FRESHLY
+# generated JSON (check_documents.py never runs the engine itself), regenerates
+# the manifest, verifies the hashes and compares its output with the version
+# recorded in Git. A third job compares the two runs on the reproducible body
+# hash and the counts, and treats platform-dependent metadata as a declared,
+# non-mathematical difference.
+#
+# Energy is "not measured": GitHub Actions provides no energy instrumentation.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/omega3-statistical-audit
+    paths:
+      - "tools/statistical-audit/omega_sim.py"
+      - "tools/statistical-audit/tests/**"
+      - "tools/statistical-audit/requirements.txt"
+      - "tools/statistical-audit/check_documents.py"
+      - "tools/statistical-audit/verify_manifest.py"
+      - ".github/workflows/statistical-audit-full.yml"
+  pull_request:
+    paths:
+      - "tools/statistical-audit/omega_sim.py"
+      - "tools/statistical-audit/tests/**"
+      - "tools/statistical-audit/requirements.txt"
+      - ".github/workflows/statistical-audit-full.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    name: reproduce (${{ matrix.run }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [a, b]
+    defaults:
+      run:
+        working-directory: tools/statistical-audit
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.3"
+
+      - name: Record environment
+        run: |
+          {
+            echo "job=${{ matrix.run }}"
+            echo "commit_sha=$(git rev-parse HEAD)"
+            echo "run_id=${{ github.run_id }}"
+            echo "run_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "runner_os=${{ runner.os }} ${{ runner.arch }}"
+            echo "python=$(python --version 2>&1)"
+            echo "cpus=$(nproc)"
+            grep -m1 'model name' /proc/cpuinfo || true
+            echo "energy=not measured (GitHub Actions exposes no energy instrumentation)"
+          } | tee "$RUNNER_TEMP/environment.txt"
+
+      - name: Clean install of pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -c "import numpy, scipy; print('numpy', numpy.__version__, 'scipy', scipy.__version__)"
+
+      - name: Rebuild results from scratch
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          start=$(date +%s)
+          /usr/bin/time -v python omega_sim.py --sections all --out "$RUNNER_TEMP/out/omega2_results.json" 2> "$RUNNER_TEMP/time.txt"
+          echo "engine_wall_seconds=$(( $(date +%s) - start ))" | tee -a "$RUNNER_TEMP/environment.txt"
+          grep -E "Elapsed \(wall clock\)|Maximum resident set size|User time|System time" "$RUNNER_TEMP/time.txt" || true
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Documents against the fresh JSON
+        run: python check_documents.py --json "$RUNNER_TEMP/out/omega2_results.json"
+
+      - name: Manifest of the fresh run
+        run: python make_manifest.py --json "$RUNNER_TEMP/out/omega2_results.json" --out "$RUNNER_TEMP/out/omega2_manifest.json"
+
+      - name: Verify manifest hashes and parameters
+        run: python verify_manifest.py --json "$RUNNER_TEMP/out/omega2_results.json" --manifest "$RUNNER_TEMP/out/omega2_manifest.json"
+
+      - name: Compare with the version recorded in Git
+        run: |
+          python - "$RUNNER_TEMP/out/omega2_results.json" results/omega2_results.json <<'PY'
+          import json, sys
+          fresh, recorded = sys.argv[1], sys.argv[2]
+          a = json.load(open(fresh))
+          b = json.load(open(recorded))
+          ha = a["_meta"].get("results_body_sha256")
+          hb = b["_meta"].get("results_body_sha256")
+          sa = a["_meta"].get("script_sha256")
+          sb = b["_meta"].get("script_sha256")
+          print(f"fresh body sha   {ha}")
+          print(f"recorded body sha {hb}")
+          print(f"fresh script sha {sa}")
+          print(f"recorded script  {sb}")
+          if sa != sb:
+              sys.exit("engine hash differs from the recorded run: the recorded JSON is stale")
+          if ha != hb:
+              sys.exit("body hash differs from the recorded run: the numbers are not reproduced")
+          print("fresh run reproduces the recorded body bit for bit")
+          PY
+
+      - name: Write reproducible fingerprint
+        run: |
+          python - "$RUNNER_TEMP/out/omega2_results.json" "$RUNNER_TEMP/fingerprint.json" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          keep = {k: v for k, v in data.items() if k != "_meta"}
+          out = {"body_sha256": data["_meta"]["results_body_sha256"],
+                 "script_sha256": data["_meta"]["script_sha256"],
+                 "body": keep}
+          json.dump(out, open(sys.argv[2], "w"), sort_keys=True)
+          print("fingerprint written")
+          PY
+
+      - name: Upload run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: statistical-audit-full-${{ matrix.run }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/environment.txt
+            ${{ runner.temp }}/time.txt
+            ${{ runner.temp }}/fingerprint.json
+            ${{ runner.temp }}/out/omega2_results.json
+            ${{ runner.temp }}/out/omega2_manifest.json
+          if-no-files-found: warn
+
+  compare:
+    name: compare the two independent runs
+    needs: reproduce
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download both runs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: statistical-audit-full-*-${{ github.run_id }}
+          path: ${{ runner.temp }}/runs
+
+      - name: Compare fingerprints
+        run: |
+          python - "$RUNNER_TEMP/runs" <<'PY'
+          import glob, json, os, sys
+          root = sys.argv[1]
+          paths = sorted(glob.glob(os.path.join(root, "**", "fingerprint.json"), recursive=True))
+          print("fingerprints:", paths)
+          if len(paths) != 2:
+              sys.exit(f"expected 2 independent runs, found {len(paths)}")
+          runs = [json.load(open(p)) for p in paths]
+          a, b = runs
+          same_body = a["body_sha256"] == b["body_sha256"]
+          same_script = a["script_sha256"] == b["script_sha256"]
+          same_counts = a["body"] == b["body"]
+          print(f"body hash      {a['body_sha256']} vs {b['body_sha256']} -> {same_body}")
+          print(f"script hash    {a['script_sha256']} vs {b['script_sha256']} -> {same_script}")
+          print(f"parsed bodies  equal -> {same_counts}")
+          if not (same_body and same_script and same_counts):
+              sys.exit("the two runs are not reproducible: a difference in results was found")
+          print("REPRODUCED: two independent runners produced the same numbers")
+          PY
+
+      - name: Summarise
+        run: |
+          {
+            echo "## statistical-audit-full"
+            echo ""
+            echo "- commit: \`${{ github.sha }}\`"
+            echo "- run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "- two independent jobs compared on the results body hash"
+            echo "- energy: not measured"
+          } >> "$GITHUB_STEP_SUMMARY"
