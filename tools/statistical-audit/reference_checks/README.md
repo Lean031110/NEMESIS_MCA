@@ -11,6 +11,12 @@ show that the engine is *right*. A second runner is not a second implementation.
 This directory is the second implementation — of selected claims, by different routes, without
 importing the audited engine.
 
+**Which claim decides.** Since D-26 (2026-11-30) the primary claim is **F-B**: `E[CR] > 0.30 AND
+E[VD] > 10`, intersection–union test with one-sided α = 0.05 per component. `F-B` is therefore the
+formulation whose minimum sizes and power matter for the design; `F-A` and `F-C` are secondary
+sensitivity analyses. The checks below cover all three because a secondary analysis must also be
+computed correctly, not because any of them can replace F-B.
+
 ## How independence is enforced, not asserted
 
 1. **No import of the engine.** `reference_math.py`, `checks.py` and `conformance.py` never import
@@ -77,7 +83,11 @@ A claim is only "validated" when the last two categories support it *and* the fi
 
 `REF-ENGINE-MIN` stays pending because the *whole* trace, from `n_lo` to `n_hi`, would have to be
 re-simulated by a second implementation; `REF-ENGINE-MIN-1` covers only the neighbourhood of each
-published minimum and does not turn the trace's own counts into independent evidence.
+published minimum (sizes `point ± 2`, four searches) and does not turn the trace's own counts into
+independent evidence. It is **not** promoted by the existence of `REF-ENGINE-MIN-1`: closing it
+requires every integer of every interval, with its Monte Carlo error, a pre-declared agreement rule
+and a resolution statement when adjacent sizes cannot be distinguished. A second implementation that
+covers a window is not a second implementation that covers the trace.
 `REF-DIST-CR` is pending because no measurement of `CR` exists.
 
 `REF-ENGINE-MIN-1` is explicit about the resolution it has: with 20 000 engine replicates and 40 000

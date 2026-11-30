@@ -21,10 +21,10 @@ Este informe responde a la instrucción OMEGA-2. Todos sus números se recomputa
 | 2 | Reproducción de los resultados anteriores | **Lograda**: 22 valores publicados, 0 discrepancias fuera de Monte Carlo; 2 defectos de documentación corregidos | §2 |
 | 3 | Comparación matemática de alternativas A–E | **Completa**, con un resultado de imposibilidad de A–C y un resultado de inviabilidad de D **limitado a los escenarios estudiados** | §4 |
 | 4 | Simulación de las alternativas viables | **Hecha** para A, C, D y E; B es estructuralmente A | §4 |
-| 5 | Propuesta de diseño corregido | **Propuesta, no decisión**: F-B (reclamación fija relativa + VD) conserva la potencia bajo el modelo declarado; F-A/F-C son válidas pero piden ≈126 semillas. **Pendiente de D-22** | §5.0 |
+| 5 | Propuesta de diseño corregido | **Adoptada el 2026-11-30 (D-26)**: F-B (reclamación fija relativa + VD) conserva la potencia bajo el modelo declarado; F-A/F-C quedan como secundarias y piden ≈126 semillas. D-22 fijó la lectura conjunta; D-26 fija cuál de las tres es la primaria | §5.0 |
 | 6 | Tabla de garantías y limitaciones | Separadas en matemáticas / simulación / supuestos | §6 |
-| 7 | Código reproducible y pruebas | **151 pruebas internas** (54 estadísticas, 59 del comparador estructural y 38 del manifiesto) más **21 pruebas** de la suite de referencia independiente, y un verificador de documentos con cobertura declarada (**31 filas, 68 valores**), en el estado posterior a la revisión OMEGA-3; en la primera redacción de este informe eran 41 pruebas y 16 filas / 40 valores; sin servicios de pago. `tools/` está **ratificado por el propietario** (D-24, §7.2) | §7 |
-| 8 | Decisiones que requieren aprobación | **D-17, D-18, D-21, D-22, D-23 y D-25 adoptadas por el propietario**; D-24 ratifica la instrumentación (§8) | §8 |
+| 7 | Código reproducible y pruebas | **202 pruebas internas** (69 estadísticas, 63 del comparador estructural, 39 del manifiesto, 11 del verificador documental y 20 del recolector de métricas) más **21 pruebas** de la suite de referencia independiente, y un verificador de documentos con cobertura declarada (**31 filas, 68 valores**), en el estado posterior a la revisión OMEGA-3; en la primera redacción de este informe eran 41 pruebas y 16 filas / 40 valores; sin servicios de pago. `tools/` está **ratificado por el propietario** (D-24, §7.2) | §7 |
+| 8 | Decisiones que requieren aprobación | **D-17, D-18, D-21, D-22, D-23, D-25 y D-26 adoptadas por el propietario**; D-24 ratifica la instrumentación (§8) | §8 |
 | 9 | Registro de lo modificado en GitHub | Un commit nuevo, sin reescribir historia | §9 |
 
 **Conclusión en una frase.** El procedimiento adaptativo no puede conservarse en su forma actual: no porque su error de tipo I esté inflado —no lo está, es incluso conservador— sino porque **decide sobre una afirmación que no ha probado**, y ninguna calibración de α corrige eso. La única familia de soluciones que alcanza el objetivo obligatorio (α ≤ 0,05 para el procedimiento confirmatorio completo) es **fijar la reclamación antes de la campaña y probar todas sus condiciones**; la elección entre las tres reclamaciones fijas posibles cuesta potencia y es del propietario (D-22).
@@ -361,15 +361,15 @@ F-B es la única formulación que conserva el plan de 41 semillas, así que su r
 
 ## 5. Propuesta de diseño corregido
 
-### 5.0 PROPUESTA OMEGA-2 — NO ADOPTADA
+### 5.0 PROPUESTA OMEGA-2 — ADOPTADA EL 2026-11-30 (D-26)
 
-**Nada de esta sección está vigente.** El procedimiento normativo sigue siendo el de `HYPOTHESIS_MATRIX` §2.3–§2.4, con su rama y su selector. La lectura de la reclamación ya está decidida —**D-22**, conjunta y conservadora— y el estimando también —**D-23**, `E[CR]`—, pero **ninguna de las dos elige cuál de F-A, F-B o F-C es la reclamación primaria**, y retirar el selector cambia la hipótesis primaria. Lo que sigue es, por tanto, una **propuesta del auditor** con su precio medido. La matriz distingue las cuatro cosas en §2.4.3: diseño anterior diagnosticado, opciones alternativas, procedimiento vigente y decisión pendiente.
+**Esta sección se escribió como propuesta del auditor el 2026-11-29; el propietario la adoptó al día siguiente (D-26, `DECISION_LOG` DEC-024).** Lo vigente ya **no** es el procedimiento de §2.3–§2.4 con su rama y su selector: la reclamación primaria es **F-B** (`E[CR] > 0,30 AND E[VD] > 10`), `S(0) ≥ 20` es **elegibilidad basal** fijada antes de la campaña, y el selector no decide la hipótesis. La lectura conjunta (D-22) y el estimando (D-23) ya estaban decididos y se conservan. Lo que sigue se lee, por tanto, como el **precio medido** de la alternativa que se adoptó —y como registro de por qué no se adoptaron las demás—, no como una opción todavía abierta. Lo que D-26 **no** cerró: la distribución real de `CR` (`REF-DIST-CR`), los cuatro parámetros del sistema y el IC de Fieller.
 
 ### 5.1 Lo que hay que cambiar y lo que no
 
 **Se conserva sin cambios:** `S(0) < 20` como suelo (D-18), la reserva `+15`, el 30 %, n = 41 como decisión de alcance (D-17), el endpoint `S(100)`, el IUT unilateral, la jerarquía B/A/D de H2, las 41 semillas, el carácter exploratorio de H3–H6, `n ≈ 53` condicionado.
 
-**Se propone cambiar:** (i) la **reclamación** se fija antes de la campaña; (ii) el **selector desaparece** del procedimiento inferencial; (iii) `S(0) < 20` se conserva como **bandera descriptiva** (estrato informado, `CR` inestable), no como conmutador de hipótesis; (iv) la rama de reserva **deja de ser una rama** y pasa a ser, o bien una condición más (F-C), o bien un resultado secundario declarado.
+**Se propuso cambiar —y D-26 lo adoptó:** (i) la **reclamación** se fija antes de la campaña; (ii) el **selector desaparece** del procedimiento inferencial; (iii) `S(0) < 20` pasa de conmutador de hipótesis a **criterio de elegibilidad basal**: los casos se registran, se identifican antes del análisis confirmatorio, quedan fuera de la población confirmatoria elegible y se publica la tasa de exclusiones; (iv) la rama de reserva **deja de ser una rama**: `CR′` se reporta como resultado secundario dentro de F-C. Matiz de D-26 sobre (iii): la condición es `S(0) ≥ 20` como **elegibilidad**, no una bandera descriptiva que deje el caso dentro.
 
 ### 5.2 Las dos opciones coherentes
 
@@ -438,7 +438,7 @@ python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 python omega_sim.py --sections all      # ~1 min 40 s, escribe results/omega2_results.json
 python check_documents.py               # 31 filas / 68 valores, 0 discrepancias
 python make_manifest.py                 # escribe results/omega2_manifest.json
-python -m unittest discover -s tests    # 151 pruebas, OK
+python -m unittest discover -s tests    # 202 pruebas, OK
 python -m unittest discover -s reference_checks -t . -p "test_*.py"   # 21 pruebas, OK
 python reference_checks/checks.py       # 17 comprobaciones, 2 pendientes
 python reference_checks/conformance.py  # 4 comprobaciones sobre el JSON registrado
@@ -488,8 +488,9 @@ La ronda correctiva OMEGA-3 no propone: **registra decisiones adoptadas**. El de
 | **D-23** | **`E[CR]` (media de razones)** como estimando normativo; `E[dS]/E[S(0)]` como secundario | §3.4 se reescribe: la media de razones es la que decide, la razón de medias se compara pareada en el mismo modelo y no se comparan estimandos de distribuciones distintas |
 | **D-24** | **Ratificación** de `tools/statistical-audit/` como herramienta aislada de investigación | §7.2 pasa de «pendiente de ratificación» a «ratificada»; no es parte del producto |
 | **D-25** | **`normal_ratio`** como modelo normativo; `ratio_of_normals` diagnóstico; truncado alternativo; procedimiento adaptativo escenario operativo independiente | §11.7 separa los cuatro escenarios; ninguna tabla de potencia mezcla sus cifras |
+| **D-26** | **F-B es la reclamación primaria** (`E[CR] > 0,30 AND E[VD] > 10`, IUT unilateral, α = 0,05 por componente); `S(0) ≥ 20` es **elegibilidad basal**, no rama; F-A y F-C son **secundarias**; n = 41 sigue como referencia de diseño; `REF-DIST-CR` sigue pendiente | §8 deja de cerrar con una elección abierta: **F-B queda adoptada** y este informe pasa a ser la justificación de esa elección (§3.4 para el estimando, §4.5 para la potencia de las tres formulaciones, §4.7 para la sensibilidad). El selector y su rama CR′ salen del procedimiento inferencial: `branch_decision.json` es un registro de elegibilidad. Las cifras de F-A y F-C se publican como **secundarias** y con su propio nivel IUT |
 
-**Lo que sigue sin ser una decisión y no se declara decidido:** que el selector salga del procedimiento, que `S(0) < 20` deje de ser conmutador, y **cuál** de F-A, F-B o F-C es la reclamación primaria. `DEC-018` sigue como **propuesta**. Ninguna cifra de este informe es evidencia experimental de NÉMESIS.
+**Lo que sigue sin ser una decisión y no se declara decidido:** con D-26 adoptada, la elección de la reclamación primaria **ya no está abierta** y el selector **ya no conmuta la hipótesis**. Lo que sigue abierto es todo lo que depende de parámetros no medidos: `SD_CR`, `SD_VD`, `SD_ΔS`, `ρ_c` y la distribución de `S(0)`, la normalidad de `CR` en el sistema real (`REF-DIST-CR`), el IC de Fieller y la verificación independiente completa del motor (`REF-ENGINE-MIN`). Ninguna cifra de este informe es evidencia experimental de NÉMESIS.
 
 ---
 
@@ -604,10 +605,10 @@ El suelo de D-18 es una **condición de selección**: no acota por sí mismo el 
 | Intérprete / bibliotecas | CPython 3.12.3; NumPy 2.5.5; SciPy 1.18.1 |
 | Corrientes | `base = rng(4, tag, model, n, rho, mu_cr, mu0, mu_vd, sd_cr)`; `meas = rng(4, 'meas', tag, n, mu0)` |
 | Semilla maestra | 20261128 (PCG64 vía `SeedSequence`) |
-| `script_sha256` | `949592f665e676455212dc5617134bd6c5999549670c3bef54a1e54ff0bed022` |
-| `results_body_sha256` | `0e559279fc6551292ce364655e174d6ecfb95483ada02838875ce64f7bc45413` |
+| `script_sha256` | `7f1fb68a992cb70c733c429687ce6371d6a4257fe9a50d4ac19fc6a28fe5dbf0` |
+| `results_body_sha256` | `98cdec2c03d02166645ff016280858c58e3cee4e162cff576e875a2b4f3e8ace` |
 | Manifiesto | `tools/statistical-audit/results/omega2_manifest.json` (hashes, versiones, recuentos por celda, semillas, comandos), validado con `verify_manifest.py` |
-| Pruebas | `python -m unittest discover -s tests` — **151 pruebas** internas; `reference_checks/` — **21 pruebas** y 20 comprobaciones de referencia (18 superadas, 2 pendientes) |
+| Pruebas | `python -m unittest discover -s tests` — **202 pruebas** internas; `reference_checks/` — **21 pruebas** y 20 comprobaciones de referencia (18 superadas, 2 pendientes) |
 | Verificador | `python check_documents.py` — **31 filas / 68 valores**, 0 discrepancias |
 
 **Qué es y qué no es esta reproducción.** Los resultados los genera y los comprueba la **misma** implementación: es una reproducción **interna** y reproducible por terceros, no una validación independiente. Dos jobs de GitHub Actions con el mismo código tampoco son una segunda implementación. Desde la revisión OMEGA-3 existe `tools/statistical-audit/reference_checks/`, que recalcula por rutas distintas (cuadrática del score, cuadratura de la densidad t, bisección sobre vectores de carga, determinante por cofactores, enumeración entera con binomial exacta) **comprobaciones seleccionadas** —Wilson, Holm, t, varianza cero, IUT, correlación adaptativa, semidefinición positiva, búsqueda de mínimos y momentos del modelo de razones— sin importar el motor auditado. No sustituye a una reimplementación completa del motor escrita por otra persona, que sigue siendo necesaria para declarar el laboratorio validado.
@@ -615,9 +616,9 @@ El suelo de D-18 es una **condición de selección**: no acota por sí mismo el 
 ### 11.9 Lo que sigue sin resolverse
 
 1. **Ningún parámetro del sistema real está medido**: `SD_CR`, `SD_VD`, `ρ_{CR,VD}`, la distribución de `S(0)` y el tamaño de efecto absoluto. Todo lo de §11.3 es planificación condicional.
-2. **La elección entre F-A, F-B y F-C sigue abierta**: D-22 fija la lectura conjunta, no cuál de las tres reclamaciones es la primaria. D-17 fija 41 como tamaño de campaña, no la reclamación.
+2. **La elección entre F-A, F-B y F-C está cerrada por D-26**: la primaria es F-B, y F-A/F-C son secundarias de sensibilidad. Lo que sigue abierto no es la reclamación sino sus parámetros: sin `SD_CR`, `SD_VD`, `ρ_c` y la distribución de `S(0)` medidas, la potencia de F-B es una banda (0,38–0,93) y no un valor esperado.
 3. **El coste económico no está calculado ni aprobado**: no hay datos de coste verificables; D-17 adopta el tamaño estadístico, no un presupuesto.
-4. **La rama adaptativa vigente no se ha re-modelado con un estimando propio cuantificado** más allá de los eventos ya publicados en §1; su tratamiento como escenario 4 es una clasificación, no una validación.
+4. **La rama adaptativa ya no es el procedimiento vigente (D-26)**, pero tampoco está validada como escenario: no se ha re-modelado con un estimando propio cuantificado más allá de los eventos publicados en §1, y su tratamiento como escenario 4 es una clasificación, no una validación.
 5. **El IC de Fieller no está implementado**, de modo que la razón de medias no tiene intervalo publicado.
 6. **H2 y las alternativas B no se han re-simulado** en esta ronda.
 7. **La fase no se cierra y NÉMESIS no se declara validado.** Nada de este informe es evidencia experimental del comportamiento del sistema.

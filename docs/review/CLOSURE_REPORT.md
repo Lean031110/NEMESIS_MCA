@@ -203,7 +203,7 @@ Un punto marcado como adoptado lo está porque el propietario lo decidió el 202
 | 19 | B como único comparador primario de H2 | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Sin decisión registrada. |
 | 20 | Protocolo de acción sin pausa y `auto_vacuum = INCREMENTAL` | **PENDIENTE DE DECISIÓN DEL PROPIETARIO** | Sin decisión registrada. |
 | 21 | IUT unilateral frente al IC bilateral | **ADOPTADO POR EL PROPIETARIO** | D-21: IUT unilateral sobre cláusulas fijadas; los intervalos bilaterales son descriptivos y no sustituyen la regla de decisión. |
-| 22 | Lectura de H1 entre ramas | **ADOPTADO POR EL PROPIETARIO (lectura), ABIERTO (formulación)** | D-22 adopta la lectura conjunta y conservadora y exige distinguir reclamación global / cláusulas respaldadas / no respaldadas / inconclusas. **No** elige entre F-A, F-B y F-C: eso sigue pendiente de decisión. |
+| 22 | Lectura de H1 entre ramas | **ADOPTADO POR EL PROPIETARIO (lectura y formulación)** | D-22 adopta la lectura conjunta y conservadora y exige distinguir reclamación global / cláusulas respaldadas / no respaldadas / inconclusas. **D-26 (2026-11-30) elige F-B**: `E[CR] > 0,30 AND E[VD] > 10`, IUT unilateral con α = 0,05 por componente, `S(0) ≥ 20` como elegibilidad basal, F-A/F-C secundarias, n = 41 como referencia de diseño. |
 
 ### 11.1 Decisiones adoptadas que no estaban en la lista de 22
 
@@ -212,11 +212,12 @@ Un punto marcado como adoptado lo está porque el propietario lo decidió el 202
 | **D-23** — `E[CR]` como estimando normativo principal; razón de medias secundaria | **ADOPTADO POR EL PROPIETARIO** | El motor implementa los dos y los compara pareados; no se mezclan distribuciones distintas. |
 | **D-24** — ratificación de `tools/statistical-audit/` | **ADOPTADO POR EL PROPIETARIO** | Herramienta de investigación aislada; **no** es componente del producto ni del runtime cognitivo. |
 | **D-25** — `normal_ratio` normativo; `ratio_of_normals` diagnóstico; truncado alternativo; adaptativo como escenario independiente | **ADOPTADO POR EL PROPIETARIO** | Bajo el modelo de razones no se publican momentos poblacionales ni potencias; no se cambia el modelo normativo sin nueva decisión. |
+| **D-26** — reclamación primaria F-B; `S(0) ≥ 20` como elegibilidad basal; selector fuera del procedimiento inferencial; F-A/F-C secundarias; n = 41 como referencia; `REF-DIST-CR` pendiente | **ADOPTADO POR EL PROPIETARIO (2026-11-30)** | Fija la hipótesis que decide y prohíbe cambiar de formulación para salvar una campaña. La tasa de exclusiones por elegibilidad debe publicarse; los casos excluidos no se sustituyen ni se eligen por resultados. No autoriza a afirmar normalidad de `CR` ni a declarar NÉMESIS validado. |
 
 ### 11.2 Lo que sigue siendo exclusivamente del propietario
 
-1. Elegir la reclamación primaria entre **F-A**, **F-B** y **F-C** (o mantener la formulación vigente).
-2. Decidir si el selector adaptativo se retira del procedimiento inferencial (D-22 fija la lectura, no la retirada).
+1. ~~Elegir la reclamación primaria entre **F-A**, **F-B** y **F-C**~~ **Resuelto: D-26 adoptó F-B (2026-11-30).**
+2. ~~Decidir si el selector adaptativo se retira del procedimiento inferencial~~ **Resuelto: D-26 lo retira del procedimiento inferencial; queda como diagnóstico de un escenario.**
 3. Aprobar los puntos 1, 2, 3, 6, 7, 8, 11, 12, 13, 14, 15, 16, 19 y 20 de la tabla.
 4. Autorizar la búsqueda de patentes, la verificación de DOI y cualquier implementación.
 
@@ -226,7 +227,7 @@ Un punto marcado como adoptado lo está porque el propietario lo decidió el 202
 
 **AUDITORÍA FINAL DE COHERENCIA ENTREGADA — FASE NO CERRADA**
 
-No se emite «aprobado». Las trece contradicciones de la revisión del propietario, los dieciocho problemas de la fase 3, los dieciséis de la fase 4, los diez de la reconciliación y los diez hallazgos OMEGA están corregidos o explícitamente declarados como parciales, pero el paquete no ha sido revisado por el propietario, quedan las limitaciones del §6 y las decisiones del §11 (**22 puntos**). La documentación es ahora internamente coherente **en los puntos revisados**; eso no la convierte en validada. Tres cosas siguen sin ser defendibles sin datos: la lectura de H1 entre ramas —que OMEGA-2 reduce a elegir entre F-A, F-B y F-C **si el propietario acepta la propuesta**, sin que la rama CR′ haya sido retirada del procedimiento vigente—, el valor de la potencia de la rama CR′ (0,17–0,56 con los supuestos declarados, y 0,0006 medido en el punto de planificación) y la potencia de H2. Y ninguno de sus umbrales ha sido medido. La banda medida de F-B (0,38–0,93) dice lo mismo por otra vía: **0,887 es el mejor de los escenarios plausibles, no el esperado**, y sus cuatro parámetros los tiene que medir el piloto.
+No se emite «aprobado». Las trece contradicciones de la revisión del propietario, los dieciocho problemas de la fase 3, los dieciséis de la fase 4, los diez de la reconciliación y los diez hallazgos OMEGA están corregidos o explícitamente declarados como parciales, pero el paquete no ha sido revisado por el propietario, quedan las limitaciones del §6 y las decisiones del §11 (**22 puntos**). La documentación es ahora internamente coherente **en los puntos revisados**; eso no la convierte en validada. Tres cosas siguen sin ser defendibles sin datos: la **distribución real de `CR`** —D-26 fija F-B como reclamación y el modelo `normal_ratio` como normativo (D-25), pero ninguno de los dos demuestra que el `CR` del sistema sea normal: `REF-DIST-CR` sigue bloqueado hasta que existan datos reales—, el valor de la **potencia de F-B** (banda 0,38–0,93 con los supuestos declarados, no un valor esperado) y la potencia de H2. La rama CR′ ya no está en el procedimiento vigente; su potencia medida (0,17–0,56 con los supuestos declarados, 0,0006 en el punto de planificación) se conserva como registro del diagnóstico que motivó la decisión. Y ninguno de sus umbrales ha sido medido. La banda medida de F-B (0,38–0,93) dice lo mismo por otra vía: **0,887 es el mejor de los escenarios plausibles, no el esperado**, y sus cuatro parámetros los tiene que medir el piloto.
 
 **No es autorización para programar.** Tras la revisión explícita del propietario, el siguiente paso sería P0 del MVP: medidor, manifiesto y puente, con E10 como primera prueba bloqueante.
 

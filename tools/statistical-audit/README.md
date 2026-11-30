@@ -22,6 +22,32 @@ does not lift:
 
 It is not an implementation of NÉMESIS and it produces no evidence about the system.
 
+## The adopted claim (D-26)
+
+The engine computes planning quantities for the claim the owner adopted on 2026-11-30
+(`DECISION_LOG` DEC-024, `HYPOTHESIS_MATRIX` §2.3):
+
+> **H1: E[CR] > 0.30 AND E[VD] > 10**, intersection–union test, one-sided α = 0.05 **per component**
+> (not split), both components required, with estimates, p-values and one-sided 95 % lower bounds.
+
+What that means for the files here:
+
+- **F-B is the primary claim.** Its tables (`formulations_*`, `fb_minn`, `minn`) are the ones that
+  decide; F-A and F-C (`conj_A`, `conj_B`, `conj_vd035`) are **secondary sensitivity analyses** and
+  can never replace F-B or rescue a primary claim that failed.
+- **`S(0) ≥ 20` is a basal eligibility condition**, fixed before the experiment. Cases that fail it are
+  recorded, identified before confirmatory analysis, excluded from the confirmatory population and
+  counted in the selection report; the published exclusion rate is part of the result. A conditional
+  cell that no campaign entered therefore stays `n = 0` (see below) instead of being replaced.
+- **The adaptive selector does not change the hypothesis.** `branch_prob`, `typeI_grid` and
+  `globalnull` remain as diagnostics of a *scenario*, not as a decision rule: `branch_decision.json`
+  records eligibility, not a switch from `CR` to `CR′`.
+- **n = 41 stays the design reference** (D-17). It is not a guarantee of power: with `SD_CR`, `SD_VD`,
+  `SD_ΔS` and `ρ_c` unmeasured, F-B power is a band, not a number. `normal_ratio` (D-25) is the
+  normative planning model; it is not evidence that the real `CR` is normal. `REF-DIST-CR` is blocked
+  until real data exist, and no value of `SD_CR`, `SD_VD`, `ΔS`, `S(0)` or any correlation is invented
+  anywhere in this directory.
+
 ## Install
 
 Requirements: CPython ≥ 3.10. No paid dependency, no network service.
@@ -48,7 +74,7 @@ python omega_sim.py --quick --sections all
 # compare the published numbers with a fresh run (exit status 1 on discrepancy)
 python check_documents.py
 
-# automated checks of the statistical claims and of the tools (151 tests, ~25 s)
+# automated checks of the statistical claims and of the tools (202 tests, ~30 s)
 python -m unittest discover -s tests -v
 
 # independent reference checks: a different route for each selected claim
@@ -179,6 +205,11 @@ key and nothing is skipped:
 - **anything else** fails as an unclassified field, because a key that is not classified cannot be
   compared and must not be ignored.
 
+`EQUIVALENT` also requires the **exact** numerical stack: `PINNED_ENVIRONMENT` compares `python`,
+`numpy` and `scipy` by string equality against the versions the manifest declares (CPython 3.12.3,
+NumPy 2.5.5, SciPy 1.18.1). A different patch version is refused, not tolerated: a comparator that
+claimed "exact versions" while checking only major and minor would be lying.
+
 A comparison that reports `EQUIVALENT` now means: same experiment, same numerical stack, same structure,
 same counts, statistics within the declared scaled tolerance.
 
@@ -186,13 +217,54 @@ What this proves: **two runs evaluated the same design**. What it does not prove
 the implementation is correct. That is what `reference_checks/` is for, and it covers selected claims
 only; a full second implementation of the engine does not exist.
 
+## The manifest: no block may hide behind the global hash
+
+`results/omega2_manifest.json` hashes **every one of the 31 top-level blocks** of the results file
+individually (`blocks`), states the complete coverage rule (`block_coverage.rule`), lists the hashed
+names and — empty, with its reasons — `block_coverage.excluded` / `EXCLUDED_BLOCKS`. There is no
+exclusion at present. The verifier fails if any of these holds:
+
+- a block exists in the results but appears in neither `BLOCKS` nor `EXCLUDED_BLOCKS` (unclassified);
+- a block is expected but absent from the file, or listed in the manifest but not expected;
+- the manifest's declared hashed/excluded sets differ from the code's;
+- a block's content changed without regenerating the manifest;
+- the cell inventory (1 470 cells, walked with `count()`/`level()`) differs from the file, or a cell
+  violates the two-state contract.
+
+The global body hash is still recorded, but it is no longer used as a substitute for per-block
+transparency: a block that is not named cannot be hidden by a hash over everything.
+
+## Measurement lab (CI)
+
+Two different questions, two different workflows; neither writes to the repository.
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `statistical-audit-fast.yml` | push / PR | suites, smoke run, documents, manifest |
+| `statistical-audit-full.yml` | push / PR | two independent full reproductions (`reproduce (a)` and `(b)`), then `compare_runs.py` against the record |
+| `statistical-audit-benchmark.yml` | `workflow_dispatch` only | one warm-up plus five measured repetitions inside each runner, x64 (`ubuntu-24.04`) and ARM64 (`ubuntu-24.04-arm`) as **separate** jobs |
+
+`collect_metrics.py` turns the raw `time -v` output into `metrics.json`, `metrics.csv`,
+`environment.json`, the original `time.txt` and a step-summary block; it records the commit and
+workflow identities, runner image and CPU, core and cgroup limits, RAM, the exact library versions,
+`pip freeze`, BLAS/thread configuration, wall/ user/ system time, CPU percentage, maximum RSS, page
+faults, context switches and the exit status of every suite. A required measurement that is missing
+is a **failure**, never a silent zero: there is no `|| true` on a timed step and the benchmark mode
+refuses fewer than five repetitions, a missing warm-up, or two different environment identities.
+A battery percentage is not an energy measurement and the collector declares energy as
+`not measured`.
+
+x64 and ARM64 times are **not** compared to each other: they are different machines, and a
+difference between them is not a controlled performance comparison. No self-hosted runner is used,
+and no phone is attached to this workflow.
+
 ## What reproduces what
 
 | Output | Reproduces |
 |---|---|
 | `holm_main_n34`, `holm_sweep` | `HYPOTHESIS_MATRIX` §5.6 (paired t, m = 4) |
 | `conj_A`, `conj_B`, `conj_vd035`, `minn_*` | §5.9 (H1 conjunction, both readings) |
-| `branch_prob`, `typeI_grid`, `globalnull` | §2.4.2 (the adaptive branch) |
+| `branch_prob`, `typeI_grid`, `globalnull` | §2.4.2 (the adaptive branch, a **scenario**: D-26 removed it from the decision) |
 | `formulations_*`, `minn`, `pilot`, `split`, `calibrated`, `bias` | `OMEGA2_STATISTICAL_VALIDITY` §3–§5 |
 | `estimand`, `measure_error`, `measure_error_boundary` | §3.4 and §4.5 (the two estimands, the SD-3 measurement error) |
 | `fb_sensitivity`, `fb_minn` | §4.7 and §11.3 (one-factor-at-a-time bands, two pessimistic joints, F-B minimum size at ρ = 0 and ρ = 0.5) |
@@ -226,12 +298,15 @@ asserted: its values are not the seed-level SD.
 |---|---|
 | `omega_sim.py` | engine: models, estimators, Wilson intervals, cell registry, CLI |
 | `check_documents.py` | document-versus-recomputation checker |
-| `tests/test_statistics.py` | 54 unit tests: Wilson, Holm, t distribution, IUT level with a two-sided Monte Carlo criterion, the zero-variance convention in all three t routines, correlation propagation in both models, minimum-size search, selector mechanism, thresholds, generator prefix, the two estimands, the ratio model's moments, the paired measurement-error identity, the single decision rule of option D, the adaptive correlation inversion with its infeasible-case rejection, and the explicit no-observation cell contract |
-| `tests/test_compare_runs.py` | 59 tests of the comparator on small in-memory documents: identical, integer, float in and out of tolerance, extra and missing field, renamed path, string, null, type change, non-finite values, incomplete and malformed documents, nested structures, the CLI exit codes, and one case per provenance field (seed, replicates, generator, streams, engine hash, level, conventions, sections, stack version, whitelisted platform, body plus provenance together). No simulation is run |
-| `tests/test_verify_manifest.py` | 38 tests on manipulated copies of the recorded run: missing and invented blocks, missing and invented cells, changed denominators, intervals that exclude the estimate, invented `p` in a cell without observations, missing or changed status, missing or inverted `wilson_informative`, gaps in a search trace, stale and incomplete manifests, non-finite values |
+| `collect_metrics.py` | measurement collector: `environment`, `measure`, `benchmark`; parses `time -v`, writes `metrics.json`, `metrics.csv`, `environment.json`, the raw `time.txt` and the step summary; fails on a missing required measurement |
+| `tests/test_collect_metrics.py` | 20 tests on real `time -v` samples and on temporary roots: parsing, missing file, missing environment, failed step, energy declared as not measured, CSV columns, summary, five repetitions with warm-up and median/dispersion/individual values, rejection of four repetitions, of a missing warm-up and of two environment identities |
+| `tests/test_statistics.py` | 69 unit tests: Wilson, Holm, t distribution, IUT level with a two-sided Monte Carlo criterion, the zero-variance convention in all three t routines, correlation propagation in both models, minimum-size search, selector mechanism, thresholds, generator prefix, the two estimands, the ratio model's moments, the paired measurement-error identity, the single decision rule of option D, the adaptive correlation inversion with its infeasible-case rejection, and the explicit no-observation cell contract |
+| `tests/test_compare_runs.py` | 63 tests of the comparator on small in-memory documents: identical, integer, float in and out of tolerance, extra and missing field, renamed path, string, null, type change, non-finite values, incomplete and malformed documents, nested structures, the CLI exit codes, and one case per provenance field (seed, replicates, generator, streams, engine hash, level, conventions, sections, stack version, whitelisted platform, body plus provenance together). No simulation is run |
+| `tests/test_verify_manifest.py` | 39 tests on manipulated copies of the recorded run: missing, invented and unclassified blocks, exclusions declared only in the manifest, missing and invented cells, changed denominators, intervals that exclude the estimate, invented `p` in a cell without observations, missing or changed status, missing or inverted `wilson_informative`, gaps in a search trace, stale and incomplete manifests, non-finite values |
 | `make_manifest.py` | writes `results/omega2_manifest.json`: hashes, versions, seeds, streams, replicate counts and per-cell denominators |
 | `compare_runs.py` | structural comparison of two runs: type, key set, list length, every count exactly, every float within a declared scaled tolerance, non-finite values refused, the worst difference and its path |
-| `verify_manifest.py` | 9 checks against the engine and the results file: engine, results and body hashes, exact block inventory, block hashes, exact cell inventory, cell validity under the two-state contract, minimum-search parameters and consequences, finiteness |
+| `verify_manifest.py` | 9 checks against the engine and the results file: engine, results and body hashes, exact block inventory over all 31 blocks with its declared coverage, block hashes, exact cell inventory, cell validity under the two-state contract, minimum-search parameters and consequences, finiteness |
+| `tests/test_check_documents.py` | 11 tests of the document checker and of its coverage report: a verified value passes, a discrepancy fails, a missing row fails, one number cannot satisfy two checks, and the declared out-of-scope list stays explicit |
 | `reference_checks/` | independent reference implementations and checks (Wilson, Holm, t, zero variance, IUT, adaptive correlation, positive semidefiniteness, integer minimum search, ratio moments, and `engine_min.py`, a second implementation of the published minimum sizes) that never import the engine; see its `README.md` |
 | `results/omega2_results.json` | the record of the run quoted by the documents (carries `script_sha256` and `results_body_sha256`) |
 | `results/omega2_manifest.json` | the manifest of that run: what was executed, with which versions and seeds, and the hash of every published block |

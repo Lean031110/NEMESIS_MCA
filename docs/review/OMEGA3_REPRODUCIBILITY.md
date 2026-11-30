@@ -5,14 +5,29 @@
 Sustituye a la versión del 2026-11-29 en los apartados que aquí se reescriben (A, C, E, F y el
 veredicto); las cifras antiguas quedan sólo donde se identifican como históricas.
 
-**Ronda de cierre del 2026-11-30.** Esta versión añade la ronda que elimina los dos hallazgos concretos
-que seguían abiertos: el **defecto de denominador cero** (OMEGA3-013) y la **comparación de procedencia**
-(OMEGA3-014). Incorpora además una implementación independiente de los mínimos publicados
-(`REF-ENGINE-MIN-1`), regenera el registro completo —nuevos `script_sha256 = 949592f6…` y
-`results_body_sha256 = 0e559279…`— y deja **151 pruebas internas**, **21 de referencia** y **20
-comprobaciones de referencia: 18 superadas, 0 fallidas, 2 pendientes**. Los apartados nuevos o
-reescritos por esta ronda son A.2, D.4, E, F, J y K; el resto se conserva como estado de la ronda
-anterior.
+**Ronda de cierre del 2026-11-30 (primera).** Esa versión añadió la ronda que elimina los dos hallazgos
+concretos que seguían abiertos: el **defecto de denominador cero** (OMEGA3-013) y la **comparación de
+procedencia** (OMEGA3-014). Incorporó además una implementación independiente de los mínimos publicados
+(`REF-ENGINE-MIN-1`), regeneró el registro completo y dejó **151 pruebas internas** por entonces. Los
+apartados nuevos o reescritos por esa ronda son A.2, D.4, E, F, J y K; sus cifras se conservan como
+estado de la ronda anterior, no como el estado vigente.
+
+**Ronda de cierre del 2026-11-30 (segunda, Hito 1 de la auditoría OMEGA-3).** Endurece el contrato del
+motor y la cobertura del manifiesto, fija el comparador a las versiones exactas declaradas y convierte
+GitHub Actions en un laboratorio de medición:
+
+| Cambio | Efecto verificable |
+|---|---|
+| Contrato de celda y de Wilson | `cell()` rechaza tipos no enteros y colisiones de `extra`; `wilson()` exige `0 ≤ k ≤ n`; `n = 0` sigue teniendo una sola representación |
+| Cobertura del manifiesto | de **16** bloques hasheados a **31**: todos los bloques de nivel superior tienen hash individual, `EXCLUDED_BLOCKS` vacío y declarado en el manifiesto |
+| Comparador | `PINNED_ENVIRONMENT` exige **igualdad exacta** con CPython 3.12.3, NumPy 2.5.5 y SciPy 1.18.1, o rechaza la comparación |
+| Control documental | `check_documents.py --coverage-out` publica qué secciones y cifras están verificadas y cuáles quedan fuera con su razón |
+| Laboratorio de medición | `collect_metrics.py` (`metrics.json`, `metrics.csv`, `environment.json`, `time.txt`, resumen de paso) y un workflow de benchmark `workflow_dispatch` con calentamiento, 5 repeticiones y jobs x64/ARM64 separados |
+| Registro regenerado | `script_sha256 = 7f1fb68a…`, `results_body_sha256 = 98cdec2c…`, fichero `61fe6fa2…`, **1 470 celdas** en **31 bloques** |
+| Suites | **202 pruebas internas** (69 estadísticas, 63 del comparador, 39 del manifiesto, 11 del verificador documental, 20 del recolector), **21 de referencia**, **20 comprobaciones: 18 superadas, 0 fallidas, 2 pendientes**, **4 de conformidad** |
+
+Las cifras de esta segunda ronda son las vigentes en los apartados D, E, F, J y K; las de la primera
+ronda se conservan donde se identifican como históricas.
 
 ---
 
@@ -157,7 +172,7 @@ ejecución anterior se usó para afirmar nada sobre este código.
 | [`46490026892`](https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46490026892) | full | pull_request | **éxito** | `reproduce (a)` 165 s, `reproduce (b)` 182 s, `compare` 27 s |
 
 Pasos en verde en **cada** job de reproducción: `Rebuild results from scratch` (motor completo, desde
-cero), `Unit tests, comparator and manifest suites` (151 pruebas), `Independent reference checks`
+cero), `Unit tests, comparator and manifest suites` (202 pruebas), `Independent reference checks`
 (21 pruebas, 20 comprobaciones), `Documents against the fresh JSON` (31 filas / 68 valores),
 `Manifest of the fresh run`, `Verify manifest hashes and parameters` (9/9) y `Compare with the version
 recorded in Git` —este último es el que ahora **también** exige procedencia idéntica—. En el job
@@ -371,10 +386,10 @@ ausencia de observaciones.
 | Categoría | Qué la sostiene aquí |
 |---|---|
 | **REPRODUCIDO ENTRE RUNNERS** | dos jobs independientes sobre `83b1f92` (`46450246338`, `46450227728`) con `compare_runs.py`: cada recuento exacto, cada flotante dentro de 1e-9 escalado |
-| **VERIFICADO POR PRUEBAS INTERNAS** | 151 pruebas en `tests/` (54 estadísticas, 59 del comparador, 38 del manifiesto) y 21 en `reference_checks/` |
+| **VERIFICADO POR PRUEBAS INTERNAS** | 202 pruebas en `tests/` (69 estadísticas, 63 del comparador, 39 del manifiesto, 11 del verificador documental, 20 del recolector de métricas) y 21 en `reference_checks/` |
 | **CONTRASTADO ANALÍTICAMENTE** | 9 comprobaciones de referencia (Wilson k=0, Holm, varianza cero, IUT, PSD, divergencia de la razón…) |
 | **CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE** | 9 comprobaciones (Wilson, t ×2, correlación ×3, búsqueda de mínimos ×2, mínimos publicados ×1) |
-| **PENDIENTE DE VALIDACIÓN EXTERNA** | 2 comprobaciones (`REF-ENGINE-MIN`, `REF-DIST-CR`), los cuatro parámetros del sistema (`SD_CR`, `SD_VD`, `ΔS`, `S(0)`), la elección F-A/F-B/F-C, el intervalo de Fieller, la re-simulación de H2 y de la alternativa B, y todo el comportamiento de NÉMESIS |
+| **PENDIENTE DE VALIDACIÓN EXTERNA** | 2 comprobaciones (`REF-ENGINE-MIN`, `REF-DIST-CR`), los cuatro parámetros del sistema (`SD_CR`, `SD_VD`, `ΔS`, `S(0)`), el intervalo de Fieller, la re-simulación de H2 y de la alternativa B, y todo el comportamiento de NÉMESIS. La elección entre F-A, F-B y F-C **ya no está en esta lista**: D-26 adopta F-B como primaria y deja F-A/F-C como secundarias |
 
 Ninguna afirmación de este documento usa «validado matemáticamente» para describir dos ejecuciones
 equivalentes.
@@ -482,8 +497,8 @@ Sin cambios y **sin recomendar** ejecutar todavía un piloto sobre datos fictici
 
 | # | Tarea | Depende de | Criterio de aceptación |
 |---|---|---|---|
-| 1 | Decidir F-A/F-B/F-C y el selector; registrar la decisión | Propietario | Decisión en `DECISION_LOG`; ninguna cifra cambia sin regeneración |
-| 2 | ~~Corregir las dos celdas de denominador cero y regenerar resultados, manifiesto y hashes~~ **Hecho (2026-11-30, OMEGA3-013)**; queda integrar la rama | Nada | `verify_manifest.py` 9/9, 878 celdas, 2 declaradas sin observaciones; documentos revalidados |
+| 1 | ~~Decidir F-A/F-B/F-C y el selector; registrar la decisión~~ **Hecho (2026-11-30, D-26)**: primaria F-B, `S(0) ≥ 20` como elegibilidad basal, F-A/F-C secundarias. Lo que queda: publicar la tasa de exclusiones en el informe de la campaña y reconciliar los documentos (Hito 2) | Propietario (hecho) | La decisión está en `DECISION_LOG` DEC-024; ningún umbral ni cifra de planificación cambia |
+| 2 | ~~Corregir las dos celdas de denominador cero y regenerar resultados, manifiesto y hashes~~ **Hecho (2026-11-30, OMEGA3-013)**; queda integrar la rama | Nada | `verify_manifest.py` 9/9, 31 bloques con hash individual y 1 470 celdas, 2 declaradas sin observaciones; documentos revalidados |
 | 3 | Escribir la segunda implementación **completa** del motor (persona distinta o revisión independiente) | Nada | `compare_runs.py` entre las dos implementaciones |
 | 4 | Criterios de medición real del objetivo mobile-first (RAM, CPU, latencia, energía, temperatura) **antes** de implementar producto | MVP | Protocolo escrito con instrumentos e intervalos |
 | 5 | Piloto de 5 semillas para `SD_CR`, `SD_VD`, `SD_ΔS`, `ρ_{CR,VD}` y distribución de `S(0)` | Diseño aprobado | Parámetros medidos con IC; replanificación si procede |
@@ -499,7 +514,7 @@ No se implementa el producto NÉMESIS en ninguna de estas tareas.
 | Afirmación | Categoría |
 |---|---|
 | Dos jobs independientes sobre `83b1f92` y sobre `7fab14f` con recuentos exactos, flotantes dentro de 1e-9 escalado y **procedencia idéntica** | **REPRODUCIDO ENTRE RUNNERS** |
-| Comparador estructural con procedencia, manifiesto reforzado, contrato `n = 0`, 151 pruebas internas | **VERIFICADO POR PRUEBAS INTERNAS** |
+| Comparador estructural con procedencia, manifiesto reforzado, contrato `n = 0`, cobertura de los 31 bloques, 202 pruebas internas | **VERIFICADO POR PRUEBAS INTERNAS** |
 | Wilson, Holm, t, varianza cero, IUT, factibilidad de la correlación, semidefinición positiva, divergencia de `E[CR]` | **CONTRASTADO ANALÍTICAMENTE** |
 | Wilson, t, inversión de la correlación, búsqueda de mínimos y **mínimos publicados** (ruta independiente) | **CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE** |
 | Traza completa de los mínimos, normalidad de `CR`, parámetros reales, Fieller, H2, mobile-first medido | **PENDIENTE DE VALIDACIÓN EXTERNA** |
