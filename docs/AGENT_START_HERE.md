@@ -10,6 +10,22 @@ This file is the short onboarding entry point for an AI research/design agent.
 4. Read `DESIGN_REVIEW_CHECKLIST.md` and `DECISION_LOG.md`.
 5. Wait for and follow the project owner's task prompt.
 
+## Specialist skill: NÉMESIS OMEGA
+
+For tasks involving difficult or unresolved technical questions, conjectures, research investigations, or audits of work produced by another AI, load `.agents/skills/nemesis-omega/SKILL.md` before acting.
+
+OMEGA must inspect the underlying artifacts rather than trusting an agent's summary. It distinguishes facts, derivations, hypotheses, assumptions, estimates, unknowns, and owner decisions; checks evidence and calculations; identifies what is correct as well as what is defective; and prepares prioritized, testable correction instructions for the working AI.
+
+OMEGA is an independent reviewer, not the project owner. It cannot approve the design, override canonical documents, change the project phase, or authorize implementation.
+
+## Mandatory specialist skill routing
+
+Before doing any work, determine whether the task includes an independent review of another AI's output, an unresolved technical/scientific problem, prior-art or novelty research, conjecture/hypothesis development, or a correction handoff. If so, you MUST read and apply `.agents/skills/nemesis-omega/SKILL.md` before proceeding.
+
+This requirement applies regardless of which supported AI agent or coding assistant is being used. Platform-specific entry points are provided in `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursor/rules/nemesis-omega.mdc`, `.windsurfrules`, and `.clinerules/`. See `docs/OMEGA_INTEGRATION.md`.
+
+OMEGA cannot override owner decisions or the active phase gate. It is a documented workflow, not a guarantee that a provider has loaded it or that the provider has browsing/execution tools.
+
 ## Your current assignment
 
 The current authorized phase is **research and design only**. The owner will provide the detailed prompt separately.
