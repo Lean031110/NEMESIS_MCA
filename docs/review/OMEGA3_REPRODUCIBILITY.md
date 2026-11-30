@@ -322,6 +322,20 @@ integridad**; no es una prueba de validez estadística, y el docstring lo dice.
 
 No se cerró, fusionó ni marcó como listo ningún PR; no se cambió la visibilidad ni la configuración.
 
+### H.1 Por qué el check `full` de PR #2 aparece en rojo (causa exacta, no estadística)
+
+En `audit/design-corrections-01` los workflows se añadieron en `d9be975` «para que los checks del PR
+puedan ejecutarse», pero esa rama **no contiene** `make_manifest.py`, `verify_manifest.py` ni
+`compare_runs.py`: los tres existen sólo en `fix/omega3-statistical-audit`. El job falla en el paso
+`Manifest of the fresh run` con un error de archivo inexistente, no con una diferencia de resultados
+(ejecución `46451439274`, PR #2, pasos superados hasta `Documents against the fresh JSON`). Se
+comprobó localmente sobre un archivo de esa rama: el directorio tiene `README.md`, `check_documents.py`,
+`omega_sim.py`, `requirements.txt`, `results/` y `tests/`, y no tiene `make_manifest.py`.
+
+Consecuencia para el orden de integración: **PR #8 primero** (aporta el laboratorio completo a la base),
+después PR #2 hacia `main`. No es un fallo del laboratorio ni de la estadística, y no se «arregla»
+duplicando código fuera de su PR: se resuelve integrando #8 en la base, que es decisión del propietario.
+
 ---
 
 ## I. Límites científicos y decisiones que siguen abiertas (fase 9)
@@ -349,7 +363,7 @@ Sin cambios y **sin recomendar** ejecutar todavía un piloto sobre datos fictici
 | 4 | Criterios de medición real del objetivo mobile-first (RAM, CPU, latencia, energía, temperatura) **antes** de implementar producto | MVP | Protocolo escrito con instrumentos e intervalos |
 | 5 | Piloto de 5 semillas para `SD_CR`, `SD_VD`, `SD_ΔS`, `ρ_{CR,VD}` y distribución de `S(0)` | Diseño aprobado | Parámetros medidos con IC; replanificación si procede |
 | 6 | Intervalo de Fieller (o alternativa declarada) | D-23 | Intervalo publicado con su condición de acotación |
-| 7 | Integración de PR #2, #8, #3 y #6 en ese orden | Aprobación | Merges normales, sin force-push |
+| 7 | Integración en el orden **#8 → #2 → #6 → #3 → #4 → #5** | Aprobación | Merges normales, sin force-push |
 
 No se implementa el producto NÉMESIS en ninguna de estas tareas.
 
