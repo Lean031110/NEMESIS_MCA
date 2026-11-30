@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""An independent re-derivation of the fixed-claim minimum sizes.
+"""An independent re-derivation of the complete minimum-size traces.
 
 Nothing here imports `omega_sim.py`.  The model is re-derived from the planning
 documents (`HYPOTHESIS_MATRIX` §2.3, `OMEGA2_STATISTICAL_VALIDITY` §4.5/§11.3),
@@ -11,61 +11,81 @@ not copied from the engine:
     corr(CR_i, VD_i) = rho    the declared planning correlation
     dS_i = CR_i * S0_i        absolute gain
 
-and the three fixed claims are the intersection-union tests:
+and the claims are the intersection-union tests of `OMEGA2` §4.5:
 
     rel   E[CR] > 0.30        one-sided paired t on the CR_i
     abs   E[dS] > 15          one-sided paired t on the dS_i
     vd    E[VD] > 10          one-sided paired t on the VD_i
 
-each at alpha = 0.05, with a formulation rejecting only when every one of its
-clauses rejects.  The power at size n is the fraction of campaigns that reject;
-the *point* minimum is the first n whose point estimate reaches 0.80, and the
-Wilson minimum is a different number (the first n whose lower confidence bound
-does).  Only the point minimum is re-derived here.
+each at alpha = 0.05, a formulation rejecting only when every one of its clauses
+rejects.  The power at size n is the fraction of campaigns that reject.
+
+What this module establishes, and what it does not
+--------------------------------------------------
+It re-simulates **every integer size** of every minimum search that the recorded
+results declare, `n_lo .. n_hi` included, with no window and no gap, and reports
+for each size the number of rejections, the number of replicates, the estimated
+power, its Monte Carlo standard error, its Wilson interval and the difference
+from the engine's recorded estimate.  From those rows it derives two different
+numbers: the point minimum (the first size whose *estimate* reaches the target)
+and the Wilson minimum (the first size whose *lower confidence bound* does).  It
+never reports a single integer as established when the intervals of adjacent
+sizes both contain the target: that crossing interval is what the data support.
+
+Two Monte Carlo estimates of a probability are not an exact reproduction.  The
+comparison of the engine's estimate with the independent one is made in units of
+their combined standard error, with the rule fixed before the trace is seen:
+
+  * every size the engine recorded must agree within ``Z_LIMIT`` combined
+    standard errors (declared in `COMPARISON_RULE`);
+  * the two point minima may differ by at most one size;
+  * a size whose interval still contains the target after the adaptive increase
+    is reported as *unresolved*, never silently rounded to one integer.
+
+Resolution rule (fixed before seeing the trace).  A size starts at
+``BASE_REPS`` replicates; while its 95 % Wilson interval contains the target and
+the replicate count is below ``MAX_REPS``, the count is doubled.  Because the
+generator is seeded once per size and drawn continuously, a doubled run extends
+the previous draws instead of replacing them.
 
 Route differences from the engine, each one a place where a misreading of the
 model would show up as a disagreement:
 
   * the correlated pair is built from its Cholesky factor on two independent
     standard-normal matrices, `VD = rho*CR + sqrt(1-rho^2)*W`, instead of the
-    engine's three named factors W1, W2 and the residual inversion of the
-    adaptive branch.  The declared `corr(CR, VD)` is the same magnitude on a
-    different construction, so agreement is not agreement between two copies;
+    engine's named factors;
   * the one-sided t tail comes from the exact relation between the Student t and
     the incomplete beta function, `P(T > t) = 1/2 I_{df/(df+t^2)}(df/2, 1/2)`,
     computed with `scipy.special.betainc`, not from `scipy.stats.t.sf`;
   * the sample mean and the unbiased variance are computed by an explicit
-    two-pass loop and the linear map is evaluated without the engine's named
-    streams, so the random numbers are unrelated to the engine's;
+    two-pass loop, and the random numbers are unrelated to the engine's;
   * every size gets its own `SeedSequence`, and the replicate count is
-    independent of the engine's, so the comparison of two power curves is a
-    comparison of two Monte Carlo estimates with their own errors.
-
-Why a window and not the whole trace.  The published minimum is a property of a
-Monte Carlo estimate, not of a closed form: at the planning values the power
-curve crosses 0.80 between two adjacent sizes whose estimates differ by less
-than the resolution of 20 000 replicates.  Re-running the whole integer trace
-would cost minutes and would still not resolve the crossing to a single integer,
-so this module recomputes the neighbourhood of the published minimum (the sizes
-around it) and compares the two estimates within their combined Monte Carlo
-standard error.  What that establishes is stated in `checks.py`: the recorded
-minimum is the crossing of an independently generated power curve, to within one
-observation of the resolution.  What it does not establish is that the *whole*
-trace would reproduce, which is why `REF-ENGINE-MIN` stays pending.
+    independent of the engine's.
 
 Usage (from `tools/statistical-audit`):
 
-    python reference_checks/engine_min.py --json results/omega2_results.json
+    # one complete trace, or one shard of it
+    python reference_checks/engine_min.py trace --out /tmp/trace.json
+    python reference_checks/engine_min.py trace --shard 2/8 --out /tmp/shard2.json
+
+    # combine the shards of a parallel run
+    python reference_checks/engine_min.py merge --inputs "/tmp/shard-*.json" \
+        --out reference_checks/engine_min_trace.json
+
+    # read the trace: comparison with the engine, two minima, markdown summary
+    python reference_checks/engine_min.py report \
+        --trace reference_checks/engine_min_trace.json
 """
 
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import math
 import os
 import sys
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 from scipy import special
@@ -79,11 +99,15 @@ ALPHA = 0.05
 TARGET = 0.80
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_JSON = os.path.join(os.path.dirname(HERE), "results", "omega2_results.json")
+DEFAULT_TRACE = os.path.join(HERE, "engine_min_trace.json")
 
-# Own seed and own replicate count: the comparison is between two estimates.
+# Own seed: the comparison is between two independent generators.
 SEED = 20261130
-REPS = 40000
+BASE_REPS = 20000
+MAX_REPS = 160000
 CHUNK = 5000
+CI_Z = 1.959963984540054
 
 # The formulations of OMEGA2 §4.5, as the clauses they require.
 CLAIMS = {
@@ -92,6 +116,24 @@ CLAIMS = {
     "F_C_all3": ("rel", "abs", "vd"),
 }
 
+Z_LIMIT = 4.0
+WILSON_TOLERANCE = 2
+
+COMPARISON_RULE = (
+    "for every size the engine recorded, |p_engine - p_independent| must be at most "
+    f"{Z_LIMIT:g} combined Monte Carlo standard errors; the point minima must differ by "
+    f"at most one size; the Wilson minima must differ by at most {WILSON_TOLERANCE} "
+    "sizes *at the same replicate count*, because a confidence bound is a property "
+    "of the precision and the independent trace doubles its replicates near the "
+    "crossing; sizes whose interval still "
+    "contains the target after the adaptive increase are reported as an interval, "
+    "never as one integer"
+)
+
+
+# ---------------------------------------------------------------------------
+# the independent model
+# ---------------------------------------------------------------------------
 
 def t_sf_betainc(t: np.ndarray, df: int) -> np.ndarray:
     """P(T > t) for a Student t with `df` degrees of freedom.
@@ -138,18 +180,29 @@ def draw(n: int, rho: float, m: int, rng: np.random.Generator) -> Dict[str, np.n
     return {"S0": s0, "CR": cr, "VD": vd, "dS": cr * s0}
 
 
-def power(formulation: str, rho: float, n: int, reps: int = REPS,
-          seed: int = SEED) -> Dict[str, float]:
-    """Independent estimate of the rejection probability of `formulation` at n.
+def wilson(k: int, n: int, z: float = CI_Z) -> Tuple[float, float]:
+    """Wilson score interval of k successes in n trials."""
+    if n <= 0:
+        return 0.0, 1.0
+    p = k / n
+    den = 1.0 + z * z / n
+    centre = (p + z * z / (2.0 * n)) / den
+    half = z * math.sqrt(p * (1.0 - p) / n + z * z / (4.0 * n * n)) / den
+    return max(0.0, centre - half), min(1.0, centre + half)
 
-    Returned with its Monte Carlo standard error, which is what any comparison
-    with the engine has to use: two estimates of a probability near 0.80 at
-    20 000 replicates differ by about 0.003 even when both are right.
-    """
+
+def seed_sequence(n: int, rho: float, formulation: str) -> np.random.SeedSequence:
+    """One seed per (size, correlation, formulation), independent of the engine."""
+    return np.random.SeedSequence(
+        [SEED, n, int(round(rho * 1000)), len(formulation),
+         *[ord(c) for c in formulation]])
+
+
+def power(formulation: str, rho: float, n: int, reps: int = BASE_REPS,
+          seed: int = SEED) -> Dict[str, Any]:
+    """Independent estimate of the rejection probability of `formulation` at n."""
     conds = CLAIMS[formulation]
-    rng = np.random.Generator(np.random.PCG64(
-        np.random.SeedSequence([seed, n, int(round(rho * 1000)),
-                                len(conds), sum(ord(c) for c in formulation)])))
+    rng = np.random.Generator(np.random.PCG64(seed_sequence(n, rho, formulation)))
     rejects = 0
     done = 0
     while done < reps:
@@ -164,134 +217,444 @@ def power(formulation: str, rho: float, n: int, reps: int = REPS,
         rejects += int(ok.sum())
         done += m
     estimate = rejects / reps
-    se = math.sqrt(max(estimate * (1.0 - estimate), 1e-12) / reps)
-    return {"n": n, "k": rejects, "reps": reps, "power": estimate, "se": se}
+    se = math.sqrt(max(estimate * (1.0 - estimate), 0.0) / reps)
+    lo, hi = wilson(rejects, reps)
+    return {"n": n, "k": rejects, "reps": reps, "power": estimate, "se": se,
+            "ci": [lo, hi], "wilson_informative": reps > 0}
 
 
-def minimum_window(formulation: str, rho: float, point: int, half: int = 2,
-                   reps: int = REPS) -> Dict[str, object]:
-    """Power of `formulation` on the sizes `point-half .. point+half`.
+def power_resolved(formulation: str, rho: float, n: int, target: float = TARGET,
+                   base_reps: int = BASE_REPS, max_reps: int = MAX_REPS
+                   ) -> Dict[str, Any]:
+    """`power`, increasing the replicates while the interval contains the target.
 
-    `crossing` is the first size *of that window* whose independent estimate
-    reaches the target; it is not a global minimum and it is not compared with
-    the Wilson size.
+    The rule is fixed before the trace is seen: double the replicates while the
+    95 % Wilson interval contains the target and the count is below `max_reps`.
     """
-    ns = list(range(point - half, point + half + 1))
-    rows = {n: power(formulation, rho, n, reps) for n in ns}
-    crossing: Optional[int] = None
-    for n in ns:
-        if rows[n]["power"] >= TARGET:
-            crossing = n
+    reps = base_reps
+    doublings = 0
+    first: Optional[Dict[str, Any]] = None
+    while True:
+        row = power(formulation, rho, n, reps)
+        if first is None:
+            first = row
+        lo, hi = row["ci"]
+        resolved = not (lo <= target <= hi)
+        if resolved or reps >= max_reps:
             break
-    return {"rows": rows, "ns": ns, "crossing": crossing, "half": half}
+        reps = min(reps * 2, max_reps)
+        doublings += 1
+    # The estimate at the base replicate count is kept: a confidence bound is a
+    # property of the precision, so the Wilson minimum is only comparable with
+    # the engine's at the same number of replicates.  The doubled estimate is
+    # the better one and is reported after it.
+    row["base"] = {"k": first["k"], "reps": first["reps"], "power": first["power"],
+                   "se": first["se"], "ci": first["ci"]}
+    row["doublings"] = doublings
+    row["resolved"] = resolved
+    row["relation"] = ("above" if row["ci"][0] > target
+                       else "below" if row["ci"][1] < target else "unresolved")
+    row["target"] = target
+    return row
 
 
-# (block, key, formulation, rho)
-SEARCHES: Tuple[Tuple[str, str, str, float], ...] = (
-    ("minn", "F_A_abs_vd", "F_A_abs_vd", 0.5),
-    ("fb_minn", "rho0.5", "F_B_rel_vd", 0.5),
-    ("fb_minn", "rho0.0", "F_B_rel_vd", 0.0),
-    ("minn", "F_C_all3", "F_C_all3", 0.5),
-)
+# ---------------------------------------------------------------------------
+# discovery: which minima the recorded results declare
+# ---------------------------------------------------------------------------
 
-# Behaviour of the recorded numbers, not of the model: the two sides of the
-# comparison are 20 000 and 40 000 replicates, so a difference of four combined
-# standard errors is 99.99 % of the noise and still far below the granularity of
-# the published power curve.
-Z_LIMIT = 4.0
+def _walk(node: Any, path: Tuple[str, ...] = ()):
+    if isinstance(node, dict):
+        yield path, node
+        for key, value in node.items():
+            yield from _walk(value, path + (str(key),))
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from _walk(value, path + (str(index),))
 
 
-def compare_recorded(data: Dict[str, object], half: int = 2, reps: int = REPS
-                     ) -> Tuple[List[str], List[str]]:
-    """Compare every recorded minimum with the independent curve.
+def discover_searches(data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Every minimum search the recorded results declare, with no hard-coded list.
 
-    Returns (problems, lines).  `problems` is empty when the recorded minimum is
-    the crossing of the independent curve to within one size and every point of
-    the window agrees within four combined standard errors.
+    A search is a recorded object that carries a point estimate, a trace and the
+    parameters that produced it.  The interval, the target, the replicates, the
+    correlation and the formulation all come from that object: a search added to
+    the engine later is picked up here without touching this module.
+    """
+    found: List[Dict[str, Any]] = []
+    seen: set = set()
+    for path, node in _walk(data):
+        if not path or not isinstance(node.get("trace"), dict):
+            continue
+        params = node.get("params")
+        if not isinstance(params, dict):
+            continue
+        formulation = params.get("formulation")
+        conditions = params.get("conditions")
+        if formulation not in CLAIMS or not isinstance(conditions, list):
+            continue
+        try:
+            n_lo, n_hi = int(params["n_lo"]), int(params["n_hi"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        spec = {
+            "id": "/".join(path),
+            "block": path[0] if path else "",
+            "key": "/".join(path[1:]) if len(path) > 1 else "",
+            "formulation": formulation,
+            "conditions": tuple(conditions),
+            "rho": float(params.get("rho_cr_vd") or 0.0),
+            "n_lo": n_lo,
+            "n_hi": n_hi,
+            "step": int(params.get("step") or 1),
+            "target": float(params.get("target") or TARGET),
+            "alpha": float(params.get("alpha") or ALPHA),
+            "engine_reps": int(params.get("reps") or 0),
+            "point": node.get("point"),
+            "wilson_lower": node.get("wilson_lower"),
+            "trace_sizes": sorted(int(k) for k in node["trace"]),
+        }
+        if spec["conditions"] != CLAIMS[formulation]:
+            raise ValueError(f"{spec['id']}: recorded conditions {spec['conditions']} "
+                             f"are not the clauses of {formulation}")
+        marker = (spec["formulation"], spec["rho"], spec["n_lo"], spec["n_hi"])
+        if marker in seen:
+            continue
+        seen.add(marker)
+        found.append(spec)
+    return found
+
+
+# ---------------------------------------------------------------------------
+# the trace
+# ---------------------------------------------------------------------------
+
+def trace_sizes(spec: Dict[str, Any], shard: Tuple[int, int] = (0, 1),
+                base_reps: int = BASE_REPS, max_reps: int = MAX_REPS) -> Dict[str, Any]:
+    """Every integer size of `n_lo .. n_hi`, or the slice of it for this shard."""
+    index, count = shard
+    sizes: Dict[str, Any] = {}
+    for ordinal, n in enumerate(range(spec["n_lo"], spec["n_hi"] + 1, spec["step"])):
+        if ordinal % count != index:
+            continue
+        row = power_resolved(spec["formulation"], spec["rho"], n, spec["target"],
+                             base_reps, max_reps)
+        sizes[str(n)] = row
+        print(f"  {spec['id']} n={n}: {row['power']:.4f} "
+              f"[{row['ci'][0]:.4f}, {row['ci'][1]:.4f}] reps={row['reps']}",
+              flush=True)
+    return sizes
+
+
+def trace(specs: Sequence[Dict[str, Any]], shard: Tuple[int, int] = (1, 1),
+          base_reps: int = BASE_REPS, max_reps: int = MAX_REPS) -> Dict[str, Any]:
+    index, count = shard
+    out: Dict[str, Any] = {
+        "schema": "nemesis.statistical-audit.engine-min-trace/1",
+        "route": ("independent re-derivation: Cholesky pair, incomplete-beta tail, "
+                  "two-pass variance, own seeds and own replicate counts"),
+        "seed": SEED,
+        "base_reps": base_reps,
+        "max_reps": max_reps,
+        "target": TARGET,
+        "comparison_rule": COMPARISON_RULE,
+        "shard": {"index": index, "count": count},
+        "searches": {},
+    }
+    for spec in specs:
+        print(f"tracing {spec['id']} ({spec['n_lo']}..{spec['n_hi']})", flush=True)
+        sizes = trace_sizes(spec, (index, count), base_reps, max_reps)
+        if sizes:
+            out["searches"][spec["id"]] = {"search": spec, "sizes": sizes}
+    return out
+
+
+def merge(parts: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """Combine shards of the same run into one trace."""
+    if not parts:
+        raise ValueError("no shards to merge")
+    base = dict(parts[0])
+    base["shards"] = [dict(part["shard"]) for part in parts]
+    sizes: Dict[str, Dict[str, Any]] = {}
+    for part in parts:
+        for sid, entry in part.get("searches", {}).items():
+            target = sizes.setdefault(sid, {"search": entry["search"], "sizes": {}})
+            for n, row in entry["sizes"].items():
+                if n in target["sizes"]:
+                    raise ValueError(f"{sid}: size {n} appears in two shards")
+                target["sizes"][n] = row
+    base["searches"] = sizes
+    base.pop("shard", None)
+    return base
+
+
+# ---------------------------------------------------------------------------
+# the two minima
+# ---------------------------------------------------------------------------
+
+def minima(entry: Dict[str, Any]) -> Dict[str, Any]:
+    """Point minimum, Wilson minimum and the interval the data support."""
+    sizes = entry["sizes"]
+    target = entry["search"]["target"]
+    order = sorted(sizes, key=int)
+    point = next((int(n) for n in order if sizes[n]["power"] >= target), None)
+    bound = next((int(n) for n in order if sizes[n]["ci"][0] >= target), None)
+    bound_base = next((int(n) for n in order
+                       if sizes[n]["base"]["ci"][0] >= target), None)
+    point_base = next((int(n) for n in order if sizes[n]["base"]["power"] >= target), None)
+    unresolved = [int(n) for n in order if sizes[n]["relation"] == "unresolved"]
+    crossing = None
+    if point is not None:
+        i = order.index(str(point))
+        crossing = [int(order[max(0, i - 1)]), int(order[min(len(order) - 1, i + 1)])]
+    # Every size below the point minimum must be below the target: a curve that
+    # is not monotone in the estimate has no single crossing, and saying so is
+    # better than publishing the first local excursion.
+    inversions = [int(n) for n in order
+                  if point is not None and int(n) < point and sizes[n]["power"] >= target]
+    return {"point": point, "wilson": bound,
+            "point_base": point_base, "wilson_base": bound_base,
+            "unresolved": unresolved,
+            "crossing_neighbourhood": crossing, "inversions": inversions,
+            "sizes_covered": len(order),
+            "first": int(order[0]) if order else None,
+            "last": int(order[-1]) if order else None}
+
+
+# ---------------------------------------------------------------------------
+# comparison with the engine
+# ---------------------------------------------------------------------------
+
+def engine_cells(data: Dict[str, Any], spec: Dict[str, Any]) -> Dict[str, Any]:
+    node: Any = data
+    for part in spec["id"].split("/"):
+        if not isinstance(node, dict) or part not in node:
+            return {}
+        node = node[part]
+    return node.get("trace") or {}
+
+
+def compare(data: Dict[str, Any], trace_doc: Dict[str, Any]) -> Tuple[List[str], List[str]]:
+    """Compare every recorded minimum with the independent trace.
+
+    Returns (problems, lines).  `problems` is empty when the trace covers every
+    declared search and every integer size of its interval, every size the engine
+    recorded agrees within `Z_LIMIT` combined standard errors, the point minima
+    differ by at most one size, and no size has an inversion below the minimum.
     """
     problems: List[str] = []
     lines: List[str] = []
-    for block, key, formulation, rho in SEARCHES:
-        entry = (data.get(block) or {}).get(key)
-        if not isinstance(entry, dict) or not isinstance(entry.get("point"), int):
-            problems.append(f"{block}/{key}: no recorded point estimate")
+    specs = {spec["id"]: spec for spec in discover_searches(data)}
+    traced = trace_doc.get("searches") or {}
+    for sid, spec in specs.items():
+        entry = traced.get(sid)
+        if not entry:
+            problems.append(f"{sid}: the trace has no row for this declared search")
             continue
-        point = int(entry["point"])
-        trace = entry.get("trace") or {}
-        window = minimum_window(formulation, rho, point, half, reps)
-        rows = window["rows"]
-        if point not in rows:
-            problems.append(f"{block}/{key}: the window does not contain {point}")
+        planned = list(range(spec["n_lo"], spec["n_hi"] + 1, spec["step"]))
+        missing = [n for n in planned if str(n) not in entry["sizes"]]
+        if missing:
+            problems.append(f"{sid}: {len(missing)} size(s) not re-simulated, "
+                            f"first {missing[0]}")
             continue
+        result = minima(entry)
+        if result["inversions"]:
+            problems.append(f"{sid}: sizes below the point minimum already reach the "
+                            f"target: {result['inversions'][:5]}")
+        if spec["point"] is not None and result["point"] is not None \
+                and abs(int(spec["point"]) - result["point"]) > 1:
+            problems.append(f"{sid}: independent point minimum {result['point']} is more "
+                            f"than one size from the recorded {spec['point']}")
+        if isinstance(spec["wilson_lower"], int) and result["wilson_base"] is not None \
+                and abs(spec["wilson_lower"] - result["wilson_base"]) > WILSON_TOLERANCE:
+            problems.append(f"{sid}: independent Wilson minimum at the base replicate "
+                            f"count {result['wilson_base']} is more than "
+                            f"{WILSON_TOLERANCE} sizes from the recorded "
+                            f"{spec['wilson_lower']}")
 
-        # 1. every size of the window agrees within the combined Monte Carlo error
-        worst_z, worst_n = 0.0, point
-        for n in window["ns"]:
-            cell = trace.get(str(n))
-            if not isinstance(cell, dict) or cell.get("p") is None:
-                problems.append(f"{block}/{key}: the trace has no estimate at n={n}")
+        cells = engine_cells(data, spec)
+        worst_z, worst_n, compared = 0.0, None, 0
+        for n, cell in sorted(cells.items(), key=lambda kv: int(kv[0])):
+            row = entry["sizes"].get(n)
+            if row is None:
                 continue
-            engine_p = float(cell["p"])
-            engine_se = math.sqrt(max(engine_p * (1.0 - engine_p), 1e-12) / int(cell["n"]))
-            combined = math.hypot(engine_se, rows[n]["se"])
-            z = abs(engine_p - rows[n]["power"]) / combined if combined else 0.0
+            if cell.get("p") is None or not cell.get("n"):
+                problems.append(f"{sid}: the engine cell at n={n} has no estimate")
+                continue
+            engine_p, engine_n = float(cell["p"]), int(cell["n"])
+            engine_se = math.sqrt(max(engine_p * (1.0 - engine_p), 1e-12) / engine_n)
+            combined = math.hypot(engine_se, row["se"])
+            z = abs(engine_p - row["power"]) / combined if combined else 0.0
+            compared += 1
             if z > worst_z:
-                worst_z, worst_n = z, n
-        if worst_z > Z_LIMIT:
-            problems.append(f"{block}/{key}: largest disagreement is {worst_z:.2f} "
-                            f"combined SE at n={worst_n} (> {Z_LIMIT:g})")
-
-        # 2. the recorded point is the crossing of the independent curve, to one size
-        crossing = window["crossing"]
-        if crossing is None:
-            problems.append(f"{block}/{key}: the independent curve does not reach "
-                            f"{TARGET} within +-{half} of {point}")
-        elif abs(crossing - point) > 1:
-            problems.append(f"{block}/{key}: independent crossing {crossing} is more "
-                            f"than one size from the recorded {point}")
-
-        # 3. the point minimum is not the Wilson minimum: at the point the lower
-        #    confidence bound is still below the target, and the recorded Wilson
-        #    size is the first n whose bound is not.
-        cell = trace.get(str(point))
-        if not isinstance(cell, dict) or "p" not in cell:
-            problems.append(f"{block}/{key}: the trace has no cell at the recorded "
-                            f"point {point}")
-            continue
-        wilson = cell.get("wilson") or [0.0, 0.0]
-        if not (isinstance(wilson[0], (int, float)) and wilson[0] < TARGET):
-            problems.append(f"{block}/{key}: the point estimate at n={point} also has "
-                            f"a lower bound >= {TARGET}, so the two minima are confused")
-        wilson_n = entry.get("wilson_lower")
-        if isinstance(wilson_n, int):
-            bound = (trace.get(str(wilson_n)) or {}).get("wilson") or [0.0, 0.0]
-            if not (isinstance(bound[0], (int, float)) and bound[0] >= TARGET):
-                problems.append(f"{block}/{key}: the recorded Wilson size {wilson_n} "
-                                "does not carry a lower bound at the target")
-
+                worst_z, worst_n = z, int(n)
+            if z > Z_LIMIT:
+                problems.append(f"{sid}: n={n} engine {engine_p:.4f} independent "
+                                f"{row['power']:.4f} = {z:.2f} combined SE (> {Z_LIMIT:g})")
         lines.append(
-            f"{block}/{key} (rho={rho}): point {point}, engine {float(cell['p']):.4f}, "
-            f"independent {rows[point]['power']:.4f} +- {rows[point]['se']:.4f}, "
-            f"crossing {crossing}, worst disagreement {worst_z:.2f} combined SE, "
-            f"Wilson size {wilson_n}")
+            f"{sid} (rho={spec['rho']}): {result['sizes_covered']} sizes "
+            f"{result['first']}..{result['last']}; point {spec['point']} -> "
+            f"{result['point']}; Wilson {spec['wilson_lower']} -> "
+            f"{result['wilson_base']} at the base count, {result['wilson']} with the "
+            f"increased count; worst disagreement {worst_z:.2f} combined SE"
+            + (f" at n={worst_n}" if worst_n else "")
+            + f" over {compared} comparable size(s)")
+        if result["unresolved"]:
+            lines.append(f"    unresolved at {result['unresolved']} "
+                         "(the interval still contains the target)")
     return problems, lines
+
+
+# ---------------------------------------------------------------------------
+# report
+# ---------------------------------------------------------------------------
+
+def markdown(trace_doc: Dict[str, Any], data: Dict[str, Any],
+             problems: Sequence[str], lines: Sequence[str]) -> str:
+    out = ["# Independent re-derivation of the minimum sizes", "",
+           f"- seeds: {trace_doc.get('seed')}, base replicates "
+           f"{trace_doc.get('base_reps')}, maximum {trace_doc.get('max_reps')}",
+           f"- target: {trace_doc.get('target')}",
+           f"- comparison rule: {trace_doc.get('comparison_rule')}",
+           "", "| search | rho | sizes | recorded point | independent point | "
+           "recorded Wilson | independent Wilson (base / resolved) | unresolved | worst z |",
+           "|---|---:|---:|---:|---:|---:|---:|---|---:|"]
+    specs = {spec["id"]: spec for spec in discover_searches(data)}
+    for sid, spec in specs.items():
+        entry = (trace_doc.get("searches") or {}).get(sid)
+        if not entry:
+            out.append(f"| {sid} | {spec['rho']} | 0 | {spec['point']} | — | "
+                       f"{spec['wilson_lower']} | — | — | — |")
+            continue
+        result = minima(entry)
+        worst = 0.0
+        cells = engine_cells(data, spec)
+        for n, cell in cells.items():
+            row = entry["sizes"].get(n)
+            if row is None or cell.get("p") is None or not cell.get("n"):
+                continue
+            engine_p, engine_n = float(cell["p"]), int(cell["n"])
+            engine_se = math.sqrt(max(engine_p * (1.0 - engine_p), 1e-12) / engine_n)
+            combined = math.hypot(engine_se, row["se"])
+            worst = max(worst, abs(engine_p - row["power"]) / combined if combined else 0.0)
+        out.append(f"| {sid} | {spec['rho']} | {result['sizes_covered']} "
+                   f"({result['first']}..{result['last']}) | {spec['point']} | "
+                   f"{result['point']} | {spec['wilson_lower']} | "
+                   f"{result['wilson_base']} / {result['wilson']} | "
+                   f"{result['unresolved'] or '—'} | {worst:.2f} |")
+    out += ["", "## Result", ""]
+    out += ["- ok: " + line for line in lines]
+    out += ["- FAIL: " + problem for problem in problems]
+    out += ["", f"{len(problems)} problem(s)."]
+    return "\n".join(out) + "\n"
+
+
+def report(trace_doc: Dict[str, Any], data: Dict[str, Any],
+           markdown_out: Optional[str] = None) -> int:
+    problems, lines = compare(data, trace_doc)
+    for line in lines:
+        print("ok    " + line)
+    for problem in problems:
+        print("FAIL  " + problem)
+    print(f"\n{len(problems)} problem(s)")
+    if markdown_out:
+        with open(markdown_out, "w", encoding="utf-8") as fh:
+            fh.write(markdown(trace_doc, data, problems, lines))
+        print(f"wrote {markdown_out}")
+    return 1 if problems else 0
+
+
+def load(path: str) -> Dict[str, Any]:
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def default_searches(path: str = DEFAULT_JSON) -> List[Dict[str, Any]]:
+    return discover_searches(load(path))
+
+
+def compare_recorded(data: Dict[str, Any],
+                     trace_path: str = DEFAULT_TRACE) -> Tuple[List[str], List[str]]:
+    """Compare the recorded minima with the committed independent trace.
+
+    Used by `checks.py`.  The full re-simulation is not repeated inside every
+    check run: it is produced by `statistical-audit-trace.yml` (and by the
+    `trace` subcommand), committed as evidence and verified here, so the check
+    is cheap and the evidence is complete.
+    """
+    if not os.path.exists(trace_path):
+        return ([f"the independent trace {os.path.basename(trace_path)} is absent: "
+                 "REF-ENGINE-MIN cannot be claimed"], [])
+    return compare(data, load(trace_path))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--json", default=os.path.join(os.path.dirname(HERE), "results",
-                                                   "omega2_results.json"))
+    sub = ap.add_subparsers(dest="command", required=True)
+
+    tr = sub.add_parser("trace", help="re-simulate every size of every search")
+    tr.add_argument("--json", default=DEFAULT_JSON)
+    tr.add_argument("--out", required=True)
+    tr.add_argument("--shard", default="1/1",
+                    help="i/n: simulate every n-th size, offset i (0-based)")
+    tr.add_argument("--base-reps", type=int, default=BASE_REPS)
+    tr.add_argument("--max-reps", type=int, default=MAX_REPS)
+    tr.add_argument("--only", default=None,
+                    help="comma-separated search ids to trace")
+
+    mg = sub.add_parser("merge", help="combine the shards of one trace")
+    mg.add_argument("--inputs", required=True, nargs="+")
+    mg.add_argument("--out", required=True)
+
+    cv = sub.add_parser("coverage", help="verify a trace covers another trace exactly")
+    cv.add_argument("--trace", required=True)
+    cv.add_argument("--reference", default=DEFAULT_TRACE)
+
+    rp = sub.add_parser("report", help="compare a trace with the recorded results")
+    rp.add_argument("--trace", default=DEFAULT_TRACE)
+    rp.add_argument("--json", default=DEFAULT_JSON)
+    rp.add_argument("--markdown", default=None)
+
     a = ap.parse_args(argv)
-    with open(a.json, encoding="utf-8") as fh:
-        data = json.load(fh)
-    problems, lines = compare_recorded(data)
-    for line in lines:
-        print("ok    " + line)
-    for problem in problems:
-        print("FAIL  " + problem)
-    print(f"\n{len(SEARCHES)} recorded minima; {len(problems)} problem(s)")
-    return 1 if problems else 0
+    if a.command == "trace":
+        index, count = (int(part) for part in a.shard.split("/"))
+        if not 0 <= index < count:
+            raise SystemExit(f"bad shard {a.shard}")
+        specs = default_searches(a.json)
+        if a.only:
+            wanted = set(a.only.split(","))
+            specs = [spec for spec in specs if spec["id"] in wanted]
+        doc = trace(specs, (index, count), a.base_reps, a.max_reps)
+        os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+        with open(a.out, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, sort_keys=True, separators=(",", ":"))
+        print(f"wrote {a.out}")
+        return 0
+    if a.command == "merge":
+        paths: List[str] = []
+        for pattern in a.inputs:
+            matched = sorted(glob.glob(pattern))
+            paths.extend(matched or [pattern])
+        doc = merge([load(path) for path in paths])
+        with open(a.out, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, sort_keys=True, separators=(",", ":"))
+        print(f"wrote {a.out} from {len(paths)} shard(s)")
+        return 0
+    if a.command == "coverage":
+        mine, reference = load(a.trace), load(a.reference)
+        problems: List[str] = []
+        for sid, entry in (reference.get("searches") or {}).items():
+            got = set((mine.get("searches") or {}).get(sid, {}).get("sizes", {}))
+            want = set(entry["sizes"])
+            if got != want:
+                missing = sorted(want - got, key=int)
+                problems.append(f"{sid}: covers {len(got)} of {len(want)} sizes"
+                                + (f", first missing {missing[0]}" if missing else ""))
+        for problem in problems:
+            print("FAIL  " + problem)
+        print(f"{len(problems)} coverage problem(s)")
+        return 1 if problems else 0
+    return report(load(a.trace), load(a.json), a.markdown)
 
 
 if __name__ == "__main__":

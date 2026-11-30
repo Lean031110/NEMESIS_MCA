@@ -21,6 +21,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -157,22 +158,65 @@ class TestEngineMinimum(unittest.TestCase):
         large = emin.power("F_B_rel_vd", 0.5, 40, reps=4000)
         self.assertLess(small["power"], large["power"])
 
-    def test_a_window_carries_its_standard_error(self):
-        window = emin.minimum_window("F_B_rel_vd", 0.5, 33, half=1, reps=4000)
-        self.assertEqual(window["ns"], [32, 33, 34])
-        for n in window["ns"]:
-            self.assertGreater(window["rows"][n]["se"], 0.0)
+    def test_a_row_carries_its_standard_error_and_its_interval(self):
+        row = emin.power("F_B_rel_vd", 0.5, 33, reps=4000)
+        self.assertGreater(row["se"], 0.0)
+        self.assertLessEqual(row["ci"][0], row["power"])
+        self.assertLessEqual(row["power"], row["ci"][1])
+        lo, hi = emin.wilson(5, 10)
+        self.assertAlmostEqual(lo, 0.2366, places=4)
+        self.assertAlmostEqual(hi, 0.7634, places=4)
 
-    def test_the_recorded_minima_pass(self):
+    def test_a_size_is_resolved_only_when_its_interval_leaves_the_target(self):
+        # 4 000 replicates are not enough to separate 0.80 from 0.80; the rule
+        # doubles until the interval leaves the target or the cap is reached.
+        row = emin.power_resolved("F_B_rel_vd", 0.5, 33, base_reps=4000, max_reps=16000)
+        self.assertGreaterEqual(row["doublings"], 1)
+        self.assertLessEqual(row["reps"], 16000)
+        self.assertIn(row["relation"], ("above", "below", "unresolved"))
+        self.assertEqual(row["resolved"], row["relation"] != "unresolved")
+
+    def test_every_search_is_discovered_from_the_results(self):
         import json
         path = os.path.join(PARENT, "results", "omega2_results.json")
         if not os.path.exists(path):
             self.skipTest("recorded results are not present")
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
-        problems, lines = emin.compare_recorded(data)
+        specs = emin.discover_searches(data)
+        self.assertEqual(len(specs), 5, [s["id"] for s in specs])
+        for spec in specs:
+            self.assertLess(spec["n_lo"], spec["n_hi"])
+            self.assertEqual(spec["conditions"], emin.CLAIMS[spec["formulation"]])
+        # A search that nobody listed in this module is still picked up.
+        data["future_block"] = {"rho9": {"point": 50, "wilson_lower": 52,
+                                          "trace": {"50": {"p": 0.8}},
+                                          "params": {"formulation": "F_C_all3",
+                                                     "conditions": ["rel", "abs", "vd"],
+                                                     "n_lo": 40, "n_hi": 60,
+                                                     "rho_cr_vd": 0.9, "step": 1,
+                                                     "reps": 20000, "target": 0.8}}}
+        ids = [spec["id"] for spec in emin.discover_searches(data)]
+        self.assertIn("future_block/rho9", ids)
+
+    def test_the_committed_trace_covers_every_size_and_passes(self):
+        import json
+        path = os.path.join(PARENT, "results", "omega2_results.json")
+        if not os.path.exists(path):
+            self.skipTest("recorded results are not present")
+        if not os.path.exists(emin.DEFAULT_TRACE):
+            self.skipTest("the independent trace is not present")
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        trace = emin.load(emin.DEFAULT_TRACE)
+        problems, lines = emin.compare(data, trace)
         self.assertEqual(problems, [], lines)
-        self.assertEqual(len(lines), 4)
+        for spec in emin.discover_searches(data):
+            entry = trace["searches"][spec["id"]]
+            planned = set(range(spec["n_lo"], spec["n_hi"] + 1, spec["step"]))
+            self.assertEqual({int(n) for n in entry["sizes"]}, planned)
+        self.assertEqual(len(lines), 5 + sum(
+            1 for line in lines if line.startswith("    unresolved")))
 
     def test_a_shifted_point_is_refused(self):
         import json
@@ -184,6 +228,38 @@ class TestEngineMinimum(unittest.TestCase):
         data["fb_minn"]["rho0.5"]["point"] = 44
         problems, _lines = emin.compare_recorded(data)
         self.assertTrue(any("rho0.5" in p for p in problems), problems)
+
+    def test_a_shard_missing_a_size_fails_the_coverage_check(self):
+        import json
+        if not os.path.exists(emin.DEFAULT_TRACE):
+            self.skipTest("the independent trace is not present")
+        trace = emin.load(emin.DEFAULT_TRACE)
+        sid = "minn/F_C_all3"
+        victim = sorted(trace["searches"][sid]["sizes"], key=int)[0]
+        del trace["searches"][sid]["sizes"][victim]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "merged.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(trace, fh)
+            code = emin.main(["coverage", "--trace", path,
+                              "--reference", emin.DEFAULT_TRACE])
+        self.assertEqual(code, 1)
+
+    def test_a_trace_with_a_gap_is_refused(self):
+        import json
+        path = os.path.join(PARENT, "results", "omega2_results.json")
+        if not os.path.exists(path):
+            self.skipTest("recorded results are not present")
+        if not os.path.exists(emin.DEFAULT_TRACE):
+            self.skipTest("the independent trace is not present")
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        trace = emin.load(emin.DEFAULT_TRACE)
+        sid = "minn/F_A_abs_vd"
+        victim = sorted(trace["searches"][sid]["sizes"], key=int)[len(trace["searches"][sid]["sizes"]) // 2]
+        del trace["searches"][sid]["sizes"][victim]
+        problems, _lines = emin.compare(data, trace)
+        self.assertTrue(any("not re-simulated" in p for p in problems), problems)
 
 
 class TestReferenceMath(unittest.TestCase):

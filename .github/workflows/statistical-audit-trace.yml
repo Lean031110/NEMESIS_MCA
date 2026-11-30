@@ -1,0 +1,164 @@
+name: statistical-audit-trace
+
+# Independent re-derivation of the COMPLETE minimum-size traces (REF-ENGINE-MIN).
+#
+# Authorised by DEC-022 / D-24 and limited to the statistical-audit tooling.
+# This workflow does not test the product and does not publish product claims.
+#
+# Why it is separate from statistical-audit-fast.yml / -full.yml: it is a
+# computation, not a correctness gate.  It re-simulates every integer size of
+# every minimum search the recorded results declare (`n_lo .. n_hi`, no window
+# and no gap) with `reference_checks/engine_min.py`, sharded over independent
+# jobs, merges the shards into one trace, compares that trace with the engine's
+# recorded estimates using the rule declared in the module, and publishes both
+# the trace and a readable report as artefacts.  The fast workflow only verifies
+# the committed trace against the recorded results, which is cheap.
+#
+# The committed trace (`reference_checks/engine_min_trace.json`) is the recorded
+# run of this workflow; a run here regenerates it from scratch, so the evidence
+# can be reproduced rather than trusted.
+#
+# No timing metrics are collected here: this job measures a statistical
+# computation, and its cost is not a claim about the system.  The laboratory
+# metrics (`metrics.json`, `environment.json`, `time.txt`) belong to the audit
+# workflows, where a missing measurement means a failed job.
+
+on:
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: "Number of parallel shards"
+        required: false
+        default: "8"
+      base_reps:
+        description: "Base replicates per size"
+        required: false
+        default: "20000"
+      max_reps:
+        description: "Maximum replicates for an unresolved crossing"
+        required: false
+        default: "160000"
+  push:
+    branches:
+      - fix/omega3-statistical-audit
+      - audit/design-corrections-01
+    paths:
+      - "tools/statistical-audit/reference_checks/engine_min.py"
+      - "tools/statistical-audit/results/omega2_results.json"
+      - ".github/workflows/statistical-audit-trace.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: tools/statistical-audit
+
+jobs:
+  trace:
+    name: trace (shard ${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      TRACE: ${{ github.workspace }}/ci-artifacts/trace
+      SHARDS: ${{ github.event.inputs.shards || '8' }}
+      BASE_REPS: ${{ github.event.inputs.base_reps || '20000' }}
+      MAX_REPS: ${{ github.event.inputs.max_reps || '160000' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12.3
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # actions/setup-python v7
+        with:
+          python-version: "3.12.3"
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Re-simulate this shard of every size
+        run: |
+          mkdir -p "$TRACE"
+          # The shard count is an input; when a shard index is outside the
+          # requested count its slice is empty and only the report notices.
+          python reference_checks/engine_min.py trace \
+            --shard "${{ matrix.shard }}/$SHARDS" \
+            --base-reps "$BASE_REPS" --max-reps "$MAX_REPS" \
+            --out "$TRACE/shard-${{ matrix.shard }}.json"
+
+      - name: Upload the shard
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # actions/upload-artifact v7
+        with:
+          name: engine-min-trace-shard-${{ matrix.shard }}-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ github.workspace }}/ci-artifacts/trace/shard-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 90
+
+  report:
+    name: merge and report the whole trace
+    needs: trace
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TRACE: ${{ github.workspace }}/ci-artifacts/trace
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12.3
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # actions/setup-python v7
+        with:
+          python-version: "3.12.3"
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download every shard
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # actions/download-artifact v8
+        with:
+          pattern: engine-min-trace-shard-*-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ github.workspace }}/ci-artifacts/trace
+
+      - name: Merge the shards
+        run: |
+          mkdir -p "$TRACE/merged"
+          python reference_checks/engine_min.py merge \
+            --inputs "$TRACE"/shard-*.json \
+            --out "$TRACE/merged/engine_min_trace.json"
+          # The merged trace must cover the committed one exactly: a shard that
+          # failed to upload would otherwise leave a hole that the comparison
+          # reports, so this is only a first guard on the merge itself.
+          python reference_checks/engine_min.py coverage \
+            --trace "$TRACE/merged/engine_min_trace.json" \
+            --reference reference_checks/engine_min_trace.json
+
+      - name: Compare the whole trace with the recorded results
+        id: compare
+        run: |
+          python reference_checks/engine_min.py report \
+            --trace "$TRACE/merged/engine_min_trace.json" \
+            --json results/omega2_results.json \
+            --markdown "$TRACE/merged/ENGINE_MIN_TRACE.md"
+          cat "$TRACE/merged/ENGINE_MIN_TRACE.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the merged trace and the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # actions/upload-artifact v7
+        with:
+          name: engine-min-trace-${{ github.sha }}-${{ github.run_id }}
+          path: |
+            ${{ github.workspace }}/ci-artifacts/trace/merged
+          if-no-files-found: error
+          retention-days: 90
