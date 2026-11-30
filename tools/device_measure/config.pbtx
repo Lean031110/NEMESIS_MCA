@@ -1,0 +1,128 @@
+# Perfetto trace configuration for the Android measurement protocol.
+# See docs/experiments/ANDROID_MEASUREMENT_PROTOCOL.md §1-§2.
+#
+# Kept in the repository on purpose: the configuration is part of the measurement,
+# so it is versioned with the results instead of being typed into a UI.
+#
+# Usage:
+#   adb shell "cat /data/local/tmp/config.pbtx | perfetto --txt -c - -o /data/misc/perfetto-traces/run.perfetto-trace"
+
+buffers: {
+  size_kb: 32768
+  fill_policy: RING_BUFFER
+}
+buffers: {
+  size_kb: 4096
+  fill_policy: RING_BUFFER
+}
+# Enough for a 20-minute sustained run at the default sampling rates; a longer
+# run needs a larger ring buffer or --duration limits, not a different config.
+duration_ms: 1800000
+max_file_size_bytes: 268435456
+flush_period_ms: 5000
+write_into_file: true
+file_write_period_ms: 1000
+
+data_sources: {
+  config {
+    name: "linux.ftrace"
+    ftrace_config {
+      ftrace_events: "sched/sched_switch"
+      ftrace_events: "sched/sched_wakeup"
+      ftrace_events: "sched/sched_waking"
+      ftrace_events: "power/cpu_frequency"
+      ftrace_events: "power/cpu_idle"
+      ftrace_events: "power/suspend_resume"
+      ftrace_events: "task/task_newtask"
+      ftrace_events: "task/task_rename"
+      ftrace_events: "binder/binder_transaction_received"
+      atrace_categories: "sched"
+      atrace_categories: "freq"
+      atrace_categories: "idle"
+      atrace_categories: "binder_driver"
+      atrace_categories: "memory"
+      atrace_categories: "am"
+      atrace_categories: "wm"
+      atrace_apps: "*"
+      buffer_size_kb: 16384
+      drain_period_ms: 250
+    }
+  }
+}
+
+# Battery counters: whole-device current and charge. Available on most devices
+# since Android 10; it is NOT per-process power.
+data_sources: {
+  config {
+    name: "android.power"
+    android_power_config {
+      battery_poll_ms: 1000
+      battery_counters: {
+        name: "batt.charge_uah"
+        unit: "uAh"
+      }
+      battery_counters: {
+        name: "batt.current_ua"
+        unit: "uA"
+      }
+      battery_counters: {
+        name: "batt.voltage_uv"
+        unit: "uV"
+      }
+    }
+  }
+}
+
+# Power rails (ODPM). Requires dedicated hardware and the IPowerStats HAL: on
+# devices without it the data source produces no counters and the run records
+# `available: false` with that reason -- it is never reported as zero energy.
+data_sources: {
+  config {
+    name: "android.power"
+    android_power_config {
+      battery_poll_ms: 1000
+      collect_power_rails: true
+    }
+  }
+}
+
+data_sources: {
+  config {
+    name: "android.sys_stats"
+    sys_stats_config {
+      meminfo_period_ms: 1000
+      meminfo_counters: MEMINFO_MEM_TOTAL
+      meminfo_counters: MEMINFO_MEM_FREE
+      meminfo_counters: MEMINFO_MEM_AVAILABLE
+      meminfo_counters: MEMINFO_ACTIVE
+      meminfo_counters: MEMINFO_ACTIVE_ANON
+      vmstat_period_ms: 1000
+      vmstat_counters: VMSTAT_PGFAULT
+      vmstat_counters: VMSTAT_PGMAJFAULT
+      stat_period_ms: 1000
+      stat_counters: STAT_CPU_TIMES
+      stat_counters: STAT_FORK_COUNT
+    }
+  }
+}
+
+data_sources: {
+  config {
+    name: "linux.process_stats"
+    process_stats_config {
+      scan_all_processes_on_start: true
+      proc_stats_poll_ms: 1000
+    }
+  }
+}
+
+data_sources: {
+  config {
+    name: "android.log"
+    android_log_config {
+      log_ids: LID_DEFAULT
+      log_ids: LID_SYSTEM
+      log_ids: LID_EVENTS
+    }
+  }
+}

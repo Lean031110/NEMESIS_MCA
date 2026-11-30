@@ -267,6 +267,11 @@ OUT_OF_SCOPE: Sequence[Tuple[Sequence[str], str]] = (
      "architecture, budgets, protocol and schedule: design estimates and "
      "thresholds, not simulated statistics; the simulated numbers they quote are "
      "published in HYPOTHESIS_MATRIX or OMEGA2 and verified there"),
+    (("docs/experiments/ANDROID_MEASUREMENT_PROTOCOL.md",
+      "docs/experiments/REAL_DATA_PROTOCOL.md"),
+     "measurement protocols: procedures, units and acceptance criteria, with no "
+     "number produced by any run; a campaign that follows them publishes its own "
+     "metrics.json and summary, which are verified against their artefacts"),
     (("docs/research/SOURCE_REGISTER.md",),
      "bibliography: citations, not measurements"),
     (("docs/review/OMEGA3_REPRODUCIBILITY.md",),

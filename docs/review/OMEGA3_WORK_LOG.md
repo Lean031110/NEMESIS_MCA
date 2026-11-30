@@ -19,7 +19,7 @@ Reglas de lectura:
 | 1 | Contrato del motor, comparador, manifiesto y laboratorio de medición en CI | **cerrado** | `a7beb92` |
 | 2 | D-26 y reconciliación científica (F-B primaria, elegibilidad basal, estimando) | **cerrado** | `65ee82b` |
 | 3 | Re-derivación independiente de las trazas **completas** de mínimos | **cerrado** | ver §3 |
-| 4 | Protocolo de datos reales (pilotaje prospectivo) y de medición en Android | pendiente | — |
+| 4 | Protocolo de datos reales (pilotaje prospectivo) y de medición en Android | **cerrado** (protocolos y herramientas; los datos siguen bloqueados) | ver §4 |
 | 5 | Revisión integral y preparación de integración | pendiente | — |
 
 ---
@@ -217,10 +217,39 @@ error de Monte Carlo no es una demostración exacta, y el registro no la present
 
 ## 4. Hito 4 — Protocolo de datos reales y de medición en Android
 
-Pendiente. Requisito de partida: no puede cerrarse `REF-DIST-CR` con datos simulados, y el protocolo de
-Android debe declarar qué magnitudes son medibles en el dispositivo (PSS, CPU por núcleo, latencias
-p50/p95/p99, arranque, throttling, temperatura) y cuáles no lo son sin instrumentación externa
-(energía por operación, si no hay Power Rails / ODPM).
+**Problema.** No existía ningún procedimiento para obtener del sistema real las cantidades que hoy son
+supuestos (`SD_CR`, `SD_VD`, `ΔS`, `S(0)`, `ρ_c`, distribución de `CR`), ni para medir en un teléfono
+sin confundir el teléfono con el runner. Sin ese procedimiento, `REF-DIST-CR` no tenía ni siquiera una
+forma de cerrarse, y cualquier cifra de «rendimiento en móvil» sería una impresión.
+
+**Cambios realizados.**
+
+| Archivo | Contenido |
+|---|---|
+| `docs/experiments/REAL_DATA_PROTOCOL.md` | definiciones operativas de `S`, `S(0)`, `S(100)`, `CR`, `VD`, `ΔS`, `ρ_c`; unidad de observación independiente (la semilla); elegibilidad basal D-26 registrada antes de leer `S(100)`; cómo se mide `S(0)` cinco veces con error de medición publicado; cómo se deciden `n` del piloto **por precisión** y antes de ver resultados; qué se hace si `CR` no es normal (gráficos, Shapiro-Wilk/Anderson-Darling, colas, bootstrap y sensibilidad, con decisión declarada por adelantado); formato de registro y criterios de aceptación para cerrar `REF-DIST-CR` |
+| `docs/experiments/ANDROID_MEASUREMENT_PROTOCOL.md` | qué se mide y con qué (PSS/RSS, CPU por núcleo, p50/p95/p99, arranque, tiempo por tarea, sostenido y throttling, temperatura, energía por operación, batería), Perfetto y `android.power` con `collect_power_rails`, Android Power Profiler como inspección visual, PowerStats HAL y comprobación de ODPM; alternativas declaradas cuando no hay raíles; formato del directorio de medida; procedimiento por objetivo; criterios de aceptación y de rechazo; seguridad de ADB en un repositorio público |
+| `tools/device_measure/capture.py` | captura: identidad y capacidades, térmicas, muestreo periódico, traza cruda y `run.json`; `adb` falla en voz alta, nunca con `\|\| true` |
+| `tools/device_measure/analyze.py` | derivación de `metrics.json`: cuantiles por interpolación lineal (sin depender del numpy del analista), PSS/RSS, CPU por núcleo, térmicas, energía por raíl; cada magnitud con método, ventana y `available`/`reason` |
+| `tools/device_measure/config.pbtx` | configuración de Perfetto versionada (`sched`, frecuencias, `atrace`, `android.power` con raíles y contadores de batería, `sys_stats`, `process_stats`, log) |
+| `tools/device_measure/test_analyze.py` | 19 pruebas con datos sintéticos: cuantiles, `dumpsys meminfo`, `/proc/stat` (incluido el error de sumar la línea agregada a las de núcleo), térmicas en mili-grados y grados, energía acumulada, contador que retrocede, <100 operaciones sin percentiles, ausencia de ODPM declarada |
+| `tools/device_measure/README.md` | uso y reglas que el código hace cumplir |
+
+**Mediciones.** Ninguna: no hay producto que medir y este hito entrega el instrumento, no el resultado.
+El código no fabrica cifras: sin ODPM la energía es `null` con su razón, y con menos de 100 operaciones
+no se publica ningún percentil.
+
+**Pruebas ejecutadas.** `python -m unittest discover -s tools/device_measure -t tools/device_measure
+-p "test_*.py"` → **19 pruebas OK**; `check_documents.py` → 0 discrepancias y los dos documentos nuevos
+declarados fuera de alcance con su razón (no contienen cifras de ninguna ejecución); las 207 pruebas
+internas siguen OK.
+
+**Criterio de aceptación.** Protocolos reproducibles con scripts de captura, formato de datos,
+procedimiento y criterios → **cumplido**. Datos reales de `CR`/`VD`/`S(0)` → **sigue bloqueado por datos
+externos**: no existe campaña ejecutada y `REF-DIST-CR` permanece `PENDIENTE`. Ninguna tabla se rellenó
+con parámetros inventados.
+
+**Lo que este hito no hace.** No implementa NÉMESIS, no mide ningún teléfono y no convierte el modelo de
+planificación en una medición.
 
 ## 5. Hito 5 — Revisión integral y preparación de integración
 
