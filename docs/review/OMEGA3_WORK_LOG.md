@@ -188,10 +188,22 @@ Conclusión medida: **0 problemas** según la regla declarada. El mínimo puntua
 tamaño en las cinco búsquedas; el cruce **no** está resuelto a un entero en cuatro tamaños y así se
 publica.
 
+**Reproducción en CI.** La traza se regeneró desde cero en ocho jobs independientes y se fusionó en un
+noveno ([`46513597068`](https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46513597068), workflow
+`statistical-audit-trace`, push, SHA `65ee82bdc812fe6a6c217b7f95f1abd61b4f976e`, **éxito**):
+shards 0..7 entre 38 s y 56 s cada uno, `merge and report the whole trace` en 29 s. La primera ejecución
+([`46513211513`](https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46513211513)) falló con los ocho
+shards en verde: `download-artifact` descomprime cada artefacto en su propio directorio, de modo que el
+glob de fusión no encontraba ningún shard. Se corrigió con `merge-multiple: true`, que es el defecto
+que el fallo exponía, no un parche al síntoma; la ejecución en rojo se conserva como registro.
+
 **Artefactos.** `tools/statistical-audit/reference_checks/engine_min_trace.json` (355 647 bytes,
 comprometido en Git), `reference_checks/ENGINE_MIN_TRACE.md` (informe legible) y, en cada ejecución del
-workflow, los artefactos `engine-min-trace-shard-<i>-<sha>-<run>` y `engine-min-trace-<sha>-<run>` con
-retención de 90 días.
+workflow, los artefactos `engine-min-trace-shard-<i>-<sha>-<run>` (ocho, ~6 KB comprimidos cada uno) y
+`engine-min-trace-<sha>-<run>` (46 942 bytes comprimidos, con la traza fusionada y el informe), con
+retención de 90 días hasta el 2027-02-28. El job de fusión verifica con `engine_min.py coverage` que la
+traza fusionada cubre **exactamente** los tamaños de la traza comprometida antes de comparar, así que un
+shard que no llegue no produce un hueco silencioso.
 
 **Criterio de aceptación.** Toda la traza re-simulada, sin tamaños omitidos, con cruces e incertidumbres
 documentados y evidencia conservada → **cumplido**; `REF-ENGINE-MIN` solo cambia a superado con esa
