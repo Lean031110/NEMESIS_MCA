@@ -112,6 +112,22 @@ Answer:
 - What are the top technical risks?
 - What decisions require owner approval?
 
+## D9 — First flagship mission: life-simulation director
+
+File: `vision/LIFE_SIMULATION_DIRECTOR.md`
+
+Specify the long-term integrated mission in which NÉMESIS acts as the Chief Simulation Intelligence of a persistent life-simulation game. Include:
+- The director's strategic responsibilities and limits.
+- The separation between the deterministic world engine, the director and individual inhabitants.
+- A non-LLM-first cognitive design; language models are optional, not mandatory.
+- Shared neural mechanisms with distinct per-agent state, memory, goals and relationships.
+- Candidate brain-inspired and resource-adaptive architectures, with no assumed winner.
+- Event-triggered, multi-rate and low-detail simulation strategies.
+- Baselines, population-scaling experiments, capability metrics, resource metrics and failure criteria.
+- Prior art, limitations, unresolved questions and implementation gates.
+
+This is a research/design deliverable. It does not authorize code or replace the existing cognitive MVP.
+
 ## Submission rules
 
 - Include citations close to claims.

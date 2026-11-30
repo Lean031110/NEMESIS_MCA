@@ -285,3 +285,22 @@ a correction that the audit demonstrated was necessary.
 - **Evidence:** `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §3.4, §4.4, §4.5, §4.7, §7.1–§7.2, §8; `tools/statistical-audit/` (`results/omega2_results.json`, 27 tests, 9 rows / 22 values); `HYPOTHESIS_MATRIX` §2.3, §2.4.3, §5.12; `EXPERIMENT_PLAN` §1, §6, §10.
 - **Consequences:** the phase remains **open**; the normative procedure is unchanged; D-22 keeps its four readings and D-23 is added. Every number that depends on the estimand is now labelled with the estimand it uses.
 - **Owner approval:** Pending (D-22, D-23, D-21, D-18, D-17 untouched).
+
+### DEC-020 — Life-simulation director as NÉMESIS's first flagship mission
+
+- **Status:** Accepted as a project direction; architecture and implementation remain unapproved
+- **Date:** 2026-11-29
+- **Context:** The project owner requested that NÉMESIS's first major integrated task be to direct a persistent life-simulation game populated by many autonomous, individually differentiated agents. The goal is to test whether a compact cognitive architecture can govern a world and support a population without requiring a separate large language model for every inhabitant.
+- **Decision:**
+  1. The first flagship mission is for NÉMESIS to act as the **Chief Simulation Intelligence** (informally, the game's "CEO"): a strategic world director that manages world-scale processes, events and computational allocation while inhabitants retain local autonomy.
+  2. A large language model is **not a required cognitive component**. The core must be researchable and testable with structured, non-linguistic internal representations. LLMs may be optional for player-facing dialogue, explanations or authoring tools.
+  3. A principal scaling hypothesis is to reuse compact neural mechanisms across compatible agents while preserving separate per-agent state, memory, goals, beliefs and relationships. Shared weights must not imply shared private memories or identical personalities.
+  4. The research must investigate event-triggered and multi-rate cognition, adaptive computation, selective specialist activation, memory-based learning and lower-detail simulation for remote regions, with causal continuity preserved.
+  5. The deterministic world engine remains authoritative for physics, time, economy, permissions, persistence and validation of agent/director actions.
+  6. Candidate recurrent, sparse/conditional, spiking, predictive, associative and hybrid cognitive approaches must be compared against simpler baselines. No architecture is selected by analogy or assumed to be more efficient.
+  7. The current cognitive MVP and design/research gates remain in force. The life simulator is the first major integrated application after those gates, not a replacement for them.
+- **Alternatives considered:** Make an LLM mandatory for each inhabitant (rejected as the default due to cost, latency and unnecessary dependence on language); one independent neural model per inhabitant (retained only as a benchmark); make the director micromanage all actions (rejected because it removes local agency and scales poorly).
+- **Evidence:** Owner request dated 2026-11-29; research brief `docs/vision/LIFE_SIMULATION_DIRECTOR.md`. Prior art includes Park et al. (2023), DOI 10.1145/3586183.3606763, and surveys of brain-inspired and spiking systems listed in that brief.
+- **Consequences and risks:** A multi-agent shared-core architecture may reduce repeated model storage and inference overhead, but this remains a hypothesis. Parameter sharing can cause behavioral homogenization; asynchronous execution can damage continuity; sparse and spiking methods may perform poorly on ordinary CPU software. All claimed benefits require matched benchmarks that measure capability and resource cost together.
+- **Owner approval:** Project owner explicitly requested this project direction. This entry does **not** authorize implementation, finalize the cognitive architecture, approve numerical performance claims or supersede existing open owner decisions.
+

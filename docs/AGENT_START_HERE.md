@@ -8,6 +8,8 @@ This file is the short onboarding entry point for an AI research/design agent.
 2. Read `README.md`.
 3. Read `PROJECT_CHARTER.md`, `RESEARCH_PROTOCOL.md`, and `DELIVERABLES.md`.
 4. Read `DESIGN_REVIEW_CHECKLIST.md` and `DECISION_LOG.md`.
+5. Read `docs/vision/LIFE_SIMULATION_DIRECTOR.md` as the first flagship mission brief.
+6. Wait for and follow the project owner's task prompt.
 5. Wait for and follow the project owner's task prompt.
 
 ## Your current assignment

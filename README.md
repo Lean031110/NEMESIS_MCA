@@ -139,7 +139,17 @@ The first major engineering constraint is that the resulting AI should run **loc
 
 The intended result is to investigate a potentially new class of compact, adaptive and collectively organized AI. Its novelty, intelligence and efficiency are research questions—not established achievements. No particular neural mechanism is assumed to be the winner, and human-like behavior is not evidence of consciousness or human-equivalent cognition.
 
-The previous supporting question remains relevant:
+## First flagship mission: life-simulation director
+
+NÉMESIS's first major integrated mission is to become the **Chief Simulation Intelligence** of a persistent life-simulation game: directing world-scale processes while many individually differentiated agents live, learn, work, form relationships and pursue their own goals.
+
+The core must **not depend on a large language model**. Language generation is an optional interface capability; the cognitive architecture should be able to perceive, remember, predict, plan and act through compact internal representations. A leading research hypothesis is to share compact neural mechanisms across agents while preserving separate state, memory, goals and relationships for every inhabitant, then allocate computation dynamically instead of running full reasoning on every frame.
+
+This mission follows the current cognitive MVP and design gates; it does not replace them or authorize implementation. The architecture, population scale and resource advantages remain to be tested. See [the flagship mission brief](docs/vision/LIFE_SIMULATION_DIRECTOR.md).
+
+## Supporting research question
+
+The core research question does not replace the original cognitive question, which stays open:
 
 > Can an artificial cognitive system learn progressively from a persistent world, keep useful
 > capabilities, and allocate its computation so that total cost does not grow in proportion to
