@@ -143,6 +143,43 @@ Artefactos conservados (enlace al run, el artefacto se descarga desde él):
 URLs: https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46450227585 ·
 https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46450246338
 
+### C.3 Ejecuciones de la ronda de cierre (SHA `a93dc16`, código `7fab14f`)
+
+Cuatro ejecuciones nuevas, disparadas por el push y por el evento `pull_request` de PR #8 sobre
+`a93dc16` —el commit que contiene el código de esta ronda (`7fab14f`) y su documentación—. Ninguna
+ejecución anterior se usó para afirmar nada sobre este código.
+
+| Ejecución | Workflow | Evento | Resultado | Jobs |
+|---|---|---|---|---|
+| [`46490019517`](https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46490019517) | fast | push | **éxito** | `fast` |
+| [`46490019633`](https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46490019633) | full | push | **éxito** | `reproduce (a)` 168 s, `reproduce (b)` 168 s, `compare` 28 s |
+| [`46490027106`](https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46490027106) | fast | pull_request | **éxito** | `fast` |
+| [`46490026892`](https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46490026892) | full | pull_request | **éxito** | `reproduce (a)` 165 s, `reproduce (b)` 182 s, `compare` 27 s |
+
+Pasos en verde en **cada** job de reproducción: `Rebuild results from scratch` (motor completo, desde
+cero), `Unit tests, comparator and manifest suites` (151 pruebas), `Independent reference checks`
+(21 pruebas, 20 comprobaciones), `Documents against the fresh JSON` (31 filas / 68 valores),
+`Manifest of the fresh run`, `Verify manifest hashes and parameters` (9/9) y `Compare with the version
+recorded in Git` —este último es el que ahora **también** exige procedencia idéntica—. En el job
+`compare`: `Compare the two independent runs`, es decir, los dos runners con `compare_runs.py` y la
+clasificación de `_meta`.
+
+Artefactos publicados (descarga desde el run):
+
+| Artefacto | Run | Tamaño |
+|---|---|---|
+| `statistical-audit-fast-46490019517` | `46490019517` | 55 498 B |
+| `statistical-audit-full-a-46490026892` | `46490026892` | 83 539 B |
+| `statistical-audit-full-b-46490026892` | `46490026892` | 83 540 B |
+
+**Mediciones de esta ronda.** Duraciones de job: 165–182 s por reproducción completa y 27–28 s para la
+comparación. **No** hay lecturas nuevas de CPU, RSS ni del peor error escalado: `GET
+/actions/jobs/{id}/logs` sigue devolviendo `403 Must have admin rights to Repository` sin token, y
+esos valores viven en los logs y en los artefactos, que no son legibles desde esta sesión. Las cifras
+históricas de hardware (época OMEGA-3 anterior: 97–151 s por job, 398–426 MB de RSS, AMD EPYC 7763,
+AMD EPYC 9V74 e Intel Xeon 8573C) se conservan arriba como lo que son; **no** se extrapolan a esta
+ronda. Energía: no medida, como en todas las ejecuciones.
+
 Los commits de documentación posteriores dispararon también ambos workflows, con filtros de rutas y sin
 cambiar código: sobre `6c3f7f8`, `46452883057` (fast, push), `46452896716` (fast, PR) y `46452897175`
 (full, PR), todos en verde; sobre `2cf172f`, `46454010094` (fast, push), `46454023536` (fast, PR) y
