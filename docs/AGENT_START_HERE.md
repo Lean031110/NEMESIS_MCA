@@ -4,39 +4,43 @@ This file is the short onboarding entry point for an AI research/design agent.
 
 ## Before starting
 
-1. Read the repository root `AGENTS.md`.
-2. Read `README.md`.
-3. Read `PROJECT_CHARTER.md`, `RESEARCH_PROTOCOL.md`, and `DELIVERABLES.md`.
-4. Read `DESIGN_REVIEW_CHECKLIST.md` and `DECISION_LOG.md`.
-5. Wait for and follow the project owner's task prompt.
+1. Read the repository root AGENTS.md.
+2. Read README.md.
+3. Read docs/PROJECT_CHARTER.md, docs/RESEARCH_PROTOCOL.md and docs/DELIVERABLES.md.
+4. Read docs/DESIGN_REVIEW_CHECKLIST.md and docs/DECISION_LOG.md.
+5. Read docs/vision/OWNER_DIRECTION_2026-11-30.md.
+6. Read docs/design/MODULAR_COGNITIVE_ARCHITECTURE.md and docs/design/PATIO_WORLD_AND_OBSERVER.md.
+7. Read docs/planning/SEQUENTIAL_MODULE_ROADMAP.md and docs/planning/THREE_AGENT_WORKSTREAMS.md.
+8. Read docs/experiments/COMPUTE_AND_FREE_CI_POLICY.md.
+9. Wait for and follow the project owner's task prompt.
 
-## Your current assignment
+## Current assignment
 
-The current authorized phase is **research and design only**. The owner will provide the detailed prompt separately.
-
-Your goal is to produce an evidence-based, technically specific design for NÉMESIS MCA. You are not authorized to implement software yet.
+The current authorized phase is **research and design only**. The owner has approved the modular direction and asked for a documented one-module-at-a-time plan and three independent workstreams. This does not authorize source code, training, simulation runtime or workflow changes.
 
 ## First response expected
 
-After reading the repository and the owner's prompt:
-- Summarize your understanding of the research goal.
-- Identify ambiguities and conflicting requirements.
+After reading the repository and the owner's task:
+- Summarize the current research goal and active module gate.
+- Identify conflicts between the task and the repository documents.
+- Confirm the assigned workstream and exact files it may change.
 - Propose a research plan and source-search strategy.
-- Confirm that you will not write implementation code during this phase.
-- Then carry out the research and produce the deliverables in `DELIVERABLES.md`.
+- State explicitly what it will not modify.
+- Then carry out only the authorized work.
 
 ## Where outputs belong
 
-- State of the art: `docs/research/STATE_OF_THE_ART.md`
-- Architecture and cognitive systems: `docs/design/`
-- Virtual world: `docs/design/VIRTUAL_WORLD.md`
-- Experiments: `docs/experiments/`
-- Resource budget: `docs/design/RESOURCE_BUDGET.md`
-- MVP and roadmap: `docs/planning/`
-- Final defense: `docs/DESIGN_REVIEW.md`
+- State of the art: docs/research/STATE_OF_THE_ART.md
+- Architecture and cognitive systems: docs/design/
+- Virtual world and Observer: docs/design/PATIO_WORLD_AND_OBSERVER.md
+- Experiments and benchmarks: docs/experiments/
+- Resource budget and compute policy: docs/experiments/COMPUTE_AND_FREE_CI_POLICY.md
+- Sequential roadmap: docs/planning/SEQUENTIAL_MODULE_ROADMAP.md
+- Three-agent responsibilities: docs/planning/THREE_AGENT_WORKSTREAMS.md
+- Owner direction: docs/vision/OWNER_DIRECTION_2026-11-30.md
 
-Create directories as needed. Do not create source-code directories during the design phase.
+Create source-code directories only after implementation is approved.
 
 ## Stop condition
 
-Stop after submitting the complete design package and a concise summary of unresolved decisions. Wait for explicit owner approval before implementation.
+Stop after submitting the assigned research/design package and reporting unresolved decisions. Wait for explicit owner approval before implementation.
