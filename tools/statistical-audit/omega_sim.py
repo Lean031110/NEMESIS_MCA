@@ -56,9 +56,16 @@ def wilson(k: int, n: int, z: float = Z95) -> Tuple[float, float, float]:
 
     p_w = (p + z^2/2n) / (1 + z^2/n)
     h   = z * sqrt(p(1-p)/n + z^2/4n^2) / (1 + z^2/n)
+
+    n = 0 has no estimate: there were no trials, so there is no proportion, no
+    standard error and no interval.  This routine raises instead of returning a
+    fabricated point estimate of zero (OMEGA3-013); the explicit no-observation
+    representation is built by `cell`, which is the only intended caller.
     """
     if n == 0:
-        return (0.0, 0.0, 1.0)
+        raise ValueError(
+            "wilson(k, n) needs at least one trial: with n = 0 no proportion "
+            "exists, so no estimate and no interval can be produced")
     p = k / n
     den = 1.0 + z * z / n
     centre = (p + z * z / (2.0 * n)) / den
@@ -143,9 +150,37 @@ def holm_reject(p: np.ndarray, alpha: float = ALPHA) -> np.ndarray:
     return out
 
 
+ESTIMATED = "estimated"
+NO_OBSERVATIONS = "undefined_no_observations"
+
+
 def cell(k: int, n: int, **extra) -> Dict:
-    p, lo, hi = wilson(k, n)
-    d = {"k": int(k), "n": int(n), "p": p, "wilson": [lo, hi]}
+    """One published cell: count, denominator, estimate, status and interval.
+
+    n > 0   p = k / n, `wilson` the score interval, status "estimated",
+            `wilson_informative` true.
+    n = 0   no observation fell in the denominator, so no proportion was
+            measured.  Publishing p = 0 there would assert a probability of
+            zero that nothing observed, and the interval is written as [0, 1]
+            only because that is the whole parameter range: it is flagged
+            `wilson_informative: false` and is not an estimate.  The cell keeps
+            its original counts (k = 0, n = 0), publishes `p: null` and states
+            the status `undefined_no_observations` explicitly (OMEGA3-013).
+    """
+    k, n = int(k), int(n)
+    if n < 0:
+        raise ValueError(f"n = {n} is not a denominator")
+    if n == 0:
+        if k != 0:
+            raise ValueError(
+                f"k = {k} with n = 0: an empty denominator cannot contain an "
+                "event, so this cell is incoherent")
+        d = {"k": 0, "n": 0, "p": None, "status": NO_OBSERVATIONS,
+             "wilson": [0.0, 1.0], "wilson_informative": False}
+    else:
+        p, lo, hi = wilson(k, n)
+        d = {"k": k, "n": n, "p": p, "status": ESTIMATED,
+             "wilson": [lo, hi], "wilson_informative": True}
     d.update(extra)
     return d
 
@@ -233,9 +268,10 @@ def min_n_conj(rho: float, reps: int, target: float = 0.80, delta: float = 0.5,
     for n in range(n_lo, n_hi + 1):
         c = conjunction_cell(rho, n, reps, delta, delta_vd, two_sided_ci, tag=11)
         trace[n] = c
-        if point is None and c["p"] >= target:
+        estimated = c["p"] is not None
+        if point is None and estimated and c["p"] >= target:
             point = n
-        if lower is None and c["wilson"][0] >= target:
+        if lower is None and c["wilson_informative"] and c["wilson"][0] >= target:
             lower = n
         if point is not None and lower is not None:
             break
@@ -679,9 +715,10 @@ def min_n_formulation(name: str, mu_cr: float, mu0: float, sd0: float,
                              rho_cr_vd, measure_sd, alpha, tag, model, estimand,
                              mu_ds, sd_ds, rho_ds_vd)[name]
         trace[n] = c
-        if point is None and c["p"] >= target:
+        estimated = c["p"] is not None
+        if point is None and estimated and c["p"] >= target:
             point = n
-        if lower is None and c["wilson"][0] >= target:
+        if lower is None and c["wilson_informative"] and c["wilson"][0] >= target:
             lower = n
         if point is not None and lower is not None and n > point + 6:
             break
@@ -1130,6 +1167,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "zero_variance_convention": (
             "one-sided: mean>margin -> p=0, mean<=margin -> p=1; "
             "two-sided: mean!=0 -> p=0, mean==0 -> p=1"),
+        "cell_schema_version": 2,
+        "cell_fields": ["k", "n", "p", "status", "wilson", "wilson_informative"],
+        "zero_denominator_convention": (
+            "n = 0 -> p = null, status = undefined_no_observations, "
+            "wilson = [0, 1] with wilson_informative = false; no proportion is "
+            "estimated and the counts are kept unchanged (OMEGA3-013)"),
         "moment_conventions": {
             "normal_ratio": "population moments exist (normal CR)",
             "ratio_of_normals": "sample statistics only; E[CR] and Var[CR] do not exist",

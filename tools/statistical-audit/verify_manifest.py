@@ -29,14 +29,19 @@ Checks, each reported separately and each failing independently:
                      indent 1)
   cell inventory     the set of cell paths in the manifest equals the set of
                      cells in the results file: a cell that disappeared and a
-                     cell that appeared both fail.  Every recorded k, n, p and
-                     interval must match the results file exactly.
-  cell validity      every k, n is an integer with 0 <= k <= n; every p is
-                     finite and inside [0,1]; every interval is two finite
-                     bounds with lower <= p <= upper inside [0,1].  A cell with
-                     n = 0 is reported as a FINDING: it is the engine's
-                     convention for an empty denominator, and a rate with no
-                     trials must not be read as a rate of zero.
+                     cell that appeared both fail.  Every recorded k, n, p,
+                     status, interval and `wilson_informative` flag must match
+                     the results file exactly.
+  cell validity      one contract per denominator, with no mixing (OMEGA3-013):
+                       n > 0  status "estimated", p finite in [0,1] and equal
+                              to k/n, interval informative, lower <= p <= upper
+                       n = 0  k = 0, p is null, status
+                              "undefined_no_observations", interval [0,1] and
+                              `wilson_informative` false
+                     An empty denominator is kept and reported as the declared
+                     no-observation representation; it is never read as a rate
+                     of zero, and an arbitrary p, a missing status, an invented
+                     interval or a changed count in such a cell fails.
   minimum searches   every search carries its parameters, step == 1, its trace
                      is the full run of consecutive integers from n_lo to
                      n_hi, the point and the Wilson size both lie in the trace,
@@ -64,10 +69,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BLOCKS = ("holm_main_n34", "conj_A", "conj_B", "branch_prob", "globalnull",
           "formulations_plan", "formulations_error", "minn", "fb_minn",
           "fb_sensitivity", "measure_error", "measure_error_boundary",
-          "estimand", "ratio_model_diagnostics", "adaptive_correlation")
+          "estimand", "ratio_model_diagnostics", "adaptive_correlation",
+          "robustness_sd0")
 
 # Parameters a minimum-size search must carry for its result to be meaningful.
 REQUIRED_PARAMS = ("alpha", "estimand", "measure_sd", "step", "target", "reps")
+
+# The two cell states of the OMEGA-3 contract (OMEGA3-013).  Declared here rather
+# than imported from the engine: this verifier must not depend on the code it
+# checks.
+ESTIMATED = "estimated"
+NO_OBSERVATIONS = "undefined_no_observations"
+NON_INFORMATIVE_INTERVAL = [0.0, 1.0]
 
 
 def sha256_file(path: str) -> str:
@@ -177,6 +190,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         cell, entry = walked_by_path[path], recorded[path]
         if (entry.get("k") != cell.get("k") or entry.get("n") != cell.get("n")
                 or entry.get("p") != cell.get("p")
+                or entry.get("status") != cell.get("status")
+                or entry.get("wilson_informative") != cell.get("wilson_informative")
                 or list(entry.get("wilson") or []) != list(cell.get("wilson") or [])):
             differing.append(path)
     check("cell inventory",
@@ -188,38 +203,64 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # -- cell validity ------------------------------------------------------
     invalid: List[str] = []
-    empty_denominators: List[str] = []
+    unestimable: List[str] = []
     for path, cell in walked:
         k, n, p = cell.get("k"), cell.get("n"), cell.get("p")
         wilson = cell.get("wilson")
+        status = cell.get("status")
+        informative = cell.get("wilson_informative")
         if not isinstance(k, int) or isinstance(k, bool) \
                 or not isinstance(n, int) or isinstance(n, bool):
             invalid.append(f"{path}: k or n is not an integer")
             continue
-        if n == 0:
-            empty_denominators.append(path)
-            if not (k == 0 and wilson == [0.0, 1.0]):
-                invalid.append(f"{path}: empty denominator with k={k}, wilson={wilson}")
+        if n < 0:
+            invalid.append(f"{path}: negative denominator n={n}")
             continue
-        if n < 0 or not 0 <= k <= n:
+        if n == 0:
+            # The declared no-observation representation, and nothing else.
+            unestimable.append(path)
+            if k != 0:
+                invalid.append(f"{path}: n=0 with k={k}")
+            if p is not None:
+                invalid.append(f"{path}: n=0 must publish p=null, got {p!r}")
+            if status != NO_OBSERVATIONS:
+                invalid.append(f"{path}: n=0 status={status!r} (expected {NO_OBSERVATIONS!r})")
+            if informative is not False:
+                invalid.append(f"{path}: n=0 with wilson_informative={informative!r} "
+                               "(a [0,1] interval estimates nothing)")
+            if not isinstance(wilson, list) or len(wilson) != 2 \
+                    or list(wilson) != [0.0, 1.0]:
+                invalid.append(f"{path}: n=0 interval {wilson!r} (expected the "
+                               "non-informative [0.0, 1.0])")
+            continue
+        # n > 0: an estimated cell, and nothing of the no-observation branch.
+        if status != ESTIMATED:
+            invalid.append(f"{path}: n={n} status={status!r} (expected {ESTIMATED!r})")
+        if informative is not True:
+            invalid.append(f"{path}: n={n} with wilson_informative={informative!r}")
+        if not 0 <= k <= n:
             invalid.append(f"{path}: k={k} outside [0, {n}]")
+            continue
         if not isinstance(p, (int, float)) or isinstance(p, bool) or not math.isfinite(p):
             invalid.append(f"{path}: p={p!r} is not finite")
             continue
         if not 0.0 <= p <= 1.0:
             invalid.append(f"{path}: p={p} outside [0,1]")
+        if abs(p - k / n) > 1e-12:
+            invalid.append(f"{path}: p={p} is not k/n={k / n}")
         if not isinstance(wilson, list) or len(wilson) != 2:
             invalid.append(f"{path}: no two-element interval")
             continue
         lo, hi = wilson
-        if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in (lo, hi)):
+        if not all(isinstance(x, (int, float)) and not isinstance(x, bool)
+                   and math.isfinite(x) for x in (lo, hi)):
             invalid.append(f"{path}: interval is not finite")
         elif not (0.0 <= lo <= p + 1e-12 and p - 1e-12 <= hi <= 1.0):
             invalid.append(f"{path}: interval [{lo}, {hi}] does not contain p={p}")
     check("cell validity", not invalid,
           f"{len(walked)} cells; invalid={invalid[:5]}"
-          + (f"; FINDING {len(empty_denominators)} empty-denominator cell(s): "
-             f"{empty_denominators[:3]}" if empty_denominators else ""))
+          + (f"; {len(unestimable)} cell(s) declared undefined_no_observations "
+             f"(kept, not read as zero): {unestimable[:3]}" if unestimable else ""))
 
     # -- minimum searches ---------------------------------------------------
     minima = man.get("minimum_searches") or {}

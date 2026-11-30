@@ -31,7 +31,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BLOCKS = ("holm_main_n34", "conj_A", "conj_B", "branch_prob", "globalnull",
           "formulations_plan", "formulations_error", "minn", "fb_minn",
           "fb_sensitivity", "measure_error", "measure_error_boundary",
-          "estimand", "ratio_model_diagnostics", "adaptive_correlation")
+          "estimand", "ratio_model_diagnostics", "adaptive_correlation",
+          "robustness_sd0")
 
 
 def sha256_file(path: str) -> str:
@@ -49,7 +50,9 @@ def walk_cells(obj: Any, path: str = "") -> Sequence[Dict[str, Any]]:
     if isinstance(obj, dict):
         if {"k", "n", "p"} <= set(obj):
             out.append({"path": path, "k": obj["k"], "n": obj["n"],
-                        "p": obj["p"], "wilson": obj.get("wilson")})
+                        "p": obj["p"], "status": obj.get("status"),
+                        "wilson": obj.get("wilson"),
+                        "wilson_informative": obj.get("wilson_informative")})
         else:
             for key, val in obj.items():
                 out.extend(walk_cells(val, f"{path}/{key}"))
@@ -97,6 +100,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "streams": meta.get("streams"),
         "zero_variance_convention": meta.get("zero_variance_convention"),
         "moment_conventions": meta.get("moment_conventions"),
+        "cell_schema_version": meta.get("cell_schema_version"),
+        "cell_fields": meta.get("cell_fields"),
+        "zero_denominator_convention": meta.get("zero_denominator_convention"),
         "replicates": {"main": meta.get("reps"), "sweep": meta.get("reps_sweep"),
                        "minimum_search": meta.get("reps_min")},
         "wilson_z": meta.get("wilson_z"),

@@ -31,6 +31,7 @@ for path in (HERE, PARENT):
 
 import checks  # noqa: E402
 import conformance  # noqa: E402
+import engine_min as emin  # noqa: E402
 import reference_math as rm  # noqa: E402
 
 
@@ -112,8 +113,77 @@ class TestConformance(unittest.TestCase):
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
         _ok, detail, _worst = conformance.check_wilson_and_proportions(data)
-        if "FINDING" in detail:
-            self.assertIn("empty-denominator", detail)
+        self.assertIn("empty-denominator", detail)
+        self.assertIn("p = null", detail)
+        self.assertIn("undefined_no_observations", detail)
+
+    def test_a_zero_rate_in_an_empty_denominator_is_refused(self):
+        # Conformance must not accept p = 0 where no observation exists: that is
+        # the defect OMEGA3-013 removes, and it must not come back unnoticed.
+        data = {"block": {"cell": {"k": 0, "n": 0, "p": 0.0,
+                                    "status": "undefined_no_observations",
+                                    "wilson": [0.0, 1.0], "wilson_informative": False}}}
+        ok, detail, _worst = conformance.check_wilson_and_proportions(data)
+        self.assertFalse(ok, detail)
+        self.assertIn("p=0.0", detail)
+
+    def test_a_missing_status_in_an_empty_denominator_is_refused(self):
+        data = {"block": {"cell": {"k": 0, "n": 0, "p": None,
+                                    "wilson": [0.0, 1.0], "wilson_informative": False}}}
+        ok, detail, _worst = conformance.check_wilson_and_proportions(data)
+        self.assertFalse(ok, detail)
+        self.assertIn("explicit status", detail)
+
+
+class TestEngineMinimum(unittest.TestCase):
+    """The independent re-derivation of the published minimum sizes."""
+
+    def test_the_incomplete_beta_tail_matches_the_quadrature_route(self):
+        import numpy as np
+        for t, df in ((1.812, 10), (2.228, 10), (0.3, 40), (-1.5, 30)):
+            got = float(emin.t_sf_betainc(np.array([t]), df)[0])
+            self.assertAlmostEqual(got, rm.t_sf_by_quadrature(t, df), places=12)
+
+    def test_the_generated_pair_carries_the_declared_correlation(self):
+        import numpy as np
+        rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence([1, 2, 3])))
+        for rho in (0.0, 0.5, -0.3):
+            s = emin.draw(41, rho, 4000, rng)
+            got = float(np.corrcoef(s["CR"].ravel(), s["VD"].ravel())[0, 1])
+            self.assertAlmostEqual(got, rho, delta=0.03)
+
+    def test_power_grows_with_the_size(self):
+        small = emin.power("F_B_rel_vd", 0.5, 30, reps=4000)
+        large = emin.power("F_B_rel_vd", 0.5, 40, reps=4000)
+        self.assertLess(small["power"], large["power"])
+
+    def test_a_window_carries_its_standard_error(self):
+        window = emin.minimum_window("F_B_rel_vd", 0.5, 33, half=1, reps=4000)
+        self.assertEqual(window["ns"], [32, 33, 34])
+        for n in window["ns"]:
+            self.assertGreater(window["rows"][n]["se"], 0.0)
+
+    def test_the_recorded_minima_pass(self):
+        import json
+        path = os.path.join(PARENT, "results", "omega2_results.json")
+        if not os.path.exists(path):
+            self.skipTest("recorded results are not present")
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        problems, lines = emin.compare_recorded(data)
+        self.assertEqual(problems, [], lines)
+        self.assertEqual(len(lines), 4)
+
+    def test_a_shifted_point_is_refused(self):
+        import json
+        path = os.path.join(PARENT, "results", "omega2_results.json")
+        if not os.path.exists(path):
+            self.skipTest("recorded results are not present")
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        data["fb_minn"]["rho0.5"]["point"] = 44
+        problems, _lines = emin.compare_recorded(data)
+        self.assertTrue(any("rho0.5" in p for p in problems), problems)
 
 
 class TestReferenceMath(unittest.TestCase):

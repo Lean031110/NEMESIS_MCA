@@ -25,12 +25,51 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 import compare_runs as c
 
 
+# A complete `_meta`, as `omega_sim.py` writes it: the provenance of a run is
+# part of what is compared, so a helper without it would only test the body.
+PINNED_META = {
+    "script_sha256": "a" * 64,
+    "master_seed": 20261128,
+    "generator": "numpy.random.PCG64 via SeedSequence([MASTER_SEED, *cell])",
+    "streams": {"base": "rng(4, tag, model, n, rho, mu_cr, mu0, mu_vd, sd_cr)",
+                "measurement_error": "rng(4, 'meas', tag, n, mu0)"},
+    "reps": 20000,
+    "reps_sweep": 8000,
+    "reps_min": 20000,
+    "alpha": 0.05,
+    "wilson_z": 1.959963984540054,
+    "zero_variance_convention": "one-sided: mean>margin -> p=0, mean<=margin -> p=1",
+    "moment_conventions": {"normal_ratio": "population moments exist (normal CR)"},
+    "sections": ["adaptive", "conj", "holm", "omega2"],
+    "cell_schema_version": 2,
+    "cell_fields": ["k", "n", "p", "status", "wilson", "wilson_informative"],
+    "zero_denominator_convention": "n = 0 -> p = null, status undefined_no_observations",
+    "python": "3.12.3",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "platform": "Linux-test",
+    "results_body_sha256": "def",
+}
+
+
 def doc(**blocks):
-    """A results-shaped document: `_meta` plus the given blocks."""
-    base = {"_meta": {"script_sha256": "abc", "results_body_sha256": "def",
-                      "platform": "Linux-test"}}
+    """A results-shaped document: a complete `_meta` plus the given blocks."""
+    base = {"_meta": json.loads(json.dumps(PINNED_META))}
     base.update(blocks)
     return base
+
+
+def doc_with(meta_changes=None, **blocks):
+    """A document whose `_meta` has been changed in exactly the given keys.
+
+    It always carries one body block, so a case that changes only metadata is
+    still a comparison of two non-empty documents.
+    """
+    body = {"probe": {"k": 1, "n": 4, "p": 0.25}}
+    body.update(blocks)
+    d = doc(**body)
+    d["_meta"].update(meta_changes or {})
+    return d
 
 
 class TestIdentical(unittest.TestCase):
@@ -47,7 +86,127 @@ class TestIdentical(unittest.TestCase):
         b = doc(b={"v": 1.5})
         b["_meta"]["platform"] = "Windows-other-cpu"
         b["_meta"]["results_body_sha256"] = "xxxx"
-        self.assertEqual(c.compare_documents(a, b).problems, [])
+        rep = c.compare_documents(a, b)
+        self.assertEqual(rep.problems, [])
+        # the allowed difference is reported, not hidden
+        self.assertEqual(len(rep.whitelisted), 2)
+        self.assertTrue(any("Windows-other-cpu" in note for note in rep.whitelisted))
+
+
+class TestProvenance(unittest.TestCase):
+    """`_meta` is compared: two runs with different provenance are not equivalent."""
+
+    def test_only_the_seed_changes(self):
+        rep = c.compare_documents(doc_with({"master_seed": 20261128}),
+                                  doc_with({"master_seed": 20261129}))
+        self.assertEqual(len(rep.problems), 1, rep.problems)
+        self.assertIn("count differs at /_meta/master_seed", rep.problems[0])
+
+    def test_only_the_replicate_count_changes(self):
+        rep = c.compare_documents(doc_with({"reps": 20000}),
+                                  doc_with({"reps": 40000}))
+        self.assertEqual(len(rep.problems), 1, rep.problems)
+        self.assertIn("/_meta/reps", rep.problems[0])
+
+    def test_a_sweep_replicate_count_also_matters(self):
+        rep = c.compare_documents(doc_with(), doc_with({"reps_sweep": 4000}))
+        self.assertTrue(any("/_meta/reps_sweep" in p for p in rep.problems))
+
+    def test_only_the_generator_changes(self):
+        rep = c.compare_documents(doc_with(), doc_with({"generator": "numpy.random.MT19937"}))
+        self.assertTrue(any("/_meta/generator" in p for p in rep.problems))
+
+    def test_only_the_streams_change(self):
+        changed = dict(PINNED_META["streams"], base="rng(4, tag, n)")
+        rep = c.compare_documents(doc_with(), doc_with({"streams": changed}))
+        self.assertTrue(any("/_meta/streams/base" in p for p in rep.problems))
+
+    def test_only_the_engine_hash_changes(self):
+        rep = c.compare_documents(doc_with(), doc_with({"script_sha256": "b" * 64}))
+        self.assertEqual(len(rep.problems), 1, rep.problems)
+        self.assertIn("str differs at /_meta/script_sha256", rep.problems[0])
+
+    def test_only_the_level_changes(self):
+        rep = c.compare_documents(doc_with(), doc_with({"alpha": 0.01}))
+        self.assertTrue(any("/_meta/alpha" in p for p in rep.problems))
+
+    def test_only_the_conventions_change(self):
+        rep = c.compare_documents(doc_with(), doc_with({"zero_variance_convention": "p = 1 always"}))
+        self.assertTrue(any("/_meta/zero_variance_convention" in p for p in rep.problems))
+
+    def test_only_the_sections_change(self):
+        rep = c.compare_documents(doc_with(), doc_with({"sections": ["holm"]}))
+        self.assertTrue(any("/_meta/sections" in p for p in rep.problems))
+
+    def test_a_missing_experiment_field_is_refused(self):
+        b = doc_with()
+        del b["_meta"]["master_seed"]
+        rep = c.compare_documents(doc_with(), b)
+        self.assertTrue(any("missing experiment metadata /_meta/master_seed" in p
+                            for p in rep.problems))
+
+    def test_an_unclassified_metadata_field_is_refused(self):
+        rep = c.compare_documents(doc_with(), doc_with({"hostname": "runner-7"}))
+        self.assertTrue(any("unclassified metadata field" in p for p in rep.problems))
+
+
+class TestEnvironment(unittest.TestCase):
+    """The numerical stack is pinned; a different version is an environment change."""
+
+    def test_a_different_numpy_line_is_classified_as_an_environment_change(self):
+        rep = c.compare_documents(doc_with(), doc_with({"numpy": "2.4.1"}))
+        self.assertEqual(rep.environment, ["candidate numpy=2.4.1 (pinned 2.5.x)"])
+        self.assertTrue(any(c.ENVIRONMENT_CHANGED in p for p in rep.problems))
+
+    def test_a_different_scipy_line_is_refused(self):
+        rep = c.compare_documents(doc_with(), doc_with({"scipy": "1.17.0"}))
+        self.assertTrue(any("scipy" in p and c.ENVIRONMENT_CHANGED in p
+                            for p in rep.problems))
+
+    def test_a_different_python_line_is_refused(self):
+        rep = c.compare_documents(doc_with(), doc_with({"python": "3.11.9"}))
+        self.assertTrue(any("python" in p and c.ENVIRONMENT_CHANGED in p
+                            for p in rep.problems))
+
+    def test_a_patch_level_difference_is_not_an_environment_change(self):
+        rep = c.compare_documents(doc_with(), doc_with({"numpy": "2.5.6"}))
+        self.assertEqual(rep.problems, [])
+        self.assertEqual(rep.environment, [])
+
+    def test_an_older_document_without_the_pins_is_refused(self):
+        b = doc_with()
+        del b["_meta"]["numpy"]
+        rep = c.compare_documents(doc_with(), b)
+        self.assertTrue(any("missing environment metadata /_meta/numpy" in p
+                            for p in rep.problems))
+
+
+class TestProvenanceAndBodyTogether(unittest.TestCase):
+    def test_body_and_provenance_changes_are_both_reported(self):
+        a = doc(conj_A={"41": {"0.5": {"k": 7945, "n": 8000, "p": 0.993125}}})
+        b = doc(conj_A={"41": {"0.5": {"k": 7000, "n": 8000, "p": 0.875}}})
+        b["_meta"]["master_seed"] = 7
+        b["_meta"]["numpy"] = "2.3.0"
+        rep = c.compare_documents(a, b)
+        self.assertEqual(len(rep.environment), 1)
+        self.assertTrue(any("/conj_A/41/0.5/k" in p for p in rep.problems))
+        self.assertTrue(any("/_meta/master_seed" in p for p in rep.problems))
+        self.assertTrue(any(c.ENVIRONMENT_CHANGED in p for p in rep.problems))
+
+    def test_a_null_estimate_is_not_a_number(self):
+        # A no-observation cell publishes p = null; a run that wrote 0.0 instead
+        # declares a rate of zero and must not be called equivalent.
+        a = doc(b={"k": 0, "n": 0, "p": None, "status": "undefined_no_observations",
+                   "wilson": [0.0, 1.0], "wilson_informative": False})
+        b = doc(b={"k": 0, "n": 0, "p": 0.0, "status": "undefined_no_observations",
+                   "wilson": [0.0, 1.0], "wilson_informative": False})
+        rep = c.compare_documents(a, b)
+        self.assertEqual(rep.problems[0], "type changed at /b/p: null -> float")
+
+    def test_two_null_estimates_agree(self):
+        cell = {"k": 0, "n": 0, "p": None, "status": "undefined_no_observations",
+                "wilson": [0.0, 1.0], "wilson_informative": False}
+        self.assertEqual(c.compare_documents(doc(b=cell), doc(b=dict(cell))).problems, [])
 
 
 class TestCounts(unittest.TestCase):
@@ -236,11 +395,23 @@ class TestCommandLine(unittest.TestCase):
         res = self._run(a, a)
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
         self.assertIn("EQUIVALENT", res.stdout)
+        self.assertIn("provenance", res.stdout)
 
     def test_difference_exits_one(self):
         res = self._run(doc(b={"k": 1}), doc(b={"k": 2}))
         self.assertEqual(res.returncode, 1)
         self.assertIn("NOT equivalent", res.stdout)
+
+    def test_environment_change_is_reported_on_stdout(self):
+        res = self._run(doc_with(b={"k": 1}), doc_with({"numpy": "2.4.1"}, b={"k": 1}))
+        self.assertEqual(res.returncode, 1)
+        self.assertIn(c.ENVIRONMENT_CHANGED, res.stdout)
+
+    def test_whitelisted_platform_difference_is_printed(self):
+        res = self._run(doc_with(b={"k": 1}), doc_with({"platform": "Windows-11"}, b={"k": 1}))
+        self.assertEqual(res.returncode, 0, res.stdout)
+        self.assertIn("allowed to differ", res.stdout)
+        self.assertIn("Windows-11", res.stdout)
 
     def test_malformed_json_exits_two(self):
         with tempfile.TemporaryDirectory() as tmp:

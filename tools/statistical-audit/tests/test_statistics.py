@@ -46,6 +46,67 @@ class TestWilson(unittest.TestCase):
             self.assertLessEqual(lo, p + 1e-12)
             self.assertGreaterEqual(hi, p - 1e-12)
 
+    def test_no_denominator_has_no_estimate(self):
+        # No trials: there is no proportion, so the routine must refuse instead
+        # of fabricating a point estimate of zero (OMEGA3-013).
+        with self.assertRaises(ValueError):
+            o.wilson(0, 0)
+
+
+class TestNoObservationsCell(unittest.TestCase):
+    """The explicit no-observation representation, and only that one."""
+
+    def test_estimated_cell_is_marked(self):
+        c = o.cell(7, 20)
+        self.assertEqual(c["status"], o.ESTIMATED)
+        self.assertAlmostEqual(c["p"], 0.35)
+        self.assertTrue(c["wilson_informative"])
+        self.assertNotIn(None, c.values())
+
+    def test_empty_denominator_publishes_null_and_a_status(self):
+        c = o.cell(0, 0)
+        self.assertEqual((c["k"], c["n"]), (0, 0))
+        self.assertIsNone(c["p"])
+        self.assertEqual(c["status"], o.NO_OBSERVATIONS)
+        self.assertEqual(c["wilson"], [0.0, 1.0])
+        self.assertFalse(c["wilson_informative"])
+
+    def test_an_event_in_an_empty_denominator_is_refused(self):
+        with self.assertRaises(ValueError):
+            o.cell(3, 0)
+
+    def test_a_negative_denominator_is_refused(self):
+        with self.assertRaises(ValueError):
+            o.cell(0, -1)
+
+    def test_every_cell_of_a_run_declares_its_state(self):
+        c = o.formulation_cell(0.45, 40.0, 12.0, 20.0, 8, 200, tag=91)
+        cells = [v for v in c.values() if isinstance(v, dict) and "k" in v]
+        cells += list(c["components"].values())
+        self.assertTrue(cells)
+        for cell in cells:
+            self.assertIn(cell["status"], (o.ESTIMATED, o.NO_OBSERVATIONS))
+            self.assertEqual(cell["wilson_informative"], cell["n"] > 0)
+            if cell["n"] == 0:
+                self.assertIsNone(cell["p"])
+            else:
+                self.assertAlmostEqual(cell["p"], cell["k"] / cell["n"])
+
+    def test_robustness_cells_with_an_empty_reserve_branch(self):
+        # sd0 = 1: S(0) is never below the floor, so no campaign takes the
+        # reserve branch.  The branch *rate* is a real zero out of `reps`
+        # (k = 0, n = reps); the conditional cell inside that branch has no
+        # observations at all (n = 0) and is kept and declared, not published
+        # as a rate of zero.
+        c = o.adaptive_cell(32.0, 1.0, 0.40, 25.0, reps=2000, tag=92)
+        self.assertEqual((c["branch_crp"]["k"], c["branch_crp"]["n"]), (0, 2000))
+        self.assertEqual(c["branch_crp"]["p"], 0.0)
+        self.assertEqual(c["branch_crp"]["status"], o.ESTIMATED)
+        self.assertEqual(c["e_comp_in_crp"]["n"], 0)
+        self.assertIsNone(c["e_comp_in_crp"]["p"])
+        self.assertEqual(c["e_comp_in_crp"]["status"], o.NO_OBSERVATIONS)
+        self.assertFalse(c["e_comp_in_crp"]["wilson_informative"])
+
 
 class TestHolm(unittest.TestCase):
     """Mathematical identity: the step-down rule."""

@@ -58,7 +58,9 @@ def sync(data: dict, man: dict, tmp: str, blocks: bool = True,
         man["blocks"] = {k: {"sha256": v.sha256_obj(data[k])} for k in v.BLOCKS if k in data}
     if cells and "cells" in man:
         man["cells"] = [{"path": path, "k": cell["k"], "n": cell["n"], "p": cell["p"],
-                         "wilson": cell.get("wilson")}
+                         "status": cell.get("status"),
+                         "wilson": cell.get("wilson"),
+                         "wilson_informative": cell.get("wilson_informative")}
                         for path, cell in v.walk_cells({k: data[k] for k in v.BLOCKS if k in data})]
         man["cell_count"] = len(man["cells"])
     data_file = os.path.join(tmp, "data.json")
@@ -162,7 +164,8 @@ class TestCells(Base):
 
     def test_additional_cell_in_manifest_fails(self):
         self.man["cells"].append({"path": "/ghost/cell", "k": 1, "n": 2,
-                                  "p": 0.5, "wilson": [0.1, 0.9]})
+                                  "p": 0.5, "status": "estimated",
+                                  "wilson": [0.1, 0.9], "wilson_informative": True})
         code, out = self.run_tool()
         self.assertEqual(code, 1)
         self.assertIn("extra=['/ghost/cell']", out)
@@ -193,20 +196,120 @@ class TestCells(Base):
         self.assertEqual(code, 1)
         self.assertIn("FAIL  cell validity", out)
 
-    def test_empty_denominator_is_a_finding_not_a_silent_pass(self):
+    def test_a_cell_without_observations_is_declared(self):
         cell = v.walk_cells({"conj_A": self.data["conj_A"]})[0][1]
-        cell.update({"k": 0, "n": 0, "p": 0.0, "wilson": [0.0, 1.0]})
+        cell.update({"k": 0, "n": 0, "p": None,
+                     "status": "undefined_no_observations",
+                     "wilson": [0.0, 1.0], "wilson_informative": False})
         code, out = self.run_tool(cells=True)
         self.assertEqual(code, 0, out)
-        self.assertIn("FINDING", out)
-        self.assertIn("empty-denominator", out)
+        self.assertIn("declared undefined_no_observations", out)
 
-    def test_empty_denominator_with_an_invented_rate_fails(self):
-        cell = v.walk_cells({"conj_A": self.data["conj_A"]})[0][1]
-        cell.update({"k": 3, "n": 0, "p": 0.75, "wilson": [0.0, 1.0]})
-        code, out = self.run_tool()
+
+class TestNoObservations(Base):
+    """The n = 0 branch: one representation, and nothing else passes it."""
+
+    def no_obs_cell(self) -> dict:
+        """A recorded cell with no observation in its denominator."""
+        cells = v.walk_cells({k: self.data[k] for k in v.BLOCKS if k in self.data})
+        for _path, cell in cells:
+            if cell["n"] == 0:
+                return cell
+        self.fail("the recorded run has no cell with an empty denominator")
+
+    def test_the_recorded_run_keeps_its_empty_denominators(self):
+        paths = [p for p, c in v.walk_cells({k: self.data[k] for k in v.BLOCKS
+                                             if k in self.data}) if c["n"] == 0]
+        # The two cells the OMEGA-3 audit found: the reserve branch is never
+        # taken at sd0 = 1 and 2, so its conditional cell has no denominator.
+        # `branch_crp` itself has a denominator (k = 0 out of reps) and stays an
+        # estimated zero: the two are different objects and are not confused.
+        self.assertEqual(paths, ["/robustness_sd0/1.0/e_comp_in_crp",
+                                 "/robustness_sd0/2.0/e_comp_in_crp"])
+        branch = self.data["robustness_sd0"]["1.0"]["branch_crp"]
+        self.assertEqual((branch["k"], branch["n"]), (0, 20000))
+        self.assertEqual(branch["status"], "estimated")
+        for path, cell in v.walk_cells({"b": self.data["branch_prob"]}):
+            self.assertNotEqual(cell["status"], "undefined_no_observations", path)
+
+    def test_a_zero_rate_in_an_empty_denominator_fails(self):
+        self.no_obs_cell()["p"] = 0.0
+        code, out = self.run_tool(cells=True)
         self.assertEqual(code, 1)
         self.assertIn("FAIL  cell validity", out)
+        self.assertIn("must publish p=null", out)
+
+    def test_an_invented_rate_in_an_empty_denominator_fails(self):
+        self.no_obs_cell()["p"] = 0.75
+        code, out = self.run_tool(cells=True)
+        self.assertEqual(code, 1)
+        self.assertIn("must publish p=null", out)
+
+    def test_a_missing_status_fails(self):
+        del self.no_obs_cell()["status"]
+        code, out = self.run_tool(cells=True)
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL  cell validity", out)
+
+    def test_a_status_of_estimated_fails(self):
+        self.no_obs_cell()["status"] = "estimated"
+        code, out = self.run_tool(cells=True)
+        self.assertEqual(code, 1)
+        self.assertIn("expected 'undefined_no_observations'", out)
+
+    def test_a_missing_informative_flag_fails(self):
+        del self.no_obs_cell()["wilson_informative"]
+        code, out = self.run_tool(cells=True)
+        self.assertEqual(code, 1)
+        self.assertIn("wilson_informative=None", out)
+
+    def test_an_informative_flag_on_an_empty_denominator_fails(self):
+        self.no_obs_cell()["wilson_informative"] = True
+        code, out = self.run_tool(cells=True)
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL  cell validity", out)
+
+    def test_an_invented_interval_fails(self):
+        self.no_obs_cell()["wilson"] = [0.0, 0.5]
+        code, out = self.run_tool(cells=True)
+        self.assertEqual(code, 1)
+        self.assertIn("non-informative [0.0, 1.0]", out)
+
+    def test_an_event_in_an_empty_denominator_fails(self):
+        self.no_obs_cell()["k"] = 1
+        code, out = self.run_tool(cells=True)
+        self.assertEqual(code, 1)
+        self.assertIn("n=0 with k=1", out)
+
+    def test_a_given_denominator_with_a_null_estimate_fails(self):
+        cell = self.no_obs_cell()
+        cell["n"] = 5
+        code, out = self.run_tool(cells=True)
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL  cell validity", out)
+
+    def test_an_estimated_cell_marked_as_unestimable_fails(self):
+        cell = v.walk_cells({"conj_A": self.data["conj_A"]})[0][1]
+        cell["status"] = "undefined_no_observations"
+        cell["p"] = None
+        cell["wilson_informative"] = False
+        code, out = self.run_tool(cells=True)
+        self.assertEqual(code, 1)
+        self.assertIn("expected 'estimated'", out)
+
+    def test_an_estimate_that_is_not_k_over_n_fails(self):
+        cell = v.walk_cells({"conj_A": self.data["conj_A"]})[0][1]
+        cell["p"] = (cell["k"] + 1) / cell["n"]
+        code, out = self.run_tool(cells=True)
+        self.assertEqual(code, 1)
+        self.assertIn("is not k/n", out)
+
+    def test_the_manifest_status_must_match_the_results(self):
+        entry = next(e for e in self.man["cells"] if e["n"] == 0)
+        entry["status"] = "estimated"
+        code, out = self.run_tool()
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL  cell inventory", out)
 
     def test_non_finite_value_fails(self):
         self.data["conj_A"]["41"]["0.5"]["p"] = float("nan")

@@ -39,6 +39,8 @@ import reference_math as rm  # noqa: E402
 
 Z95 = 1.959963984540054
 WILSON_TOL = 1e-12      # both routes are closed-form algebra in double precision
+ESTIMATED = "estimated"
+NO_OBSERVATIONS = "undefined_no_observations"
 EIGEN_TOL = 1e-9        # reported eigenvalues are rounded at ~1e-16 per entry
 PROPORTION_TOL = 1e-12
 CORR_TOL = 1e-2         # pooled correlation over replicates x n observations
@@ -70,16 +72,37 @@ def check_wilson_and_proportions(data: Dict[str, Any]) -> Tuple[Optional[bool], 
             problems.append(f"{path}: k/n are not integers")
             continue
         if n == 0:
-            # FINDING, not a reconstruction error: the cell is the engine's own
-            # convention for an empty denominator (k=0, p=0.0, interval [0,1]),
-            # but a rate with no trials must not be published as 0.  Recorded
-            # here and in the report instead of being silently accepted.
-            empty.append(f"{path} (k={k}, p={p}, interval={cell.get('wilson')})")
-            if not (k == 0 and p == 0.0 and cell.get("wilson") == [0.0, 1.0]):
-                problems.append(f"{path}: empty denominator with an unexpected convention")
+            # No observation fell in the denominator, so there is no proportion
+            # to reconstruct.  The only accepted representation is the explicit
+            # one (OMEGA3-013): k = 0, p = null, status
+            # `undefined_no_observations` and a [0,1] interval flagged as
+            # non-informative.  A numeric p here is a fabricated rate and fails.
+            empty.append(f"{path} (k={k}, p={p!r}, status={cell.get('status')!r})")
+            if k != 0:
+                problems.append(f"{path}: empty denominator with k={k}")
+            if p is not None:
+                problems.append(f"{path}: empty denominator publishes p={p!r}, "
+                                "which is not an estimated probability")
+            if cell.get("status") != NO_OBSERVATIONS:
+                problems.append(f"{path}: empty denominator without the explicit "
+                                f"status {NO_OBSERVATIONS!r}")
+            if cell.get("wilson_informative") is not False:
+                problems.append(f"{path}: empty denominator whose interval is not "
+                                "flagged as non-informative")
+            if cell.get("wilson") != [0.0, 1.0]:
+                problems.append(f"{path}: empty denominator with an invented "
+                                f"interval {cell.get('wilson')!r}")
             continue
         if not 0 <= k <= n:
             problems.append(f"{path}: {k} outside [0, {n}]")
+            continue
+        if cell.get("status") != ESTIMATED:
+            problems.append(f"{path}: estimated cell without status {ESTIMATED!r}")
+        if cell.get("wilson_informative") is not True:
+            problems.append(f"{path}: estimated cell whose interval is not flagged "
+                            "as informative")
+        if not isinstance(p, (int, float)) or isinstance(p, bool):
+            problems.append(f"{path}: p={p!r} is not a number")
             continue
         if abs(p - k / n) > PROPORTION_TOL:
             problems.append(f"{path}: p={p} != k/n={k / n}")
@@ -96,8 +119,8 @@ def check_wilson_and_proportions(data: Dict[str, Any]) -> Tuple[Optional[bool], 
     detail = (f"{len(cells)} cells; worst |interval - reconstruction| = {worst:.3e}; "
               f"problems={problems[:3]}{' ...' if len(problems) > 3 else ''}")
     if empty:
-        detail += (f"; FINDING: {len(empty)} empty-denominator cell(s) published as "
-                   f"p = 0 with interval [0, 1]: {empty[:3]}")
+        detail += (f"; {len(empty)} empty-denominator cell(s) kept with p = null and "
+                   f"status {NO_OBSERVATIONS}: {empty[:3]}")
     return ok, detail, worst
 
 
@@ -196,7 +219,8 @@ def check_inventory(data: Dict[str, Any]) -> Tuple[Optional[bool], str]:
     expected = {"holm_main_n34", "conj_A", "conj_B", "branch_prob", "globalnull",
                 "formulations_plan", "formulations_error", "minn", "fb_minn",
                 "fb_sensitivity", "measure_error", "measure_error_boundary",
-                "estimand", "ratio_model_diagnostics", "adaptive_correlation"}
+                "estimand", "ratio_model_diagnostics", "adaptive_correlation",
+                "robustness_sd0"}
     missing = sorted(expected - set(blocks))
     if missing:
         problems.append(f"missing blocks: {missing}")

@@ -44,6 +44,7 @@ if os.path.dirname(HERE) not in sys.path:
     sys.path.insert(0, os.path.dirname(HERE))
 
 import reference_math as rm  # noqa: E402  (independent module, no engine import)
+import engine_min as emin    # noqa: E402  (independent re-derivation, no engine import)
 
 ANALYTIC = "CONTRASTADO ANALÍTICAMENTE"
 INDEPENDENT = "CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE"
@@ -361,7 +362,35 @@ def check_minimum_search_single_clause() -> Tuple[Optional[bool], str]:
 
 
 # ---------------------------------------------------------------------------
-# 8. Moments of the ratio model
+# 8. Independent re-derivation of the published minimum sizes
+# ---------------------------------------------------------------------------
+
+def check_engine_minimum_sizes() -> Tuple[Optional[bool], str]:
+    """The recorded minima are the crossings of an independently generated curve.
+
+    `engine_min` re-derives the planning model from the documents (Cholesky pair,
+    two-pass variance, incomplete-beta tail, its own seeds and its own replicate
+    count) and recomputes the power of F-A, F-B at rho = 0 and rho = 0.5, and
+    F-C on the sizes around the published minimum.  The comparison is made in
+    units of the combined Monte Carlo standard error, and the crossings may
+    differ by one size: at 20 000 replicates the step of the power curve at the
+    planning values is smaller than three standard errors, so a single integer
+    is not resolvable -- the point minimum is "the first n whose point estimate
+    reached the target", exactly as the documents state.
+    """
+    path = os.path.join(os.path.dirname(HERE), "results", "omega2_results.json")
+    if not os.path.exists(path):
+        return None, ("results/omega2_results.json is absent: the recorded minima "
+                      "cannot be compared")
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    problems, lines = emin.compare_recorded(data)
+    return not problems, ("; ".join(problems[:3]) if problems
+                          else " | ".join(lines))
+
+
+# ---------------------------------------------------------------------------
+# 9. Moments of the ratio model
 # ---------------------------------------------------------------------------
 
 def check_inverse_moment_divergence() -> Tuple[Optional[bool], str]:
@@ -568,15 +597,39 @@ CHECKS: List[Dict[str, Any]] = [
         "run": check_inverse_moment_divergence,
     },
     {
+        "id": "REF-ENGINE-MIN-1",
+        "claim": ("The published minimum sizes are the crossings of an independently "
+                  "generated power curve, and 125/129, 33/34, 35/36 and 125/129 are the "
+                  "point minima of that curve at the planning values."),
+        "equation": ("power(n) = P(all clauses of the formulation reject at alpha = 0.05); "
+                     "point = min{n : power_hat(n) >= 0.80}"),
+        "method": ("second implementation (engine_min.py): model re-derived from the "
+                   "documents, Cholesky bivariate pair, two-pass variance, t tail through "
+                   "the incomplete beta function, own SeedSequence per size, 40 000 "
+                   "replicates; the engine is not imported"),
+        "data": ("results/omega2_results.json: minn/F_A_abs_vd (rho 0.5), fb_minn/rho0.5, "
+                 "fb_minn/rho0.0, minn/F_C_all3 (rho 0.5), sizes point-2 .. point+2"),
+        "tolerance": ("4 combined Monte Carlo standard errors per size; the independent "
+                      "crossing within one size of the recorded point; no tolerance on "
+                      "the counts of the trace"),
+        "status": INDEPENDENT,
+        "run": check_engine_minimum_sizes,
+    },
+    {
         "id": "REF-ENGINE-MIN",
         "claim": "The recorded minimum sizes are the first n the engine's own simulation accepts.",
-        "equation": "point = min{n : power_engine(n) >= 0.80}",
-        "method": "no independent reference exists: it would require re-running the engine's own generator, which is the thing under audit",
-        "data": "results/omega2_results.json, blocks `minn` and `fb_minn`",
+        "equation": "point = min{n : power_engine(n) >= 0.80} over the whole integer trace",
+        "method": ("no independent reference exists for the whole trace: REF-ENGINE-MIN-1 "
+                   "recomputes the neighbourhood of each published minimum by a second "
+                   "implementation, but every n of the trace from n_lo upwards is not "
+                   "reproduced, and the trace's own counts are the engine's"),
+        "data": "results/omega2_results.json, blocks `minn` and `fb_minn` (28 .. 132)",
         "tolerance": "not applicable",
         "status": PENDING,
-        "run": lambda: (None, "requires a re-simulation of the audited generator; "
-                              "the manifest can only certify the recorded parameters and trace"),
+        "run": lambda: (None, "requires a re-simulation of the audited generator over the "
+                              "whole trace; the manifest certifies the recorded parameters "
+                              "and trace, and REF-ENGINE-MIN-1 covers only +-2 sizes around "
+                              "each published minimum"),
     },
     {
         "id": "REF-DIST-CR",

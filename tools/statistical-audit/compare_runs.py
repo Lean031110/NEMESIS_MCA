@@ -21,14 +21,42 @@ parallel and at every path checks:
   * integers, booleans, strings and null exactly;
   * floats with the declared tolerance, stated below;
   * that every float in *both* documents is finite.  `NaN`, `+Infinity` and
-    `-Infinity` are rejected wherever they appear -- in the reference as well
-    as in the candidate, and including an explicit `null` that stands in for a
-    non-finite value.
+  `-Infinity` are rejected wherever they appear -- in the reference as well
+  as in the candidate, and including an explicit `null` that stands in for a
+  non-finite value.
 
 A malformed or incomplete document never yields EQUIVALENT: invalid JSON, the
 non-standard constants `NaN`/`Infinity`/`-Infinity` in the text, a missing
 `_meta`, a document with no result blocks, a block that is empty where the
 reference has content, a shorter list, or any structural difference fails.
+
+Provenance, not only the body
+-----------------------------
+The body of a results file is the numbers; the experiment is also the seed, the
+generator, the streams, the replicate counts, the level, the conventions and the
+engine hash.  A comparison that ignores `_meta` would call two runs EQUIVALENT
+when one of them used a different master seed or a different number of
+replicates: same design in name, different experiment in fact (OMEGA3-014).
+
+`_meta` is therefore classified key by key, and nothing in it is skipped:
+
+  * **experiment metadata** -- `script_sha256`, `master_seed`, `generator`,
+    `streams`, `reps`, `reps_sweep`, `reps_min`, `alpha`, `wilson_z`,
+    `zero_variance_convention`, `moment_conventions`, `sections`,
+    `cell_schema_version`, `cell_fields`, `zero_denominator_convention` -- is
+    compared exactly, with the same type and key-set rules as the body;
+  * **numerical stack** -- `python`, `numpy`, `scipy` -- must match the pins of
+    the laboratory (`PINNED_ENVIRONMENT`, the CPython 3.12 line and
+    `requirements.txt`).  A different minor version is a different environment
+    and is reported explicitly as an environment change; it can never pass
+    silently;
+  * **environment whitelist** -- `platform` (OS, kernel, CPU model) and
+    `results_body_sha256` (a `repr`-level hash, which rounding may change while
+    the body is equivalent) may legitimately differ between two runners.  They
+    are printed, not compared;
+  * **anything else** in `_meta` fails as an unclassified field: an unknown key
+    is not evidence of anything, and silently ignoring it is exactly the defect
+    this classification removes.
 
 Tolerance, stated precisely
 ---------------------------
@@ -79,6 +107,26 @@ from typing import Any, Dict, List, Sequence, Tuple
 META = "_meta"
 CONSTANTS = ("NaN", "+Infinity", "-Infinity", "Infinity")
 
+# `_meta` keys that describe the experiment: a difference is a different
+# experiment, not a rounding difference.
+EXPERIMENT_META = (
+    "script_sha256", "master_seed", "generator", "streams", "reps",
+    "reps_sweep", "reps_min", "alpha", "wilson_z", "zero_variance_convention",
+    "moment_conventions", "sections", "cell_schema_version", "cell_fields",
+    "zero_denominator_convention",
+)
+
+# `_meta` keys that name the numerical stack, with the pinned major.minor line
+# of the laboratory (`requirements.txt`, CPython 3.12).
+PINNED_ENVIRONMENT = {"numpy": "2.5", "scipy": "1.18", "python": "3.12"}
+
+# `_meta` keys that may legitimately differ between two runners running the same
+# experiment.  Recorded and printed; never compared.
+ENVIRONMENT_WHITELIST = ("platform", "results_body_sha256")
+
+# Code points used by the classification.
+ENVIRONMENT_CHANGED = "ENVIRONMENT CHANGED"
+
 
 def kind_of(value: Any) -> str:
     """Name the JSON kind of a decoded value (bool before int, by design)."""
@@ -112,6 +160,8 @@ class Report:
         self.worst_values: Tuple[float, float] = (0.0, 0.0)
         self.worst_abs = 0.0
         self.empty_containers = 0
+        self.environment: List[str] = []
+        self.whitelisted: List[str] = []
 
     # -- recording ---------------------------------------------------------
     def fail(self, message: str) -> None:
@@ -186,6 +236,55 @@ class Report:
             + self.counts["str"] + self.counts["null"] > 0
 
 
+def _major_minor(version: Any) -> str:
+    """`"3.12.3"` -> `"3.12"`: the pin is a release line, not a patch level."""
+    return ".".join(str(version).split(".")[:2])
+
+
+def compare_metadata(rep: Report, reference: Dict[str, Any],
+                     candidate: Dict[str, Any]) -> None:
+    """Classify every `_meta` key and compare the ones that define the run.
+
+    Nothing is ignored: an experiment field must match exactly, a stack version
+    must match its pin, a whitelisted environmental field is recorded as allowed
+    to differ, and any other key fails as unclassified.
+    """
+    known = set(EXPERIMENT_META) | set(PINNED_ENVIRONMENT) | set(ENVIRONMENT_WHITELIST)
+
+    for name, meta in (("reference", reference), ("candidate", candidate)):
+        for key in sorted(set(meta) - known):
+            rep.fail(f"unclassified metadata field in {name}: /_meta/{key} "
+                     f"({kind_of(meta[key])}).  A field that is not classified "
+                     "cannot be compared and cannot be ignored")
+
+    for key in EXPERIMENT_META:
+        missing = [name for name, meta in (("reference", reference),
+                                           ("candidate", candidate)) if key not in meta]
+        if missing:
+            rep.fail(f"missing experiment metadata /_meta/{key} in "
+                     f"{', '.join(missing)}: the run cannot be identified")
+            continue
+        rep.compare(reference[key], candidate[key], f"/_meta/{key}")
+
+    for key, pin in PINNED_ENVIRONMENT.items():
+        for name, meta in (("reference", reference), ("candidate", candidate)):
+            if key not in meta:
+                rep.fail(f"missing environment metadata /_meta/{key} in {name}")
+                continue
+            if _major_minor(meta[key]) != pin:
+                rep.environment.append(f"{name} {key}={meta[key]} (pinned {pin}.x)")
+                rep.fail(f"{ENVIRONMENT_CHANGED} at {name} /_meta/{key}: {meta[key]} "
+                         f"is outside the pinned {pin}.x line; a different numerical "
+                         "stack is a different experiment and the runs are not "
+                         "comparable")
+
+    for key in ENVIRONMENT_WHITELIST:
+        if key in reference or key in candidate:
+            rep.whitelisted.append(
+                f"/_meta/{key}: reference={reference.get(key)!r} "
+                f"candidate={candidate.get(key)!r} (allowed to differ between runners)")
+
+
 def compare_documents(reference: Any, candidate: Any, tol: float = 1e-9) -> Report:
     """Structural comparison of two decoded results documents."""
     rep = Report(tol)
@@ -210,6 +309,7 @@ def compare_documents(reference: Any, candidate: Any, tol: float = 1e-9) -> Repo
         return rep
 
     rep.compare(ref_body, cand_body, "")
+    compare_metadata(rep, reference.get(META) or {}, candidate.get(META) or {})
 
     if not rep.comparable() and not rep.problems:
         rep.fail("no numeric, boolean, string or null leaf was compared: "
@@ -273,6 +373,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"booleans/strings/nulls compared exactly: {c['bool']}/{c['str']}/{c['null']}")
     print(f"containers walked: {c['dict']} objects, {c['list']} lists "
           f"({rep.empty_containers} empty)")
+    print("provenance: experiment metadata compared exactly, numerical stack "
+          "checked against the pins" + (" — " + ENVIRONMENT_CHANGED if rep.environment else ""))
+    for note in rep.whitelisted:
+        print("allowed to differ  " + note)
     if c["float"]:
         ref_v, cand_v = rep.worst_values
         print(f"worst scaled difference {rep.worst_ratio:.6e} at "
@@ -289,8 +393,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"\n{len(rep.problems)} difference(s): the runs are NOT equivalent")
         return 1
 
-    print("\nEQUIVALENT: every structure matches, every count is identical and "
-          "every statistic agrees within the declared scaled tolerance")
+    print("\nEQUIVALENT: the two runs carry the same experiment provenance "
+          "(engine hash, seed, generator, streams, replicates, level, conventions, "
+          "sections), the same numerical stack, every structure matches, every "
+          "count is identical and every statistic agrees within the declared "
+          "scaled tolerance")
     return 0
 
 
