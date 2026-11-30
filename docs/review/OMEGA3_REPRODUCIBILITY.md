@@ -69,7 +69,23 @@ Cada ejecución conserva SHA, ID y URL del run, versión de Python y dependencia
 
 ### Primera ejecución real
 
-La primera ejecución (runs `46325337423` y `46325337482`, SHA `cd46b57`) **falló en `actions/setup-python`**: «The version '3.12.3' with architecture 'x64' was not found for Ubuntu 26.04». Se diagnosticó, se fijó `ubuntu-24.04` y se volvió a ejecutar. Los enlaces y conclusiones de la ejecución válida están en el comentario de entrega de la sesión y en la pestaña Actions del PR #8; este documento no afirma un resultado que no se haya leído de la API.
+Ejecuciones reales, leídas de la API y de sus logs, no supuestas:
+
+| Ejecución | SHA | Evento | Resultado | Evidencia |
+|---|---|---|---|---|
+| `46325337423` / `46325337482` | `cd46b57` | push | **fallo** | `setup-python`: «The version '3.12.3' with architecture 'x64' was not found for Ubuntu 26.04» |
+| `46325914018` (fast) | `4ad4e94` | pull_request | **éxito** | 47 pruebas, 31/68 valores, manifiesto 6/6, smoke de todas las secciones |
+| `46325914015` (full) | `4ad4e94` | pull_request | **fallo** | todo OK salvo la comparación: el hash del cuerpo difería entre runner y máquina local con **todos** los recuentos iguales |
+| `46326750761` (fast) | `9dce60b` | push/PR | **éxito** | ídem |
+| `46326750734` (full) | `9dce60b` | push/PR | **éxito** | `reproduce (a)`, `reproduce (b)` y `compare` en verde |
+
+De la ejecución `46326750734`:
+- `reproduce (a)`: 2 min 25 s de extremo a extremo en `ubuntu-24.04`, Python 3.12.3, NumPy 2.5.5, SciPy 1.18.1, 4 vCPU (Intel Xeon Platinum 8573C), 398 MB de RSS máximo y 151 s de motor medidos con `/usr/bin/time -v` en la ejecución equivalente inmediatamente anterior con el mismo motor.
+- Comparación de los dos jobs independientes: **3 052 enteros idénticos**, **7 590 flotantes** comparados, **peor diferencia relativa 3,997·10⁻¹⁵** en `/formulations_plan/80/corr_cr_vd`; veredicto `EQUIVALENT`.
+- Los dos `results_body_sha256` **no** coinciden (`b786ac41…` frente a `5cf8c432…`) y eso es correcto: el hash es sensible al último bit. Los JSON, manifiestos, entornos y tiempos de ambos jobs quedan como artefactos de la ejecución.
+- Energía: **no medida**. GitHub Actions no expone instrumentación energética y este informe no inventa una.
+
+El primer fallo no fue un fallo de la estadística: fue una imagen de runner sin la versión de Python fijada. El segundo tampoco: fue el hash comparando redondeo. Ambos se diagnosticaron con el log y se corrigieron en el código de la instrumentación, no relajando la comprobación de los recuentos.
 
 ### Reproducibilidad independiente
 
