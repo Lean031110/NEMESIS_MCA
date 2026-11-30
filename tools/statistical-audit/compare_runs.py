@@ -45,11 +45,16 @@ replicates: same design in name, different experiment in fact (OMEGA3-014).
     `zero_variance_convention`, `moment_conventions`, `sections`,
     `cell_schema_version`, `cell_fields`, `zero_denominator_convention` -- is
     compared exactly, with the same type and key-set rules as the body;
-  * **numerical stack** -- `python`, `numpy`, `scipy` -- must match the pins of
-    the laboratory (`PINNED_ENVIRONMENT`, the CPython 3.12 line and
-    `requirements.txt`).  A different minor version is a different environment
-    and is reported explicitly as an environment change; it can never pass
-    silently;
+  * **numerical stack** -- `python`, `numpy`, `scipy` -- must match the exact
+    versions the laboratory pins (`PINNED_ENVIRONMENT`).  The pin is the whole
+    version string, patch level included, because that is what the laboratory
+    declares and installs: `requirements.txt` pins `numpy==2.5.5` and
+    `scipy==1.18.1`, and both workflows ask `setup-python` for `3.12.3`.  A
+    version outside the pin is a different numerical stack and is reported
+    explicitly as `ENVIRONMENT CHANGED`; it can never pass silently.  The
+    three pins, `requirements.txt` and the workflows are kept in step by
+    `tests/test_compare_runs.py::TestPinnedStack`, so the comparison cannot
+    drift away from what the laboratory actually installs;
   * **environment whitelist** -- `platform` (OS, kernel, CPU model) and
     `results_body_sha256` (a `repr`-level hash, which rounding may change while
     the body is equivalent) may legitimately differ between two runners.  They
@@ -116,9 +121,18 @@ EXPERIMENT_META = (
     "zero_denominator_convention",
 )
 
-# `_meta` keys that name the numerical stack, with the pinned major.minor line
-# of the laboratory (`requirements.txt`, CPython 3.12).
-PINNED_ENVIRONMENT = {"numpy": "2.5", "scipy": "1.18", "python": "3.12"}
+# `_meta` keys that name the numerical stack, with the EXACT versions the
+# laboratory pins.  These are the same versions `requirements.txt` installs and
+# the workflows request from `setup-python`:
+#
+#     requirements.txt   numpy==2.5.5   scipy==1.18.1
+#     setup-python       python-version: "3.12.3"
+#
+# A policy of "same major.minor" would have declared two runs comparable while
+# one of them used a different patch release of the linear-algebra stack, which
+# is not the environment the laboratory declares.  `TestPinnedStack` reads both
+# files and fails if these three strings ever disagree with them.
+PINNED_ENVIRONMENT = {"python": "3.12.3", "numpy": "2.5.5", "scipy": "1.18.1"}
 
 # `_meta` keys that may legitimately differ between two runners running the same
 # experiment.  Recorded and printed; never compared.
@@ -236,9 +250,9 @@ class Report:
             + self.counts["str"] + self.counts["null"] > 0
 
 
-def _major_minor(version: Any) -> str:
-    """`"3.12.3"` -> `"3.12"`: the pin is a release line, not a patch level."""
-    return ".".join(str(version).split(".")[:2])
+def _version(value: Any) -> str:
+    """The version string as it must be compared: exact, trimmed, unparsed."""
+    return value.strip() if isinstance(value, str) else str(value)
 
 
 def compare_metadata(rep: Report, reference: Dict[str, Any],
@@ -271,12 +285,11 @@ def compare_metadata(rep: Report, reference: Dict[str, Any],
             if key not in meta:
                 rep.fail(f"missing environment metadata /_meta/{key} in {name}")
                 continue
-            if _major_minor(meta[key]) != pin:
-                rep.environment.append(f"{name} {key}={meta[key]} (pinned {pin}.x)")
+            if _version(meta[key]) != pin:
+                rep.environment.append(f"{name} {key}={meta[key]} (pinned {pin})")
                 rep.fail(f"{ENVIRONMENT_CHANGED} at {name} /_meta/{key}: {meta[key]} "
-                         f"is outside the pinned {pin}.x line; a different numerical "
-                         "stack is a different experiment and the runs are not "
-                         "comparable")
+                         f"is not the pinned {pin}; a different numerical stack is "
+                         "a different experiment and the runs are not comparable")
 
     for key in ENVIRONMENT_WHITELIST:
         if key in reference or key in candidate:

@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -151,11 +152,11 @@ class TestProvenance(unittest.TestCase):
 
 
 class TestEnvironment(unittest.TestCase):
-    """The numerical stack is pinned; a different version is an environment change."""
+    """The numerical stack is pinned exactly; any other version is an environment change."""
 
     def test_a_different_numpy_line_is_classified_as_an_environment_change(self):
         rep = c.compare_documents(doc_with(), doc_with({"numpy": "2.4.1"}))
-        self.assertEqual(rep.environment, ["candidate numpy=2.4.1 (pinned 2.5.x)"])
+        self.assertEqual(rep.environment, ["candidate numpy=2.4.1 (pinned 2.5.5)"])
         self.assertTrue(any(c.ENVIRONMENT_CHANGED in p for p in rep.problems))
 
     def test_a_different_scipy_line_is_refused(self):
@@ -168,10 +169,17 @@ class TestEnvironment(unittest.TestCase):
         self.assertTrue(any("python" in p and c.ENVIRONMENT_CHANGED in p
                             for p in rep.problems))
 
-    def test_a_patch_level_difference_is_not_an_environment_change(self):
+    def test_a_patch_level_difference_is_an_environment_change(self):
+        # The laboratory pins 2.5.5, not the 2.5 line: 2.5.6 is a stack the
+        # laboratory never declared and never ran.
         rep = c.compare_documents(doc_with(), doc_with({"numpy": "2.5.6"}))
-        self.assertEqual(rep.problems, [])
-        self.assertEqual(rep.environment, [])
+        self.assertEqual(rep.environment, ["candidate numpy=2.5.6 (pinned 2.5.5)"])
+        self.assertTrue(any("not the pinned 2.5.5" in p for p in rep.problems))
+
+    def test_a_patch_level_difference_in_python_is_an_environment_change(self):
+        rep = c.compare_documents(doc_with(), doc_with({"python": "3.12.4"}))
+        self.assertTrue(any("python" in p and c.ENVIRONMENT_CHANGED in p
+                            for p in rep.problems))
 
     def test_an_older_document_without_the_pins_is_refused(self):
         b = doc_with()
@@ -179,6 +187,53 @@ class TestEnvironment(unittest.TestCase):
         rep = c.compare_documents(doc_with(), b)
         self.assertTrue(any("missing environment metadata /_meta/numpy" in p
                             for p in rep.problems))
+
+
+class TestPinnedStack(unittest.TestCase):
+    """The comparator's pins are the versions the laboratory actually installs.
+
+    Otherwise the comparison would enforce a policy the workflows contradict:
+    it would accept a stack that is never installed, or refuse the one that is.
+    """
+
+    def setUp(self):
+        self.tool = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        self.repo = os.path.abspath(os.path.join(self.tool, "..", ".."))
+
+    def requirements(self):
+        pins = {}
+        with open(os.path.join(self.tool, "requirements.txt"), encoding="utf-8") as fh:
+            for line in fh:
+                line = line.split("#", 1)[0].strip()
+                if "==" in line:
+                    name, version = line.split("==", 1)
+                    pins[name.strip()] = version.strip()
+        return pins
+
+    def test_the_pins_are_exact_versions_not_release_lines(self):
+        for key, pin in c.PINNED_ENVIRONMENT.items():
+            self.assertRegex(pin, r"^\d+\.\d+\.\d+$", key)
+
+    def test_requirements_pins_agree_with_the_comparator(self):
+        req = self.requirements()
+        for key in ("numpy", "scipy"):
+            self.assertEqual(req.get(key), c.PINNED_ENVIRONMENT[key], key)
+
+    def test_every_workflow_requests_the_pinned_python(self):
+        wf_dir = os.path.join(self.repo, ".github", "workflows")
+        found = 0
+        for name in sorted(os.listdir(wf_dir)):
+            if not name.endswith((".yml", ".yaml")):
+                continue
+            with open(os.path.join(wf_dir, name), encoding="utf-8") as fh:
+                text = fh.read()
+            if "setup-python" not in text:
+                continue
+            found += 1
+            versions = set(re.findall(r'python-version:\s*"([^"]+)"', text))
+            self.assertEqual(versions, {c.PINNED_ENVIRONMENT["python"]},
+                             f"{name} requests {versions}")
+        self.assertGreaterEqual(found, 2, "no workflow pins a Python version")
 
 
 class TestProvenanceAndBodyTogether(unittest.TestCase):
