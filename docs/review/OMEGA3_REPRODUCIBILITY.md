@@ -13,7 +13,7 @@ veredicto); las cifras antiguas quedan sólo donde se identifican como históric
 |---|---|---|
 | `main` | `863cfcd60050ced1114f23b915f0c186bd906a14` | **No se tocó.** |
 | `audit/design-corrections-01` | `4f0a9c9b1c01a29adec70678f31a19bf8fc6456d` | Base de la cadena. Recibió la corrección del README (§H.1). `d9be975` era su HEAD al empezar esta revisión. |
-| `fix/omega3-statistical-audit` | **`c7240fe30351290ed6726fdc2cbc2811f27de0ee`** (documentación) · **`83b1f921dc96ca18a4ae47a64bcc5bb2085c2a2e`** (código probado) | Ronda OMEGA-3. `1a2f8ee` era su HEAD al empezar esta revisión. |
+| `fix/omega3-statistical-audit` | **`83b1f921dc96ca18a4ae47a64bcc5bb2085c2a2e`** (código probado) + commits de documentación posteriores: `4f0a9c9`, `c7240fe`, `6c3f7f8` y el que contiene este informe | Ronda OMEGA-3. `1a2f8ee` era su HEAD al empezar esta revisión. El HEAD final de la rama es el que muestra GitHub; aquí no se fija porque un documento no puede citar su propio SHA. |
 | `research/life-simulation-director-vision` | `d5cfce001bf6c1a97d4add374e42fbe0cae1b473` | PR #6, actualizado con la base (§J). |
 
 - **PR #8** (`fix/omega3-statistical-audit` → `audit/design-corrections-01`, borrador):
@@ -24,10 +24,11 @@ veredicto); las cifras antiguas quedan sólo donde se identifican como históric
 ### A.1 SHA de código y SHA de documentación
 
 La ejecución que valida el código es la del commit **`83b1f92`**. Todo lo que se añadió después son
-**documentos**: `4f0a9c9` (README de la base), `c7240fe` (merge de esa base) y este informe. El código
-que se entrega en `c7240fe` es idéntico, byte a byte, al de `83b1f92` en todo lo que no es
-documentación; los dos SHA se distinguen por eso y no se presenta la ejecución de `83b1f92` como si
-hubiese probado un código distinto.
+**documentos**: `4f0a9c9` (README de la base, en la otra rama), `c7240fe` (merge de esa base), `6c3f7f8`
+(este informe) y el commit que lo corrige. Ninguno de ellos toca motor, pruebas, comparador, manifiesto,
+resultados ni workflows: el código de la rama después de `83b1f92` es idéntico al de `83b1f92`. Por eso
+el SHA probado y el SHA documental se declaran por separado y no se presenta la ejecución de `83b1f92`
+como si hubiese probado otro código.
 
 ---
 
