@@ -18,10 +18,12 @@ code, no world, no training script, and none may be added until the project owne
 approves the design and authorizes implementation. What does exist is **isolated statistical-audit
 instrumentation** in `tools/statistical-audit/` — the planning calculations behind the hypothesis
 matrix, a document checker and an automated test suite. It is not the product, it imports nothing
-from it, it produces no evidence about the system, and it was added **without express authorisation**;
-the expansion is recorded in
-[`docs/review/OMEGA2_STATISTICAL_VALIDITY.md`](docs/review/OMEGA2_STATISTICAL_VALIDITY.md) §7.2 and
-remains pending ratification.
+from it, it produces no evidence about the system. The history matters: it was added **without
+express authorisation**, and that scope expansion is recorded in
+[`docs/review/OMEGA2_STATISTICAL_VALIDITY.md`](docs/review/OMEGA2_STATISTICAL_VALIDITY.md) §7.2. It was
+then **ratified by the project owner on 2026-11-29** (`DECISION_LOG` DEC-021, decision **D-24**) as
+isolated research and verification tooling that stays outside the product. The ratification does not
+make it part of NÉMESIS and does not authorise implementation.
 
 What changed in phase 2: the preliminary delivery had three conflicting hypothesis numbering
 schemes, a perceptual contract that leaked semantic labels and hidden state, an unmeasurable
