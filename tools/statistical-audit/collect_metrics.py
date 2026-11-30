@@ -98,7 +98,7 @@ TIME_KEYS = (
     ("system_seconds", "System time (seconds)", "s"),
     ("cpu_percent", "Percent of CPU this job got", "%"),
     ("max_rss_kbyte", "Maximum resident set size", "kbyte"),
-    ("minor_page_faults", "Minor (reclaiming a file system cache) page faults", "count"),
+    ("minor_page_faults", "Minor (reclaiming a frame) page faults", "count"),
     ("major_page_faults", "Major (requiring I/O) page faults", "count"),
     ("voluntary_context_switches", "Voluntary context switches", "count"),
     ("involuntary_context_switches", "Involuntary context switches", "count"),
@@ -364,6 +364,24 @@ def parse_wall(value: str) -> float:
     return seconds
 
 
+def label_core(text: str) -> str:
+    """A label without its parenthetical hints, lower-cased and collapsed.
+
+    GNU time words its hints differently between versions -- "Minor (reclaiming
+    a frame) page faults" against "Minor (reclaiming a file system cache) page
+    faults" -- and an exact comparison silently drops a mandatory metric.
+    """
+    without_hints = re.sub(r"\s*\([^)]*\)", "", text)
+    return " ".join(without_hints.split()).strip().lower()
+
+
+def line_matches_label(line: str, label: str) -> bool:
+    # The label ends at the ": " that introduces the value; the wall-clock hint
+    # contains its own colons, so the last ": " is the separator.
+    head = line.rsplit(": ", 1)[0] if ": " in line else line
+    return label_core(head) == label_core(label)
+
+
 def parse_time_file(text: str) -> Tuple[Dict[str, float], List[str]]:
     """Extract the mandated metrics; return them and the keys that were absent.
 
@@ -376,7 +394,7 @@ def parse_time_file(text: str) -> Tuple[Dict[str, float], List[str]]:
     values: Dict[str, float] = {}
     for name, label, _unit in TIME_KEYS:
         for line in lines:
-            if not line.strip().startswith(label) or ":" not in line:
+            if not line_matches_label(line, label) or ":" not in line:
                 continue
             # Split at ": " and not at ":": the duration itself contains a
             # colon, so the last colon of the line is inside the value.

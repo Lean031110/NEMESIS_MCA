@@ -22,6 +22,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL = os.path.dirname(HERE)
@@ -44,7 +45,7 @@ TIME_V = """\
 \tMaximum resident set size (kbytes): 412345
 \tAverage resident set size (kbytes): 0
 \tMajor (requiring I/O) page faults: 12
-\tMinor (reclaiming a file system cache) page faults: 34567
+\tMinor (reclaiming a frame) page faults: 34567
 \tVoluntary context switches: 8901
 \tInvoluntary context switches: 23
 \tSwaps: 0
@@ -72,6 +73,26 @@ class TestParseTime(unittest.TestCase):
         self.assertAlmostEqual(values["voluntary_context_switches"], 8901.0)
         self.assertAlmostEqual(values["involuntary_context_switches"], 23.0)
         self.assertAlmostEqual(values["exit_status"], 0.0)
+
+    def test_the_page_fault_hint_is_the_one_gnu_time_prints(self):
+        # The regression this guards: the fixture once said "reclaiming a file
+        # system cache", a wording GNU time never prints, so the suite was green
+        # while the runner dropped the metric and failed the job.
+        values, absent = m.parse_time_file(TIME_V)
+        self.assertNotIn("minor_page_faults", absent)
+        self.assertIn("minor_page_faults", values)
+
+    def test_another_version_of_the_hint_is_still_the_same_metric(self):
+        text = TIME_V.replace("Minor (reclaiming a frame) page faults",
+                              "Minor (reclaiming a file system cache) page faults")
+        values, absent = m.parse_time_file(text)
+        self.assertNotIn("minor_page_faults", absent)
+        self.assertAlmostEqual(values["minor_page_faults"], 34567.0)
+
+    def test_a_label_without_its_hint_is_never_confused_with_another(self):
+        self.assertFalse(m.line_matches_label("\tMajor page faults: 3", "Minor page faults"))
+        self.assertTrue(m.line_matches_label("\tMinor (reclaiming a frame) page faults: 3",
+                                             "Minor page faults"))
 
     def test_short_wall_form_is_minutes_and_seconds(self):
         text = TIME_V.replace("3:39.12", "39.12")
@@ -219,11 +240,25 @@ class TestMeasure(Base):
         self.assertIn("not measured", text)
 
 
+RUNNER_IDENTITY = ("GITHUB_WORKFLOW", "GITHUB_JOB", "GITHUB_RUN_ID",
+                   "GITHUB_RUN_NUMBER", "GITHUB_RUN_ATTEMPT", "GITHUB_EVENT_NAME")
+
+
+def no_runner_identity():
+    """Run as if outside GitHub Actions, whatever the ambient environment says.
+
+    The assertion "the record fails without a run id" must not become green-by-
+    accident inside Actions and red outside it.
+    """
+    return mock.patch.dict(os.environ, {name: "" for name in RUNNER_IDENTITY})
+
+
 class TestEnvironment(unittest.TestCase):
     def test_the_environment_is_collected_and_identifies_the_machine(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "environment.json")
-            code = m.main(["environment", "--out", out, "--commit", "b" * 40])
+            with no_runner_identity():
+                code = m.main(["environment", "--out", out, "--commit", "b" * 40])
             with open(out, encoding="utf-8") as fh:
                 env = json.load(fh)
         self.assertEqual(env["commit_sha"], "b" * 40)
@@ -259,7 +294,8 @@ class TestEnvironment(unittest.TestCase):
     def test_an_absent_field_that_is_itself_the_measurement_is_explained(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "environment.json")
-            m.main(["environment", "--out", out, "--commit", "b" * 40])
+            with no_runner_identity():
+                m.main(["environment", "--out", out, "--commit", "b" * 40])
             with open(out, encoding="utf-8") as fh:
                 env = json.load(fh)
         self.assertIsInstance(env["memory_limit_unlimited"], bool)
