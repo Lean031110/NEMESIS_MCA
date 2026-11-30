@@ -24,7 +24,7 @@ GitHub Actions en un laboratorio de medición:
 | Control documental | `check_documents.py --coverage-out` publica qué secciones y cifras están verificadas y cuáles quedan fuera con su razón |
 | Laboratorio de medición | `collect_metrics.py` (`metrics.json`, `metrics.csv`, `environment.json`, `time.txt`, resumen de paso) y un workflow de benchmark `workflow_dispatch` con calentamiento, 5 repeticiones y jobs x64/ARM64 separados |
 | Registro regenerado | `script_sha256 = 7f1fb68a…`, `results_body_sha256 = 98cdec2c…`, fichero `61fe6fa2…`, **1 470 celdas** en **31 bloques** |
-| Suites | **202 pruebas internas** (69 estadísticas, 63 del comparador, 39 del manifiesto, 11 del verificador documental, 20 del recolector), **21 de referencia**, **20 comprobaciones: 18 superadas, 0 fallidas, 2 pendientes**, **4 de conformidad** |
+| Suites | **207 pruebas internas** (69 estadísticas, 63 del comparador, 39 del manifiesto, 11 del verificador documental, 25 del recolector), **25 de referencia**, **20 comprobaciones: 19 superadas, 0 fallidas, 1 pendiente**, **4 de conformidad** |
 
 Las cifras de esta segunda ronda son las vigentes en los apartados D, E, F, J y K; las de la primera
 ronda se conservan donde se identifican como históricas.
@@ -172,8 +172,8 @@ ejecución anterior se usó para afirmar nada sobre este código.
 | [`46490026892`](https://github.com/Lean031110/NEMESIS_MCA/actions/runs/46490026892) | full | pull_request | **éxito** | `reproduce (a)` 165 s, `reproduce (b)` 182 s, `compare` 27 s |
 
 Pasos en verde en **cada** job de reproducción: `Rebuild results from scratch` (motor completo, desde
-cero), `Unit tests, comparator and manifest suites` (202 pruebas), `Independent reference checks`
-(21 pruebas, 20 comprobaciones), `Documents against the fresh JSON` (31 filas / 68 valores),
+cero), `Unit tests, comparator and manifest suites` (207 pruebas), `Independent reference checks`
+(25 pruebas, 20 comprobaciones), `Documents against the fresh JSON` (31 filas / 68 valores),
 `Manifest of the fresh run`, `Verify manifest hashes and parameters` (9/9) y `Compare with the version
 recorded in Git` —este último es el que ahora **también** exige procedencia idéntica—. En el job
 `compare`: `Compare the two independent runs`, es decir, los dos runners con `compare_runs.py` y la
@@ -312,7 +312,7 @@ una implementación independiente.
 
 `tools/statistical-audit/reference_checks/` implementa **20 comprobaciones** que **no importan
 `omega_sim`** (lo verifica una prueba en subproceso y un escaneo de las fuentes, ambos en CI) y llegan a
-cada resultado por una ruta distinta. Estado de esta ronda: **18 superadas, 0 fallidas, 2 pendientes**.
+cada resultado por una ruta distinta. Estado de esta ronda: **19 superadas, 0 fallidas, 1 pendiente**.
 
 | Comprobación | Ruta independiente | Estado |
 |---|---|---|
@@ -327,26 +327,36 @@ cada resultado por una ruta distinta. Estado de esta ronda: **18 superadas, 0 fa
 | Semidefinición positiva | determinante por cofactores, identidad `1+2abc−a²−b²−c²`, autovalores; caso imposible detectado | analítico |
 | Búsqueda de mínimos | fuerza bruta sobre **todos** los enteros con binomial exacta (`math.comb`): primer n = 23 para tres cláusulas, 18 para una | implementación independiente |
 | Momentos de la razón | cuadratura de `∫ f(s)/|s|` en un entorno decreciente de cero: cada década añade `f(0)·ln 10` (desviación 0,000) ⇒ `E[CR]` no existe | analítico |
-| **Mínimos publicados** (`REF-ENGINE-MIN-1`) | segunda implementación `engine_min.py`: modelo rederivado de los documentos, par bivariante por Cholesky, varianza de dos pasadas, cola t por la función beta incompleta, `SeedSequence` propia por tamaño y 40 000 réplicas | implementación independiente: 125, 33, 35 y 125 reproducidos con cruce independiente 125, 33, 36 y 126 (≤ 1 tamaño) y desacuerdo máximo 2,69 errores estándar combinados |
+| **Mínimos publicados** (`REF-ENGINE-MIN-1`) | segunda implementación `engine_min.py`: modelo rederivado de los documentos, par bivariante por Cholesky, varianza de dos pasadas, cola t por la función beta incompleta, `SeedSequence` propia por tamaño, 20 000 réplicas base duplicadas mientras el intervalo contiene el objetivo y búsquedas descubiertas de los resultados registrados | implementación independiente: **1 105 tamaños** re-simulados de `n_lo` a `n_hi` sin huecos; mínimos puntuales 35→35, 33→34, 125→126, 33→34 y 125→126; mínimos de Wilson 36→36, 34→34, 129→129, 34→34 y 129→128 a igual número de réplicas; desacuerdo máximo 2,84 errores estándar combinados |
+| **Traza completa** (`REF-ENGINE-MIN`) | la misma implementación independiente sobre **todo** el intervalo declarado de cada búsqueda, en `jobs` paralelos (`statistical-audit-trace.yml`), con fusión, verificación de cobertura y artefactos | traza completa conservada en `reference_checks/engine_min_trace.json` (355 647 bytes) y en el artefacto `engine-min-trace-<sha>-<run>`; ningún tamaño omitido y ningún hueco aceptado (`coverage` falla si falta uno) |
 
-**Pendientes, no inventadas (2):**
+**Pendientes, no inventadas (1):**
 
-- `REF-ENGINE-MIN`: la traza **completa** del motor (de `n_lo` a `n_hi`, 28…132) no se reproduce con una
-  segunda implementación. `REF-ENGINE-MIN-1` sí reproduce el entorno de cada mínimo publicado (±2
-  tamaños con 40 000 réplicas propias y tolerancia declarada), pero no sustituye a la traza: los
-  recuentos de la traza son del motor auditado.
-- `REF-DIST-CR`: la normalidad de `CR` en el sistema real no está medida.
+- `REF-DIST-CR`: la normalidad de `CR` en el sistema real no está medida. Nada de este laboratorio puede
+  cerrarla: requiere observaciones del sistema real, no simulaciones.
 
-**Lo que `REF-ENGINE-MIN-1` sí establece, y lo que no.** Establece que los cuatro mínimos publicados son
-el cruce de una curva de potencia generada por un segundo código, con su propia semilla, su propio
-tamaño de muestra y su propia ruta para la cola t, y que las dos curvas coinciden dentro del error
-Monte Carlo combinado. **No** establece que el mínimo sea un entero resuelto: en los valores de
-planificación la potencia pasa de 0,7967 (n = 124) a 0,8015 (n = 125) para F-A, un escalón menor que
-tres errores estándar con 20 000 réplicas, de modo que el cruce independiente cae en 125, 126, 33 o 36
-según la formulación. La afirmación defendible es «el mínimo puntual es 125 (33, 35, 125) dentro de ±1
-tamaño», no «es exactamente 125 para cualquier muestra». Se distingue del **mínimo de Wilson** (129, 34,
-36, 129), que es otro número y se publica aparte: en el punto, la cota inferior todavía está por debajo
-de 0,80, y la comprobación lo verifica explícitamente.
+**Lo que la traza completa sí establece, y lo que no.** Establece que **cada** tamaño entero del rango
+planificado de cada búsqueda fue re-simulado por un segundo código, con sus propias semillas, su propio
+recuento de réplicas, su propia ruta para la cola t y su propia varianza, y que las dos curvas coinciden
+en todos los tamaños comparables dentro de cuatro errores estándar combinados. **No** establece que el
+mínimo sea un entero resuelto: en los valores de planificación la potencia pasa de 0,7967 (n = 124) a
+0,8015 (n = 125) para F-A, un escalón menor que tres errores estándar con 20 000 réplicas. Por eso el
+informe publica **tres** cosas distintas por búsqueda:
+
+1. el mínimo **puntual** (primer `n` cuyo estimador alcanza 0,80), que puede diferir en un tamaño;
+2. el mínimo de **Wilson** (primer `n` cuya cota inferior del 95 % alcanza 0,80), comparado con el
+   registrado **al mismo número de réplicas**, porque una cota depende de la precisión y no solo del
+   modelo; el valor con réplicas aumentadas se publica aparte como la mejor estimación disponible;
+3. el conjunto de tamaños **no resueltos**, donde el intervalo sigue conteniendo el objetivo incluso
+   tras duplicar hasta 160 000 réplicas.
+
+La afirmación defendible es «el mínimo puntual es 125 (33, 35, 125) dentro de ±1 tamaño y el cruce no
+está resuelto en ese tamaño», no «es exactamente 125 para cualquier muestra». El hallazgo que la
+traza añade a la ronda anterior es que el mínimo de Wilson **no es estable frente al número de
+réplicas**: en F-A la segunda implementación da 129 con 20 000 réplicas (coincide con el motor) y 127
+cuando duplica las réplicas en el cruce; en F-C da 128 con 20 000 réplicas frente a las 129
+registradas, y 126 con réplicas aumentadas. Un «mínimo de Wilson» sin declarar la precisión no es un
+número bien definido, y así queda dicho en el informe y en la regla de comparación.
 
 **Conformidad con el artefacto registrado** (`conformance.py`, 4 comprobaciones, sin importar el motor):
 
@@ -386,10 +396,10 @@ ausencia de observaciones.
 | Categoría | Qué la sostiene aquí |
 |---|---|
 | **REPRODUCIDO ENTRE RUNNERS** | dos jobs independientes sobre `83b1f92` (`46450246338`, `46450227728`) con `compare_runs.py`: cada recuento exacto, cada flotante dentro de 1e-9 escalado |
-| **VERIFICADO POR PRUEBAS INTERNAS** | 202 pruebas en `tests/` (69 estadísticas, 63 del comparador, 39 del manifiesto, 11 del verificador documental, 20 del recolector de métricas) y 21 en `reference_checks/` |
+| **VERIFICADO POR PRUEBAS INTERNAS** | 207 pruebas en `tests/` (69 estadísticas, 63 del comparador, 39 del manifiesto, 11 del verificador documental, 25 del recolector de métricas) y 25 en `reference_checks/` |
 | **CONTRASTADO ANALÍTICAMENTE** | 9 comprobaciones de referencia (Wilson k=0, Holm, varianza cero, IUT, PSD, divergencia de la razón…) |
-| **CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE** | 9 comprobaciones (Wilson, t ×2, correlación ×3, búsqueda de mínimos ×2, mínimos publicados ×1) |
-| **PENDIENTE DE VALIDACIÓN EXTERNA** | 2 comprobaciones (`REF-ENGINE-MIN`, `REF-DIST-CR`), los cuatro parámetros del sistema (`SD_CR`, `SD_VD`, `ΔS`, `S(0)`), el intervalo de Fieller, la re-simulación de H2 y de la alternativa B, y todo el comportamiento de NÉMESIS. La elección entre F-A, F-B y F-C **ya no está en esta lista**: D-26 adopta F-B como primaria y deja F-A/F-C como secundarias |
+| **CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE** | 10 comprobaciones (Wilson, t ×2, correlación ×3, búsqueda de mínimos ×2, mínimos publicados y traza completa ×2) |
+| **PENDIENTE DE VALIDACIÓN EXTERNA** | 1 comprobación (`REF-DIST-CR`), los cuatro parámetros del sistema (`SD_CR`, `SD_VD`, `ΔS`, `S(0)`), el intervalo de Fieller, la re-simulación de H2 y de la alternativa B, y todo el comportamiento de NÉMESIS. La elección entre F-A, F-B y F-C **ya no está en esta lista**: D-26 adopta F-B como primaria y deja F-A/F-C como secundarias |
 
 Ninguna afirmación de este documento usa «validado matemáticamente» para describir dos ejecuciones
 equivalentes.
@@ -514,15 +524,17 @@ No se implementa el producto NÉMESIS en ninguna de estas tareas.
 | Afirmación | Categoría |
 |---|---|
 | Dos jobs independientes sobre `83b1f92` y sobre `7fab14f` con recuentos exactos, flotantes dentro de 1e-9 escalado y **procedencia idéntica** | **REPRODUCIDO ENTRE RUNNERS** |
-| Comparador estructural con procedencia, manifiesto reforzado, contrato `n = 0`, cobertura de los 31 bloques, 202 pruebas internas | **VERIFICADO POR PRUEBAS INTERNAS** |
+| Comparador estructural con procedencia, manifiesto reforzado, contrato `n = 0`, cobertura de los 31 bloques, 207 pruebas internas | **VERIFICADO POR PRUEBAS INTERNAS** |
 | Wilson, Holm, t, varianza cero, IUT, factibilidad de la correlación, semidefinición positiva, divergencia de `E[CR]` | **CONTRASTADO ANALÍTICAMENTE** |
-| Wilson, t, inversión de la correlación, búsqueda de mínimos y **mínimos publicados** (ruta independiente) | **CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE** |
-| Traza completa de los mínimos, normalidad de `CR`, parámetros reales, Fieller, H2, mobile-first medido | **PENDIENTE DE VALIDACIÓN EXTERNA** |
+| Wilson, t, inversión de la correlación, búsqueda de mínimos, **mínimos publicados** y **traza completa** (ruta independiente) | **CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE** |
+| Normalidad de `CR`, parámetros reales, Fieller, H2, mobile-first medido | **PENDIENTE DE VALIDACIÓN EXTERNA** |
 | Cifras publicadas cubiertas por `check_documents.py` (31/68) | **VERIFICADO DOCUMENTALMENTE** |
 | Comportamiento de NÉMESIS, inteligencia, memoria, eficiencia medida | **NO VERIFICADO** |
 
-**OMEGA-3 no está cerrado:** falta la segunda implementación **completa** del motor, la traza completa
-de los mínimos y las decisiones del propietario. Lo que esta ronda cierra es concreto y verificable: el
-defecto de denominador cero, la comparación de procedencia, el contrato del verificador y una
-referencia independiente para cada mínimo publicado. **NÉMESIS no está validado:** este laboratorio
-valida cálculos de planificación, no el comportamiento de una inteligencia artificial.
+**OMEGA-3 no está cerrado:** la traza completa de los mínimos ya está re-simulada, pero el resto de la
+validación independiente (la re-simulación de H2 y de la alternativa B) y los datos reales siguen
+pendientes. Lo que esta ronda cierra es concreto y verificable: el defecto de denominador cero, la
+comparación de procedencia, el contrato del verificador, una referencia independiente para cada mínimo
+publicado y la traza completa de esos mínimos con sus cruces no resueltos declarados. **NÉMESIS no está
+validado:** este laboratorio valida cálculos de planificación, no el comportamiento de una inteligencia
+artificial.

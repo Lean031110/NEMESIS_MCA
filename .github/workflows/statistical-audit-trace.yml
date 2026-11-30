@@ -130,6 +130,10 @@ jobs:
         with:
           pattern: engine-min-trace-shard-*-${{ github.sha }}-${{ github.run_id }}
           path: ${{ github.workspace }}/ci-artifacts/trace
+          # Without this each artifact is unpacked into its own directory and the
+          # merge glob below finds nothing; the artifact name already scopes the
+          # download to this commit and this run, so the shard files cannot mix.
+          merge-multiple: true
 
       - name: Merge the shards
         run: |

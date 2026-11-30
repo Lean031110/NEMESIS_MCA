@@ -77,27 +77,35 @@ A claim is only "validated" when the last two categories support it *and* the fi
 | REF-MIN-1 | the first size for a 3-clause exact-binomial conjunction | independent |
 | REF-MIN-2 | one clause is cheaper than three | independent |
 | REF-RATIO-1 | `E[CR]` does not exist when `S0` has positive density at 0 | analytic |
-| REF-ENGINE-MIN-1 | the published minimum sizes are the crossings of an independently generated power curve (sizes `point ± 2`; four searches) | independent |
-| REF-ENGINE-MIN | the **whole** trace is the first the engine accepts | **pending** |
+| REF-ENGINE-MIN-1 | the published minimum sizes are the crossings of an independently generated power curve (every size of every declared search) | independent |
+| REF-ENGINE-MIN | the whole trace, `n_lo .. n_hi`, is reproduced by the independent implementation, with the point and Wilson minima derived separately | independent |
 | REF-DIST-CR | `CR` is normal in the real system | **pending** |
 
-`REF-ENGINE-MIN` stays pending because the *whole* trace, from `n_lo` to `n_hi`, would have to be
-re-simulated by a second implementation; `REF-ENGINE-MIN-1` covers only the neighbourhood of each
-published minimum (sizes `point ± 2`, four searches) and does not turn the trace's own counts into
-independent evidence. It is **not** promoted by the existence of `REF-ENGINE-MIN-1`: closing it
-requires every integer of every interval, with its Monte Carlo error, a pre-declared agreement rule
-and a resolution statement when adjacent sizes cannot be distinguished. A second implementation that
-covers a window is not a second implementation that covers the trace.
+`REF-ENGINE-MIN` and `REF-ENGINE-MIN-1` share one piece of evidence: the committed trace
+`engine_min_trace.json`, produced by the second implementation over **every integer size** of every
+search the recorded results declare — 1 105 sizes across five searches, `n_lo .. n_hi` with no gap.
+`checks.py` verifies that trace against the engine's recorded estimates; it does not re-simulate, so
+the check is cheap, and `.github/workflows/statistical-audit-trace.yml` regenerates the trace from
+scratch in eight shards whenever the implementation or the recorded results change. A shard that
+fails to upload is not a silent hole: `engine_min.py coverage` compares the merged trace with the
+committed one and fails on any missing size.
+
 `REF-DIST-CR` is pending because no measurement of `CR` exists.
 
-`REF-ENGINE-MIN-1` is explicit about the resolution it has: with 20 000 engine replicates and 40 000
-reference replicates the step of the power curve at the planning values is smaller than three standard
-errors, so adjacent sizes are not distinguishable. The independent crossing is 125, 33, 36 and 126
-against recorded 125, 33, 35 and 125 — within one size — and the largest disagreement at any size of
-the window is 2.69 combined standard errors. The defensible statement is therefore "the published point
-minimum is the crossing, to within one size", never "the minimum is exactly this integer for any
-sample". The Wilson minimum (129, 34, 36, 129) is a different number and is checked separately: at the
-point the lower bound is still below 0.80.
+The trace is explicit about the resolution it has. With 20 000 engine replicates the step of the
+power curve at the planning values is smaller than three standard errors, so adjacent sizes are not
+distinguishable by a point estimate alone. The independent point minima are 35, 34, 126, 34 and 126
+against recorded 35, 33, 125, 33 and 125 — within one size everywhere — and the largest disagreement at
+any size of any trace is 2.84 combined standard errors. The defensible statement is therefore "the
+published point minimum is the crossing, to within one size", never "the minimum is exactly this
+integer for any sample". Sizes whose interval still contains the target after doubling up to 160 000
+replicates are published as unresolved (`35`, `33`, `126`, `33`) rather than rounded to an integer.
+
+The **Wilson minimum** is a different number and is compared differently: a lower confidence bound is a
+property of the precision, so it is compared with the engine's at the *same* replicate count (129, 34,
+129, 34, 128 against 129, 34, 129, 34, 129) and the value with the increased count is reported
+separately as the better estimate (36, 34, 127, 34, 126). Without that separation the check would
+compare 129 with 126 and call a difference in replicate counts a difference in the model.
 
 ## Conformance with the recorded artifact
 
@@ -118,10 +126,15 @@ round of 2026-11-30 and the JSON was regenerated from scratch (OMEGA3-013).
 From `tools/statistical-audit`:
 
 ```bash
-python reference_checks/checks.py            # 20 checks: 18 passed, 0 failed, 2 pending
+python reference_checks/checks.py            # 20 checks: 19 passed, 0 failed, 1 pending
 python reference_checks/conformance.py       # 4 checks over the recorded JSON
-python -m unittest discover -s reference_checks -t . -p "test_*.py" -v   # 21 tests
-python reference_checks/engine_min.py        # the four published minima, on their own
+python -m unittest discover -s reference_checks -t . -p "test_*.py" -v   # 25 tests
+python reference_checks/engine_min.py        # regenerate the independent trace and report it
+python reference_checks/engine_min.py trace --shard 0/8 --out /tmp/trace-0.json
+python reference_checks/engine_min.py merge --inputs '/tmp/trace-*.json' \
+    --out reference_checks/engine_min_trace.json
+python reference_checks/engine_min.py coverage --trace /tmp/merged.json
+python reference_checks/engine_min.py report --markdown reference_checks/ENGINE_MIN_TRACE.md
 ```
 
 No paid service, no network, no secret. `numpy` and `scipy` are the same pinned dependencies the

@@ -74,12 +74,12 @@ python omega_sim.py --quick --sections all
 # compare the published numbers with a fresh run (exit status 1 on discrepancy)
 python check_documents.py
 
-# automated checks of the statistical claims and of the tools (202 tests, ~30 s)
+# automated checks of the statistical claims and of the tools (207 tests, ~30 s)
 python -m unittest discover -s tests -v
 
 # independent reference checks: a different route for each selected claim
-python -m unittest discover -s reference_checks -t . -p "test_*.py" -v   # 21 tests
-python reference_checks/checks.py        # 20 checks: 18 passed, 2 pending
+python -m unittest discover -s reference_checks -t . -p "test_*.py" -v   # 25 tests
+python reference_checks/checks.py        # 20 checks: 19 passed, 1 pending
 python reference_checks/conformance.py   # the recorded JSON against independent recomputation
 
 # structural comparison of two runs (counts exact, floats within a scaled tolerance)
