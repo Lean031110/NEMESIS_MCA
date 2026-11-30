@@ -48,12 +48,12 @@ python omega_sim.py --quick --sections all
 # compare the published numbers with a fresh run (exit status 1 on discrepancy)
 python check_documents.py
 
-# automated checks of the statistical claims and of the tools (111 tests, ~7 s)
+# automated checks of the statistical claims and of the tools (151 tests, ~25 s)
 python -m unittest discover -s tests -v
 
 # independent reference checks: a different route for each selected claim
-python -m unittest discover -s reference_checks -t . -p "test_*.py" -v
-python reference_checks/checks.py        # 19 checks: 17 passed, 2 pending
+python -m unittest discover -s reference_checks -t . -p "test_*.py" -v   # 21 tests
+python reference_checks/checks.py        # 20 checks: 18 passed, 2 pending
 python reference_checks/conformance.py   # the recorded JSON against independent recomputation
 
 # structural comparison of two runs (counts exact, floats within a scaled tolerance)
@@ -113,6 +113,27 @@ the 1.0000 the old generator produced by reusing one draw for both variables.
 Every cell is stored with its count `k`, its denominator `n`, its estimate and its Wilson
 interval, so no probability is published without its uncertainty.
 
+### A cell with no observations is not a rate of zero
+
+`wilson(0, 0)` raises `ValueError`: with no trials there is no proportion, no standard error and no
+interval, so the function refuses instead of returning a fabricated `0.0`. The explicit representation
+is built by `cell()`, and there are exactly two states:
+
+| Field | `n > 0` | `n = 0` |
+|---|---|---|
+| `k`, `n` | count and denominator | kept unchanged (`0`, `0`) |
+| `p` | `k/n` | **`null`** |
+| `status` | `"estimated"` | `"undefined_no_observations"` |
+| `wilson` | the score interval | `[0, 1]`, the whole range |
+| `wilson_informative` | `true` | **`false`** |
+
+Two cells of the recorded run are in that state (`robustness_sd0/1.0/e_comp_in_crp` and
+`robustness_sd0/2.0/e_comp_in_crp`: no campaign took the reserve branch, so its conditional cell has no
+denominator). They are kept, not deleted, and `_meta.zero_denominator_convention` states the rule inside
+the JSON. `branch_crp` at the same sizes is a *different* object: `k = 0` out of `n = 20 000`, a real
+observed zero. `verify_manifest.py` enforces the contract in both directions and
+`reference_checks/conformance.py` rejects a numeric `p` in a cell without observations.
+
 ## Comparing two runs: what the comparison does and does not prove
 
 `compare_runs.py` walks both documents in parallel. At every path it compares the **type**
@@ -139,6 +160,27 @@ Nothing discrete is ever compared with a tolerance: `k`, `n`, sample sizes, degr
 fails a tolerance test cannot be reported as agreement. Malformed JSON, a missing `_meta`, an empty
 document, an empty block where the reference has content, a shorter list and any structural
 difference all leave exit status non-zero.
+
+### The experiment, not only the numbers
+
+The body is not the whole run: the seed, the generator, the streams, the replicate counts, the level,
+the conventions and the engine hash are part of the experiment. `_meta` is therefore classified key by
+key and nothing is skipped:
+
+- **experiment metadata** (`script_sha256`, `master_seed`, `generator`, `streams`, `reps`,
+  `reps_sweep`, `reps_min`, `alpha`, `wilson_z`, `zero_variance_convention`, `moment_conventions`,
+  `sections`, `cell_schema_version`, `cell_fields`, `zero_denominator_convention`) is compared
+  **exactly**, with the same type and key-set rules as the body;
+- **numerical stack** (`python`, `numpy`, `scipy`) must match the laboratory's pinned line (CPython 3.12,
+  `numpy` 2.5, `scipy` 1.18 — the `requirements.txt` pins). Another minor version is reported as
+  **`ENVIRONMENT CHANGED`** and the comparison fails; it can never pass silently;
+- **environmental whitelist** (`platform`, `results_body_sha256`) may differ between runners: it is
+  printed as "allowed to differ", never compared;
+- **anything else** fails as an unclassified field, because a key that is not classified cannot be
+  compared and must not be ignored.
+
+A comparison that reports `EQUIVALENT` now means: same experiment, same numerical stack, same structure,
+same counts, statistics within the declared scaled tolerance.
 
 What this proves: **two runs evaluated the same design**. What it does not prove: that the design or
 the implementation is correct. That is what `reference_checks/` is for, and it covers selected claims
@@ -184,13 +226,13 @@ asserted: its values are not the seed-level SD.
 |---|---|
 | `omega_sim.py` | engine: models, estimators, Wilson intervals, cell registry, CLI |
 | `check_documents.py` | document-versus-recomputation checker |
-| `tests/test_statistics.py` | 47 unit tests: Wilson, Holm, t distribution, IUT level with a two-sided Monte Carlo criterion, the zero-variance convention in all three t routines, correlation propagation in both models, minimum-size search, selector mechanism, thresholds, generator prefix, the two estimands, the ratio model's moments, the paired measurement-error identity, the single decision rule of option D, and the adaptive correlation inversion with its infeasible-case rejection |
-| `tests/test_compare_runs.py` | 38 tests of the comparator on small in-memory documents: identical, integer, float in and out of tolerance, extra and missing field, renamed path, string, null, type change, non-finite values, incomplete and malformed documents, nested structures, and the CLI exit codes. No simulation is run |
-| `tests/test_verify_manifest.py` | 26 tests on manipulated copies of the recorded run: missing and invented blocks, missing and invented cells, changed denominators, intervals that exclude the estimate, gaps in a search trace, stale and incomplete manifests, non-finite values |
+| `tests/test_statistics.py` | 54 unit tests: Wilson, Holm, t distribution, IUT level with a two-sided Monte Carlo criterion, the zero-variance convention in all three t routines, correlation propagation in both models, minimum-size search, selector mechanism, thresholds, generator prefix, the two estimands, the ratio model's moments, the paired measurement-error identity, the single decision rule of option D, the adaptive correlation inversion with its infeasible-case rejection, and the explicit no-observation cell contract |
+| `tests/test_compare_runs.py` | 59 tests of the comparator on small in-memory documents: identical, integer, float in and out of tolerance, extra and missing field, renamed path, string, null, type change, non-finite values, incomplete and malformed documents, nested structures, the CLI exit codes, and one case per provenance field (seed, replicates, generator, streams, engine hash, level, conventions, sections, stack version, whitelisted platform, body plus provenance together). No simulation is run |
+| `tests/test_verify_manifest.py` | 38 tests on manipulated copies of the recorded run: missing and invented blocks, missing and invented cells, changed denominators, intervals that exclude the estimate, invented `p` in a cell without observations, missing or changed status, missing or inverted `wilson_informative`, gaps in a search trace, stale and incomplete manifests, non-finite values |
 | `make_manifest.py` | writes `results/omega2_manifest.json`: hashes, versions, seeds, streams, replicate counts and per-cell denominators |
 | `compare_runs.py` | structural comparison of two runs: type, key set, list length, every count exactly, every float within a declared scaled tolerance, non-finite values refused, the worst difference and its path |
-| `verify_manifest.py` | 9 checks against the engine and the results file: engine, results and body hashes, exact block inventory, block hashes, exact cell inventory, cell validity, minimum-search parameters and consequences, finiteness |
-| `reference_checks/` | independent reference implementations and checks (Wilson, Holm, t, zero variance, IUT, adaptive correlation, positive semidefiniteness, integer minimum search, ratio moments) that never import the engine; see its `README.md` |
+| `verify_manifest.py` | 9 checks against the engine and the results file: engine, results and body hashes, exact block inventory, block hashes, exact cell inventory, cell validity under the two-state contract, minimum-search parameters and consequences, finiteness |
+| `reference_checks/` | independent reference implementations and checks (Wilson, Holm, t, zero variance, IUT, adaptive correlation, positive semidefiniteness, integer minimum search, ratio moments, and `engine_min.py`, a second implementation of the published minimum sizes) that never import the engine; see its `README.md` |
 | `results/omega2_results.json` | the record of the run quoted by the documents (carries `script_sha256` and `results_body_sha256`) |
 | `results/omega2_manifest.json` | the manifest of that run: what was executed, with which versions and seeds, and the hash of every published block |
 | `requirements.txt` | pinned, free dependencies |

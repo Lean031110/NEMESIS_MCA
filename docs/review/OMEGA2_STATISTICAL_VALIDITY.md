@@ -23,7 +23,7 @@ Este informe responde a la instrucción OMEGA-2. Todos sus números se recomputa
 | 4 | Simulación de las alternativas viables | **Hecha** para A, C, D y E; B es estructuralmente A | §4 |
 | 5 | Propuesta de diseño corregido | **Propuesta, no decisión**: F-B (reclamación fija relativa + VD) conserva la potencia bajo el modelo declarado; F-A/F-C son válidas pero piden ≈126 semillas. **Pendiente de D-22** | §5.0 |
 | 6 | Tabla de garantías y limitaciones | Separadas en matemáticas / simulación / supuestos | §6 |
-| 7 | Código reproducible y pruebas | **111 pruebas internas** (47 estadísticas, 38 del comparador estructural y 26 del manifiesto) más **13 pruebas** de la suite de referencia independiente, y un verificador de documentos con cobertura declarada (**31 filas, 68 valores**), en el estado posterior a la revisión OMEGA-3; en la primera redacción de este informe eran 41 pruebas y 16 filas / 40 valores; sin servicios de pago. `tools/` está **ratificado por el propietario** (D-24, §7.2) | §7 |
+| 7 | Código reproducible y pruebas | **151 pruebas internas** (54 estadísticas, 59 del comparador estructural y 38 del manifiesto) más **21 pruebas** de la suite de referencia independiente, y un verificador de documentos con cobertura declarada (**31 filas, 68 valores**), en el estado posterior a la revisión OMEGA-3; en la primera redacción de este informe eran 41 pruebas y 16 filas / 40 valores; sin servicios de pago. `tools/` está **ratificado por el propietario** (D-24, §7.2) | §7 |
 | 8 | Decisiones que requieren aprobación | **D-17, D-18, D-21, D-22, D-23 y D-25 adoptadas por el propietario**; D-24 ratifica la instrumentación (§8) | §8 |
 | 9 | Registro de lo modificado en GitHub | Un commit nuevo, sin reescribir historia | §9 |
 
@@ -426,7 +426,7 @@ Todo está en `tools/statistical-audit/`, aislado de la aplicación y sin depend
 |---|---|
 | `omega_sim.py` | motor: modelos, estimadores, Wilson, registro de celdas, CLI |
 | `check_documents.py` | contraste documento ↔ recómputo, con tolerancias y salida distinta de cero ante discrepancia |
-| `tests/test_statistics.py` | **47 pruebas**: Wilson (valores publicados), Holm (caso a mano), distribución t bajo la nula, nivel del IUT con criterio bilateral en tres fronteras, convención de varianza cero en las tres funciones t, propagación de correlaciones en los dos modelos, mínimos F-B con búsqueda entera, mecanismo del selector, mapa de umbrales, determinismo, los dos estimandos, momentos del modelo de razones y error de medición pareado. Se suman `tests/test_compare_runs.py` (**38 pruebas** del comparador, sin ejecutar la simulación) y `tests/test_verify_manifest.py` (**26 pruebas** sobre manifiestos manipulados), y `reference_checks/` (**13 pruebas**, 19 comprobaciones de referencia de las que 2 quedan pendientes) |
+| `tests/test_statistics.py` | **47 pruebas**: Wilson (valores publicados), Holm (caso a mano), distribución t bajo la nula, nivel del IUT con criterio bilateral en tres fronteras, convención de varianza cero en las tres funciones t, propagación de correlaciones en los dos modelos, mínimos F-B con búsqueda entera, mecanismo del selector, mapa de umbrales, determinismo, los dos estimandos, momentos del modelo de razones y error de medición pareado. Se suman `tests/test_compare_runs.py` (**59 pruebas** del comparador, sin ejecutar la simulación) y `tests/test_verify_manifest.py` (**38 pruebas** sobre manifiestos manipulados), y `reference_checks/` (**21 pruebas**, 20 comprobaciones de referencia de las que 2 quedan pendientes) |
 | `requirements.txt` | `numpy==2.5.5`, `scipy==1.18.1` |
 | `results/omega2_results.json` | el registro de la ejecución que citan los documentos |
 | `README.md` | instalación, ejecución, semilla, qué reproduce qué |
@@ -438,8 +438,8 @@ python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 python omega_sim.py --sections all      # ~1 min 40 s, escribe results/omega2_results.json
 python check_documents.py               # 31 filas / 68 valores, 0 discrepancias
 python make_manifest.py                 # escribe results/omega2_manifest.json
-python -m unittest discover -s tests    # 111 pruebas, OK
-python -m unittest discover -s reference_checks -t . -p "test_*.py"   # 13 pruebas, OK
+python -m unittest discover -s tests    # 151 pruebas, OK
+python -m unittest discover -s reference_checks -t . -p "test_*.py"   # 21 pruebas, OK
 python reference_checks/checks.py       # 17 comprobaciones, 2 pendientes
 python reference_checks/conformance.py  # 4 comprobaciones sobre el JSON registrado
 ```
@@ -499,7 +499,7 @@ La ronda correctiva OMEGA-3 no propone: **registra decisiones adoptadas**. El de
 - **Primera entrega OMEGA-2:** commit `dbe9cd5` sobre `f9872fe` — informe, §2.4.2/§2.4.3/§5.12 de la matriz, `DEC-018`, registro en `FINAL_COHERENCE_REVIEW` §12, notas en `CLOSURE_REPORT`, `EXPERIMENT_PLAN` y `README`, y los siete archivos de `tools/statistical-audit/` (§7.2).
 - **Segunda pasada (esta):** un commit nuevo sobre `dbe9cd5`, sin reescribir el anterior. Corrige el estimando (§3.4), la comparación de D (§4.4), incorpora el error de medición y la sensibilidad (§4.5, §4.7), reclasifica la propuesta (§5.0, §8), corrige el verificador y las pruebas (§7.1) y reconcilia `EXPERIMENT_PLAN` §1 y §6, `DECISION_LOG` y `README`. El historial conserva la primera entrega con sus defectos: **no se reescribe**.
 - El mensaje del commit `dbe9cd5` dice «replace it with a fixed-claim test», lo que describía la propuesta como si estuviera adoptada. No se reescribe el historial; la corrección de lenguaje está en §5.0 y §8, y el cuerpo del PR lo declara.
-- **Tercera entrega (ronda correctiva OMEGA-3):** rama **`fix/omega3-statistical-audit`** desde `85a28ca`, PR en borrador contra `audit/design-corrections-01`. No toca `main`, no fusiona y no cambia el estado de los PR existentes. Contiene la corrección de los once hallazgos OMEGA3, el JSON regenerado con su manifiesto, las 47 pruebas estadísticas de entonces (hoy 111 internas más 13 de referencia), el verificador ampliado primero a 16 filas y después a 31, y las correcciones documentales de §3.4, §4.5–§4.7, §6–§8, §10 y este §11.
+- **Tercera entrega (ronda correctiva OMEGA-3):** rama **`fix/omega3-statistical-audit`** desde `85a28ca`, PR en borrador contra `audit/design-corrections-01`. No toca `main`, no fusiona y no cambia el estado de los PR existentes. Contiene la corrección de los once hallazgos OMEGA3, el JSON regenerado con su manifiesto, las 47 pruebas estadísticas de entonces (hoy 151 internas más 21 de referencia), el verificador ampliado primero a 16 filas y después a 31, y las correcciones documentales de §3.4, §4.5–§4.7, §6–§8, §10 y este §11.
 
 ---
 
@@ -604,10 +604,10 @@ El suelo de D-18 es una **condición de selección**: no acota por sí mismo el 
 | Intérprete / bibliotecas | CPython 3.12.3; NumPy 2.5.5; SciPy 1.18.1 |
 | Corrientes | `base = rng(4, tag, model, n, rho, mu_cr, mu0, mu_vd, sd_cr)`; `meas = rng(4, 'meas', tag, n, mu0)` |
 | Semilla maestra | 20261128 (PCG64 vía `SeedSequence`) |
-| `script_sha256` | `6277941873896075ed7395c3d40411bb8967eef0ed78de3b17e6d6f83a00200d` |
-| `results_body_sha256` | `da4675aef61cc327da5c0f4c215cc4c431c3fa031336859837067422a6f7c1c5` |
+| `script_sha256` | `949592f665e676455212dc5617134bd6c5999549670c3bef54a1e54ff0bed022` |
+| `results_body_sha256` | `0e559279fc6551292ce364655e174d6ecfb95483ada02838875ce64f7bc45413` |
 | Manifiesto | `tools/statistical-audit/results/omega2_manifest.json` (hashes, versiones, recuentos por celda, semillas, comandos), validado con `verify_manifest.py` |
-| Pruebas | `python -m unittest discover -s tests` — **111 pruebas** internas; `reference_checks/` — **13 pruebas** y 19 comprobaciones de referencia (2 pendientes) |
+| Pruebas | `python -m unittest discover -s tests` — **151 pruebas** internas; `reference_checks/` — **21 pruebas** y 20 comprobaciones de referencia (18 superadas, 2 pendientes) |
 | Verificador | `python check_documents.py` — **31 filas / 68 valores**, 0 discrepancias |
 
 **Qué es y qué no es esta reproducción.** Los resultados los genera y los comprueba la **misma** implementación: es una reproducción **interna** y reproducible por terceros, no una validación independiente. Dos jobs de GitHub Actions con el mismo código tampoco son una segunda implementación. Desde la revisión OMEGA-3 existe `tools/statistical-audit/reference_checks/`, que recalcula por rutas distintas (cuadrática del score, cuadratura de la densidad t, bisección sobre vectores de carga, determinante por cofactores, enumeración entera con binomial exacta) **comprobaciones seleccionadas** —Wilson, Holm, t, varianza cero, IUT, correlación adaptativa, semidefinición positiva, búsqueda de mínimos y momentos del modelo de razones— sin importar el motor auditado. No sustituye a una reimplementación completa del motor escrita por otra persona, que sigue siendo necesaria para declarar el laboratorio validado.

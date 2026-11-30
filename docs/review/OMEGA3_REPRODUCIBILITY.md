@@ -5,6 +5,15 @@
 Sustituye a la versión del 2026-11-29 en los apartados que aquí se reescriben (A, C, E, F y el
 veredicto); las cifras antiguas quedan sólo donde se identifican como históricas.
 
+**Ronda de cierre del 2026-11-30.** Esta versión añade la ronda que elimina los dos hallazgos concretos
+que seguían abiertos: el **defecto de denominador cero** (OMEGA3-013) y la **comparación de procedencia**
+(OMEGA3-014). Incorpora además una implementación independiente de los mínimos publicados
+(`REF-ENGINE-MIN-1`), regenera el registro completo —nuevos `script_sha256 = 949592f6…` y
+`results_body_sha256 = 0e559279…`— y deja **151 pruebas internas**, **21 de referencia** y **20
+comprobaciones de referencia: 18 superadas, 0 fallidas, 2 pendientes**. Los apartados nuevos o
+reescritos por esta ronda son A.2, D.4, E, F, J y K; el resto se conserva como estado de la ronda
+anterior.
+
 ---
 
 ## A. Estado de GitHub
@@ -29,6 +38,19 @@ La ejecución que valida el código es la del commit **`83b1f92`**. Todo lo que 
 resultados ni workflows: el código de la rama después de `83b1f92` es idéntico al de `83b1f92`. Por eso
 el SHA probado y el SHA documental se declaran por separado y no se presenta la ejecución de `83b1f92`
 como si hubiese probado otro código.
+
+### A.2 SHA de código de la ronda de cierre
+
+| Elemento | SHA |
+|---|---|
+| `fix/omega3-statistical-audit`, código de esta ronda | **`7fab14f7106f2e9d86848f0f92255294586c22ef`** |
+| `main` | `863cfcd60050ced1114f23b915f0c186bd906a14` (sin tocar) |
+| `audit/design-corrections-01` | `4f0a9c9b1c01a29adec70678f31a19bf8fc6456d` (sin tocar en esta ronda) |
+
+Ese commit contiene motor, pruebas, comparador, verificador, el módulo de referencia independiente y el
+registro regenerado (JSON, manifiesto y hashes). Los commits posteriores de esta ronda son **sólo
+documentos**; el commit documental y el de código se declaran por separado para no presentar la
+ejecución de un SHA como prueba de otro. Las ejecuciones de esta ronda se registran en §C.3.
 
 ---
 
@@ -201,11 +223,33 @@ comparación produjo el mayor error.
 **Lo discreto nunca se compara con tolerancia:** `k`, `n`, tamaños de muestra, grados de libertad,
 `step`, réplicas y recuentos de decisión se comparan exactamente; un entero no pasa por estar cerca.
 
-**Pruebas propias (fase 2.4).** `tests/test_compare_runs.py`, **38 pruebas**, sin ejecutar la
+**Pruebas propias (fase 2.4).** `tests/test_compare_runs.py`, **59 pruebas**, sin ejecutar la
 simulación: JSON idénticos; entero distinto; flotante dentro y fuera de tolerancia; campo numérico
 adicional; campo ausente; ruta renombrada; cambio de cadena; nulo frente a valor; cambio de tipo
 numérico; `NaN` e infinitos (en el candidato, en la referencia y contra sí mismos); JSON incompleto y
 mal formado; estructuras anidadas; tolerancia no finita; códigos de salida de la línea de órdenes.
+
+### D.4 Procedencia (OMEGA3-014): `_meta` ya no se ignora
+
+El comparador anterior comparaba el cuerpo y **excluía `_meta` por completo**. Dos ejecuciones con la
+misma forma y números distintos de semilla, réplicas o motor podían declararse `EQUIVALENT` aunque
+fuesen experimentos distintos. Ahora cada clave de `_meta` se **clasifica** y nada queda sin comparar:
+
+| Clase | Claves | Regla |
+|---|---|---|
+| **Experimento** | `script_sha256`, `master_seed`, `generator`, `streams`, `reps`, `reps_sweep`, `reps_min`, `alpha`, `wilson_z`, `zero_variance_convention`, `moment_conventions`, `sections`, `cell_schema_version`, `cell_fields`, `zero_denominator_convention` | comparación **exacta**, con las mismas reglas de tipo y de conjunto de claves que el cuerpo |
+| **Pila numérica** | `python`, `numpy`, `scipy` | deben coincidir con la línea fijada por el laboratorio (`PINNED_ENVIRONMENT`: CPython 3.12, `numpy` 2.5, `scipy` 1.18, las de `requirements.txt`). Una versión menor distinta se informa como **`ENVIRONMENT CHANGED`** y la comparación **falla**: nunca pasa en silencio |
+| **Lista blanca ambiental** | `platform`, `results_body_sha256` | pueden diferir legítimamente entre runners (SO, CPU; el hash del cuerpo es un hash de `repr` que el redondeo altera). Se **imprimen** como «allowed to differ»; no se comparan |
+| **Cualquier otra** | — | falla como **campo no clasificado**: una clave desconocida no es evidencia de nada y no se ignora |
+
+Casos cubiertos por las pruebas nuevas: sólo cambia la semilla; sólo el número de réplicas (principal y
+de barrido); sólo el generador; sólo la configuración de corrientes; sólo el hash del motor; sólo el
+nivel; sólo una convención; sólo las secciones; cambio de versión de NumPy, SciPy y Python (los tres se
+clasifican como cambio de entorno); diferencia sólo de parche (no es cambio de entorno); **cambio
+conjunto de cuerpo y procedencia** (se informan las dos cosas); documento antiguo sin las claves fijadas
+(se rechaza); campo de metadatos no clasificado (se rechaza). Un `null` frente a `0.0` en `p` sigue
+siendo un cambio de tipo, de modo que una celda sin observaciones no puede confundirse con una tasa de
+cero.
 
 ---
 
@@ -214,9 +258,9 @@ mal formado; estructuras anidadas; tolerancia no finita; códigos de salida de l
 Los dos jobs de GitHub Actions demuestran **reproducibilidad**: el mismo código en dos máquinas. No son
 una implementación independiente.
 
-`tools/statistical-audit/reference_checks/` implementa **19 comprobaciones** que **no importan
+`tools/statistical-audit/reference_checks/` implementa **20 comprobaciones** que **no importan
 `omega_sim`** (lo verifica una prueba en subproceso y un escaneo de las fuentes, ambos en CI) y llegan a
-cada resultado por una ruta distinta:
+cada resultado por una ruta distinta. Estado de esta ronda: **18 superadas, 0 fallidas, 2 pendientes**.
 
 | Comprobación | Ruta independiente | Estado |
 |---|---|---|
@@ -231,36 +275,68 @@ cada resultado por una ruta distinta:
 | Semidefinición positiva | determinante por cofactores, identidad `1+2abc−a²−b²−c²`, autovalores; caso imposible detectado | analítico |
 | Búsqueda de mínimos | fuerza bruta sobre **todos** los enteros con binomial exacta (`math.comb`): primer n = 23 para tres cláusulas, 18 para una | implementación independiente |
 | Momentos de la razón | cuadratura de `∫ f(s)/|s|` en un entorno decreciente de cero: cada década añade `f(0)·ln 10` (desviación 0,000) ⇒ `E[CR]` no existe | analítico |
+| **Mínimos publicados** (`REF-ENGINE-MIN-1`) | segunda implementación `engine_min.py`: modelo rederivado de los documentos, par bivariante por Cholesky, varianza de dos pasadas, cola t por la función beta incompleta, `SeedSequence` propia por tamaño y 40 000 réplicas | implementación independiente: 125, 33, 35 y 125 reproducidos con cruce independiente 125, 33, 36 y 126 (≤ 1 tamaño) y desacuerdo máximo 2,69 errores estándar combinados |
 
 **Pendientes, no inventadas (2):**
 
-- `REF-ENGINE-MIN`: que los mínimos registrados sean los primeros que acepta la simulación del motor
-  exigiría reejecutar el generador auditado; el manifiesto sólo certifica parámetros y traza.
+- `REF-ENGINE-MIN`: la traza **completa** del motor (de `n_lo` a `n_hi`, 28…132) no se reproduce con una
+  segunda implementación. `REF-ENGINE-MIN-1` sí reproduce el entorno de cada mínimo publicado (±2
+  tamaños con 40 000 réplicas propias y tolerancia declarada), pero no sustituye a la traza: los
+  recuentos de la traza son del motor auditado.
 - `REF-DIST-CR`: la normalidad de `CR` en el sistema real no está medida.
+
+**Lo que `REF-ENGINE-MIN-1` sí establece, y lo que no.** Establece que los cuatro mínimos publicados son
+el cruce de una curva de potencia generada por un segundo código, con su propia semilla, su propio
+tamaño de muestra y su propia ruta para la cola t, y que las dos curvas coinciden dentro del error
+Monte Carlo combinado. **No** establece que el mínimo sea un entero resuelto: en los valores de
+planificación la potencia pasa de 0,7967 (n = 124) a 0,8015 (n = 125) para F-A, un escalón menor que
+tres errores estándar con 20 000 réplicas, de modo que el cruce independiente cae en 125, 126, 33 o 36
+según la formulación. La afirmación defendible es «el mínimo puntual es 125 (33, 35, 125) dentro de ±1
+tamaño», no «es exactamente 125 para cualquier muestra». Se distingue del **mínimo de Wilson** (129, 34,
+36, 129), que es otro número y se publica aparte: en el punto, la cota inferior todavía está por debajo
+de 0,80, y la comprobación lo verifica explícitamente.
 
 **Conformidad con el artefacto registrado** (`conformance.py`, 4 comprobaciones, sin importar el motor):
 
 - 1 470 celdas con `k`, `n`, `p`; **todas** las de denominador positivo reconstruidas
-  (peor desviación del intervalo de Wilson: **3,748·10⁻¹³**);
+  (peor desviación del intervalo de Wilson: **3,748·10⁻¹³**) y **2** de denominador cero verificadas
+  contra el contrato explícito (`p = null`, `undefined_no_observations`, intervalo no informativo);
 - 28 matrices de correlación teóricas: determinante ≥ 0 y autovalor mínimo **idéntico** al registrado;
 - identidad del modelo de razones `tail = 2·f_S0(0)·E|dS|` y `E[CR]`, `Var[CR]` marcados como inexistentes;
 - 31 bloques, 10 648 números, todos finitos, ninguno ausente.
 
-**Hallazgo abierto (no ocultado):** dos celdas —`robustness_sd0/1.0/e_comp_in_crp` y
-`robustness_sd0/2.0/e_comp_in_crp`— tienen **denominador cero** (`n = 0`) y se publican como `p = 0`
-con intervalo `[0, 1]`. El intervalo dice correctamente «ninguna información»; el valor puntual `0` no
-es defendible para una tasa sin ensayos. Se registra como defecto a corregir la próxima vez que se
-regenere el motor, y `verify_manifest.py` y `conformance.py` lo muestran como `FINDING` en lugar de
-aceptarlo en silencio.
+**Hallazgo de denominador cero: resuelto (OMEGA3-013).** Las dos celdas
+—`robustness_sd0/1.0/e_comp_in_crp` y `robustness_sd0/2.0/e_comp_in_crp`— tenían `n = 0` y se publicaban
+como `p = 0` con intervalo `[0, 1]`. Ese `0` no era una probabilidad observada: no hubo observaciones
+en el denominador. Ahora la representación es explícita y única:
+
+| Campo | `n > 0` | `n = 0` |
+|---|---|---|
+| `k`, `n` | recuento y denominador | **se conservan** (`0`, `0`) |
+| `p` | `k/n`, finito en `[0,1]` | **`null`** |
+| `status` | `estimated` | `undefined_no_observations` |
+| `wilson` | intervalo de score | `[0, 1]`, el rango completo |
+| `wilson_informative` | `true` | **`false`** |
+
+`wilson(0, 0)` **ya no fabrica** una estimación puntual: lanza `ValueError`, y el único sitio que
+construye la representación sin observaciones es `cell()`, que además rechaza `k > 0` con `n = 0` y
+cualquier denominador negativo. Las dos celdas se conservan en el registro regenerado, se documentan
+aquí y `_meta.zero_denominator_convention` declara la regla en el propio JSON. El verificador exige el
+contrato en **ambas direcciones**: ninguna celda estimable puede llevar el estado de no estimable, y
+ninguna celda sin observaciones puede llevar un `p` numérico, un estado ausente, un intervalo inventado
+o un recuento distinto. El comparador distingue `null` de `0.0` como cambio de tipo, y la conformidad
+independiente rechaza un `p` numérico en esas celdas. `robustness_sd0/1.0/branch_crp` **no** es una de
+ellas y se mantiene como tasa cero estimada (`k = 0`, `n = 20 000`): es un cero observado, no una
+ausencia de observaciones.
 
 ### E.1 Veredicto: cinco categorías, sin colapsarlas
 
 | Categoría | Qué la sostiene aquí |
 |---|---|
 | **REPRODUCIDO ENTRE RUNNERS** | dos jobs independientes sobre `83b1f92` (`46450246338`, `46450227728`) con `compare_runs.py`: cada recuento exacto, cada flotante dentro de 1e-9 escalado |
-| **VERIFICADO POR PRUEBAS INTERNAS** | 111 pruebas en `tests/` (47 estadísticas, 38 del comparador, 26 del manifiesto) y 13 en `reference_checks/` |
+| **VERIFICADO POR PRUEBAS INTERNAS** | 151 pruebas en `tests/` (54 estadísticas, 59 del comparador, 38 del manifiesto) y 21 en `reference_checks/` |
 | **CONTRASTADO ANALÍTICAMENTE** | 9 comprobaciones de referencia (Wilson k=0, Holm, varianza cero, IUT, PSD, divergencia de la razón…) |
-| **CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE** | 8 comprobaciones (Wilson, t ×2, correlación ×3, búsqueda de mínimos ×2) |
+| **CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE** | 9 comprobaciones (Wilson, t ×2, correlación ×3, búsqueda de mínimos ×2, mínimos publicados ×1) |
 | **PENDIENTE DE VALIDACIÓN EXTERNA** | 2 comprobaciones (`REF-ENGINE-MIN`, `REF-DIST-CR`), los cuatro parámetros del sistema (`SD_CR`, `SD_VD`, `ΔS`, `S(0)`), la elección F-A/F-B/F-C, el intervalo de Fieller, la re-simulación de H2 y de la alternativa B, y todo el comportamiento de NÉMESIS |
 
 Ninguna afirmación de este documento usa «validado matemáticamente» para describir dos ejecuciones
@@ -276,25 +352,30 @@ hubiese desaparecido no podía fallar. Ahora son **9 comprobaciones** independie
 1. hash del motor (motor = manifiesto = `_meta`);
 2. hash del archivo de resultados;
 3. hash del cuerpo;
-4. **inventario exacto de bloques**: los 15 esperados, ausentes y adicionales por separado, y los
-   bloques presentes que el manifiesto no cubre se informan como no hasheados (16 hoy) en vez de
-   contarse como cubiertos;
+4. **inventario exacto de bloques**: los **16** esperados, ausentes y adicionales por separado, y los
+   bloques presentes que el manifiesto no cubre se informan como no hasheados (15 hoy) en vez de
+   contarse como cubiertos. `robustness_sd0` se añadió al manifiesto en esta ronda: era el bloque que
+   contenía las dos celdas del hallazgo y **no estaba cubierto por ningún hash**; ahora lo está;
 5. hashes de bloque;
 6. **inventario exacto de celdas**: el conjunto de rutas del manifiesto debe igualar el del JSON —
    una celda que desaparece y una celda que aparece fallan ambas— con `k`, `n`, `p` e intervalo exactos;
-7. **validez de celda**: `k`, `n` enteros con `0 ≤ k ≤ n`; `p` finito en `[0,1]`; intervalo de dos
-   cotas finitas que contiene la estimación; `n = 0` se informa como `FINDING`;
+7. **validez de celda** (contrato doble, sin mezcla): con `n > 0`, estado `estimated`, `p` finito en
+   `[0,1]` **e igual a `k/n`**, intervalo informativo que contiene la estimación; con `n = 0`, `k = 0`,
+   `p = null`, estado `undefined_no_observations`, intervalo `[0, 1]` y `wilson_informative = false`.
+   Una celda sin observaciones ya no es un `FINDING`: es una representación declarada que se **exige**;
 8. **búsquedas de mínimo**: conjunto de búsquedas igual al del JSON, parámetros requeridos
    (`alpha`, `estimand`, `measure_sd`, `step`, `target`, `reps`), `step = 1`, traza consecutiva desde
    `n_lo`, el punto y el tamaño de Wilson dentro de la traza, la traza que los alcanza y no rebasa
    `n_hi`, y `wilson_lower ≥ point`;
 9. **finitud**: ningún flotante `NaN` ni infinito en todo el documento.
 
-`tests/test_verify_manifest.py` (**26 pruebas**) manipula copias del registro real: bloque ausente,
+`tests/test_verify_manifest.py` (**38 pruebas**) manipula copias del registro real: bloque ausente,
 bloque inventado, bloque alterado, celda ausente, celda adicional, `cell_count` cambiado, denominador
-cambiado, `k > n`, intervalo que excluye la estimación, `n = 0` con convención correcta e inventada,
-traza con salto, punto fuera de la traza, tamaño de Wilson menor que el punto, búsqueda ausente,
-manifiesto incompleto y manifiesto desactualizado. El manifiesto es **evidencia de procedencia e
+cambiado, `k > n`, intervalo que excluye la estimación, `p` inventado en una celda sin observaciones
+(`0.0`, `0.75`), estado ausente o cambiado, bandera `wilson_informative` ausente o invertida, intervalo
+inventado, `k = 1` con `n = 0`, `n` positivo con `p` nulo, celda estimable marcada como no estimable,
+`p` que no es `k/n`, estado del manifiesto distinto del JSON, traza con salto, punto fuera de la traza,
+tamaño de Wilson menor que el punto, búsqueda ausente, manifiesto incompleto y manifiesto desactualizado. El manifiesto es **evidencia de procedencia e
 integridad**; no es una prueba de validez estadística, y el docstring lo dice.
 
 ---
@@ -365,7 +446,7 @@ Sin cambios y **sin recomendar** ejecutar todavía un piloto sobre datos fictici
 | # | Tarea | Depende de | Criterio de aceptación |
 |---|---|---|---|
 | 1 | Decidir F-A/F-B/F-C y el selector; registrar la decisión | Propietario | Decisión en `DECISION_LOG`; ninguna cifra cambia sin regeneración |
-| 2 | Corregir las dos celdas de denominador cero y regenerar resultados, manifiesto y hashes | Nada | `verify_manifest.py` sin `FINDING`; documentos revalidados |
+| 2 | ~~Corregir las dos celdas de denominador cero y regenerar resultados, manifiesto y hashes~~ **Hecho (2026-11-30, OMEGA3-013)**; queda integrar la rama | Nada | `verify_manifest.py` 9/9, 878 celdas, 2 declaradas sin observaciones; documentos revalidados |
 | 3 | Escribir la segunda implementación **completa** del motor (persona distinta o revisión independiente) | Nada | `compare_runs.py` entre las dos implementaciones |
 | 4 | Criterios de medición real del objetivo mobile-first (RAM, CPU, latencia, energía, temperatura) **antes** de implementar producto | MVP | Protocolo escrito con instrumentos e intervalos |
 | 5 | Piloto de 5 semillas para `SD_CR`, `SD_VD`, `SD_ΔS`, `ρ_{CR,VD}` y distribución de `S(0)` | Diseño aprobado | Parámetros medidos con IC; replanificación si procede |
@@ -380,14 +461,16 @@ No se implementa el producto NÉMESIS en ninguna de estas tareas.
 
 | Afirmación | Categoría |
 |---|---|
-| Dos jobs independientes sobre `83b1f92` con recuentos exactos y flotantes dentro de 1e-9 escalado | **REPRODUCIDO ENTRE RUNNERS** |
-| Comparador estructural, manifiesto reforzado, 111 pruebas internas | **VERIFICADO POR PRUEBAS INTERNAS** |
+| Dos jobs independientes sobre `83b1f92` y sobre `7fab14f` con recuentos exactos, flotantes dentro de 1e-9 escalado y **procedencia idéntica** | **REPRODUCIDO ENTRE RUNNERS** |
+| Comparador estructural con procedencia, manifiesto reforzado, contrato `n = 0`, 151 pruebas internas | **VERIFICADO POR PRUEBAS INTERNAS** |
 | Wilson, Holm, t, varianza cero, IUT, factibilidad de la correlación, semidefinición positiva, divergencia de `E[CR]` | **CONTRASTADO ANALÍTICAMENTE** |
-| Wilson, t, inversión de la correlación, búsqueda de mínimos (ruta independiente) | **CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE** |
-| Mínimos del motor, normalidad de `CR`, parámetros reales, Fieller, H2, mobile-first medido | **PENDIENTE DE VALIDACIÓN EXTERNA** |
+| Wilson, t, inversión de la correlación, búsqueda de mínimos y **mínimos publicados** (ruta independiente) | **CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE** |
+| Traza completa de los mínimos, normalidad de `CR`, parámetros reales, Fieller, H2, mobile-first medido | **PENDIENTE DE VALIDACIÓN EXTERNA** |
 | Cifras publicadas cubiertas por `check_documents.py` (31/68) | **VERIFICADO DOCUMENTALMENTE** |
 | Comportamiento de NÉMESIS, inteligencia, memoria, eficiencia medida | **NO VERIFICADO** |
 
-**OMEGA-3 no está cerrado:** falta la implementación independiente completa, la corrección del defecto
-de denominador cero y las decisiones del propietario. **NÉMESIS no está validado:** este laboratorio
+**OMEGA-3 no está cerrado:** falta la segunda implementación **completa** del motor, la traza completa
+de los mínimos y las decisiones del propietario. Lo que esta ronda cierra es concreto y verificable: el
+defecto de denominador cero, la comparación de procedencia, el contrato del verificador y una
+referencia independiente para cada mínimo publicado. **NÉMESIS no está validado:** este laboratorio
 valida cálculos de planificación, no el comportamiento de una inteligencia artificial.

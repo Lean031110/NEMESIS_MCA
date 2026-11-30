@@ -368,6 +368,15 @@ Revisión solicitada por el propietario sobre `85a28ca`. Objeto: verificar de fo
 - `python check_documents.py` — **31 filas / 68 valores, 0 discrepancias**.
 - `python -m unittest discover -s tests` — **111 pruebas, OK** (47 estadísticas, 38 del comparador, 26 del manifiesto).
 - `python -m unittest discover -s reference_checks -t . -p "test_*.py"` — **13 pruebas, OK**; `reference_checks/checks.py` — 17 comprobaciones superadas y 2 pendientes.
+
+> **Estado posterior (ronda de cierre OMEGA-3, 2026-11-30).** Las cifras anteriores son el registro de
+> aquella sesión y se conservan como tales. Tras la ronda de cierre: código probado
+> `7fab14f7106f2e9d86848f0f92255294586c22ef`; `script_sha256 = 949592f6…`, `results_body_sha256 =
+> 0e559279…`; **151 pruebas internas** (54 estadísticas, 59 del comparador, 38 del manifiesto), **21
+> pruebas de referencia** y **20 comprobaciones: 18 superadas, 0 fallidas, 2 pendientes**
+> (`REF-ENGINE-MIN`, `REF-DIST-CR`); `verify_manifest.py` 9/9 sobre 878 celdas y 16 bloques; las dos
+> celdas de denominador cero se conservan con `p = null` y estado explícito. Detalle en
+> `docs/review/OMEGA3_REPRODUCIBILITY.md` §A.2, §E y §F.
 - `python verify_manifest.py` — **6/6 comprobaciones OK** (hash del motor, del fichero, del cuerpo, de los bloques, parámetros y trazas de las búsquedas de mínimo, y denominadores/Wilson de las 818 celdas).
 - Diff: ver el acta de entrega del PR; `main` intacto, PR en borrador, sin merge ni force-push.
 

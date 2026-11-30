@@ -26,7 +26,8 @@ importing the audited engine.
 | Holm | vectorised `argsort` / `take_along_axis` | plain rank loop |
 | Adaptive residual | algebraic inversion | bisection on a correlation computed as a cosine between loading vectors |
 | 3×3 determinant | `numpy.linalg` | cofactor expansion plus the closed-form identity `1 + 2abc − a² − b² − c²` |
-| Minimum sample size | Monte Carlo sweep of the engine's own generator | brute force over every integer against an exact binomial criterion (`math.comb`) |
+| Minimum sample size (generic search) | Monte Carlo sweep of the engine's own generator | brute force over every integer against an exact binomial criterion (`math.comb`) |
+| Published minimum sizes (F-A, F-B, F-C) | `omega_sim.min_n_formulation`, 20 000 replicates | `engine_min.py`: model re-derived from the documents, Cholesky bivariate pair, two-pass variance, t tail from the incomplete beta function (`scipy.special.betainc`), own `SeedSequence` per size, 40 000 replicates |
 | E\|dS\| | closed form | quadrature |
 | Divergence of `E[1/|S0|]` | analytic argument in a docstring | quadrature on a shrinking neighbourhood of zero, with the per-decade increment compared to `f(0)·ln 10` |
 
@@ -49,7 +50,7 @@ importing the audited engine.
 A claim is only "validated" when the last two categories support it *and* the first one holds.
 `docs/review/OMEGA3_REPRODUCIBILITY.md` keeps the combined table.
 
-## The 19 checks
+## The 20 checks
 
 | id | Proposition | Status |
 |---|---|---|
@@ -70,35 +71,47 @@ A claim is only "validated" when the last two categories support it *and* the fi
 | REF-MIN-1 | the first size for a 3-clause exact-binomial conjunction | independent |
 | REF-MIN-2 | one clause is cheaper than three | independent |
 | REF-RATIO-1 | `E[CR]` does not exist when `S0` has positive density at 0 | analytic |
-| REF-ENGINE-MIN | the recorded minimum sizes are the first the engine accepts | **pending** |
+| REF-ENGINE-MIN-1 | the published minimum sizes are the crossings of an independently generated power curve (sizes `point ± 2`; four searches) | independent |
+| REF-ENGINE-MIN | the **whole** trace is the first the engine accepts | **pending** |
 | REF-DIST-CR | `CR` is normal in the real system | **pending** |
 
-`REF-ENGINE-MIN` is pending because checking it means re-running the generator that is being
-audited; the manifest can certify the recorded parameters and trace, not the first-crossing
-property. `REF-DIST-CR` is pending because no measurement of `CR` exists.
+`REF-ENGINE-MIN` stays pending because the *whole* trace, from `n_lo` to `n_hi`, would have to be
+re-simulated by a second implementation; `REF-ENGINE-MIN-1` covers only the neighbourhood of each
+published minimum and does not turn the trace's own counts into independent evidence.
+`REF-DIST-CR` is pending because no measurement of `CR` exists.
+
+`REF-ENGINE-MIN-1` is explicit about the resolution it has: with 20 000 engine replicates and 40 000
+reference replicates the step of the power curve at the planning values is smaller than three standard
+errors, so adjacent sizes are not distinguishable. The independent crossing is 125, 33, 36 and 126
+against recorded 125, 33, 35 and 125 — within one size — and the largest disagreement at any size of
+the window is 2.69 combined standard errors. The defensible statement is therefore "the published point
+minimum is the crossing, to within one size", never "the minimum is exactly this integer for any
+sample". The Wilson minimum (129, 34, 36, 129) is a different number and is checked separately: at the
+point the lower bound is still below 0.80.
 
 ## Conformance with the recorded artifact
 
 `conformance.py` reads `results/omega2_results.json` and recomputes what can be recomputed from it:
-all 818 recorded Wilson intervals (worst deviation 3.7e-13), every proportion from its own `k` and
+all 1 470 recorded Wilson intervals (worst deviation 3.7e-13), every proportion from its own `k` and
 `n`, every theoretical correlation matrix (determinant and eigenvalues; 28 matrices), the ratio
 model's tail identity `2·f_S0(0)·E|dS|`, and the completeness and finiteness of the document.
 
-It also reports one **finding** rather than hiding it: two cells
-(`robustness_sd0/1.0/e_comp_in_crp`, `robustness_sd0/2.0/e_comp_in_crp`) have an empty denominator
-(`n = 0`) and are published as `p = 0` with interval `[0, 1]`. The interval correctly says "no
-information"; the point estimate `0` is not a defensible value for a rate with no trials. It is
-recorded as an open defect to fix the next time the engine's output is regenerated, not passed
-silently.
+The two cells with an empty denominator (`robustness_sd0/1.0/e_comp_in_crp`,
+`robustness_sd0/2.0/e_comp_in_crp`) are no longer a finding but a **contract**: with `n = 0` the only
+accepted representation is `p = null`, `status = undefined_no_observations` and a `[0, 1]` interval
+flagged `wilson_informative = false`. A numeric `p` there is refused as a fabricated rate, and so is a
+missing status or an invented interval. The defect (a `p = 0` that nothing observed) was fixed in the
+round of 2026-11-30 and the JSON was regenerated from scratch (OMEGA3-013).
 
 ## Run
 
 From `tools/statistical-audit`:
 
 ```bash
-python reference_checks/checks.py            # 19 checks: 17 passed, 0 failed, 2 pending
+python reference_checks/checks.py            # 20 checks: 18 passed, 0 failed, 2 pending
 python reference_checks/conformance.py       # 4 checks over the recorded JSON
-python -m unittest discover -s reference_checks -t . -p "test_*.py" -v   # 13 tests
+python -m unittest discover -s reference_checks -t . -p "test_*.py" -v   # 21 tests
+python reference_checks/engine_min.py        # the four published minima, on their own
 ```
 
 No paid service, no network, no secret. `numpy` and `scipy` are the same pinned dependencies the
