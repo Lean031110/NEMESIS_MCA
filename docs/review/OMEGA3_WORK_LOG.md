@@ -20,7 +20,7 @@ Reglas de lectura:
 | 2 | D-26 y reconciliación científica (F-B primaria, elegibilidad basal, estimando) | **cerrado** | `65ee82b` |
 | 3 | Re-derivación independiente de las trazas **completas** de mínimos | **cerrado** | ver §3 |
 | 4 | Protocolo de datos reales (pilotaje prospectivo) y de medición en Android | **cerrado** (protocolos y herramientas; los datos siguen bloqueados) | ver §4 |
-| 5 | Revisión integral y preparación de integración | pendiente | — |
+| 5 | Revisión integral y preparación de integración | **cerrado** (verificación; sin fusiones) | `fix/omega3-statistical-audit` @ §5 |
 
 ---
 
@@ -253,5 +253,36 @@ planificación en una medición.
 
 ## 5. Hito 5 — Revisión integral y preparación de integración
 
-Pendiente. Incluye la verificación de PR #8, dependencias, workflows, licencias y el estado de las demás
-ramas, sin fusionar ninguna.
+**Problema.** Antes de proponer la integración había que comprobar el estado real del PR, el alcance de
+sus cambios, las dependencias, los workflows y las demás ramas abiertas, sin fusionar ninguna.
+
+**Estado verificado el 2026-11-30 (consulta a la API de GitHub, no a la memoria).**
+
+| Elemento | Estado |
+|---|---|
+| PR #8 | **abierto, borrador, no fusionado**; base `audit/design-corrections-01` @ `4f0a9c9b1c01a29adec70678f31a19bf8fc6456d`; cabeza `fix/omega3-statistical-audit` @ `a26fa7a278258236fa9729a1ea240cb2285ed669`; 35 commits, 42 archivos, +41 216 / −4 952 |
+| Divergencia | la rama está **35 commits por delante y 0 por detrás** de su base; la base está **23 por delante y 0 por detrás** de `main` (`863cfcd60050ced1114f23b915f0c186bd906a14`). **No hay conflicto con la base** |
+| Alcance de #8 | solo `tools/statistical-audit/`, `tools/device_measure/`, `docs/` y los cuatro workflows `statistical-audit-*`: **ningún cambio de producto ni de infraestructura ajena** |
+| Otros PR abiertos | #2 (`main` ← `audit/design-corrections-01`, 28 archivos), #3 (habilidad de auditoría), #4 (licencia PolyForm Strict), #5 (laboratorio de identidad), #6 (director de simulación de vida), #9 (arquitectura modular). Todos en borrador |
+| Riesgo de conflicto real | #8, #6 y #9 tocan `docs/DECISION_LOG.md` y #8, #6 y #9 tocan `README.md`/`dossiers comunes`; #8 y #2 tocan los mismos dos workflows. La secuencia sin conflictos es **#8 → base → #2**, y después #6, #3, #5, #9 con rebase sobre `main` actualizado. No se ha fusionado nada |
+| Licencia | **no existe `LICENSE` en la raíz** del repositorio: el uso de los documentos y del código no está licenciado. El PR #4 propone PolyForm Strict y no está fusionado. Es un hueco real de un repositorio público, y su resolución es decisión del propietario |
+| Dependencias | `numpy==2.5.5`, `scipy==1.18.1` fijadas; CPython 3.12.3 fijado en los cuatro workflows; ninguna dependencia fuera de esas. El código de medición Android usa solo la biblioteca estándar y `adb`; `perfetto` es opcional y su ausencia se declara |
+| Workflows | cuatro (`fast`, `full`, `benchmark`, `trace`), todos con `permissions: contents: read`, **sin secretos**, sin runners self-hosted, y las cuatro acciones fijadas por SHA completo con la versión legible en comentario: `checkout` v7 `3d3c42e5…`, `setup-python` v7 `6d4fd22b…`, `upload-artifact` v7 `cf430e03…`, `download-artifact` v8 `9000827c…`. El benchmark es solo `workflow_dispatch`; el de traza es `workflow_dispatch` más push a las dos ramas de auditoría |
+
+**Cambios realizados.** Ninguno de producto: este hito es verificación. La revisión se limita a
+constatar el estado y a documentar el orden de integración; no se fusiona, no se hace force-push y no se
+toca `main`.
+
+**Pruebas ejecutadas.** Consulta a la API de GitHub de PR, archivos, ramas, comparaciones y
+check-runs; parseo YAML de los cuatro workflows; inventario de acciones y permisos; `check_documents.py`
+y las 207 + 25 + 19 pruebas del laboratorio y del capturador. Los checks de la cabeza final se verifican
+antes de informar el cierre, y sus enlaces quedan en el comentario de cierre del PR #8 (no en este
+archivo, para que el registro no provoque una ejecución nueva por cada enlace añadido).
+
+**Criterio de aceptación.** PR #8 verificado, dependencias y workflows revisados, estado de las demás
+ramas informado y **ningún conflicto real silenciado** → **cumplido**, con dos conclusiones que el
+propietario debe conocer: (a) falta `LICENSE` y el PR #4 es el que lo propone; (b) #6 y #9 comparten
+`DECISION_LOG.md` con #8, de modo que el orden de merge importa.
+
+**Lo que este hito no hace.** No fusiona, no aprueba, no elige licencia y no declara OMEGA-3 cerrado:
+la validación independiente de H2 y de la alternativa B, y todos los datos reales, siguen pendientes.
