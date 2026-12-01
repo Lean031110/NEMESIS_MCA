@@ -7,6 +7,7 @@
   "frames": 3000,
   "normal_instrumented_mismatches": [],
   "normal_instrumented_pairs": 3000,
+  "predictions_same_on_normal_instrumented_bytes": true,
   "same_observations": true,
   "same_render_bytes": true
 }

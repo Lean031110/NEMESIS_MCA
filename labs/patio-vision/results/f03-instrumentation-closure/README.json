@@ -1,13 +1,11 @@
 {
   "artifacts": [
-    "README.json",
     "baseline-paired-comparison.json",
     "benchmark.json",
     "frame-metrics.jsonl",
     "ground-truth-quality.json",
     "historical-metric-reconciliation.json",
     "instrumentation-overhead.json",
-    "manifest.json",
     "memory-report.json",
     "stage-metrics.json",
     "worker-isolation.json"
@@ -17,5 +15,31 @@
   "command": "python3 labs/patio-vision/closure_campaign.py --episodes 30 --frames 100 --warmup 10",
   "frame_samples": 3000,
   "offline": true,
+  "provenance": {
+    "camera": {
+      "fov": 90,
+      "height": 64,
+      "radius": 6,
+      "scale": 4,
+      "width": 96
+    },
+    "git_head": "d6d01712992ef571a43f778eb6953e910fc5759b",
+    "historical_seeds": [
+      101,
+      211,
+      307,
+      401,
+      503,
+      601
+    ],
+    "platform": "linux",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "source_sha256": {
+      "labs/patio-vision/closure_campaign.py": "862223b2381aac797eb18a4f7a9cee1da909d1a3a291892aa86332484f014a5b",
+      "labs/patio-vision/patio_lab/baseline.py": "885b9d7be43edba9212b6f3ebde2b46e8900e990a37628738e1d7db1953f18d4",
+      "labs/patio-vision/patio_lab/evaluator.py": "385df86f0bd75f72fc06c04b9f37cefdf06b6433a20acdb251486f5ef3f85f68",
+      "labs/patio-vision/patio_lab/renderer.py": "aebe7b092fa0b4e75a652973ef180b39712a94a845d7e0be8e3e6229f4b12d11"
+    }
+  },
   "status": "measured"
 }
