@@ -385,9 +385,9 @@ discrepancias documentales, 0 fallos de manifiesto, 51 de instrumentación OK.
 
 | Elemento | Estado verificado |
 |---|---|
-| Rama | `fix/omega3-statistical-audit`; punta de código verificada **`b0c0655`** (este registro se añade después, en un commit solo de documentación: el SHA de este archivo no se cita a sí mismo) |
+| Rama | `fix/omega3-statistical-audit`; punta verificada **`299ceb8`** (OMEGA-3.2; este registro se añade después, en un commit solo de documentación: el SHA de este archivo no se cita a sí mismo) |
 | PR #8 | abierto y **en borrador**; base `audit/design-corrections-01` @ `4f0a9c9b`; sin fusionar, sin cambiar de rama base |
-| Commits de esta fase | `555a289` (Android), `aaafb73` (H2 / Alternativa B / traza), `55beedf` (documentos y CI), `584d79c` (medición Android de extremo a extremo), `79e5344` (validación de entradas de H2), `b0c0655` (documentación de OMEGA-3.1) |
+| Commits de esta fase | `555a289` (Android), `aaafb73` (H2 / Alternativa B / traza), `55beedf` (documentos y CI), `584d79c` (medición Android de extremo a extremo), `79e5344` (validación de entradas de H2), `b0c0655` (documentación de OMEGA-3.1), `5fc77a6` (envolvente y limpieza), `b18d801` (ventana, cobertura e identidad), `51385f6` (contrato de H2), `ae33d61` (dos casos límite) y un commit posterior solo de documentos (OMEGA-3.2) |
 | Suites locales | 207 internas · 86 de referencia · 24 comprobaciones (22/0/2) · 4 de conformidad · 137 de instrumentación (OMEGA-3.2, §12) |
 | Datos reales | **no existen**; `REF-DIST-CR` y `REF-H2-POWER` siguen pendientes |
 | Licencia | sigue sin `LICENSE` en la raíz; no se elige ni se incorpora |
