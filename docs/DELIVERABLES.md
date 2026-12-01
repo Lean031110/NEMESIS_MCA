@@ -1,122 +1,94 @@
 # Required Deliverables — Design Phase
 
-The design agent must produce the following documents. Use clear Markdown, diagrams (Mermaid where helpful), tables, equations, pseudocode, and citations.
+The design agent must produce the following documents. Use clear Markdown, diagrams (Mermaid where helpful), tables, equations, pseudocode, citations and reproducible criteria.
 
 ## D1 — State of the art and prior art
 
-File: `research/STATE_OF_THE_ART.md`
+File: research/STATE_OF_THE_ART.md
 
-Include:
-- Search methodology and dates.
-- Relevant research areas and representative papers.
-- Existing architectures and open-source implementations.
-- Closest prior art for each proposed mechanism.
-- What is established, unresolved, or speculative.
-- Carefully scoped novelty assessment.
-- Annotated bibliography.
+Include search methodology and dates; relevant research areas and papers; existing architectures and open-source implementations; closest prior art for each proposed mechanism; established, unresolved or speculative claims; a carefully scoped novelty assessment; annotated bibliography.
 
 ## D2 — Integrated architecture specification
 
-File: `design/ARCHITECTURE.md`
+File: design/ARCHITECTURE.md
 
-Include:
-- System-level diagram.
-- Components and responsibilities.
-- Component interfaces and event/data schemas.
-- Control flow and information flow.
-- Cognitive loop.
-- Metabolic resource manager.
-- Learning and memory lifecycle.
-- Module activation and growth policies.
-- Failure handling and persistence.
-- Alternatives considered and rejected.
+Include system-level diagram, components and responsibilities, interfaces/event schemas, control and information flow, cognitive loop, metabolic resource manager, learning and memory lifecycle, module activation/growth policies, failure handling/persistence, alternatives considered and rejected.
 
 ## D3 — Cognitive mechanisms
 
-File: `design/COGNITIVE_SYSTEMS.md`
+File: design/COGNITIVE_SYSTEMS.md
 
-Specify:
-- Perception and belief state.
-- Working, episodic, semantic, procedural, and social memory.
-- Curiosity and action selection.
-- Prediction/world model.
-- Consolidation and offline replay.
-- Metacognitive monitoring.
-- Learning updates and uncertainty.
-- Provenance and conflict resolution.
-- Pseudocode and mathematical definitions.
+Specify perception and belief state; working, episodic, semantic, procedural and social memory; curiosity and action selection; prediction/world model; consolidation and offline replay; metacognitive monitoring; learning updates and uncertainty; provenance/conflict resolution; pseudocode and mathematical definitions.
 
 ## D4 — Virtual world specification
 
-File: `design/VIRTUAL_WORLD.md`
+File: design/VIRTUAL_WORLD.md
 
-Specify:
-- Simulator architecture.
-- Entities, agents, objects, schedules, and relationships.
-- Time model and acceleration.
-- Observation/action API.
-- Visibility, occlusion, hearing, and information boundaries.
-- Renderer separation.
-- Persistence and deterministic replay.
-- Minimal first environment.
+Specify simulator architecture; entities, agents, objects, schedules and relationships; time model and acceleration; observation/action API; visibility, occlusion and information boundaries; renderer separation; persistence and deterministic replay; minimal first environment.
 
 ## D5 — Experimental plan
 
-File: `experiments/EXPERIMENT_PLAN.md`
+File: experiments/EXPERIMENT_PLAN.md
 
-Include:
-- Hypotheses and falsifiable predictions.
-- Baselines and ablations.
-- Tasks and environment scenarios.
-- Metrics and instrumentation.
-- Repeated runs and seeds.
-- Statistical analysis approach.
-- Success/failure criteria.
-- Expected confounders and limitations.
+Include hypotheses and falsifiable predictions; baselines and ablations; tasks and scenarios; metrics and instrumentation; repeated runs and seeds; statistical analysis; success/failure criteria; confounders and limitations.
 
 ## D6 — Resource and implementation plan
 
-File: `design/RESOURCE_BUDGET.md`
+File: design/RESOURCE_BUDGET.md
 
-Include:
-- CPU-only target architecture.
-- RAM, CPU, storage, latency, and optional GPU estimates.
-- Parameter and memory budgets.
-- Dependency and license audit.
-- Offline installation strategy.
-- Performance risks and measurement plan.
+Include CPU-only target architecture; RAM, CPU, storage, latency and optional GPU estimates; parameter and memory budgets; dependency and license audit; offline installation; performance risks and measurement plan.
 
 ## D7 — MVP and development roadmap
 
-File: `planning/MVP_AND_ROADMAP.md`
+File: planning/MVP_AND_ROADMAP.md
 
-Define:
-- Smallest experiment that can test the central claim.
-- Milestones and dependencies.
-- Acceptance tests per milestone.
-- What is explicitly out of scope.
-- Estimated complexity and risks.
-- Conditions for proceeding to the next phase.
+Define the smallest experiment; milestones/dependencies; acceptance tests; out-of-scope items; complexity/risks; conditions for proceeding.
 
 ## D8 — Design defense and open questions
 
-File: `DESIGN_REVIEW.md`
+File: DESIGN_REVIEW.md
 
-Answer:
-- What is genuinely different?
-- What already exists?
-- What is the plausible original contribution?
-- Why might it be more efficient?
-- What evidence would disprove the main hypothesis?
-- What should be removed or simplified?
-- What are the top technical risks?
-- What decisions require owner approval?
+Answer what is genuinely different, what already exists, plausible original contributions, why it might be more efficient, evidence that would disprove the hypothesis, what should be removed, top risks and owner decisions required.
+
+## D9 — Owner direction and modular architecture
+
+Files:
+- vision/OWNER_DIRECTION_2026-11-30.md
+- design/MODULAR_COGNITIVE_ARCHITECTURE.md
+
+Include modular responsibilities, communication contracts, event-driven activation, memory tiers, portable artifact/host, world separation, Observer boundary and no-goals.
+
+## D10 — Sequential module roadmap
+
+File: planning/SEQUENTIAL_MODULE_ROADMAP.md
+
+Define the infrastructure gate, first module, ordered module gates, acceptance process, integration rules and how the previous grouped phases map to the new sequence.
+
+## D11 — World and observability specification
+
+File: design/PATIO_WORLD_AND_OBSERVER.md
+
+Define the small initial Patio-Lab, later expansion stages, alternative learning environments, world/cognition API, determinism, no-hidden-state tests and Observer panels.
+
+## D12 — Three-agent workstreams
+
+File: planning/THREE_AGENT_WORKSTREAMS.md
+
+Define role boundaries, files owned, forbidden changes, parallelism/integration rule, branch convention, handoff process and ready-to-use mission prompts.
+
+## D13 — Free compute and CI policy
+
+File: experiments/COMPUTE_AND_FREE_CI_POLICY.md
+
+Define hardware profiles, memory hierarchy, mandatory metrics, GitHub Actions use cases and limits, Hugging Face use cases and quotas, and a fully optional/offline fallback.
 
 ## Submission rules
 
 - Include citations close to claims.
-- Include a source register at `docs/research/SOURCE_REGISTER.md`.
-- Clearly label assumptions, estimates, hypotheses, and demonstrated results.
+- Include a source register at research/SOURCE_REGISTER.md.
+- Clearly label assumptions, estimates, hypotheses and demonstrated results.
 - Cross-reference related deliverables.
-- Do not create implementation code during this phase.
-- Do not mark any hypothesis as validated without experimental evidence.
+- Do not create implementation code during the design phase.
+- Do not create workflows or external compute resources without owner approval.
+- Do not mark a hypothesis as validated without experimental evidence.
+- Every module needs an acceptance gate; a successful demo alone is not a gate.
