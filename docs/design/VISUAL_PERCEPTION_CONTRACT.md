@@ -14,7 +14,7 @@
   "image_ref": "frame-0000.ppm",
   "image_sha256": "<sha256 de los bytes PPM RGB>",
   "events": [],
-  "provenance": {"sensor": "rgb-local", "renderer": "pixel-v0", "format": "ppm-p6-rgb"}
+  "provenance": {"sensor": "rgb-local", "renderer": "pixel-v1", "format": "ppm-p6-rgb"}
 }
 ```
 
@@ -30,7 +30,7 @@ Una implementación perceptiva puede producir regiones, descriptores, movimiento
 
 ## Límites de información
 
-El evaluator utiliza ground truth mediante una interfaz separada. El adaptador del agente no importa `SceneState` ni consulta el almacén oculto. Las pruebas de fuga comprueban que las observaciones serializadas no contienen seed, IDs, clases, coordenadas globales o truth hash, y que un algoritmo externo puede operar con la interfaz de observación sin importar el mundo.
+El evaluator utiliza ground truth mediante una interfaz separada. El adaptador del agente no importa `SceneState` ni consulta el almacén oculto. Las pruebas de fuga comprueban que las observaciones serializadas no contienen seed, IDs, clases, coordenadas globales o truth hash, y que un algoritmo externo puede operar con la interfaz de observación sin importar el mundo. El layout `sensor/` y `private/` separa artefactos por contrato, pero no es un sandbox de seguridad contra código arbitrario: un proceso con permisos del sistema podría leer otros archivos. Esta limitación se documenta explícitamente.
 
 ## Errores y versionado
 

@@ -10,7 +10,7 @@ Patio-Lab 0 es un microentorno 2D cenital y determinista para estudiar percepci�
 
 La escena usa una cuadrícula rectangular de celdas. Las paredes son sólidas; una abertura conecta la habitación con el patio. El agente ocupa una celda y la cámara produce una ventana raster local centrada en él, con orientación cardinal. La escala de render es fija dentro de cada experimento.
 
-El layout por defecto es una habitación de 12×8 celdas unida por una abertura de 2 celdas a un patio de 12×8. Una caja y un muro bajo crean oclusiones deliberadas. El renderer es una presentación: el evaluador conserva el estado verdadero por separado.
+El layout por defecto es una habitación de 12×8 celdas unida por una abertura de 2 celdas a un patio de 12×8. Una caja y un muro bajo crean oclusiones deliberadas. `patio-scenario/0.1` versiona variantes de layout y composición independientes de la seed. El renderer `pixel-v1` es una presentación con máscaras geométricas por entidad; el evaluador conserva el estado verdadero por separado.
 
 ## Familias de objetos
 
@@ -20,7 +20,7 @@ El layout por defecto es una habitación de 12×8 celdas unida por una abertura 
 4. **Llaves:** pequeñas y alargadas; sirven para probar detalle y distractores.
 5. **Plantas:** grandes, estáticas y con forma irregular; sirven como obstáculo/oclusor.
 
-El agente no recibe la familia, ID, coordenada verdadera ni atributos ocultos. El evaluador sí los conserva para medir localización, oclusión y fugas.
+El agente no recibe la familia, ID, coordenada verdadera ni atributos ocultos. El evaluador sí los conserva para medir localización, oclusión y fugas. `opaque` controla si una entidad bloquea rayos y `alpha` controla su transparencia visual; no son campos sensoriales.
 
 ## Acciones y reglas
 
@@ -36,7 +36,7 @@ La visibilidad se calcula mediante línea de visión discreta tipo Bresenham des
 
 ## Determinismo y replay
 
-La semilla se divide por subsistemas (`world`, `objects`, `camera`). El manifiesto conserva configuración, semilla, versión y hashes. Misma configuración y mismas acciones producen la misma traza lógica y los mismos bytes PPM. El replay se guarda como JSONL y no contiene el ground truth destinado sólo al evaluador.
+La semilla se divide por subsistemas (`world`, `objects`, `camera`) y se combina con una configuración de escenario versionada. El manifiesto privado conserva configuración, semilla, versión y hashes; la observación no. Misma configuración y mismas acciones producen la misma traza lógica y los mismos bytes PPM. `sensor/` contiene raster/observaciones y `private/` contiene manifiesto/replay/predicciones. Esta separación organiza el experimento, pero no constituye un sandbox de seguridad.
 
 ## Fuera de alcance
 

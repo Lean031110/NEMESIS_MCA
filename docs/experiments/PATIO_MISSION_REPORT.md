@@ -1,33 +1,49 @@
-# Informe técnico — Misión NÉMESIS Visual Research Lab — Patio
+# Informe técnico — Misión NÉMESIS Visual Research Lab — Patio F0.1
 
 **Fecha:** 2026-12-01  
 **Rama:** `research/patio-vision-lab`  
-**PR:** [#10](https://github.com/Lean031110/NEMESIS_MCA/pull/10), apilado sobre [PR #9](https://github.com/Lean031110/NEMESIS_MCA/pull/9)
+**PR:** [#10](https://github.com/Lean031110/NEMESIS_MCA/pull/10), basado en [PR #9](https://github.com/Lean031110/NEMESIS_MCA/pull/9)
 
-## Estado de repositorio y alcance
+## Estado y alcance
 
-`main` conserva el commit legal `52137de99856070a1bff44a5a3d99c097c9d4d32`. PR #4 fue el único PR fusionado en esta misión. PR #5, #6, #9 y #10 no se fusionan; PR #6 permanece intacto. La rama de trabajo es `research/patio-vision-lab` y no se hizo force-push.
+`main` conserva `52137de99856070a1bff44a5a3d99c097c9d4d32`. PR #4 fue el único PR fusionado; PR #5, #6, #9 y #10 no se fusionan. La autorización F0.1 del propietario permite únicamente infraestructura aislada de Patio: geometría, cámara, renderer, sensor, oclusión, Baseline 0, evaluator, pruebas, benchmarks y recursos. No autoriza núcleo cognitivo, memoria, aprendizaje, decisiones, metabolismo, tracking, modelos neuronales ni integración con producto.
 
-La autorización F0 está registrada en `AGENTS.md`, `README.md` y DEC-010. Permite sólo infraestructura aislada de Patio Vision Lab, baselines clásicos, tests, benchmarks e instrumentación. No autoriza núcleo cognitivo, memoria, aprendizaje, decisiones, metabolismo, CNN, MobileViT, Slot Attention ni integración con otros módulos.
+## Correcciones implementadas
 
-## Arquitectura entregada
+`renderer.py` ahora usa máscaras geométricas completas por entidad para círculos, rectángulos, trapezoides, llaves y plantas irregulares. El orden de capas es determinista. `opaque` controla bloqueo de visión y `alpha` controla mezcla visual. La línea de visión del renderer excluye el objetivo y bloquea por paredes u objetos opacos.
 
-`labs/patio-vision/` contiene un laboratorio CPU-first, offline-first y sin dependencias externas obligatorias. `world.py` conserva el estado verdadero y valida acciones; `renderer.py` produce PPM P6 RGB desde una cámara local con radio, FOV y orientación; `sensor.py` entrega el contrato `patio-vision/0.2` con bytes reales, procedencia e integridad, sin datos privilegiados; `evaluator.py` mantiene el ground truth fuera del canal; `runner.py` mide y evalúa por frame; `baseline.py` implementa segmentación clásica, componentes conectados, descriptores geométricos, movimiento básico y abstención.
+`sensor.py` calcula visibilidad con el objetivo excluido de oclusores, entrega PPM P6 RGB mediante `image_ref`/`image_sha256`, valida tipos y rangos del contrato, rechaza hashes no hexadecimales, rutas absolutas y traversal, y limita la recuperación al directorio sensorial autorizado.
 
-El mundo incluye habitación/patio conectados, paredes, oclusores, objetos móviles e inmóviles, opacos y transparentes, y las familias pelota, caja, vaso, llave y planta. Las categorías no se codifican como una etiqueta sensorial y los colores pueden compartirse entre categorías.
+`baseline.py` recibe una observación y bytes, valida contrato y SHA-256, parsea PPM en memoria y no acepta rutas. `runner.py` separa `sensor/` de `private/`, conserva hashes de configuración, observaciones y replay, y mide render, percepción, CPU, RSS, render-FPS, pipeline-FPS y evaluator por separado.
+
+`evaluator.py` deriva boxes de celdas visibles, excluye objetos sin región visible, utiliza matching global uno-a-uno exhaustivo y umbrales fijos IoU `0.50` y `0.75`, y reporta TP, FP, FN, precision, recall, cobertura, abstenciones y condiciones.
+
+El generador versionado `patio-scenario/0.1` varía orientación inicial, ubicación del agente, posiciones, dimensiones, composiciones, colores y acciones. `validate_layout()` verificó 120 combinaciones de variantes/seeds sin objetos fuera del mundo ni sobre paredes.
 
 ## Evidencia ejecutada
 
-La batería ampliada de 12 pruebas pasa en el entorno actual. El benchmark final usa seeds `7, 11, 19` y 5 frames por seed. Precisión y recall medianos fueron 1.0; IoU mediano 0.5; mediana de p95 de render ~0.002020 s; mediana de p95 de percepción ~0.003366 s; RSS mediana 19,087,360 bytes. CPU de render y percepción, latencias y coste del evaluator se reportan por separado.
+La suite actual tiene 17 pruebas y pasa completa:
 
-La evaluación ya no compara la primera predicción con el estado final. Cada predicción se compara con el estado de su frame, antes de aplicar la acción siguiente. Esta corrección evita métricas incoherentes en secuencias con movimiento, aunque el tracking todavía no está implementado.
+```bash
+python3 -m unittest discover -s labs/patio-vision/tests -v
+```
 
-## Hallazgos negativos y límites
+También pasan `compileall`, `git diff --check`, el rechazo de campañas F0.1 inferiores a 30 episodios/100 frames/warm-up positivo y la campaña piloto histórica.
 
-Baseline 0 no identifica clases semánticas y puede fusionar regiones del mismo color cuando están conectadas. No se han demostrado todavía fragmentación, ID switches ni generalización a layouts sellados. La escena es sintética y la corrida inicial es pequeña. Las métricas no deben presentarse como rendimiento de percepción general.
+La campaña F0.1 se ejecutó con:
 
-El contrato es reutilizable para futuros adaptadores porque separa observación, mundo y evaluación. La ausencia de evidencia se mantiene distinta de evidencia de ausencia. Las fuentes científicas y sus limitaciones permanecen en `docs/research/SOURCE_REGISTER.md`; las URLs fueron verificadas el 2026-12-01, sin convertir resultados externos en resultados de NÉMESIS.
+```bash
+python3 labs/patio-vision/benchmark.py --campaign f01 --seeds 101,211,307,401,503,601 --out /tmp/patio-f01-diverse
+```
 
-## Cierre de fase
+Tuvo 30 episodios, 100 frames medidos por episodio y 10 frames de warm-up. Precision mediana `0.5`, recall mediano `0.2`, IoU mediano `1.0`, p95 render mediano `0.002643 s`, p95 percepción mediano `0.003266 s`, render-FPS mediano `401.90`, pipeline-FPS mediano `176.31` y RSS mediana `22,216,704 bytes`. CPU de render mediana `0.248842 s`, CPU de percepción mediana `0.318793 s` y evaluator mediano `0.012993 s` por episodio.
 
-Patio-Lab 0 está listo como infraestructura experimental F0 cuando el checkpoint de código y el checkpoint documental se hayan confirmado en PR #10. El siguiente gate, fuera de esta fase, requiere nuevas semillas y escenarios sellados, tracking temporal y una autorización explícita antes de cualquier modelo neuronal o integración cognitiva.
+## Revisión independiente
+
+Una revisión independiente de los componentes confirmó la exclusión del auto-oclusor, el bloqueo por paredes/cajas opacas, el consumo de bytes con hash y el matching global. La revisión identificó y se corrigieron las lagunas de defaults del benchmark, agregados CPU/evaluator, pruebas pixel-level, validación estricta del contrato y cobertura del matching. También se documentó que la separación de filesystem no es un sandbox de seguridad.
+
+## Límites restantes
+
+Baseline 0 no clasifica semánticamente, puede fusionar regiones del mismo color y no implementa tracking, fragmentación ni ID switches. La campaña F0.1 no es evaluación sellada porque sus semillas y composiciones son conocidas. La RSS depende de la disponibilidad y unidades de `resource.ru_maxrss`; el runner documenta la convención y debe declarar ausencia en plataformas sin esa métrica. La geometría de boxes visibles es una aproximación por celdas y requiere una futura validación más fina si se cambia la resolución o el modelo espacial.
+
+F0.1 queda técnicamente implementada y validada dentro de este alcance, pero sus resultados no autorizan avanzar automáticamente a ningún modelo neuronal o módulo cognitivo.

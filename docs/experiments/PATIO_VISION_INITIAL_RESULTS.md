@@ -1,33 +1,51 @@
-# Resultados iniciales — Patio Vision Lab
+# Resultados iniciales — Patio Vision Lab F0.1
 
 **Fecha:** 2026-12-01  
 **Rama:** `research/patio-vision-lab`
-**Estado:** infraestructura F0 ejecutable; no es validación de percepción general.
+**Estado:** infraestructura F0.1 corregida y validada experimentalmente; no es validación de percepción general.
 
-## Ejecución reproducible
-
-Desde la raíz del repositorio, sin dependencias externas obligatorias:
+## Comandos reproducibles
 
 ```bash
 python3 -m unittest discover -s labs/patio-vision/tests -v
-python3 labs/patio-vision/run_experiment.py --seed 7 --frames 3 --out /tmp/patio-f0-run
-python3 labs/patio-vision/benchmark.py --seeds 7,11,19 --frames 5 --out /tmp/patio-benchmark
+python3 labs/patio-vision/benchmark.py --campaign pilot --seeds 7,11,19 --frames 5 --out /tmp/patio-f01-pilot
+python3 labs/patio-vision/benchmark.py --campaign f01 --seeds 101,211,307,401,503,601 --out /tmp/patio-f01-diverse
 ```
 
-La batería actual contiene 12 pruebas y cubre determinismo, replay byte-a-byte, contrato RGB, aislamiento de seed/IDs/clases/coordenadas, cambios de radio y orientación, detección de regiones, acciones inválidas, imagen corrupta, contrato incompatible, colores compartidos, IDs intercambiables, replay incompleto y separación del coste del evaluator. El benchmark conserva resultados por seed y separa render, percepción, CPU y evaluación.
+La suite contiene 17 pruebas. Cubre determinismo, replay, observación RGB, hash real, rutas absolutas y traversal, contratos inválidos, bytes en memoria, renderer pixel-level, paredes, cajas opacas, oclusión parcial, auto-oclusión, FOV, alcance, orientaciones, transparencia, superposición, colores compartidos, IDs intercambiables, matching global y separación de recursos.
 
-## Resultados F0 observados
+## Campaña histórica piloto
 
-Con seeds `7, 11, 19` y 5 frames por seed, la precisión mediana fue 1.0, el recall mediano 1.0 y el IoU mediano 0.5. La mediana de p95 de render fue aproximadamente 0.002020 s y la mediana de p95 de percepción aproximadamente 0.003366 s. La RSS mediana fue 19,087,360 bytes. La implementación usa PPM P6 RGB de 96×64 y no requiere red, GPU ni servicio externo.
+La campaña de 3 seeds y 5 frames se conserva como piloto histórico. Después de corregir visibilidad y cajas visibles, obtuvo precision mediana `0.5`, recall mediano `0.5`, IoU mediano `1.0`, p95 de render mediano aproximadamente `0.002789 s`, p95 de percepción aproximadamente `0.003252 s` y RSS mediana `19,415,040 bytes`. Estos datos no tienen muestras suficientes para caracterizar un p95 estable.
 
-La evaluación se realiza por frame contra el estado de ese frame, antes de aplicar su acción posterior. El tiempo de evaluación se mide en un campo separado y no se suma al tiempo de percepción. El hash de imagen y el manifiesto permiten auditar el replay.
+## Campaña F0.1 ampliada
 
-## Resultados positivos y negativos
+La campaña ejecutada el 2026-12-01 tuvo 30 episodios independientes, 100 frames medidos por episodio y 10 frames de warm-up separados. Usó `patio-scenario/0.1`, seis seeds base con derivación por episodio, cuatro variantes de layout, seis composiciones y acciones variables.
 
-Funciona el aislamiento básico del canal sensorial: no se serializan seed, IDs internos, clases verdaderas, coordenadas globales, máscaras ni truth hash. Misma configuración y seed reproducen los bytes del raster y la traza. La cámara cambia la observación con radio y orientación; el evaluator distingue visibilidad, oclusión y fuera de alcance.
+Resultados agregados por episodio:
 
-El resultado negativo es importante: Baseline 0 segmenta por color y componentes conectados, pero no identifica clases; puede fusionar objetos conectados del mismo color; no hay tracking, fragmentación ni ID switches; la escena y el número de seeds son pequeños; y el matching IoU depende de información del evaluator. Por tanto, precisión/recall 1.0 no demuestran generalización ni una capacidad visual general.
+- Precision mediana: `0.5`.
+- Recall mediano: `0.2`.
+- IoU mediano: `1.0`.
+- p95 de render mediano: `0.002643 s`.
+- p95 de percepción mediano: `0.003266 s`.
+- Render-FPS mediano: `401.90`.
+- Pipeline-FPS mediano: `176.31`.
+- RSS mediana: `22,216,704 bytes`.
+- CPU de render mediana: `0.248842 s`.
+- CPU de percepción mediana: `0.318793 s`.
+- Evaluator mediano: `0.012993 s`.
 
-## Límite de interpretación
+El benchmark conserva CPU de render, CPU de percepción, tiempo del evaluator, wall time, tamaño de observación y resultados por episodio. El evaluator permanece fuera del coste de percepción.
 
-Esto demuestra infraestructura técnica local, no que NÉMESIS vea, reconozca, comprenda o tenga una arquitectura perceptiva validada. No se implementan CNN, MobileViT, Slot Attention, memoria, aprendizaje, decisiones, metabolismo ni integración con el núcleo cognitivo.
+## Hallazgos positivos y negativos
+
+El renderer ya impide que colores de objetos detrás de una pared o caja opaca aparezcan en escenas de referencia. Las máscaras son por entidad completa, el alpha transparente se mezcla de forma determinista, y el objetivo no se considera su propio oclusor. Baseline 0 procesa bytes recuperados por el sensor y rechaza hash incorrecto, PPM corrupto, contrato inválido y rutas inseguras.
+
+El resultado negativo es esencial: la cobertura cae en escenarios diversos y movimientos; el baseline no identifica clases semánticas, puede fusionar regiones conectadas del mismo color y no implementa tracking, fragmentación ni ID switches. El matching global y el IoU no convierten una región en una clasificación.
+
+La separación `sensor/` y `private/` organiza el experimento, pero no es un sandbox de seguridad contra código arbitrario. Un proceso con permisos puede leer archivos privados. La evaluación sellada todavía no se declara: las semillas y composiciones de esta campaña son conocidas y se usan sólo como evidencia de desarrollo/validación.
+
+## Interpretación
+
+Estos resultados demuestran una infraestructura CPU-first y offline-first con límites auditados. No demuestran que NÉMESIS vea, reconozca, comprenda o posea una arquitectura cognitiva validada. Continúan fuera de alcance CNN, MobileNet, Transformers, MobileViT, Slot Attention, memoria, aprendizaje, decisiones, metabolismo e integración cognitiva.

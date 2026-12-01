@@ -145,3 +145,14 @@ Use this format:
 - **Evidence and sources:** `docs/vision/VISUAL_PERCEPTION_RESEARCH.md`; Canny y fuentes del registro; benchmark F0 con semillas 7, 11 y 19.
 - **Consequences and risks:** En la corrida inicial obtuvo precisión/recall 1.0 e IoU medio 0.5, con mediana p95 de render ~2.02 ms, percepción ~3.28 ms y RSS ~19.15 MB. La escena es pequeña y el matching depende del evaluador; se requieren más escenarios antes de cualquier promoción.
 - **Owner approval:** Explicit for this mission; scientific acceptance pending.
+
+### DEC-013 — F0.1: integridad sensorial, geometría y validación ampliada
+
+- **Status:** Accepted for the scoped branch; no cognitive implementation authorized.
+- **Date:** 2026-12-01
+- **Context:** El propietario indicó que F0 no estaba cerrada y autorizó F0.1 para corregir renderer, oclusión, sensor, baseline, evaluator, pruebas y benchmark.
+- **Decision:** Mantener `patio-vision/0.2`, usar máscaras completas por entidad, excluir el objetivo de los oclusores, recuperar bytes mediante sensor con SHA-256 y referencias seguras, separar `sensor/` de `private/`, evaluar boxes visibles con matching global y ejecutar una campaña mínima de 30 episodios × 100 frames con warm-up separado.
+- **Alternatives considered:** Cerrar F0 con el piloto 3×5; aceptar rutas al baseline; usar cajas completas y matching greedy; tratar separación de directorios como sandbox.
+- **Evidence and sources:** Prompt F0.1 del propietario; revisión independiente del 2026-12-01; 17 pruebas; campaña `f0.1-diverse`.
+- **Consequences and risks:** El piloto corregido muestra precision/recall medianos 0.5/0.5; la campaña ampliada 0.5/0.2. El baseline tiene cobertura insuficiente en escenarios diversos. La separación filesystem no protege contra código arbitrario con permisos del sistema.
+- **Owner approval:** Explicit in F0.1 prompt; closure remains bounded to infrastructure validation.

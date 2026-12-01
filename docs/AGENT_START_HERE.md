@@ -16,7 +16,7 @@ This file is the short onboarding entry point for an AI research/design agent.
 
 ## Current assignment
 
-The current authorized phase is **research and design only**. The owner has approved the modular direction and asked for a documented one-module-at-a-time plan and three independent workstreams. This does not authorize source code, training, simulation runtime or workflow changes.
+The repository default remains **research and design only**. The owner explicitly authorized on 2026-12-01 a limited F0.1 implementation on `research/patio-vision-lab`, PR #10: only world geometry, camera, renderer, sensor, occlusion, classic baseline, evaluator, tests, benchmarks and resource instrumentation may change. This exception does not authorize the cognitive engine, training, memory, learning, decisions, metabolism, neural models, product integration, workflows, cloud resources or changes to `main`.
 
 ## First response expected
 
@@ -26,7 +26,7 @@ After reading the repository and the owner's task:
 - Confirm the assigned workstream and exact files it may change.
 - Propose a research plan and source-search strategy.
 - State explicitly what it will not modify.
-- Then carry out only the authorized work.
+- Then carry out only the authorized work. Under the explicit F0.1 exception, implementation may proceed only in the scoped Patio files and documentation listed by the owner.
 
 ## Where outputs belong
 
