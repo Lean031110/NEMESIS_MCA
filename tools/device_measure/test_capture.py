@@ -316,6 +316,9 @@ class CaptureFlow(unittest.TestCase):
         device.perfetto_running = True
         with self.assertRaises(RuntimeError):
             self.run_capture(device)
+        # Nothing of this capture ran: the package is not force-stopped on its behalf.
+        self.assertFalse(device.force_stopped)
+        self.assertFalse(self.read("run.json")["remote_workload"]["checked"])
 
     def test_an_empty_trace_is_an_error(self):
         device = FakeDevice(self.clock, trace_bytes=0)

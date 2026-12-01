@@ -231,8 +231,9 @@ def validate_seeds(seeds_c: Sequence[Any], seeds_b: Sequence[Any],
     if len(set(b)) != len(b):
         raise InputError("duplicate seed in B: a replicate would be counted twice")
     if set(c) != set(b):
-        only_c = sorted(set(c) - set(b))[:5]
-        only_b = sorted(set(b) - set(c))[:5]
+        # `key=repr` so a mix of integer and string seeds cannot raise here.
+        only_c = sorted(set(c) - set(b), key=repr)[:5]
+        only_b = sorted(set(b) - set(c), key=repr)[:5]
         raise InputError(f"seeds are not aligned between C and B (only in C: {only_c}, "
                          f"only in B: {only_b})")
     misaligned = [i for i, (x, y) in enumerate(zip(c, b)) if x != y]

@@ -714,9 +714,17 @@ def capture(args: argparse.Namespace, transport: Optional[Transport] = None,
                                        transport, st["started"], out_dir)
                 if _ok and trace:
                     st["trace"] = trace
-        _ok, state = steps.run("confirming the remote workload stopped",
-                               stop_remote_workload, transport, args.package)
-        st["remote_state"] = state or {"alive_after_force_stop": None}
+        if st["remote"] is not None:
+            _ok, state = steps.run("confirming the remote workload stopped",
+                                   stop_remote_workload, transport, args.package)
+            st["remote_state"] = state or {"alive_after_force_stop": None}
+        else:
+            # No workload was ever launched: force-stopping the package would act
+            # on a process this capture did not start.
+            st["remote_state"] = {"alive_after_local_exit": None,
+                                  "force_stop_sent": False,
+                                  "alive_after_force_stop": None,
+                                  "checked": False}
 
     try:
         st["started"] = start_trace(transport, DEFAULT_CONFIG)
