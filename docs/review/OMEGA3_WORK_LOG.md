@@ -388,7 +388,7 @@ discrepancias documentales, 0 fallos de manifiesto, 51 de instrumentación OK.
 | Rama | `fix/omega3-statistical-audit`; punta de código verificada **`b0c0655`** (este registro se añade después, en un commit solo de documentación: el SHA de este archivo no se cita a sí mismo) |
 | PR #8 | abierto y **en borrador**; base `audit/design-corrections-01` @ `4f0a9c9b`; sin fusionar, sin cambiar de rama base |
 | Commits de esta fase | `555a289` (Android), `aaafb73` (H2 / Alternativa B / traza), `55beedf` (documentos y CI), `584d79c` (medición Android de extremo a extremo), `79e5344` (validación de entradas de H2), `b0c0655` (documentación de OMEGA-3.1) |
-| Suites locales | 207 internas · 71 de referencia · 24 comprobaciones (22/0/2) · 4 de conformidad · 98 de instrumentación |
+| Suites locales | 207 internas · 86 de referencia · 24 comprobaciones (22/0/2) · 4 de conformidad · 137 de instrumentación (OMEGA-3.2, §12) |
 | Datos reales | **no existen**; `REF-DIST-CR` y `REF-H2-POWER` siguen pendientes |
 | Licencia | sigue sin `LICENSE` en la raíz; no se elige ni se incorpora |
 
@@ -479,3 +479,75 @@ experimental autorizada. Que las 98 pruebas pasen demuestra que el instrumento c
 calcular y que los defectos tienen regresión, no que exista una medición. `REF-DIST-CR` y `REF-H2-POWER`
 siguen bloqueados por datos inexistentes, y la energía de los raíles ODPM es la de los subsistemas
 instrumentados, no la del proceso.
+
+---
+
+## 12. OMEGA-3.2 — auditoría adversarial y congelación del instrumento
+
+**Por qué.** OMEGA-3.1 demostró que el instrumento calcula lo que dice calcular. La revisión del
+dueño preguntó algo distinto: si publica una medición **incompleta como completa** y cómo se comporta
+cuando algo falla. Seis riesgos residuales se investigaron contra documentación y código primario de
+Perfetto; **cinco eran defectos reales** y el sexto era una prueba sin contenido.
+
+**Defectos y gravedad.**
+
+| # | Defecto | Gravedad | Estado |
+|---|---|---|---|
+| 1 | La ventana se aceptaba con solo solaparse con la traza, y con `trace_bounds` ilegibles se daba por validada | **alto (medición truncada)** | corregido |
+| 2 | La energía sumaba los intervalos solapados sin comprobar que cubren la ventana; un raíl ausente o inválido entraba en silencio | **crítico (cota inferior como total)** | corregido |
+| 3 | El inicio de la ventana era un `/proc/uptime` leído un RTT de `adb` después de lanzar la carga, sin incertidumbre declarada | **alto** | corregido |
+| 4 | Atribución de slices solo por `pid`, que el núcleo reutiliza | **alto (denominador sesgado)** | corregido |
+| 5 | La limpieza era un `finally` secuencial: un fallo en la muestra posterior o en el ajuste saltaba el cierre del grabador | **alto (recurso huérfano)** | corregido |
+| 6 | H2 validaba una copia `float()` y calculaba con los originales; `dict`/`set` pasaban como series; `at_least(...) or True` no afirmaba nada | medio-alto | corregido |
+
+**Correcciones, por archivo.**
+
+- `analyze.py`: `validate_window()` exige `trace_start <= start < end <= trace_end` y no valida nada si
+  `trace_bounds` no se puede leer; `energy_from_rail_counters()` publica `rails`, `coverage` y
+  `uncovered_ns` por raíl y **retiene `total_uj`** salvo que todos los raíles sean válidos y cubran la
+  ventana; `SLICES_SQL` trae `upid` y la vida del proceso, y `filter_operation_events()` declara
+  `identity` (pid reutilizado, reinicio, desaparición, `pid_only`) y excluye lo que no puede atribuir;
+  `metrics_from_samples` no publica energía por operación con identidad no fiable y expone la ventana
+  (`window`, `window_validated`, `window_bounds_ns`).
+- `capture.py`: la ventana son los instantes de host mapeados por el ajuste, publicados como
+  `measurement_window` con `source`, `uncertainty_ms`, `includes` y `not_claimed`; sin par posterior a la
+  carga el ajuste no es fiable; la limpieza se ejecuta por pasos independientes con `_Steps`, acumula
+  `teardown_errors`, no devuelve éxito y relanza el error original encadenado; `remote_process_alive()`
+  ya no convierte un fallo de transporte en «terminado»; si la carga no arrancó, no se hace `force-stop`.
+- `h2_rule.py`: `normalise_arm()` devuelve tuplas inmutables ya convertidas y es lo que se calcula;
+  `provenance="campaign"` exige semillas únicas y alineadas, `synthetic` puede omitirlas y un conjunto sin
+  procedencia nunca se informa como campaña validada; se validan los niveles de significación;
+  `union_at_margin()` sustituye la comprobación tautológica por un Monte Carlo de frontera con los
+  contrastes t reales, y la aritmética de Bonferroni queda etiquetada como aritmética.
+- Pruebas: **39 nuevas** de instrumentación (98 → 137) y **15 nuevas** de referencia (71 → 86), cada una
+  sobre el resultado final o la condición de fallo: ventanas parciales, cobertura incompleta, pid
+  reutilizado, excepciones en cada paso de la limpieza, incertidumbre de reloj, tipos incompatibles en H2
+  y campañas sin procedencia. Ninguna usa datos que pretendan ser reales.
+
+**Pruebas ejecutadas (todas locales, sin teléfono).**
+
+| Suite | Resultado |
+|---|---|
+| `python -m unittest discover -s tools/device_measure` | **137 pruebas, OK** |
+| `python -m unittest discover -s reference_checks` | **86 pruebas, OK** |
+| `reference_checks/checks.py` | 24 comprobaciones: 22 superadas, 0 fallidas, 2 pendientes |
+| `reference_checks/conformance.py` | 4 OK, 0 fallidas |
+| `check_documents.py` | 0 discrepancias |
+| `verify_manifest.py` | 0 fallos |
+| `tests/` | 207 pruebas, OK |
+
+**Commits.** `5fc77a6` (ventana envolvente y limpieza), `b18d801` (ventana contenida, cobertura de
+raíles, identidad de procesos), `51385f6` (contrato de entradas de H2); la documentación de esta ronda va
+en un commit posterior solo de documentos. Los enlaces de los workflows sobre la punta están en el
+comentario de evidencia del PR #8, no aquí, para no generar ejecuciones nuevas por cada enlace.
+
+**Revisión.** Esta ronda **no tuvo revisión independiente**: no había segundo revisor ni segundo agente.
+La inspección adversarial la hizo quien implementó el código y así se declara en
+`docs/review/OMEGA3_2_INSTRUMENT_CLOSURE.md` §4. El informe de cierre técnico de la instrumentación, la
+lista de limitaciones abiertas y la congelación del alcance están en ese documento.
+
+**Limitaciones que siguen abiertas.** Ninguna de las anteriores cambia: medición en dispositivo
+(**BLOCKED**), `REF-DIST-CR` y `REF-H2-POWER` (**BLOCKED**), `P(H2 | H1)` (**PENDING**), Fieller
+(PENDING no bloqueante) y `LICENSE` (decisión del propietario). Se añade una limitación técnica nueva y
+no corregible aquí: la transformación de intervalos de Perfetto **rellena hacia delante**, así que la
+cobertura de un raíl es condición necesaria y no prueba de muestreo continuo del hardware.

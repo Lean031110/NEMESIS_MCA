@@ -113,14 +113,64 @@ tiempo de un reloj en el campo del otro. Lo que hace es:
    lecturas que rodean la lectura del dispositivo, y ese intervalo guardado como incertidumbre;
 2. ajustar por mínimos cuadrados `boot_ns = a + b · host_ns` sobre los pares tomados antes y después
    de la carga, y publicar `slope`, `drift_ppm` y el **residuo máximo** en `run.json.clock_sync`;
-3. aceptar el ajuste solo si el residuo máximo es ≤ 250 ms y la deriva ≤ 20 000 ppm; si no, el ajuste
-   queda `reliable: false` con su motivo y **no se publica ventana**;
-4. escribir `work_start_boot_ns` y `work_end_boot_ns` solo cuando el ajuste es fiable.
+3. aceptar el ajuste solo si el residuo máximo es ≤ 250 ms y la deriva ≤ 20 000 ppm, y solo si hay al
+   menos un par **posterior** a la carga; si no, el ajuste queda `reliable: false` con su motivo y **no se
+   publica ventana**. Un ajuste hecho solo con pares previos extrapola sobre la carga sin haberlo
+   comprobado nunca en ese tramo, y eso no es una correspondencia fiable;
+4. publicar los dos extremos como **instantes de host mapeados por el ajuste**
+   (`measurement_window.start_boot_ns` / `end_boot_ns`), no como las lecturas de `/proc/uptime`: esa
+   lectura llega un ida y vuelta de `adb` **después** de que la carga haya empezado, así que usarla
+   como inicio recortaría el principio de la carga;
+5. declarar la ventana como **envolvente del instrumento** (§3.2) con su incertidumbre.
 
 Con una ventana fiable, `analyze.py` calcula la energía recortando cada intervalo de contador de raíl al
 intervalo de la carga. Sin ventana fiable, la energía se publica como `available: false` con el motivo:
-**la energía de toda la traza no se presenta nunca como energía de la carga**. Además, si la ventana cae
-fuera de los límites de la propia traza, la medida de energía se rechaza por incoherente.
+**la energía de toda la traza no se presenta nunca como energía de la carga**.
+
+**Qué ventana se acepta.** No basta con que la ventana se solape con la traza: se exige
+
+```
+trace_start <= workload_start < workload_end <= trace_end
+```
+
+Si la ventana empieza antes de la traza, termina después, está vacía o invertida, o los límites de la
+traza (`trace_bounds`) no se pueden leer, la ventana **no se valida**: la energía, las latencias y la
+energía por operación quedan `available: false` con la razón. Un solapamiento parcial describe un trozo
+de la carga y publicarlo como la carga entera es una medición falsa. Si los límites no se pueden leer,
+no se afirma que la ventana esté validada.
+
+### 3.2 Qué delimita realmente la carga
+
+El instante en que «empieza el trabajo» no es evidente, y las cuatro formas de obtenerlo **no tienen la
+misma precisión**. Se compararon antes de elegir:
+
+| Alternativa | Ventaja | Limitación | Precisión alcanzable |
+|---|---|---|---|
+| Marcas escritas por la carga (`atrace` / `trace_marker`, p. ej. un slice `measure:start`) | Es el único límite que cae **dentro** del reloj de Perfetto; el kernel marca la escritura en el mismo dominio temporal que la traza | Requiere que la implementación experimental las emita (no existe); una escritura de marca es asíncrona respecto al trabajo que delimita y Perfetto multiplexa ATrace en el búfer de ftrace, sin garantía de orden global | Del orden de la latencia de la escritura de la marca (decenas de µs), si la carga la escribe en el instante correcto |
+| Eventos instrumentados de inicio y fin (`am instrument` / callbacks del runner) | Mismo reloj, sin depender de texto libre | Delimitan el **runner**, no la aplicación, y también necesitan una implementación que no existe | Decenas de ms (arranque del proceso de instrumentación) |
+| Sincronización con el reloj de Perfetto (`clock_snapshot` / ajuste `(host, boot)`) | Disponible hoy, sin tocar la carga; su error se publica | Depende de la calidad de los pares y de la cuantización de la fuente del dispositivo | Residuo del ajuste + cuantización de `/proc/uptime` (10 ms) |
+| Envolvente del instrumento (abraza el proceso `adb`) | Contiene siempre la carga; no puede perder trabajo | Incluye lanzamiento y cierre del arnés: **sobrecuenta** | Decenas de ms, declarados como incertidumbre |
+
+Lo que hace el capturador hoy es la **cuarta**, mapeada con la tercera: la ventana se abre cuando se crea
+el proceso local de `adb` de la carga y se cierra cuando se observa su salida, y ambos instantes se llevan
+a tiempo de arranque del dispositivo con el ajuste. Se publica con:
+
+- `source: "instrument_envelope"`;
+- `uncertainty_ms`: residuo máximo del ajuste + mitad de la latencia máxima de un par + 10 ms de
+  cuantización de `/proc/uptime` (cota superior, declarada);
+- `includes`: latencia de lanzamiento y de cierre del arnés;
+- `not_claimed`: **no es el tiempo de ejecución de la aplicación**. Para eso hacen falta las marcas de la
+  primera alternativa, que requieren la implementación experimental autorizada.
+
+Referencias primarias de esta sección: la tabla estándar `android_power_rails` y el macro
+`counter_leading_intervals` ([stdlib](https://perfetto.dev/docs/analysis/stdlib-docs#android-power_rails),
+[`power_rails.sql`](https://android.googlesource.com/platform/external/perfetto/+/refs/heads/ui-stable/src/trace_processor/perfetto_sql/stdlib/android/power_rails.sql),
+[`counters/intervals.sql`](https://android.googlesource.com/platform/external/perfetto/+/refs/heads/ui-stable/src/trace_processor/perfetto_sql/stdlib/counters/intervals.sql)),
+la descripción de ODPM y su dependencia del fabricante
+([Power data sources](https://perfetto.dev/docs/data-sources/battery-counters#odpm)),
+las columnas de `process` (`upid` único, `pid` reutilizable, `start_ts`/`end_ts` a menudo nulos)
+y de `trace_bounds` ([SQL tables](https://perfetto.dev/docs/analysis/sql-tables)),
+y la semántica de los slices síncronos de ATrace ([ATrace](https://perfetto.dev/docs/getting-started/atrace)).
 
 **Semántica de las muestras.** Cada línea de `samples.jsonl` lleva su fase (`baseline`, `workload`,
 `post`). Solo las muestras `workload` entran en máximos, medianas y deltas; la línea base y la muestra
@@ -193,6 +243,35 @@ los intervalos que caen dentro de la ventana de la carga**, prorrateando la part
 mínimo y el máximo de toda la traza mediría el consumo de la grabación, no el del banco. Se declaran los
 raíles incluidos, los excluidos y la ventana efectiva. Sin ODPM no hay cifra; hay una razón escrita.
 
+**Semántica de los intervalos y política de cobertura.** `android_power_rails_counters` se construye con
+`counter_leading_intervals!`: cada fila va de una muestra del contador a la siguiente y **el último valor
+se prolonga hasta el final de la traza**. Dos consecuencias se aplican aquí:
+
+1. La transformación **no representa un hueco de muestreo como un tramo descubierto**: rellena con el
+   último valor, así que una serie que dejó de reportar parece seguir consumiendo y un intervalo largo no
+   es una medición larga. Por eso la cobertura se publica junto a la cifra: dice qué parte del intervalo
+   descansa en muestras.
+2. No documenta ningún tratamiento de timestamps duplicados, duraciones nulas o negativas, ni de un
+   contador que retrocede. Un descenso **no** se repara ni se reinterpreta como desbordamiento: invalida
+   ese raíl.
+
+La política es, por raíl: se declara si su serie es válida (sin valores ausentes, con `dur > 0`, sin
+solapamientos ni duplicados y sin retrocesos) y **cuánto de la ventana cubre** (`covered_ns`,
+`uncovered_ns`, `coverage`). La **energía total solo se publica si todos los raíles de la traza son
+válidos y cubren la ventana completa**; si alguno falta, es inválido o empieza tarde, la suma es una **cota
+inferior** y se publica como diagnóstico (`per_rail_uj`, cobertura), nunca como `total_uj` de la carga.
+No se rellena ningún hueco con cero. `metrics.json` mantiene explícita la diferencia entre la energía de
+los subsistemas instrumentados y la energía atribuible al proceso (`scope`).
+
+**Identidad de los procesos.** Un `pid` no es una identidad: el núcleo lo reutiliza. La traza trae `upid`
+(único en toda la traza) y, cuando la creación/muerte de procesos está instrumentada, `start_ts`/`end_ts`
+del proceso. La atribución exige que el `pid` sea del paquete **y** que su instancia sea única dentro de
+la ventana: si un mismo `pid` lleva dos `upid`, esos slices se excluyen (pid reutilizado); si la instancia
+empezó después de abrirse la ventana o terminó antes de cerrarse, se declara reinicio o desaparición y la
+identidad queda `reliable: false`. En ese caso `energy_per_operation.value_uj` **no se publica**: el
+denominador dejaría de ser el número de operaciones de una única instancia. Solo si la traza no trae
+ninguna instancia se cae a `pid_only`, y se declara que la reutilización no se puede detectar.
+
 **CPU: dos alcances que no se mezclan.** `cpu_device` es el dispositivo completo, por núcleo, con la
 ventana entre la primera y la última lectura. `cpu_process` son los ticks `utime+stime` del proceso del
 paquete (`/proc/<pid>/stat`), y es la única cifra atribuible a la aplicación. Si el proceso desaparece o
@@ -210,8 +289,11 @@ Una medida se **acepta** si y solo si:
 4. El estado térmico inicial está dentro de ± 2 °C del declarado y la temperatura ambiente está medida.
 4b. `CLK_TCK` se leyó del dispositivo, hay al menos **dos muestras `workload`** y `sample_span_s` no
    supera `work_s` por más de un intervalo.
-4c. `run.json.clock_sync.reliable` es `true` con residuo máximo ≤ 250 ms, y `work_start_boot_ns`/
-   `work_end_boot_ns` existen; si no, la energía no se publica y la medida no cumple este criterio.
+4c. `run.json.clock_sync.reliable` es `true` con residuo máximo ≤ 250 ms y al menos un par de reloj
+   posterior a la carga, `measurement_window` declara su `source` y su `uncertainty_ms`, y la ventana
+   está **contenida** en `trace_bounds`; si no, la energía no se publica y la medida no cumple este
+   criterio. La ventana es la envolvente del instrumento: no se cita como tiempo de ejecución de la
+   aplicación.
 5. Cada tipo de operación con percentiles publicados tiene ≥ 100 observaciones; los tipos con menos no
    publican p50/p95/p99, aunque sus operaciones sí cuentan en `total_operations`.
 6. La medida se repite cinco veces (rendimiento) o cubre la duración declarada (batería, sostenido).
@@ -231,15 +313,25 @@ y si el pid cambió, no se pudo leer el contador o el paquete tiene varios proce
 ## 6.1 Pruebas de la instrumentación (sin teléfono)
 
 `python -m unittest discover -s tools/device_measure -t tools/device_measure -p "test_*.py"` ejecuta
-**98 pruebas** en tres bloques: los analizadores (funciones puras sobre texto de `adb`), el flujo de
-captura con transporte y proceso simulados (fases, `--duration`, rechazo por carga corta, salida distinta
-de cero, cierre estricto del grabador, archivo que no deja de crecer, grabador que no termina, fallo al
-lanzar la carga con limpieza del grabador, carga remota que sobrevive a su proceso local, pares de reloj
-y su ausencia) y la **integración de extremo a extremo** `capture.py → artefactos → analyze.py →
-metrics.json` con una traza simulada (energía antes/durante/después, operaciones fuera de ventana y de
-otro proceso, varios tipos, varios pids, ausencia de ODPM, RSS ausente, traza ilegible o fuera de la
-ventana, error de extracción). Las pruebas de integración comprueban **valores del `metrics.json`**, no
-solo que las funciones devuelvan algo.
+**137 pruebas** en tres bloques: los analizadores (funciones puras sobre texto de `adb` y sobre filas de
+traza), el flujo de captura con transporte y proceso simulados (fases, `--duration`, rechazo por carga
+corta, salida distinta de cero, cierre estricto del grabador, archivo que no deja de crecer, grabador que
+no termina, fallo al lanzar la carga con limpieza del grabador, carga remota que sobrevive a su proceso
+local, pares de reloj y su ausencia, **ventana envolvente y su incertidumbre**, y **fallos de limpieza**
+que no impiden cerrar el grabador ni ocultan la excepción original) y la **integración de extremo a
+extremo** `capture.py → artefactos → analyze.py → metrics.json` con una traza simulada (energía
+antes/durante/después, operaciones fuera de ventana y de otro proceso, varios tipos, varios pids, ausencia
+de ODPM, RSS ausente, traza ilegible, ventana **parcialmente solapada**, límites de traza ilegibles,
+cobertura de raíl incompleta y pid reutilizado). Las pruebas de integración comprueban **valores del
+`metrics.json`**, no solo que las funciones devuelvan algo.
+
+Casos adversariales que fijan las reglas de esta ronda: ventana completamente dentro, que empieza antes,
+que termina después, completamente fuera, vacía o invertida, y límites ilegibles; cobertura de energía con
+huecos, duplicados, solapamientos, duración nula o negativa, contador que retrocede y raíles con cobertura
+distinta; identidad con proceso normal, que desaparece, reinicio, pid nuevo, pid reutilizado, evento de otro
+proceso en la misma ventana y evento sin identidad determinable; y excepciones en cada paso de la limpieza
+(`/proc/uptime`, `dumpsys`, `/proc/stat`, térmicas, sincronización, extracción, proceso remoto). Ninguno de
+estos casos usa datos que pretendan ser reales.
 
 Estas pruebas corren en CI (workflows `statistical-audit-fast` y `-full`) y **no** miden ningún teléfono:
 que pasen no demuestra que exista una medición real. La medición real sigue pendiente de un dispositivo

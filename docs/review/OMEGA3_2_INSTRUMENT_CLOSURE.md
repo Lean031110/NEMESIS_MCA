@@ -1,0 +1,201 @@
+# OMEGA-3.2 — Cierre técnico de la instrumentación Android
+
+**Estado del documento.** Registro de la ronda adversarial que cierra la instrumentación de
+`tools/device_measure/`, en la rama `fix/omega3-statistical-audit` (PR #8, en borrador). No declara
+NÉMESIS validado, no declara OMEGA-3 cerrado y no sustituye a una medición real: **no existe dispositivo
+ni implementación experimental autorizada**.
+
+Punta de partida de la ronda: `fe05a3363fb3e3fcdf76212145e355bf3e472ed0`.
+
+---
+
+## 1. Qué se investigó y qué se encontró
+
+La ronda anterior demostró que el instrumento **calcula lo que dice calcular** sobre datos sintéticos.
+Esta ronda pregunta algo distinto: ¿publica una medición incompleta como completa, y se comporta bien
+cuando las cosas van mal? Se revisaron seis riesgos residuales; cinco eran defectos reales y uno era una
+prueba sin contenido.
+
+| # | Riesgo | Veredicto | Gravedad |
+|---|---|---|---|
+| 1 | Integridad de la ventana dentro de la traza | **defecto confirmado**: se aceptaba un solapamiento parcial y, con límites ilegibles, la ventana se daba por buena | alto (medición truncada publicada como completa) |
+| 2 | Cobertura de los contadores de energía | **defecto confirmado**: se sumaban los intervalos solapados sin comprobar que cubren la ventana; un raíl ausente o inválido contribuía en silencio al total | crítico (cota inferior publicada como total) |
+| 3 | Precisión de los límites de la carga | **defecto confirmado**: el inicio se tomaba de un `/proc/uptime` leído un ida y vuelta de `adb` **después** de lanzar la carga, y no se declaraba ninguna incertidumbre | alto (ventana más corta que la carga) |
+| 4 | Identidad de procesos en Perfetto | **defecto confirmado**: la atribución era solo por `pid`, que el núcleo reutiliza | alto (operaciones de otra instancia en el denominador) |
+| 5 | Limpieza ante excepciones | **defecto confirmado**: un fallo en la muestra posterior, en los pares de reloj o en el ajuste saltaba el cierre del grabador y dejaba un `perfetto` vivo | alto (recurso huérfano y medida sin traza) |
+| 6 | Contrato de entradas de H2 | **defecto confirmado**: se validaba una copia `float()` y se calculaba sobre las series originales; un `dict` o un `set` pasaba como secuencia; `at_least(...) or True` no afirmaba nada | medio-alto (validación que no valida) |
+
+## 2. Correcciones y pruebas que las fijan
+
+Cada corrección tiene una prueba que comprueba el **resultado final** o la **condición de fallo**, no solo
+que una función no lance.
+
+### 2.1 Ventana contenida en la traza
+
+`analyze.validate_window()` exige `trace_start <= workload_start < workload_end <= trace_end`. Con una
+ventana vacía o invertida, o unos `trace_bounds` ilegibles, devuelve `None` con el motivo; `query_trace()`
+descarta entonces la ventana y declara no disponible la energía, las latencias y la energía por operación.
+No se afirma que una ventana esté validada porque la carga aparezca en algún punto de la traza.
+
+Pruebas (`WindowContainment`, y en integración `test_a_window_that_starts_before_the_trace_is_refused`,
+`test_a_trace_outside_the_window_is_refused`, `test_unreadable_trace_bounds_do_not_validate_the_window`):
+ventana dentro, que empieza antes, que termina después, completamente fuera, vacía, invertida, límites
+ilegibles y límites que coinciden exactamente con los extremos.
+
+### 2.2 Cobertura de los contadores ODPM
+
+Se documentó primero la semántica real: `android_power_rails_counters` se construye con
+`counter_leading_intervals!`, cada fila va de una muestra a la siguiente y el último valor se prolonga
+hasta el final de la traza. La transformación **no representa un hueco de muestreo como un tramo
+descubierto** —lo rellena con el último valor— y no documenta ningún tratamiento de duplicados,
+duraciones nulas o negativas, solapamientos ni retrocesos.
+
+`energy_from_rail_counters()` declara, por raíl, si la serie es válida y cuánto de la ventana cubre
+(`covered_ns`, `uncovered_ns`, `coverage`). La energía total se publica **solo** si todos los raíles son
+válidos y cubren la ventana completa; en cualquier otro caso `available` es `false`, no se escribe
+`total_uj`, y lo que se publica es una cota inferior con su cobertura. Ningún hueco se rellena con cero y
+`scope` mantiene la diferencia entre energía de los subsistemas instrumentados y energía atribuible al
+proceso.
+
+Pruebas (`RailCoverage` y `test_rail_counters_that_miss_part_of_the_window_publish_no_total`): hueco
+temporal, timestamps duplicados, intervalos solapados, duración cero o negativa, valor ausente en un raíl,
+coberturas distintas entre raíles, contador que retrocede y el caso completo que sí publica total.
+
+### 2.3 Límites reales de la carga
+
+Se compararon cuatro alternativas (protocolo §3.2): marcas `atrace`/`trace_marker` de la carga, eventos
+instrumentados del arnés, sincronización con el reloj de Perfetto y envolvente del instrumento. La única
+disponible sin una implementación experimental es la cuarta, mapeada con la tercera.
+
+La corrección concreta es que los extremos ya **no** son las lecturas de `/proc/uptime` (que llegan un
+ida y vuelta de `adb` más tarde y recortaban el principio de la carga) sino los instantes de host del
+proceso `adb` mapeados por el ajuste. `measurement_window` declara `source`, `uncertainty_ms` (residuo
+máximo + mitad de la latencia máxima de un par + 10 ms de cuantización de `/proc/uptime`), qué incluye y,
+explícitamente, que **no es el tiempo de ejecución de la aplicación**. Un ajuste hecho solo con pares
+previos a la carga ya no se considera fiable: extrapola sobre la carga sin haberlo comprobado.
+
+Pruebas (`EnvelopeWindow`, `test_a_failing_clock_pair_invalidates_the_window_but_stops_the_recorder`):
+la ventana declara su origen y su incertidumbre; el inicio mapeado no es posterior a la lectura del
+dispositivo; sin par posterior no hay ventana.
+
+### 2.4 Identidad de procesos
+
+`SLICES_SQL` trae ahora `pid`, `upid` y `start_ts`/`end_ts` del proceso. `filter_operation_events()`
+resuelve la identidad antes de agrupar: un `pid` con dos `upid` dentro de la ventana es un pid reutilizado
+y sus slices se excluyen; una instancia que empieza después de abrirse la ventana o termina antes de
+cerrarse se declara como reinicio o desaparición y la identidad queda `reliable: false`. Solo si la traza
+no trae ninguna instancia se cae a `pid_only`, y se dice que la reutilización no se puede detectar. Con
+identidad no fiable, `energy_per_operation.value_uj` no se publica (el denominador dejaría de contar una
+sola instancia); la energía total del subsistema sí se publica.
+
+Pruebas (`ProcessIdentity`, 7 escenarios, y `test_a_reused_pid_withholds_the_per_operation_energy`):
+proceso normal, que desaparece, reinicio, pid nuevo, pid reutilizado, evento de otro proceso en la misma
+ventana, evento sin identidad determinable y el efecto sobre el denominador.
+
+### 2.5 Limpieza garantizada
+
+`capture()` ya no ejecuta la limpieza en un único `finally` secuencial. Cada paso (terminar el proceso
+local, muestra posterior, pares de reloj, ajuste, `/proc/uptime` final, cierre del grabador, comprobación
+del proceso remoto) se intenta por separado; los fallos se acumulan con su etiqueta en
+`run.json.teardown_errors` y en `rejected`, la captura **no devuelve éxito**, y la excepción original se
+relanza encadenada (`raise ... from`). Un `pidof` que no responde ya no se interpreta como «el paquete no
+corre»: se registra como fallo de limpieza. Si la carga nunca arrancó, no se envía `am force-stop` a un
+proceso que esta captura no inició.
+
+Pruebas (`GuaranteedCleanup`, 8 casos): fallo de `dumpsys`, de `/proc/stat`, de la captura térmica, de
+`/proc/uptime`, de los pares de reloj, de la extracción, de la comprobación remota y del arranque de la
+carga con la limpieza también fallando (se registran ambos errores y el original queda como `__cause__`).
+
+### 2.6 Contrato de entradas de H2
+
+`normalise_arm()` devuelve la representación sobre la que se calcula: tuplas inmutables de `float` ya
+convertidos, con longitudes emparejadas, valores finitos y denominadores positivos. `gates_pass()`,
+`routes()` y `decide()` calculan **sobre ese resultado** y nunca sobre las listas del llamante. Se rechazan
+`str`, `bytes`, `dict`, `set`, generadores, `bool` y cualquier valor no finito; los niveles de
+significación se validan como probabilidad estrictamente entre 0 y 1.
+
+Las semillas dejan de ser opcionales en silencio: `provenance="campaign"` **exige** `seed_c`/`seed_b`
+únicas, completas y en el mismo orden; `provenance="synthetic"` puede omitirlas, porque no tiene campaña
+externa; un conjunto sin procedencia se acepta para calcular pero **nunca** se informa como campaña
+validada (`validation.campaign_validated` es `false`).
+
+La prueba tautológica `at_least(...) or True` se sustituyó por la comprobación real de que las dos colas
+no son intercambiables, y la comprobación de la unión se separó en dos cosas distintas: la **aritmética**
+de Bonferroni (`2 · alpha_route = alpha`), que es de donde sale el reparto, y un **Monte Carlo de frontera**
+(`union_at_margin`) que dibuja brazos con ambas rutas sobre su margen y evalúa los contrastes t reales.
+
+Pruebas nuevas en `reference_checks/test_h2_h1.py`: entrada que solo se puede convertir una vez (el defecto
+original), serie de texto, `dict`/`set`, generador, booleano, semillas no enteras, campaña sin semillas,
+campaña validada, conjunto sin procedencia, brazo sintético, procedencia desconocida, niveles inválidos y
+el Monte Carlo de frontera. La regla científica, sus márgenes y DEC-024 **no** cambian.
+
+## 3. Verificación ejecutada en esta ronda
+
+| Suite | Comando | Resultado |
+|---|---|---|
+| Instrumentación Android | `python -m unittest discover -s tools/device_measure -t tools/device_measure -p "test_*.py"` | **137 pruebas, OK** (antes 98) |
+| Referencia | `python -m unittest discover -s reference_checks -t . -p "test_*.py"` | **86 pruebas, OK** (antes 71) |
+| Internas | `python -m unittest discover -s tests` | **207 pruebas, OK** |
+| Comprobaciones | `python reference_checks/checks.py` | 24: **22 superadas, 0 fallidas, 2 pendientes** |
+| Conformidad | `python reference_checks/conformance.py` | **4 OK, 0 fallidas** |
+| Documentos | `python check_documents.py --json results/omega2_results.json` | **0 discrepancias** |
+| Manifiesto | `python verify_manifest.py ...` | **0 fallos** |
+
+Las ejecuciones de CI sobre la punta de esta ronda se registran, con su SHA y su URL, en el comentario de
+evidencia del PR #8: no se reutiliza ninguna ejecución de un SHA anterior.
+
+## 4. Revisión de esta ronda
+
+**Es una autorrevisión, no una revisión independiente.** No hay disponible un segundo revisor ni un
+segundo agente en esta sesión, y decirlo es parte del resultado: las pruebas y este documento los escribió
+quien implementó el código. La inspección adversarial se hizo contra las fuentes primarias, no solo contra
+el registro de trabajo:
+
+- **Semántica de relojes.** `/proc/uptime` es la vista del dispositivo desde el arranque (base de
+  `CLOCK_BOOTTIME`), con cuantización de 10 ms; el reloj del host es otro. Los extremos se mapean con el
+  ajuste y la incertidumbre se publica. Las lecturas crudas se conservan en el registro
+  (`start_boot_read_ns`/`end_boot_read_ns`) para poder auditar el mapeo.
+- **SQL de Perfetto.** `trace_bounds` documenta `start_ts`/`end_ts`; `process.upid` es único en la traza,
+  `pid` no, y `start_ts`/`end_ts` suelen ser nulos si no se instrumenta la creación de procesos — por eso
+  el filtro declara `pid_only` en vez de suponer. `slice.ts` está en el dominio temporal de la traza, que
+  en Android es `CLOCK_BOOTTIME` por defecto, no un desplazamiento desde `trace_bounds.start_ts`.
+- **Intervalos ODPM.** Revisados en el SQL del stdlib y en el macro: relleno hacia delante, último valor
+  hasta el final de la traza, sin tratamiento documentado de duplicados ni retrocesos. La política de
+  cobertura se deriva de eso y no de una intuición sobre el hardware.
+- **Identidad de procesos.** La atribución exige instancia única; los casos de reutilización y reinicio se
+  declaran en lugar de promediarse.
+- **Limpieza de ADB.** El cierre del grabador y la comprobación remota son pasos independientes; un fallo
+  de transporte no se convierte en «terminado».
+- **Validez de las inferencias H2.** La regla, los márgenes y el reparto de α no cambian. Lo que cambia es
+  que se calcula sobre lo validado, que una campaña exige semillas, y que la comprobación de la unión
+  distingue aritmética de Monte Carlo.
+
+**Hallazgo de esta inspección que no cubre ninguna prueba.** La transformación de intervalos de Perfetto
+rellena los huecos de muestreo con el último valor: que un raíl «cubra» la ventana es una condición
+**necesaria**, no una prueba de que el hardware muestrease esa ventana. Por eso el `metrics.json` publica
+la cobertura y el método, y este documento lo repite: la cifra de energía de un raíl puede descansar en un
+relleno y no en una muestra. Se declara como limitación abierta, no como defecto corregible en este
+laboratorio.
+
+## 5. Congelación del alcance y transición
+
+A partir de este cierre:
+
+1. **El alcance del laboratorio queda congelado.** No se abre otra ronda OMEGA por mejoras cosméticas, por
+   cambios de estilo del `metrics.json` ni por funcionalidad nueva de medición.
+2. **NÉMESIS no está validado.** El instrumento está corregido y probado contra `adb` y trazas simuladas;
+   no se ha medido ningún teléfono.
+3. **`REF-DIST-CR` y `REF-H2-POWER` siguen BLOCKED** mientras no existan datos reales de campaña.
+4. **`P(H2 | H1)` sigue PENDING**: no se supone un condicional sin evidencia.
+5. **`LICENSE` no se decide aquí**: es una decisión del propietario.
+6. **El PR #8 permanece abierto, en borrador y sin fusionar** hasta la revisión y la decisión del
+   propietario. No se cambia la rama base ni se toca `main`.
+
+El siguiente esfuerzo principal vuelve al desarrollo secuencial de NÉMESIS, respetando las puertas de
+arquitectura, infraestructura y percepción.
+
+## 6. Lo que esta ronda no hace
+
+No mide ningún teléfono. No convierte una traza simulada en evidencia de rendimiento. No demuestra que el
+hardware ODPM muestree de forma continua. No sustituye la revisión independiente que el propietario pueda
+encargar: este documento declara explícitamente que su revisión es una **autorrevisión**.

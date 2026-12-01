@@ -286,6 +286,11 @@ OUT_OF_SCOPE: Sequence[Tuple[Sequence[str], str]] = (
      "work log: milestone record -- commits, shas, workflow ids and acceptance "
      "criteria; the statistics it quotes are published in OMEGA3_REPRODUCIBILITY "
      "and the counts it quotes are produced by the suites it names"),
+    (("docs/review/OMEGA3_2_INSTRUMENT_CLOSURE.md",),
+     "instrumentation closure record: defect inventory, test counts, external "
+     "references and the declaration that its review is a self-review; it quotes "
+     "no number produced by omega_sim.py, and the counts it quotes are produced by "
+     "the suites it names"),
 )
 
 
