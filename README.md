@@ -38,7 +38,19 @@ Licensing is deliberately separated by material type:
 4. Produce the deliverables listed in [docs/DELIVERABLES.md](docs/DELIVERABLES.md).
 5. Record major choices in [docs/DECISION_LOG.md](docs/DECISION_LOG.md).
 
-## Core research question
+## Fundamental research question
+
+> **Can we create an artificial neural architecture whose components are as small and computationally efficient as possible, yet which, through interaction and learning over time, develops increasingly complex cognitive capabilities collectively?**
+
+This is the central question NÉMESIS MCA must answer. It asks whether a population of minimal, adaptive neural components can acquire capabilities through their interactions, rather than relying on one large, monolithic model. The architecture must be evaluated as a whole: the capabilities of individual components, the capabilities that arise from their interaction, and the computational cost of both.
+
+### Primary deployment objective: run locally on a smartphone
+
+The first major engineering constraint is that the resulting AI should run **locally on an ordinary mobile phone**, without requiring a permanent cloud connection or a large external language model. The research must set and measure explicit budgets for RAM, CPU time, latency, storage, battery/energy use and thermal behavior. It must also measure capability and resource consumption together: an architecture is not more efficient if it saves resources by losing the ability to learn or solve tasks.
+
+The intended result is to investigate a potentially new class of compact, adaptive and collectively organized AI. Its novelty, intelligence and efficiency are research questions—not established achievements. No particular neural mechanism is assumed to be the winner, and human-like behavior is not evidence of consciousness or human-equivalent cognition.
+
+The previous supporting question remains relevant:
 
 Can a small artificial cognitive system begin with limited capabilities, learn progressively from a persistent world, and acquire useful new skills without computational cost or model size growing proportionally with its experience?
 
