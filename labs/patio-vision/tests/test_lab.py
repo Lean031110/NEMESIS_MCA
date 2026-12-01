@@ -34,6 +34,11 @@ class PatioLabTests(unittest.TestCase):
         hidden=ObjectState('hidden','box',4,3,'red',1,1,False,True); scene.objects=[ObjectState('block','box',4,3,'blue',1,1,False,True),hidden]
         self.assertIn(sensor.visibility(scene,hidden),('occluded','visible'))
         far=ObjectState('far','ball',22,10,'red',1,1,False,False); self.assertEqual(RGBLocalSensor(Camera(radius=1),tempfile.mkdtemp()).visibility(scene,far),'out-of-range')
+    def test_visibility_reports_partial_and_overlap_without_truth_leak(self):
+        sensor=RGBLocalSensor(Camera(radius=20,fov=360),tempfile.mkdtemp())
+        target=ObjectState('target','box',4,2,'red',2,2,False,True); blocker=ObjectState('blocker','box',1,1,'blue',1,1,False,True)
+        scene=SceneState(7,'episode',0,3,3,'E',[blocker,target]); self.assertEqual(sensor.visibility(scene,target),'partially-occluded')
+        overlap=ObjectState('overlap','ball',4,2,'red',1,1,False,False); scene.objects=[overlap,target]; self.assertIn(sensor.visibility(scene,target),('visible','partially-occluded','occluded'))
     def test_corrupt_image_and_incompatible_contract_fail(self):
         with tempfile.NamedTemporaryFile(suffix='.ppm') as f:
             f.write(b'bad'); f.flush()
