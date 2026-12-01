@@ -385,15 +385,16 @@ discrepancias documentales, 0 fallos de manifiesto, 51 de instrumentación OK.
 
 | Elemento | Estado verificado |
 |---|---|
-| Rama | `fix/omega3-statistical-audit`, punta **`55beedf`** tras este registro |
-| PR #8 | abierto y **en borrador**; base `audit/design-corrections-01` @ `4f0a9c9b`; sin fusionar |
-| Commits de esta fase | `555a289` (Android), `aaafb73` (H2 / Alternativa B / traza), `55beedf` (documentos y CI) |
+| Rama | `fix/omega3-statistical-audit`; punta de código verificada **`b0c0655`** (este registro se añade después, en un commit solo de documentación: el SHA de este archivo no se cita a sí mismo) |
+| PR #8 | abierto y **en borrador**; base `audit/design-corrections-01` @ `4f0a9c9b`; sin fusionar, sin cambiar de rama base |
+| Commits de esta fase | `555a289` (Android), `aaafb73` (H2 / Alternativa B / traza), `55beedf` (documentos y CI), `584d79c` (medición Android de extremo a extremo), `79e5344` (validación de entradas de H2), `b0c0655` (documentación de OMEGA-3.1) |
 | Suites locales | 207 internas · 71 de referencia · 24 comprobaciones (22/0/2) · 4 de conformidad · 98 de instrumentación |
 | Datos reales | **no existen**; `REF-DIST-CR` y `REF-H2-POWER` siguen pendientes |
 | Licencia | sigue sin `LICENSE` en la raíz; no se elige ni se incorpora |
 
 Esta tabla sustituye a la captura de §5. Los enlaces de Actions de esta fase se registran en el comentario
-del PR #8, no aquí, para no generar una ejecución nueva por cada enlace añadido.
+del PR #8, no aquí, para no generar una ejecución nueva por cada enlace añadido. OMEGA-3.1 está en §11; la
+lista de limitaciones abiertas, al final de esa sección.
 
 ---
 
@@ -457,6 +458,21 @@ cierre de Perfetto se daba por bueno con enviar `kill -INT`.
 | `check_documents.py` | 0 discrepancias |
 | `verify_manifest.py` | 0 fallos |
 | `tests/` | 207 pruebas, OK |
+
+**Commits.** `584d79c` (instrumentación y pruebas), `79e5344` (entradas de H2), `b0c0655`
+(documentación). Los enlaces de los workflows sobre esa punta están en el comentario de evidencia del
+PR #8.
+
+**Limitaciones abiertas (PENDING / BLOCKED).**
+
+| Elemento | Estado | Qué falta exactamente |
+|---|---|---|
+| Medición en un dispositivo | **BLOCKED** | Un teléfono con la implementación experimental autorizada; no existe. El instrumento está corregido y probado contra `adb` simulado. |
+| `REF-DIST-CR` | **BLOCKED** | `SD_CR`, `SD_VD`, `ΔS`, `S(0)`, `ρ_c` y normalidad reales de una campaña que no se ha ejecutado. |
+| `REF-H2-POWER` | **BLOCKED** | Distribución conjunta de capacidad, CPU, latencia y RSS del sistema; los escenarios son sensibilidad, no potencia demostrada. |
+| `P(H2 | H1)` | **PENDING** | No hay campaña de H1 que produzca el condicional; no se supone. |
+| Fieller | **PENDING (no bloqueante)** | Solo afecta al estimando secundario de razón de medias; el primario `E[CR]` no lo requiere (D-23). |
+| `LICENSE` | **PENDING (propietario)** | Decisión legal del propietario; no se elige ni se incorpora. |
 
 **Lo que esta corrección no hace.** No mide ningún teléfono: no hay dispositivo ni implementación
 experimental autorizada. Que las 98 pruebas pasen demuestra que el instrumento calcula lo que dice
