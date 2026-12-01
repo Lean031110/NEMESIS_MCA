@@ -1,0 +1,24 @@
+{
+  "camera": {
+    "fov": 90,
+    "height": 64,
+    "radius": 6,
+    "scale": 4,
+    "width": 96
+  },
+  "campaign": "f03-instrumentation",
+  "episodes": 30,
+  "frames": 100,
+  "historical_results_untouched": true,
+  "instrumentation_default": true,
+  "note": "Known seeds/configuration; not a sealed evaluation. Stage and overhead JSON are pilot evidence unless explicitly marked.",
+  "seeds": [
+    101,
+    211,
+    307,
+    401,
+    503,
+    601
+  ],
+  "warmup_frames": 10
+}

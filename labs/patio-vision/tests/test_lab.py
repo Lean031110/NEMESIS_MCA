@@ -108,4 +108,19 @@ class PatioLabTests(unittest.TestCase):
         self.assertTrue(summary['error_diagnostics']); self.assertIn('coverage_definition',summary['frame_metrics'][0])
         self.assertNotIn('error_diagnostics',Path(d.name,'sensor','observations.jsonl').read_text())
 
+    def test_f03_hashes_and_raster_instrumentation_are_independent(self):
+        base=SceneState.create(101,scenario={'version':'patio-scenario/0.2','composition':5})
+        pose=SceneState.create(101,scenario={'version':'patio-scenario/0.2','composition':5,'agent_variant':1,'variant':2})
+        color=SceneState.create(101,scenario={'version':'patio-scenario/0.2','composition':5,'color_variant':1})
+        self.assertEqual(base.object_geometry_hash(),pose.object_geometry_hash()); self.assertEqual(base.object_geometry_hash(),color.object_geometry_hash()); self.assertNotEqual(base.agent_pose_hash(),pose.agent_pose_hash())
+        with tempfile.TemporaryDirectory() as d:
+            plain=Path(d,'plain.ppm'); inst=Path(d,'inst.ppm'); cam=Camera(radius=20,fov=360); a=Renderer(cam).render(base,plain); b=Renderer(cam).render(base,inst,instrument=True)
+            self.assertEqual(plain.read_bytes(),inst.read_bytes()); self.assertEqual(hashlib.sha256(plain.read_bytes()).hexdigest(),hashlib.sha256(inst.read_bytes()).hexdigest()); self.assertTrue(b['instrumentation']['objects']); self.assertIn('render_raster_seconds',a)
+
+    def test_f03_empty_frame_is_not_perfect_and_has_prediction_rows(self):
+        from patio_lab.evaluator import evaluate_predictions
+        scene=SceneState(1,'empty',0,3,3,'E',[]); sensor=RGBLocalSensor(Camera(radius=2),tempfile.mkdtemp()); result=evaluate_predictions(scene,sensor,[],{'regions':[]})
+        self.assertIsNone(result['precision']); self.assertIsNone(result['recall']); self.assertEqual(result['thresholds']['0.50']['status'],'empty_frame'); self.assertEqual(result['error_diagnostics']['predictions'],[])
+        d,r,_,summary=self.run_one(frames=1); self.addCleanup(d.cleanup); self.assertIn('predictions',summary['frame_metrics'][0]['error_diagnostics'])
+
 if __name__=='__main__': unittest.main()

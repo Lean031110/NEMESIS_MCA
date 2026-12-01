@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "instrumented and uninstrumented PPM SHA-256 equality",
+    "render_info exact silhouette records",
+    "private-only storage"
+  ],
+  "episodes": 6,
+  "mask_records": "private frame_records.jsonl in temporary runs"
+}

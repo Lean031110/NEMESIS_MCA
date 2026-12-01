@@ -1,0 +1,6 @@
+{
+  "rss_max_bytes": 20742144,
+  "rss_source": "resource.ru_maxrss; process-lifetime maximum, not episode-isolated",
+  "scope": "process lifetime for resource.ru_maxrss; Python allocations for tracemalloc",
+  "tracemalloc_peak_bytes": 570393
+}
