@@ -14,14 +14,14 @@
 
 ## Result
 
-- ok: fb_minn/rho0.0 (rho=0.0): 233 sizes 28..260; point 35 -> 35; Wilson 36 -> 36 at the base count, 36 with the increased count; worst disagreement 1.89 combined SE at n=31 over 15 comparable size(s)
+- ok: fb_minn/rho0.0 (rho=0.0): 233 sizes 28..260; point 35 -> 35; Wilson 36 -> 36 at the base count, 36 with the increased count; simultaneous band (Bonferroni, 36); worst disagreement 1.89 combined SE at n=31 over 15 comparable size(s)
 - ok:     unresolved at [35] (the interval still contains the target)
-- ok: fb_minn/rho0.5 (rho=0.5): 233 sizes 28..260; point 33 -> 34; Wilson 34 -> 34 at the base count, 34 with the increased count; worst disagreement 1.91 combined SE at n=34 over 13 comparable size(s)
+- ok: fb_minn/rho0.5 (rho=0.5): 233 sizes 28..260; point 33 -> 34; Wilson 34 -> 34 at the base count, 34 with the increased count; simultaneous band (Bonferroni, 35); worst disagreement 1.91 combined SE at n=34 over 13 comparable size(s)
 - ok:     unresolved at [33] (the interval still contains the target)
-- ok: minn/F_A_abs_vd (rho=0.5): 213 sizes 28..240; point 125 -> 126; Wilson 129 -> 129 at the base count, 127 with the increased count; worst disagreement 2.84 combined SE at n=42 over 105 comparable size(s)
+- ok: minn/F_A_abs_vd (rho=0.5): 213 sizes 28..240; point 125 -> 126; Wilson 129 -> 129 at the base count, 127 with the increased count; simultaneous band (Bonferroni, 130); worst disagreement 2.84 combined SE at n=42 over 105 comparable size(s)
 - ok:     unresolved at [126] (the interval still contains the target)
-- ok: minn/F_B_rel_vd (rho=0.5): 213 sizes 28..240; point 33 -> 34; Wilson 34 -> 34 at the base count, 34 with the increased count; worst disagreement 1.91 combined SE at n=34 over 13 comparable size(s)
+- ok: minn/F_B_rel_vd (rho=0.5): 213 sizes 28..240; point 33 -> 34; Wilson 34 -> 34 at the base count, 34 with the increased count; simultaneous band (Bonferroni, 35); worst disagreement 1.91 combined SE at n=34 over 13 comparable size(s)
 - ok:     unresolved at [33] (the interval still contains the target)
-- ok: minn/F_C_all3 (rho=0.5): 213 sizes 28..240; point 125 -> 126; Wilson 129 -> 128 at the base count, 126 with the increased count; worst disagreement 2.69 combined SE at n=73 over 105 comparable size(s)
+- ok: minn/F_C_all3 (rho=0.5): 213 sizes 28..240; point 125 -> 126; Wilson 129 -> 128 at the base count, 126 with the increased count; simultaneous band (Bonferroni, 130); worst disagreement 2.69 combined SE at n=73 over 105 comparable size(s)
 
 0 problem(s).

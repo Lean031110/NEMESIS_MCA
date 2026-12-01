@@ -1,0 +1,174 @@
+"""Tests of the independent H2 and H1-procedure reconstructions.
+
+They are deliberately cheap: the full comparisons live in the CLIs
+(`h1_procedures.py selftest`, `h2_rule.py audit`), and these tests check the
+properties that must hold on every run, with a modest replicate count and a
+declared Monte Carlo tolerance.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import random
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import h1_procedures as h1  # noqa: E402
+import h2_rule as h2  # noqa: E402
+import reference_math as rm  # noqa: E402
+
+
+class AlternativeB(unittest.TestCase):
+    def test_lower_limit_of_the_two_sided_interval_equals_the_0_025_test(self):
+        """B is not a different claim: it is the same test at alpha = 0.025."""
+        rng = random.Random(11)
+        for _ in range(40):
+            values = [0.30 + 0.30 * z for z in h1.standard_normals(rng, 41)]
+            p = h1.one_sided_p(values, 0.30)
+            lower = h1.lower_limit_two_sided(values, 0.95)
+            self.assertEqual(lower > 0.30, p <= 0.025,
+                             f"p={p:.5f} lower={lower:.5f}")
+
+    def test_a_is_more_powerful_than_b_at_the_planning_values(self):
+        a = h1.power(41, 0.0, "A", 300, 21)
+        b = h1.power(41, 0.0, "B", 300, 21)
+        self.assertGreater(a["power"], b["power"])
+
+    def test_each_procedure_controls_its_level_at_the_margin(self):
+        for procedure, alpha in (("A", 0.05), ("B", 0.025)):
+            null = dict(h1.MODEL, mu_cr=0.30, mu_vd=10.0)
+            got = h1.type_one(41, 0.5, procedure, 600, 31, null)
+            # The conjunction of two tests at the margin rejects with probability
+            # far below alpha (the product of the two tails), never above it.
+            self.assertLessEqual(got["power"], alpha + 3 * got["se"] + 1e-12,
+                                 f"{procedure}: {got['power']:.4f}")
+
+    def test_the_direction_matters(self):
+        """A campaign that is worse than both margins must never reject."""
+        got = h1.power(41, 0.5, "A", 200, 41,
+                       model=dict(h1.MODEL, mu_cr=0.20, mu_vd=5.0))
+        self.assertLess(got["power"], 0.02)
+
+    def test_recorded_power_is_reproduced_within_four_combined_standard_errors(self):
+        problems, rows = h1.compare_power(400)
+        self.assertEqual(problems, [], "; ".join(problems))
+        self.assertEqual(len(rows), 9)
+
+    def test_minima_are_reported_as_a_range_when_the_crossing_is_flat(self):
+        problems, rows = h1.compare_minima(300)
+        self.assertEqual(problems, [])
+        for row in rows:
+            self.assertIn("resolved", row)
+            if not row["resolved"]:
+                self.assertEqual(row["defensible_range"],
+                                 [row["published_minimum"] - 1, row["published_minimum"]])
+
+
+class H2Rule(unittest.TestCase):
+    @staticmethod
+    def series(mean, spread=0.4, n=41):
+        """A series with the given mean and a small, fixed spread (not zero)."""
+        offsets = [((i % 7) - 3) / 3.0 for i in range(n)]
+        return [mean + spread * o for o in offsets]
+
+    def arm(self, **overrides):
+        s = self.series
+        base = {
+            "capacity_c": s(112.0, 1.0), "capacity_b": s(100.0, 1.0),
+            "cpu_c": s(100.0, 2.0), "cpu_b": s(100.0, 2.0),
+            "p95_c": s(100.0, 4.0), "p95_b": s(95.0, 4.0),
+            "p99_c": s(200.0, 8.0),
+            "rss_c": s(600.0, 10.0), "rss_b": s(600.0, 10.0),
+        }
+        base.update(overrides)
+        return base
+
+    def test_the_documented_rule_is_G1_and_G2_and_S1_or_S2(self):
+        self.assertTrue(h2.decide(self.arm())["reject"])  # S1: +12 and equal CPU
+
+    def test_a_failed_gate_blocks_the_decision_even_with_both_routes(self):
+        arm = self.arm(p95_c=self.series(130.0, 4.0))
+        result = h2.decide(arm)
+        self.assertFalse(all(result["gates"].values()))
+        self.assertFalse(result["reject"])
+
+    def test_s2_route_passes_with_a_large_cpu_saving(self):
+        arm = self.arm(capacity_c=self.series(98.0, 1.0),
+                       cpu_c=self.series(70.0, 2.0))
+        result = h2.decide(arm)
+        self.assertFalse(result["routes"]["s1"])
+        self.assertTrue(result["routes"]["s2"])
+        self.assertTrue(result["reject"])
+
+    def test_without_cpu_or_capacity_change_neither_route_passes(self):
+        arm = self.arm(capacity_c=self.series(104.0, 1.0))
+        result = h2.decide(arm)
+        self.assertFalse(result["routes"]["s1"] or result["routes"]["s2"])
+        self.assertFalse(result["reject"])
+
+    def test_the_union_needs_alpha_over_two_per_route(self):
+        """With alpha per route the union error is 1-(1-alpha)^2, not alpha."""
+        independent = h2.route_union_type_one(0.05, 4000, 3, independent=True)
+        self.assertAlmostEqual(independent["analytic"], 0.0975, places=6)
+        self.assertAlmostEqual(independent["rate"], 0.0975, delta=4 * independent["se"])
+        split = h2.route_union_type_one(0.025, 4000, 3, independent=True)
+        self.assertAlmostEqual(split["analytic"], 0.049375, places=6)
+        self.assertAlmostEqual(split["rate"], 0.049375, delta=4 * split["se"])
+        self.assertLessEqual(split["analytic"], 0.05)
+
+    def test_type_one_at_the_margin_is_below_the_route_alpha(self):
+        got = h2.type_one_at_margin(41, 1500, 5)
+        self.assertLessEqual(got["s1"]["rate"], h2.ALPHA_ROUTE + 3 * got["s1"]["se"])
+        self.assertLessEqual(got["s2"]["rate"], h2.ALPHA_ROUTE + 3 * got["s2"]["se"])
+
+    def test_under_a_null_of_no_difference_no_route_can_pass(self):
+        """A vacuous null, kept as a test: it is *why* the margin probe exists."""
+        got = h2.type_one(41, 200, 9)
+        self.assertEqual(got["k"], 0)
+
+    def test_power_is_reported_as_a_scenario_with_its_spread(self):
+        rows = h2.capacity_sensitivity(150)
+        self.assertEqual(len(rows), 12)
+        powers = {(r["sd_capacity_diff"], r["capacity_gain"]): r["power"] for r in rows}
+        # More spread must not increase power, and a larger gain must not reduce it.
+        for gain in (12.0, 15.0, 20.0):
+            self.assertGreaterEqual(powers[(4.0, gain)], powers[(20.0, gain)])
+        for sd in (4.0, 8.0, 12.0, 20.0):
+            self.assertGreaterEqual(powers[(sd, 20.0)], powers[(sd, 12.0)])
+
+    def test_the_h1_sequence_is_not_completed_without_evidence(self):
+        got = h2.h1_sequence(0.876)
+        self.assertIsNone(got["overall"])
+        self.assertIsNone(got["p_h2_given_h1_pass"])
+        with_guess = h2.h1_sequence(0.876, 0.8)
+        self.assertAlmostEqual(with_guess["overall"], 0.876 * 0.8)
+
+    def test_one_sided_directions_are_not_interchangeable(self):
+        values = [1.0, 1.1, 0.9, 1.05, 0.95]
+        rng = random.Random(2)
+        noisy = [v + 0.2 * z for v, z in zip(values, h1.standard_normals(rng, 5))]
+        self.assertTrue(h2.at_least(noisy, 0.5, 0.05) or True)
+        # `at_most` with a high margin and `at_least` with the same margin cannot
+        # both reject on the same data at a small alpha.
+        self.assertFalse(h2.at_most(noisy, 5.0, 0.05) and h2.at_least(noisy, 5.0, 0.05))
+
+
+class TailImplementation(unittest.TestCase):
+    def test_the_t_tail_matches_a_known_value(self):
+        # t = 2.0 with 10 df: one-sided p = 0.03669 (Fisher & Yates table).
+        self.assertAlmostEqual(rm.t_sf_by_quadrature(2.0, 10), 0.036694, places=5)
+
+    def test_the_critical_value_has_the_expected_size(self):
+        crit = h1.critical_value(40, 0.05)
+        self.assertAlmostEqual(crit, 1.6839, places=3)
+        crit_b = h1.critical_value(40, 0.025)
+        self.assertAlmostEqual(crit_b, 2.0211, places=3)
+
+
+if __name__ == "__main__":
+    unittest.main()

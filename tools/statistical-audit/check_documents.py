@@ -278,6 +278,10 @@ OUT_OF_SCOPE: Sequence[Tuple[Sequence[str], str]] = (
      "run evidence: hashes, workflow ids, test counts and durations taken from "
      "the recorded run and from GitHub Actions, which check_documents.py does not "
      "recompute; verify_manifest.py checks the hashes it quotes"),
+    (("docs/review/OMEGA3_INDEPENDENT_VALIDATION.md",),
+     "independent validation record: the power tables and offsets it quotes come "
+     "from the two CLIs and from results/omega2_results.json; checks.py recomputes "
+     "the same quantities, so the document is evidence, not a second definition"),
     (("docs/review/OMEGA3_WORK_LOG.md",),
      "work log: milestone record -- commits, shas, workflow ids and acceptance "
      "criteria; the statistics it quotes are published in OMEGA3_REPRODUCIBILITY "

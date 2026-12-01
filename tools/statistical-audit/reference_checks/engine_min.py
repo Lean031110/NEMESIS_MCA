@@ -368,20 +368,83 @@ def trace(specs: Sequence[Dict[str, Any]], shard: Tuple[int, int] = (1, 1),
     return out
 
 
-def merge(parts: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
-    """Combine shards of the same run into one trace."""
+def _trace_metadata(part: Dict[str, Any]) -> Dict[str, Any]:
+    """The fields that must be identical across shards of one trace."""
+    return {
+        "seed": part.get("seed"),
+        "base_reps": part.get("base_reps"),
+        "max_reps": part.get("max_reps"),
+        "target": part.get("target"),
+        "comparison_rule": part.get("comparison_rule"),
+        "route": part.get("route"),
+        "schema": part.get("schema"),
+        "searches": {sid: {"n_lo": entry["search"]["n_lo"],
+                           "n_hi": entry["search"]["n_hi"],
+                           "step": entry["search"]["step"],
+                           "formulation": entry["search"]["formulation"],
+                           "rho": entry["search"]["rho"]}
+                     for sid, entry in (part.get("searches") or {}).items()},
+    }
+
+
+def merge(parts: Sequence[Dict[str, Any]],
+          expected_shards: Optional[int] = None) -> Dict[str, Any]:
+    """Combine the shards of one trace, refusing anything but a complete set.
+
+    Numerical coverage alone is not enough: two shards computed with different
+    seeds, replicate counts or intervals could still tile the range of sizes and
+    produce a trace that looks complete.  This checks the metadata first.
+
+    Raises ValueError when
+      * two shards have the same index, or an index is outside `0..count-1`;
+      * the number of shards is not the expected count;
+      * any field of `_trace_metadata` differs between shards;
+      * a size appears twice across shards;
+      * a declared size of any search is missing from what the shards produced.
+    """
     if not parts:
         raise ValueError("no shards to merge")
-    base = dict(parts[0])
-    base["shards"] = [dict(part["shard"]) for part in parts]
+    indices = [int(part.get("shard", {}).get("index", -1)) for part in parts]
+    counts = {int(part.get("shard", {}).get("count", -1)) for part in parts}
+    if len(set(indices)) != len(indices):
+        raise ValueError(f"duplicate shard indices: {sorted(indices)}")
+    if len(counts) != 1:
+        raise ValueError(f"shards disagree on the shard count: {sorted(counts)}")
+    count = counts.pop()
+    if count <= 0:
+        raise ValueError("shard count must be positive")
+    if sorted(indices) != list(range(count)):
+        raise ValueError(f"shard indices {sorted(indices)} do not cover 0..{count - 1}")
+    if expected_shards is not None and count != expected_shards:
+        raise ValueError(f"the trace declares {count} shards, the workflow expects "
+                         f"{expected_shards}")
+
+    ordered = sorted(parts, key=lambda part: int(part["shard"]["index"]))
+    first = _trace_metadata(ordered[0])
+    for part in ordered[1:]:
+        other = _trace_metadata(part)
+        if other != first:
+            differing = [k for k in first if other.get(k) != first.get(k)]
+            raise ValueError(f"shard {part['shard']['index']} differs from shard "
+                             f"{ordered[0]['shard']['index']} in {differing}")
+
+    base = dict(ordered[0])
+    base["shards"] = [dict(part["shard"]) for part in ordered]
     sizes: Dict[str, Dict[str, Any]] = {}
-    for part in parts:
+    for part in ordered:
         for sid, entry in part.get("searches", {}).items():
             target = sizes.setdefault(sid, {"search": entry["search"], "sizes": {}})
             for n, row in entry["sizes"].items():
                 if n in target["sizes"]:
                     raise ValueError(f"{sid}: size {n} appears in two shards")
                 target["sizes"][n] = row
+    for sid, entry in sizes.items():
+        spec = entry["search"]
+        planned = [str(n) for n in range(spec["n_lo"], spec["n_hi"] + 1, spec["step"])]
+        missing = [n for n in planned if n not in entry["sizes"]]
+        if missing:
+            raise ValueError(f"{sid}: {len(missing)} size(s) missing after the merge, "
+                             f"first {missing[0]}")
     base["searches"] = sizes
     base.pop("shard", None)
     return base
@@ -390,6 +453,42 @@ def merge(parts: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 # the two minima
 # ---------------------------------------------------------------------------
+
+def wilson_lower(k: int, n: int, z: float) -> float:
+    """Lower Wilson limit at an arbitrary (already corrected) z."""
+    return wilson(k, n, z)[0]
+
+
+def simultaneous_minimum(entry: Dict[str, Any], alpha: float = 0.05) -> Dict[str, Any]:
+    """Smallest size whose lower limit holds **simultaneously** over the curve.
+
+    Examining many individual 95 % intervals and taking the first crossing does
+    not give a 95 % statement about the whole curve: with m sizes, the chance that
+    at least one interval fails is up to m times the nominal error.  The
+    Bonferroni band divides alpha by the number of sizes, which is conservative
+    and needs no sequential sampling argument.  `None` means the band never
+    excludes the target, which is the honest answer for a flat curve.
+
+    This is not the same quantity as `wilson` (the individual bound) and is
+    reported separately; calling the individual crossing a "95 % global minimum"
+    would be the error this function exists to avoid.
+    """
+    from statistics import NormalDist
+
+    sizes = entry["sizes"]
+    target = entry["search"]["target"]
+    order = sorted(sizes, key=int)
+    m = len(order)
+    if m == 0:
+        return {"size": None, "z": None, "alpha": alpha, "sizes": 0}
+    z = NormalDist().inv_cdf(1.0 - alpha / m)
+    for n in order:
+        row = sizes[n]
+        if wilson_lower(int(row["k"]), int(row["reps"]), z) >= target:
+            return {"size": int(n), "z": z, "alpha": alpha, "sizes": m,
+                    "base_reps": row["reps"]}
+    return {"size": None, "z": z, "alpha": alpha, "sizes": m}
+
 
 def minima(entry: Dict[str, Any]) -> Dict[str, Any]:
     """Point minimum, Wilson minimum and the interval the data support."""
@@ -406,13 +505,17 @@ def minima(entry: Dict[str, Any]) -> Dict[str, Any]:
     if point is not None:
         i = order.index(str(point))
         crossing = [int(order[max(0, i - 1)]), int(order[min(len(order) - 1, i + 1)])]
-    # Every size below the point minimum must be below the target: a curve that
-    # is not monotone in the estimate has no single crossing, and saying so is
-    # better than publishing the first local excursion.
+    # A power curve is expected to be monotone.  A size above the minimum that
+    # falls back below the target means the curve has no single crossing, and the
+    # minimum is then only the first excursion: report it instead of hiding it.
     inversions = [int(n) for n in order
-                  if point is not None and int(n) < point and sizes[n]["power"] >= target]
+                  if point is not None and int(n) > point
+                  and sizes[n]["power"] < target]
+    simultaneous = simultaneous_minimum(entry)
     return {"point": point, "wilson": bound,
             "point_base": point_base, "wilson_base": bound_base,
+            "simultaneous": simultaneous["size"],
+            "simultaneous_detail": simultaneous,
             "unresolved": unresolved,
             "crossing_neighbourhood": crossing, "inversions": inversions,
             "sizes_covered": len(order),
@@ -495,7 +598,8 @@ def compare(data: Dict[str, Any], trace_doc: Dict[str, Any]) -> Tuple[List[str],
             f"{result['first']}..{result['last']}; point {spec['point']} -> "
             f"{result['point']}; Wilson {spec['wilson_lower']} -> "
             f"{result['wilson_base']} at the base count, {result['wilson']} with the "
-            f"increased count; worst disagreement {worst_z:.2f} combined SE"
+            f"increased count; simultaneous band (Bonferroni, {result['simultaneous']}); "
+            f"worst disagreement {worst_z:.2f} combined SE"
             + (f" at n={worst_n}" if worst_n else "")
             + f" over {compared} comparable size(s)")
         if result["unresolved"]:
@@ -605,6 +709,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     mg = sub.add_parser("merge", help="combine the shards of one trace")
     mg.add_argument("--inputs", required=True, nargs="+")
     mg.add_argument("--out", required=True)
+    mg.add_argument("--expected-shards", type=int, default=None,
+                    help="refuse a merge whose shard count is not this number")
 
     cv = sub.add_parser("coverage", help="verify a trace covers another trace exactly")
     cv.add_argument("--trace", required=True)
@@ -635,7 +741,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         for pattern in a.inputs:
             matched = sorted(glob.glob(pattern))
             paths.extend(matched or [pattern])
-        doc = merge([load(path) for path in paths])
+        doc = merge([load(path) for path in paths], a.expected_shards)
         with open(a.out, "w", encoding="utf-8") as fh:
             json.dump(doc, fh, sort_keys=True, separators=(",", ":"))
         print(f"wrote {a.out} from {len(paths)} shard(s)")

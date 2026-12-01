@@ -26,10 +26,11 @@ name: statistical-audit-trace
 on:
   workflow_dispatch:
     inputs:
-      shards:
-        description: "Number of parallel shards"
-        required: false
-        default: "8"
+      # The shard count is NOT an input.  It was one, while the matrix below was
+      # always eight: a dispatch with a different number produced shards whose
+      # slices did not tile the range, and the merge then either duplicated sizes
+      # or left holes.  Eight is now the only value, and the merge refuses anything
+      # else (`--expected-shards 8`).
       base_reps:
         description: "Base replicates per size"
         required: false
@@ -65,7 +66,7 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7]
     env:
       TRACE: ${{ github.workspace }}/ci-artifacts/trace
-      SHARDS: ${{ github.event.inputs.shards || '8' }}
+      SHARDS: "8"
       BASE_REPS: ${{ github.event.inputs.base_reps || '20000' }}
       MAX_REPS: ${{ github.event.inputs.max_reps || '160000' }}
     steps:
@@ -87,8 +88,6 @@ jobs:
       - name: Re-simulate this shard of every size
         run: |
           mkdir -p "$TRACE"
-          # The shard count is an input; when a shard index is outside the
-          # requested count its slice is empty and only the report notices.
           python reference_checks/engine_min.py trace \
             --shard "${{ matrix.shard }}/$SHARDS" \
             --base-reps "$BASE_REPS" --max-reps "$MAX_REPS" \
@@ -138,8 +137,12 @@ jobs:
       - name: Merge the shards
         run: |
           mkdir -p "$TRACE/merged"
+          # Fails on: duplicate or missing indices, a shard count other than 8,
+          # shards computed with different seeds / replicate counts / intervals /
+          # steps, a size in two shards, or a declared size missing after the merge.
           python reference_checks/engine_min.py merge \
             --inputs "$TRACE"/shard-*.json \
+            --expected-shards 8 \
             --out "$TRACE/merged/engine_min_trace.json"
           # The merged trace must cover the committed one exactly: a shard that
           # failed to upload would otherwise leave a hole that the comparison

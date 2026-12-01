@@ -45,6 +45,8 @@ if os.path.dirname(HERE) not in sys.path:
 
 import reference_math as rm  # noqa: E402  (independent module, no engine import)
 import engine_min as emin    # noqa: E402  (independent re-derivation, no engine import)
+import h1_procedures as h1p  # noqa: E402  (independent procedures, no engine import)
+import h2_rule as h2r        # noqa: E402  (independent H2 rule, no engine import)
 
 ANALYTIC = "CONTRASTADO ANALÍTICAMENTE"
 INDEPENDENT = "CONTRASTADO MEDIANTE IMPLEMENTACIÓN INDEPENDIENTE"
@@ -430,6 +432,61 @@ def check_inverse_moment_divergence() -> Tuple[Optional[bool], str]:
 # Registry
 # ---------------------------------------------------------------------------
 
+def check_h1_alternatives() -> Tuple[Optional[bool], str]:
+    """Procedure B against procedure A: same claim, alpha/2, less power.
+
+    Compares the independently simulated conjunction power at n = 41 with the
+    values recorded in `results/omega2_results.json` (conj_A, conj_B, conj_vd035)
+    within four combined Monte Carlo standard errors, and checks the structural
+    identity `lower 95 % limit > margin  <=>  one-sided p <= 0.025`.
+    """
+    problems, rows = h1p.compare_power(600)
+    structural = h1p.worst_ci_equivalence(120, 40)
+    worst = max((r["diff"] / r["tolerance"] for r in rows), default=0.0)
+    detail = (f"{len(rows)} cells; worst diff {worst:.2f} of its 4-SE tolerance; "
+              f"max |CI-rule mismatch| {structural:.4f}")
+    ok = not problems and structural <= 0.05
+    if problems:
+        detail += " | " + "; ".join(problems[:3])
+    return ok, detail
+
+
+def check_h1_minimum_resolution() -> Tuple[Optional[bool], str]:
+    """Published planning minima are not resolvable to a single size.
+
+    The audit's claim is negative and therefore has to be checked too: if the
+    crossing were sharp, saying "the minimum is a range" would be wrong.
+    """
+    problems, rows = h1p.compare_minima(400)
+    unresolved = [r for r in rows if not r["resolved"]]
+    detail = (f"{len(rows)} minima bracketed; {len(unresolved)} unresolved at 400 "
+              f"replicates (defensible range n-1..n); arithmetic problems: "
+              f"{len(problems)}")
+    return not problems, detail
+
+
+def check_h2_rule() -> Tuple[Optional[bool], str]:
+    """The H2 decision rule, its multiplicity and its level at the margin."""
+    union = h2r.route_union_type_one(0.05, 20000, 17, independent=True)
+    split = h2r.route_union_type_one(0.025, 20000, 17, independent=True)
+    margin = h2r.type_one_at_margin(41, 1200, 19)
+    ok = (abs(union["analytic"] - 0.0975) <= 1e-9
+          and abs(split["analytic"] - 0.049375) <= 1e-9
+          and abs(union["rate"] - 0.0975) <= 4 * union["se"]
+          and margin["s1"]["rate"] <= h2r.ALPHA_ROUTE + 3 * margin["s1"]["se"]
+          and margin["s2"]["rate"] <= h2r.ALPHA_ROUTE + 3 * margin["s2"]["se"])
+    return ok, (f"union with alpha per route {union['rate']:.4f} (analytic 0.0975); "
+                f"with alpha/2 {split['rate']:.4f} (analytic 0.0494); level at the "
+                f"margin S1 {margin['s1']['rate']:.4f}, S2 {margin['s2']['rate']:.4f} "
+                f"(<= {h2r.ALPHA_ROUTE})")
+
+
+def check_h2_power_pending() -> Tuple[Optional[bool], str]:
+    return None, ("no joint distribution of capacity, CPU, latency and RSS is documented "
+                  "and no H2 campaign exists: the scenario grid in h2_rule.py is a "
+                  "sensitivity table, not a power claim")
+
+
 CHECKS: List[Dict[str, Any]] = [
     {
         "id": "REF-WILSON-1",
@@ -640,6 +697,59 @@ CHECKS: List[Dict[str, Any]] = [
                       "reported as an interval when unresolved"),
         "status": INDEPENDENT,
         "run": check_engine_minimum_sizes,
+    },
+
+    {
+        "id": "REF-H1-ALT-B",
+        "claim": ("The lower limit of the two-sided 95 % interval is the one-sided test "
+                  "at alpha = 0.025, procedure B is valid and less powerful than A, and "
+                  "the published power table is arithmetically correct."),
+        "equation": ("reject_B: lower_95(mu_j) > margin_j for j = CR, VD; "
+                     "reject_A: p_j <= 0.05; power = P(reject_CR and reject_VD)"),
+        "method": ("independent generator (Python random + Box-Muller + 2x2 Cholesky), "
+                   "two-pass variance, t tail by quadrature of the density; no numpy "
+                   "Generator, no engine import"),
+        "data": ("planning model mu_CR = 0.45, SD 0.30, mu_VD = 20, SD 20, rho in "
+                 "{0, 0.5, 0.9}, n = 41, plus delta_VD = 0.35; recorded conj_A, conj_B "
+                 "and conj_vd035"),
+        "tolerance": "4 combined Monte Carlo standard errors per cell",
+        "status": INDEPENDENT,
+        "run": check_h1_alternatives,
+    },
+    {
+        "id": "REF-H1-MIN-RES",
+        "claim": ("The published planning minima are not resolvable to a single integer "
+                  "at 20 000 replicates; they are defensible only as ranges."),
+        "equation": "resolved(n) <=> power(n-1) + 3 SE < 0.80 <= power(n) - 3 SE",
+        "method": "independent power at n-1 and n for each published minimum",
+        "data": "RECORDED_MINIMUM in h1_procedures.py, from results/omega2_results.json",
+        "tolerance": "3 Monte Carlo standard errors on each side of 0.80",
+        "status": ANALYTIC,
+        "run": check_h1_minimum_resolution,
+    },
+    {
+        "id": "REF-H2-RULE",
+        "claim": ("H2 is G1 AND G2 AND (S1 OR S2); the union of two success routes needs "
+                  "alpha/2 per route; each route is an IUT whose level at its own margin "
+                  "does not exceed alpha/2."),
+        "equation": ("P(S1 or S2) <= P(S1) + P(S2) = 2 * alpha/2 = alpha; independent "
+                     "routes at alpha each give 1-(1-alpha)^2 = 0.0975"),
+        "method": "rule reconstruction and simulation with the independent generator",
+        "data": ("declared scenario SCENARIO in h2_rule.py; margins from HYPOTHESIS_MATRIX "
+                 "section 2, row H2"),
+        "tolerance": "4 Monte Carlo standard errors against the analytic union value",
+        "status": INDEPENDENT,
+        "run": check_h2_rule,
+    },
+    {
+        "id": "REF-H2-POWER",
+        "claim": "H2 has power 0.80 at n = 41 under the real joint distribution.",
+        "equation": "P(G1 and G2 and (S1 or S2)) at n = 41",
+        "method": "no documented joint distribution of capacity, CPU, latency and RSS",
+        "data": "none: the grid in h2_rule.py is a scenario sensitivity, not data",
+        "tolerance": "not applicable",
+        "status": PENDING,
+        "run": check_h2_power_pending,
     },
     {
         "id": "REF-DIST-CR",
