@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).parent))
 from patio_lab.runner import ExperimentRunner
 from patio_lab.renderer import Camera
+from patio_lab.world import SceneState
 
 def percentile(xs,q):
     if not xs:return 0.0
@@ -30,13 +31,13 @@ def main():
     seeds=[int(x) for x in a.seeds.split(',') if x.strip()]; episodes=episodes or len(seeds); rows=[]
     for episode in range(episodes):
         seed=seeds[episode%len(seeds)] + (episode//len(seeds))*1009
-        scenario={"version":"patio-scenario/0.1","variant":episode%4,"composition":episode%6}
+        scenario={"version":"patio-scenario/0.2","variant":episode%4,"composition":episode%6,"size_variant":episode%3,"position_variant":(episode//6)%4,"color_variant":(episode//3)%4,"agent_variant":(episode//2)%4,"occluder_variant":episode%2,"difficulty":episode%3}
         with tempfile.TemporaryDirectory() as d:
             if warmup:
                 ExperimentRunner(seed,Path(d)/'warmup',episode_id=f'episode-warmup-{episode}',camera=Camera(),scenario=scenario).run(warmup,actions=actions_for(warmup,episode),evaluate=False)
-            measured=Path(d)/'measured'; t=time.perf_counter(); _,summary=ExperimentRunner(seed,measured,episode_id=f'episode-{episode:04d}',camera=Camera(),scenario=scenario).run(frames,actions=actions_for(frames,episode)); wall=time.perf_counter()-t
-            rows.append({'episode':episode,'seed':seed,'scenario':scenario,'frames':frames,'wall_seconds':wall,'render_p50':summary['latency_render_p50'],'render_p95':summary['latency_render_p95'],'perception_p50':summary['latency_perception_p50'],'perception_p95':summary['latency_perception_p95'],'render_fps':summary['render_fps'],'pipeline_fps':summary['pipeline_fps'],'cpu_render_seconds':summary['cpu_render_seconds'],'cpu_perception_seconds':summary['cpu_perception_seconds'],'rss_max_bytes':summary['rss_max_bytes'],'observation_bytes':summary['observation_bytes'],'precision':summary['precision'],'recall':summary['recall'],'mean_iou':summary['mean_iou'],'render_seconds':summary['render_seconds'],'perception_seconds':summary['perception_seconds'],'evaluator_seconds':summary['evaluator_seconds']})
+            measured=Path(d)/'measured'; t=time.perf_counter(); manifest,summary=ExperimentRunner(seed,measured,episode_id=f'episode-{episode:04d}',camera=Camera(),scenario=scenario).run(frames,actions=actions_for(frames,episode)); wall=time.perf_counter()-t
+            rows.append({'episode':episode,'seed':seed,'scenario':scenario,'composition_name':SceneState.COMPOSITIONS[scenario['composition']],'layout_hash':manifest['layout_hash'],'appearance_hash':manifest['appearance_hash'],'frames':frames,'wall_seconds':wall,'render_p50':summary['latency_render_p50'],'render_p95':summary['latency_render_p95'],'perception_p50':summary['latency_perception_p50'],'perception_p95':summary['latency_perception_p95'],'render_fps':summary['render_fps'],'pipeline_fps':summary['pipeline_fps'],'cpu_render_seconds':summary['cpu_render_seconds'],'cpu_perception_seconds':summary['cpu_perception_seconds'],'rss_max_bytes':summary['rss_max_bytes'],'observation_bytes':summary['observation_bytes'],'precision':summary['precision'],'recall':summary['recall'],'mean_iou':summary['mean_iou'],'render_seconds':summary['render_seconds'],'perception_seconds':summary['perception_seconds'],'evaluator_seconds':summary['evaluator_seconds']})
     numeric=('render_p95','perception_p95','render_fps','pipeline_fps','cpu_render_seconds','cpu_perception_seconds','rss_max_bytes','precision','recall','mean_iou','evaluator_seconds')
-    aggregate={'benchmark':'patio-baseline-0.2','contract':'patio-vision/0.2','campaign':'f0.1-diverse' if a.campaign=='f01' else 'historical-pilot','episodes':episodes,'frames_per_episode':frames,'warmup_frames':warmup,'seeds':seeds,'rows':rows,'aggregate':{k:{'median':statistics.median(r[k] for r in rows if r[k] is not None),'p95':percentile([r[k] for r in rows if r[k] is not None],.95)} for k in numeric}}
+    aggregate={'benchmark':'patio-baseline-0.2','contract':'patio-vision/0.2','campaign':'f0.2-diversity' if a.campaign=='f01' else 'historical-pilot','episodes':episodes,'frames_per_episode':frames,'warmup_frames':warmup,'seeds':seeds,'unique_layouts':len({r['layout_hash'] for r in rows}),'rows':rows,'aggregate':{k:{'median':statistics.median(r[k] for r in rows if r[k] is not None),'p95':percentile([r[k] for r in rows if r[k] is not None],.95)} for k in numeric}}
     (out/'benchmark.json').write_text(json.dumps(aggregate,indent=2,sort_keys=True)+'\n'); print(json.dumps(aggregate,indent=2,sort_keys=True))
 if __name__=='__main__': main()

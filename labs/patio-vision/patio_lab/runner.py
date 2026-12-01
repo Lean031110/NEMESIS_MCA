@@ -1,5 +1,9 @@
 from pathlib import Path
-import hashlib, json, platform, resource, statistics, sys, time
+import hashlib, json, platform, statistics, sys, time
+try:
+    import resource
+except ImportError:
+    resource=None
 from .world import SceneState
 from .renderer import Renderer, Camera
 from .sensor import RGBLocalSensor, observation_json
@@ -28,9 +32,9 @@ class ExperimentRunner:
         (self.private_dir/"predictions.jsonl").write_text(predictions_text)
         (self.private_dir/"events.jsonl").write_text(events_text)
         config_text=json.dumps({"scenario":self.scenario,"camera":{"width":self.camera.width,"height":self.camera.height,"radius":self.camera.radius,"fov":self.camera.fov}},sort_keys=True,separators=(",",":"))
-        manifest={"run_id":f"patio-{self.seed}-{self.scene.episode_id}","contract":"patio-vision/0.2","world_version":"patio-lab-0","scenario":self.scenario,"seed":self.seed,"frames":frames,"camera":{"width":self.camera.width,"height":self.camera.height,"radius":self.camera.radius,"fov":self.camera.fov},"python":sys.version,"platform":platform.platform(),"truth_hash_final":self.scene.truth_hash(),"config_sha256":hashlib.sha256(config_text.encode()).hexdigest(),"observations_sha256":hashlib.sha256(observations_text.encode()).hexdigest(),"replay_sha256":hashlib.sha256(events_text.encode()).hexdigest()}
+        manifest={"run_id":f"patio-{self.seed}-{self.scene.episode_id}","contract":"patio-vision/0.2","world_version":"patio-lab-0","scenario":self.scenario,"seed":self.seed,"frames":frames,"camera":{"width":self.camera.width,"height":self.camera.height,"radius":self.camera.radius,"fov":self.camera.fov},"python":sys.version,"platform":platform.platform(),"truth_hash_final":self.scene.truth_hash(),"layout_hash":self.scene.layout_hash(),"appearance_hash":self.scene.appearance_hash(),"config_sha256":hashlib.sha256(config_text.encode()).hexdigest(),"observations_sha256":hashlib.sha256(observations_text.encode()).hexdigest(),"replay_sha256":hashlib.sha256(events_text.encode()).hexdigest()}
         (self.private_dir/"manifest.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n")
-        rss_raw=getattr(resource.getrusage(resource.RUSAGE_SELF),"ru_maxrss",None) if hasattr(resource,"getrusage") else None
+        rss_raw=getattr(resource.getrusage(resource.RUSAGE_SELF),"ru_maxrss",None) if resource is not None else None
         rss=(rss_raw*1024 if rss_raw is not None and sys.platform != "darwin" else (rss_raw if rss_raw is not None else None))
         summary=evaluate_run(self.scene,self.sensor,observations,predictions,sum(render_times),sum(perception_times),frame_metrics,sum(evaluator_times)) if evaluate else {}
         pipeline_seconds=sum(render_times)+sum(perception_times); summary.update({"latency_render_p50":statistics.median(render_times) if render_times else 0,"latency_render_p95":percentile(render_times,.95),"latency_perception_p50":statistics.median(perception_times) if perception_times else 0,"latency_perception_p95":percentile(perception_times,.95),"cpu_render_seconds":sum(cpu_render_times),"cpu_perception_seconds":sum(cpu_perception_times),"rss_max_bytes":rss,"rss_source":"resource.ru_maxrss; bytes on Linux, bytes on macOS","observation_bytes":sum(len(observation_json(o).encode()) for o in observations),"render_fps":frames/sum(render_times) if sum(render_times)>0 else 0,"pipeline_fps":frames/pipeline_seconds if pipeline_seconds>0 else 0})
