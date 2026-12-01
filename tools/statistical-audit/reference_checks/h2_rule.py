@@ -78,6 +78,87 @@ SCENARIO = {
 }
 
 
+class InputError(ValueError):
+    """A campaign record that cannot be contrasted without inventing data."""
+
+
+#: Every series a contracted decision needs.  A missing key is an error, not an
+#: empty list that silently makes a component pass or fail.
+REQUIRED_KEYS = ("p95_c", "p95_b", "p99_c", "rss_c", "rss_b",
+                 "capacity_c", "capacity_b", "cpu_c", "cpu_b")
+#: Series used as denominators: they must be strictly positive before any ratio.
+DENOMINATOR_KEYS = ("rss_b", "cpu_b")
+
+
+def validate_arm(arm: Dict[str, List[float]], minimum: int = 2) -> None:
+    """Refuse to contrast series that are not paired, finite and positive.
+
+    `zip()` truncates to the shorter series, so a campaign with 40 outcomes in one
+    arm and 41 in the other would be compared on 40 pairs without saying so.  This
+    check makes that a named error before any statistic is computed.  It does not
+    touch the margins or the rule: those are the hypothesis, not a parameter.
+    """
+    if not isinstance(arm, dict):
+        raise InputError(f"a campaign arm must be a mapping, got {type(arm).__name__}")
+    missing = [k for k in REQUIRED_KEYS if k not in arm]
+    if missing:
+        raise InputError(f"missing series: {', '.join(missing)}")
+    lengths = {}
+    for key in REQUIRED_KEYS:
+        values = arm[key]
+        if isinstance(values, (str, bytes)) or not hasattr(values, "__len__"):
+            raise InputError(f"{key}: expected a sequence of numbers")
+        if len(values) < minimum:
+            raise InputError(f"{key}: {len(values)} observation(s), at least {minimum} "
+                             f"are needed for a t contrast")
+        clean: List[float] = []
+        for i, value in enumerate(values):
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                raise InputError(f"{key}[{i}]: not a number ({value!r})") from None
+            if not math.isfinite(number):
+                raise InputError(f"{key}[{i}]: {number!r} is not finite")
+            clean.append(number)
+        if key in DENOMINATOR_KEYS and any(v <= 0.0 for v in clean):
+            raise InputError(f"{key}: ratios need strictly positive denominators; "
+                             f"got {min(clean)!r}")
+        lengths[key] = len(clean)
+    if len(set(lengths.values())) > 1:
+        detail = ", ".join(f"{k}={v}" for k, v in sorted(lengths.items()))
+        raise InputError(f"the series are not paired (different lengths: {detail})")
+    for key_c, key_b in (("seed_c", "seed_b"),):
+        if key_c in arm or key_b in arm:
+            if key_c not in arm or key_b not in arm:
+                raise InputError(f"{key_c} and {key_b} must be given together")
+            validate_seeds(arm[key_c], arm[key_b], lengths["p95_c"])
+
+
+def validate_seeds(seeds_c: Sequence[Any], seeds_b: Sequence[Any], expected: int) -> None:
+    """C and B must be paired by the same seed, once per seed.
+
+    A repeated seed means a replicate was counted twice; a seed that appears in C
+    and not in B (or the other way round) means the pairing is not the one the
+    campaign claims.
+    """
+    if len(seeds_c) != len(seeds_b) or len(seeds_c) != expected:
+        raise InputError(f"seeds do not cover the campaign: C={len(seeds_c)}, "
+                         f"B={len(seeds_b)}, outcomes={expected}")
+    if len(set(seeds_c)) != len(seeds_c):
+        raise InputError("duplicate seed in C: a replicate would be counted twice")
+    if len(set(seeds_b)) != len(seeds_b):
+        raise InputError("duplicate seed in B: a replicate would be counted twice")
+    if set(seeds_c) != set(seeds_b):
+        only_c = sorted(set(seeds_c) - set(seeds_b))[:5]
+        only_b = sorted(set(seeds_b) - set(seeds_c))[:5]
+        raise InputError(f"seeds are not aligned between C and B (only in C: {only_c}, "
+                         f"only in B: {only_b})")
+    misaligned = [i for i, (c, b) in enumerate(zip(seeds_c, seeds_b)) if c != b]
+    if misaligned:
+        raise InputError(f"C and B are not in the same seed order at positions "
+                         f"{misaligned[:5]}")
+
+
 def t_statistic(values: Sequence[float], margin: float) -> Tuple[float, int]:
     n = len(values)
     if n < 2:
@@ -107,6 +188,7 @@ def at_most(values: Sequence[float], margin: float, alpha: float) -> bool:
 
 def gates_pass(arm: Dict[str, List[float]], alpha: float = ALPHA) -> Tuple[bool, Dict[str, bool]]:
     """G1 and G2, each component tested one-sided at `alpha`."""
+    validate_arm(arm)
     checks = {
         "g1_p95": at_most(arm["p95_c"], GATE["p95_ms"], alpha),
         "g1_p99": at_most(arm["p99_c"], GATE["p99_ms"], alpha),
@@ -121,6 +203,7 @@ def gates_pass(arm: Dict[str, List[float]], alpha: float = ALPHA) -> Tuple[bool,
 
 def routes(arm: Dict[str, List[float]], alpha_route: float = ALPHA_ROUTE) -> Dict[str, bool]:
     """S1 and S2, each at `alpha_route` per component (IUT inside the route)."""
+    validate_arm(arm)
     cap = [c - b for c, b in zip(arm["capacity_c"], arm["capacity_b"])]
     cpu = [c / b - 1.0 for c, b in zip(arm["cpu_c"], arm["cpu_b"])]
     return {

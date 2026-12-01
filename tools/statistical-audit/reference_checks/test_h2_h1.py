@@ -170,5 +170,94 @@ class TailImplementation(unittest.TestCase):
         self.assertAlmostEqual(crit_b, 2.0211, places=3)
 
 
+class H2InputValidation(unittest.TestCase):
+    """A campaign record that cannot be contrasted is refused, never zipped short."""
+
+    @staticmethod
+    def arm(n=6, **overrides):
+        base = {
+            "capacity_c": [110.0 + i for i in range(n)],
+            "capacity_b": [100.0] * n,
+            "cpu_c": [100.0] * n,
+            "cpu_b": [100.0] * n,
+            "p95_c": [100.0] * n,
+            "p95_b": [95.0] * n,
+            "p99_c": [200.0] * n,
+            "rss_c": [600.0] * n,
+            "rss_b": [600.0] * n,
+        }
+        base.update(overrides)
+        return base
+
+    def test_a_valid_arm_is_accepted(self):
+        h2.validate_arm(self.arm())
+        self.assertIn("reject", h2.decide(self.arm()))
+
+    def test_series_of_different_lengths_are_refused(self):
+        arm = self.arm()
+        arm["cpu_b"] = arm["cpu_b"][:-1]
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.gates_pass(arm)
+        self.assertIn("paired", str(ctx.exception))
+
+    def test_a_missing_series_is_named(self):
+        arm = self.arm()
+        del arm["rss_b"]
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.routes(arm)
+        self.assertIn("rss_b", str(ctx.exception))
+
+    def test_a_single_observation_cannot_be_contrasted(self):
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.validate_arm(self.arm(n=1))
+        self.assertIn("at least 2", str(ctx.exception))
+
+    def test_nan_and_infinite_values_are_refused(self):
+        for bad in (float("nan"), float("inf")):
+            arm = self.arm()
+            arm["p95_c"] = [bad] + arm["p95_c"][1:]
+            with self.assertRaises(h2.InputError) as ctx:
+                h2.gates_pass(arm)
+            self.assertIn("finite", str(ctx.exception))
+
+    def test_a_zero_denominator_is_refused_instead_of_dividing(self):
+        arm = self.arm()
+        arm["cpu_b"] = [0.0] + arm["cpu_b"][1:]
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.routes(arm)
+        self.assertIn("positive denominators", str(ctx.exception))
+
+    def test_seeds_must_be_unique(self):
+        arm = self.arm(n=3)
+        arm.update({"seed_c": [1, 2, 2], "seed_b": [1, 2, 2]})
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.validate_arm(arm)
+        self.assertIn("duplicate seed", str(ctx.exception))
+
+    def test_seeds_must_cover_both_arms(self):
+        arm = self.arm(n=3)
+        arm.update({"seed_c": [1, 2, 3], "seed_b": [1, 2]})
+        with self.assertRaises(h2.InputError):
+            h2.validate_arm(arm)
+
+    def test_seeds_must_be_aligned_not_only_equal_as_sets(self):
+        arm = self.arm(n=3)
+        arm.update({"seed_c": [1, 2, 3], "seed_b": [2, 1, 3]})
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.validate_arm(arm)
+        self.assertIn("same seed order", str(ctx.exception))
+
+    def test_a_seed_in_only_one_arm_is_refused(self):
+        arm = self.arm(n=3)
+        arm.update({"seed_c": [1, 2, 3], "seed_b": [1, 2, 4]})
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.validate_arm(arm)
+        self.assertIn("not aligned", str(ctx.exception))
+
+    def test_the_rule_and_its_margins_are_not_changed_by_validation(self):
+        self.assertEqual(h2.GATE["p95_ms"], 120.0)
+        self.assertEqual(h2.ALPHA_ROUTE, h2.ALPHA / 2.0)
+
+
 if __name__ == "__main__":
     unittest.main()
