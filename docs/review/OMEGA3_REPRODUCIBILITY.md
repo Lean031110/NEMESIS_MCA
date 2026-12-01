@@ -24,7 +24,7 @@ GitHub Actions en un laboratorio de medición:
 | Control documental | `check_documents.py --coverage-out` publica qué secciones y cifras están verificadas y cuáles quedan fuera con su razón |
 | Laboratorio de medición | `collect_metrics.py` (`metrics.json`, `metrics.csv`, `environment.json`, `time.txt`, resumen de paso) y un workflow de benchmark `workflow_dispatch` con calentamiento, 5 repeticiones y jobs x64/ARM64 separados |
 | Registro regenerado | `script_sha256 = 7f1fb68a…`, `results_body_sha256 = 98cdec2c…`, fichero `61fe6fa2…`, **1 470 celdas** en **31 bloques** |
-| Suites | **207 pruebas internas** (69 estadísticas, 63 del comparador, 39 del manifiesto, 11 del verificador documental, 25 del recolector), **60 de referencia** (25 + 18 de H2/procedimientos + 17 de fusión de shards), **24 comprobaciones: 22 superadas, 0 fallidas, 2 pendientes** (`REF-H2-POWER`, `REF-DIST-CR`), **4 de conformidad**, **51 de instrumentación Android** |
+| Suites | **207 pruebas internas** (69 estadísticas, 63 del comparador, 39 del manifiesto, 11 del verificador documental, 25 del recolector), **71 de referencia** (25 + 18 de H2/procedimientos + 17 de fusión de shards + 11 de validación de entradas de H2), **24 comprobaciones: 22 superadas, 0 fallidas, 2 pendientes** (`REF-H2-POWER`, `REF-DIST-CR`), **4 de conformidad**, **98 de instrumentación Android** (analizadores + captura + integración de extremo a extremo) |
 
 Las cifras de esta segunda ronda son las vigentes en los apartados D, E, F, J y K; las de la primera
 ronda se conservan donde se identifican como históricas.
@@ -173,7 +173,7 @@ ejecución anterior se usó para afirmar nada sobre este código.
 
 Pasos en verde en **cada** job de reproducción: `Rebuild results from scratch` (motor completo, desde
 cero), `Unit tests, comparator and manifest suites` (207 pruebas), `Independent reference checks`
-(60 pruebas, 24 comprobaciones), `Documents against the fresh JSON` (31 filas / 68 valores),
+(71 pruebas, 24 comprobaciones), `Documents against the fresh JSON` (31 filas / 68 valores),
 `Manifest of the fresh run`, `Verify manifest hashes and parameters` (9/9) y `Compare with the version
 recorded in Git` —este último es el que ahora **también** exige procedencia idéntica—. En el job
 `compare`: `Compare the two independent runs`, es decir, los dos runners con `compare_runs.py` y la

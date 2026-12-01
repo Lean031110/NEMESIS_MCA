@@ -165,3 +165,22 @@ fijos y el merge exige `--expected-shards 8`.
 Nada de esto declara validado el sistema: valida **aritmética de procedimientos** bajo modelos
 declarados. La distancia entre un modelo declarado y el sistema real es exactamente lo que `REF-DIST-CR`
 y `REF-H2-POWER` siguen midiendo como pendiente.
+
+## 9. Entradas de H2: lo que ahora se rechaza antes de contrastar
+
+`h2_rule.validate_arm` comprueba, antes de cualquier estadístico, que las series estén emparejadas
+(misma longitud, ≥ 2 observaciones), que todos los valores sean finitos, que los denominadores de razón
+(`rss_b`, `cpu_b`) sean estrictamente positivos y, cuando el registro incluye semillas, que C y B tengan
+las mismas semillas, sin duplicados y en el mismo orden. El motivo es concreto: `zip()` trunca a la serie
+más corta, de modo que un desajuste de una observación entraba como una campaña más pequeña sin decirlo.
+Ningún margen ni la regla `G1 ∧ G2 ∧ (S1 ∨ S2)` cambian: validar la entrada no es reinterpretar la
+hipótesis. Las 11 pruebas de `H2InputValidation` cubren longitudes incompatibles, series ausentes, una
+sola observación, `NaN`, `inf`, denominador cero, semillas duplicadas, incompletas y desalineadas.
+
+## 10. Alcance de Fieller (sin cambio de decisión)
+
+Fieller **no** es necesario para el estimando primario de H1: D-23 fija `E[CR]` (media de razones
+individuales) y ese contraste no lo requiere. Solo sería pertinente para el estimando **secundario** de
+razón de medias, que no decide y cuyo intervalo (Fieller, delta o bootstrap) tendría que declarar su
+condición de no acotación. No se implementa aquí y no se amplía su alcance sin una decisión del
+propietario.

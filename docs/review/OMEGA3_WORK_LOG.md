@@ -388,9 +388,78 @@ discrepancias documentales, 0 fallos de manifiesto, 51 de instrumentación OK.
 | Rama | `fix/omega3-statistical-audit`, punta **`55beedf`** tras este registro |
 | PR #8 | abierto y **en borrador**; base `audit/design-corrections-01` @ `4f0a9c9b`; sin fusionar |
 | Commits de esta fase | `555a289` (Android), `aaafb73` (H2 / Alternativa B / traza), `55beedf` (documentos y CI) |
-| Suites locales | 207 internas · 60 de referencia · 24 comprobaciones (22/0/2) · 4 de conformidad · 51 de instrumentación |
+| Suites locales | 207 internas · 71 de referencia · 24 comprobaciones (22/0/2) · 4 de conformidad · 98 de instrumentación |
 | Datos reales | **no existen**; `REF-DIST-CR` y `REF-H2-POWER` siguen pendientes |
 | Licencia | sigue sin `LICENSE` en la raíz; no se elige ni se incorpora |
 
 Esta tabla sustituye a la captura de §5. Los enlaces de Actions de esta fase se registran en el comentario
 del PR #8, no aquí, para no generar una ejecución nueva por cada enlace añadido.
+
+---
+
+## 11. OMEGA-3.1 — validación de extremo a extremo de la medición Android
+
+**Por qué.** La revisión del propietario de `def3e2f` encontró que el laboratorio Android no medía lo que
+afirmaba medir. `capture.py` escribía `work_start_mono`/`work_end_mono` y `analyze.py` buscaba
+`work_start_boot_ns`/`work_end_boot_ns`: la ventana era siempre `None`, `query_trace` analizaba la energía
+de **toda** la traza y el resultado se publicaba como energía de la carga. Además, las muestras previa,
+periódicas y final iban al mismo flujo sin fase, las latencias no se filtraban por proceso ni por ventana,
+el denominador de la energía por operación excluía las categorías con menos de 100 observaciones, y el
+cierre de Perfetto se daba por bueno con enviar `kill -INT`.
+
+**Defectos y gravedad.**
+
+| # | Defecto | Gravedad | Estado |
+|---|---|---|---|
+| 1 | La ventana de energía no existía: se publicaba la energía de la traza completa como energía de la carga | **crítico (evidencia falsa)** | corregido |
+| 2 | Muestras `baseline`, `workload` y `post` mezcladas en máximos, medianas y deltas | **alto** | corregido |
+| 3 | Latencias sin filtrar por ventana ni por proceso; categorías de otra app podían entrar | **alto** | corregido |
+| 4 | `energy_per_operation` dividía solo por las categorías con percentiles | **alto (sesgo)** | corregido |
+| 5 | CPU del proceso restaba el primer y el último tick sin comprobar el pid | **alto** | corregido |
+| 6 | `kill -INT` sin confirmar la salida del grabador; se extraía un archivo que podía seguir creciendo | **alto** | corregido |
+| 7 | Una carga que no arrancaba dejaba un `perfetto` huérfano | medio | corregido |
+| 8 | Un proceso remoto podía sobrevivir al final del `adb` local y darse por terminado | medio | corregido |
+| 9 | `h2_rule` usaba `zip()` sin validar longitudes, finitud ni denominadores | **alto (podía truncar en silencio)** | corregido |
+| 10 | La tabla de verificación de §10 citaba `55beedf` como punta con el PR en `def3e2f` | bajo (registro) | corregido |
+
+**Correcciones, por archivo.**
+
+- `capture.py`: pares de reloj `(host_mono, boot_ns)` leídos de `/proc/uptime` con el tiempo de host en el
+  punto medio; ajuste por mínimos cuadrados con `slope`, `drift_ppm` y residuo máximo; la ventana se
+  publica solo si el ajuste es fiable (residuo ≤ 250 ms, deriva ≤ 20 000 ppm). Fases en cada muestra y
+  recuentos separados en `run.json` (`samples`, `samples_total`, `samples_baseline`, `samples_post`).
+  Rechazo de cargas con menos de dos muestras `workload`. Cierre estricto de Perfetto (salida del pid,
+  tamaño estable, extracción y comprobación de truncamiento, escalada a `kill -9` y error explícito) y
+  limpieza del grabador si la carga no arranca. Comprobación del proceso remoto con `pidof` y
+  `am force-stop`. `pids` completos por muestra (no solo el primero).
+- `analyze.py`: `window_from_run` devuelve `None` sin ajuste fiable y `window_reason` lo explica;
+  `query_trace` **no** calcula energía sin ventana y rechaza una ventana fuera de los límites de la traza;
+  `filter_operation_events` atribuye por pid y exige el slice completo dentro de la ventana; dos recuentos
+  de operaciones (`total_operations`, `operations_with_percentiles`) con denominador independiente del
+  umbral; `process_cpu_metrics` declara no disponible si el pid cambia, hay varios procesos, el contador
+  no se lee o retrocede; `metrics_from_samples` usa solo muestras `workload` y publica `sampling` con los
+  recuentos por fase; `run_analysis` es la ruta única, con consulta de traza inyectable.
+- `h2_rule.py`: `validate_arm`/`validate_seeds` antes de cualquier contraste (longitudes emparejadas,
+  ≥ 2 observaciones, valores finitos, denominadores positivos, semillas únicas, completas y en el mismo
+  orden), con `InputError` nombrado; márgenes y regla intactos.
+- `test_analyze.py`, `test_capture.py`, `test_integration.py`: **98 pruebas** (antes 51), con integración
+  `capture → artefactos → analyze → metrics.json` sobre 14 escenarios y una regresión por defecto de la
+  tabla anterior. `test_h2_h1.py`: **11 pruebas** nuevas de validación de entradas.
+
+**Pruebas ejecutadas (todas locales, sin teléfono).**
+
+| Suite | Resultado |
+|---|---|
+| `python -m unittest discover -s tools/device_measure` | **98 pruebas, OK** |
+| `python -m unittest discover -s reference_checks` | **71 pruebas, OK** |
+| `reference_checks/checks.py` | 24 comprobaciones: 22 superadas, 0 fallidas, 2 pendientes |
+| `reference_checks/conformance.py` | 4 OK, 0 fallidas |
+| `check_documents.py` | 0 discrepancias |
+| `verify_manifest.py` | 0 fallos |
+| `tests/` | 207 pruebas, OK |
+
+**Lo que esta corrección no hace.** No mide ningún teléfono: no hay dispositivo ni implementación
+experimental autorizada. Que las 98 pruebas pasen demuestra que el instrumento calcula lo que dice
+calcular y que los defectos tienen regresión, no que exista una medición. `REF-DIST-CR` y `REF-H2-POWER`
+siguen bloqueados por datos inexistentes, y la energía de los raíles ODPM es la de los subsistemas
+instrumentados, no la del proceso.
