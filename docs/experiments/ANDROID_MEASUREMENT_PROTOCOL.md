@@ -19,8 +19,8 @@ laboratorios comparten el formato de salida (`metrics.json` con procedencia) y n
 | Magnitud | Instrumento | Unidad | Nota de honestidad |
 |---|---|---|---|
 | RAM residente (RSS) y PSS | `dumpsys meminfo <pkg>` muestreado; columnas `TOTAL PSS` / `TOTAL RSS` | kB | PSS es la cifra comparable entre procesos; RSS cuenta páginas compartidas varias veces |
-| CPU por núcleo | `/proc/stat` en dos lecturas + `cpufreq/scaling_cur_freq` | ticks, kHz | Un contenedor o un `cpuset` puede limitar los núcleos visibles: se registra `nproc` real |
-| Latencia p50 / p95 / p99 | marcas propias en Perfetto (`atrace`/`trace_marker`) alrededor de cada operación | ns | Solo se agregan operaciones del **mismo tipo**; mezclar arranque con decisión no es una latencia |
+| CPU por núcleo | `/proc/stat` en dos lecturas + frecuencias de la traza (`cpufreq`) | ticks, kHz | Se lee `CLK_TCK` del dispositivo (`getconf CLK_TCK`); sin él no se publica utilización. La línea agregada `cpu` **no** se suma a `cpu0`, `cpu1`… |
+| Latencia p50 / p95 / p99 | slices de Perfetto llamadas `task:<tipo>` (`startup`, `inference`, `decision`, `consolidation`), una por operación | ns | Solo se agregan operaciones del **mismo tipo**; mezclar arranque con decisión no es una latencia. Sin marcadores no hay percentiles, y con menos de 100 operaciones por tipo tampoco |
 | Tiempo de arranque | marca del primer `onCreate`/primer frame útil hasta el primer resultado | ms | Se declara **qué** se considera arranque terminado, siempre el mismo criterio |
 | Tiempo por tarea | marcas `task_begin`/`task_end` alrededor de cada tarea del banco | ms | Se reporta por tarea y por percentil; no se promedia entre tareas distintas |
 | Rendimiento sostenido y throttling | serie temporal de latencia por ronda durante ≥ 20 min + `thermal_zone` + frecuencia efectiva | % de la primera ronda, °C, kHz | Se declara la ronda de referencia; sin ella «throttling» es una impresión |
@@ -82,13 +82,28 @@ python tools/device_measure/capture.py \
 
 El capturador hace, en este orden y sin intervención manual:
 
-1. **Calentamiento** declarado (una ejecución completa del banco, descartada).
-2. Instantánea inicial: identidad, térmicas, `/proc/stat`, `meminfo`.
-3. Traza de Perfetto con `config.pbtx` (sched, frecuencia de CPU, `atrace`, `android.power` con raíles y
-   contadores de batería, `trace_marker`).
-4. Lanzamiento del banco con marcas `atrace` de inicio y fin por tarea, y muestreo de `meminfo`,
-   térmicas y `/proc/stat` cada segundo.
-5. Al terminar: se detiene la traza, se extrae, se calcula `metrics.json` y se escribe un resumen.
+1. **Identidad y capacidades**: modelo, SoC, build, `nproc`, `CLK_TCK` del dispositivo, governor, térmicas
+   iniciales, y si existe `power.stats` (ODPM).
+2. **Instantánea inicial** (antes de la carga): `meminfo`, térmicas, `/proc/stat`.
+3. **Calentamiento** opcional (`--warmup`): una ejecución completa del banco, descartada, cuyo tiempo se
+   registra. Si no se pide, `run.json` dice `warmup: false`; no se afirma que se calentó.
+4. **Traza de Perfetto** con `config.pbtx` (sched, frecuencia de CPU, `atrace`, `android.power` con raíles
+   y contadores de batería, `trace_marker`). El capturador exige que no haya otro `perfetto` en marcha y
+   guarda el **pid del que arranca**: lo detiene con `kill -INT <pid>`, nunca con un `pkill` general.
+5. **Carga en segundo plano**: el banco se lanza sin bloquear y las muestras (`meminfo`, térmicas,
+   `/proc/stat`, ticks del proceso) se toman **mientras corre**, no después. Las duraciones se miden con
+   reloj monotónico; se guardan además las referencias de pared para alinear con la traza.
+6. **Cierre**: se registra el fin, se detiene la traza, se espera a que el archivo deje de crecer, se
+   extrae y se comprueba que no esté vacío ni truncado. Después se derivan `metrics.json` y el resumen.
+
+**Semántica de `--duration`.** Es la **duración máxima** de la carga. Si el banco termina antes, la
+captura termina con él y no se toman muestras de un periodo inactivo. Si se alcanza el límite, la carga se
+interrumpe, `run.json` registra `timeout: true` y la medida queda **rechazada** (§6). Un código de salida
+distinto de cero también rechaza la medida, y el motivo se escribe en `run.json`.
+
+**Qué falla en voz alta.** Un `dumpsys` vacío no es un cero: la muestra no lleva `pss_kb`. Un
+`adb` que falla no se ignora. Una traza vacía o truncada aborta la captura con un error. Nada se
+sustituye por `|| true`.
 
 **Una medida = un directorio.** Nada se sobrescribe y nada se resume «a mano» en Markdown.
 
@@ -130,9 +145,17 @@ completa; un `p95` que crece un 60 % en la ronda 12 es el resultado, no un valor
 escenario lo permite, midiendo el delta de contadores de batería. Se publica el porcentaje consumido, la
 duración proyectada y el estado inicial. No se extrapola a «días de uso real».
 
-**Energía por operación.** Solo con ODPM: se integra la energía de los raíles relevantes en la ventana de
-la tarea y se divide por el número de operaciones, declarando qué raíles se sumaron y cuáles se
-excluyeron. Sin ODPM no hay cifra; hay una razón escrita.
+**Energía por operación.** Solo con ODPM: se usan los contadores acumulados por raíl del módulo
+`android.power_rails` (`ts`, `dur`, `energy_since_boot`, `energy_since_boot_at_end`) y se suman **solo
+los intervalos que caen dentro de la ventana de la carga**, prorrateando la parte solapada. Restar el
+mínimo y el máximo de toda la traza mediría el consumo de la grabación, no el del banco. Se declaran los
+raíles incluidos, los excluidos y la ventana efectiva. Sin ODPM no hay cifra; hay una razón escrita.
+
+**CPU: dos alcances que no se mezclan.** `cpu_device` es el dispositivo completo, por núcleo, con la
+ventana entre la primera y la última lectura. `cpu_process` son los ticks `utime+stime` del proceso del
+paquete (`/proc/<pid>/stat`), y es la única cifra atribuible a la aplicación. Si el proceso desaparece o
+no se observó, `cpu_process` queda `available: false` con su motivo; no se etiqueta la CPU del
+dispositivo como CPU del proceso.
 
 ## 6. Criterios de aceptación de una medida
 
@@ -143,12 +166,29 @@ Una medida se **acepta** si y solo si:
 3. Cada cifra de `metrics.json` tiene método, ventana y fuente; las no medibles llevan `available: false`
    y su razón.
 4. El estado térmico inicial está dentro de ± 2 °C del declarado y la temperatura ambiente está medida.
+4b. `CLK_TCK` se leyó del dispositivo y las muestras cubren la ventana de la carga (`sample_span_s` no
+   supera `work_s` por más de un intervalo).
 5. El número de operaciones por celda es ≥ 100 para percentiles (p99 con menos de 100 no se publica).
 6. La medida se repite cinco veces (rendimiento) o cubre la duración declarada (batería, sostenido).
 
 Se **rechaza** y se repite si: el dispositivo se suspendió, hubo llamada o notificación, la temperatura
-inicial se desvió más de 2 °C, el banco falló en alguna tarea, o la traza se truncó. Un rechazo se
-registra; no se borra.
+inicial se desvió más de 2 °C, el banco falló en alguna tarea, se alcanzó el límite de duración
+(`timeout: true`), la traza se truncó o el propio `run.json` trae `rejected`. Un rechazo se registra; no
+se borra.
+
+## 6.1 Pruebas de la instrumentación (sin teléfono)
+
+`python -m unittest discover -s tools/device_measure -t tools/device_measure -p "test_*.py"` ejecuta
+las pruebas de los analizadores (funciones puras sobre texto de `adb`) y las de **flujo completo** con un
+transporte y un proceso simulados: carga corta, carga que supera el intervalo, tiempo agotado, salida
+distinta de cero, proceso que desaparece, `dumpsys` sin PSS, PSS sin RSS, ausencia de ODPM, varios
+raíles, contador que retrocede, traza vacía, traza truncada, menos y más de 100 operaciones, tipos de
+operación distintos, energía medida igual a cero, ausencia de marcadores y lecturas de CPU con la línea
+agregada y las individuales.
+
+Estas pruebas corren en CI (workflows `statistical-audit-fast` y `-full`) y **no** miden ningún teléfono:
+que pasen no demuestra que exista una medición real. La medición real sigue pendiente de un dispositivo
+con una implementación experimental autorizada.
 
 ## 7. Seguridad
 
