@@ -99,3 +99,10 @@ The initial research documents 1–7 remain useful background. New direction and
 - docs/research/ — literature and source register.
 
 The implementation structure will be created only after the design is reviewed and the owner explicitly authorizes implementation.
+
+
+## Laboratorio visual independiente
+
+La rama de investigación `research/patio-vision-lab` contiene [NÉMESIS Visual Research Lab — Patio](labs/patio-vision/). Es un laboratorio CPU-first, local y sin dependencias externas obligatorias para estudiar percepción visual antes de integrar cualquier módulo cognitivo. Su especificación está en [Patio-Lab 0](docs/world/PATIO_LAB_0_SPEC.md), el contrato en [VISUAL_PERCEPTION_CONTRACT.md](docs/design/VISUAL_PERCEPTION_CONTRACT.md) y el protocolo en [PATIO_VISION_LAB_PROTOCOL.md](docs/experiments/PATIO_VISION_LAB_PROTOCOL.md).
+
+El primer smoke test sólo verifica determinismo, separación básica entre observación y ground truth, y replay reproducible. No constituye validación de visión ni autoriza el núcleo cognitivo.

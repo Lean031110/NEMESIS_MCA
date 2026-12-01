@@ -92,3 +92,17 @@ Define hardware profiles, memory hierarchy, mandatory metrics, GitHub Actions us
 - Do not create workflows or external compute resources without owner approval.
 - Do not mark a hypothesis as validated without experimental evidence.
 - Every module needs an acceptance gate; a successful demo alone is not a gate.
+
+
+## Entregables de la misión Patio Vision Lab
+
+Estos artefactos amplían los entregables de diseño sin sustituirlos:
+
+- `../docs/world/PATIO_LAB_0_SPEC.md` — especificación del microentorno.
+- `../docs/vision/VISUAL_PERCEPTION_RESEARCH.md` — comparación de familias de visión y fuentes.
+- `../docs/design/VISUAL_PERCEPTION_CONTRACT.md` — contrato de observación.
+- `../docs/experiments/PATIO_VISION_LAB_PROTOCOL.md` — protocolo, hipótesis y métricas.
+- `../docs/experiments/PATIO_VISION_INITIAL_RESULTS.md` — smoke test real y limitaciones.
+- `../labs/patio-vision/` — laboratorio modular CPU-first, separado del producto.
+
+La implementación fue autorizada para este laboratorio aislado por el prompt de misión del propietario. No implementa el núcleo cognitivo ni modifica la integración secuencial de módulos.

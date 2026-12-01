@@ -89,3 +89,26 @@ Use this format:
 - **Evidence and sources:** Official GitHub Actions billing documentation and Hugging Face Spaces/ZeroGPU documentation, recorded in docs/experiments/COMPUTE_AND_FREE_CI_POLICY.md and docs/research/SOURCE_REGISTER.md.
 - **Consequences and risks:** Remote CI cannot replace long-running local profiling or energy measurement. Free service policies and quotas can change.
 - **Owner approval:** Approved.
+
+
+### DEC-008 — Patio-Lab 0 como laboratorio independiente y reusable
+
+- **Status:** Accepted for the research branch; owner review pending for integration.
+- **Date:** 2026-12-01
+- **Context:** La investigación requiere un entorno visual pequeño, reproducible y separado del núcleo cognitivo y del producto.
+- **Decision:** Crear `labs/patio-vision/` como laboratorio CPU-first, sin dependencias externas obligatorias, con estado verdadero, renderer, sensor, evaluador, replay y métricas separados. El primer mundo será una habitación conectada a un patio con un agente y cinco familias de objetos.
+- **Alternatives considered:** Godot como dependencia inmediata; un simulador urbano; una implementación centrada en un modelo aprendido.
+- **Evidence and sources:** `docs/vision/VISUAL_PERCEPTION_RESEARCH.md`, `docs/world/PATIO_LAB_0_SPEC.md` y `docs/experiments/PATIO_VISION_LAB_PROTOCOL.md`.
+- **Consequences and risks:** El raster PPM y el baseline clásico son deliberadamente modestos; todavía no prueban reconocimiento semántico ni eficiencia frente a redes. La estructura permite sustituir renderer y algoritmos sin rehacer el mundo.
+- **Owner approval:** El prompt de misión autoriza expresamente el laboratorio independiente; integración con módulos cognitivos sigue prohibida.
+
+### DEC-009 — Baseline determinista antes de modelos aprendidos
+
+- **Status:** Accepted provisionally; experimental alternatives remain open.
+- **Date:** 2026-12-01
+- **Context:** La comparación científica encontró que las cifras externas de CNN, Transformers y object-centric no son transferibles automáticamente a pixel-art CPU-first.
+- **Decision:** Empezar por reglas de escena, raster local, observación filtrada y métricas/replay; evaluar después MobileNetV3-Small, híbridos, slots y autosupervisión sólo si existe una carencia concreta y bajo el mismo presupuesto.
+- **Alternatives considered:** Adoptar Transformer o Slot Attention como arquitectura inicial por novedad o semejanza biológica.
+- **Evidence and sources:** `docs/vision/VISUAL_PERCEPTION_RESEARCH.md` y `.research/`.
+- **Consequences and risks:** El baseline puede tener poca capacidad semántica, pero permite atribuir fallos y auditar fugas. Ninguna hipótesis se considera validada por el smoke test.
+- **Owner approval:** Pending.
