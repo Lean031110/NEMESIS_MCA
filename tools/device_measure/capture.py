@@ -69,6 +69,9 @@ MAX_CLOCK_RESIDUAL_MS = 250.0
 #: A host clock running away from the device clock by more than this is not a
 #: clock pair worth extrapolating (it is not drift, it is a broken reading).
 MAX_CLOCK_DRIFT_PPM = 20000.0
+#: `/proc/uptime` reports hundredths of a second, so a device reading is only
+#: known to within this many milliseconds however precise the fit is.
+UPTIME_QUANTUM_MS = 10.0
 
 
 class Transport:
@@ -286,6 +289,98 @@ def boot_time_at(clock_fit: Dict[str, Any], host_mono: float) -> Optional[int]:
     return int(round(clock_fit["intercept_ns"] + clock_fit["slope"] * host_mono * 1e9))
 
 
+def measurement_window(clock_fit: Dict[str, Any], start_mono: Optional[float],
+                       end_mono: Optional[float], boot_start_read: Optional[int],
+                       boot_end_read: Optional[int]) -> Dict[str, Any]:
+    """The interval the run measured, declared as an instrument envelope.
+
+    Four ways of delimiting the load were considered (protocol §3.2):
+
+    1. **Markers written by the load** (`atrace` / `trace_marker`, e.g. a
+       `measure:start` / `measure:end` slice).  Tightest possible bounds -- the
+       kernel timestamps the write in the same clock Perfetto uses -- but they
+       require the experimental workload to emit them, and a marker write is
+       asynchronous with respect to the work it brackets (Perfetto documents
+       ATrace as multiplexed in the ftrace buffer, with no global ordering
+       guarantee), so the bound is exact only to the extent that the workload
+       writes it at the right instant.
+    2. **Instrumented start/end events** of the harness (`am instrument` runner
+       callbacks).  Same clock, but they bracket the runner, not the app, and they
+       still need an implementation that does not exist.
+    3. **Synchronising with the Perfetto clock** through `clock_snapshot`.  This
+       is what the `(host_mono, boot_ns)` fit already does, and it is the only one
+       available without touching the workload; its error is the published
+       residual.
+    4. **An explicit envelope**: open the window before the local `adb` process is
+       created and close it after its exit is observed.  It necessarily contains
+       the load, so it can over-count but never silently drops part of it.
+
+    Option 4 is what this capturer can do today, mapped through option 3, so the
+    endpoints are host instants (`start_mono`, `end_mono`) -- not the `/proc/uptime`
+    reads, which are taken an `adb` round trip later and would therefore cut the
+    beginning of the load off.  The record says what the window includes and the
+    worst-case uncertainty of the mapping; nothing here claims the application's
+    exact execution time.
+    """
+    mapped_start = (boot_time_at(clock_fit, start_mono)
+                    if start_mono is not None else None)
+    mapped_end = (boot_time_at(clock_fit, end_mono) if end_mono is not None else None)
+    uncertainty: Optional[float] = None
+    if clock_fit.get("reliable"):
+        uncertainty = round((clock_fit.get("max_residual_ms") or 0.0)
+                            + (clock_fit.get("max_host_latency_ms") or 0.0) / 2.0
+                            + UPTIME_QUANTUM_MS, 3)
+    return {
+        "source": "instrument_envelope",
+        "definition": ("from the creation of the local adb workload process to the "
+                       "observation of its exit, both mapped to device boot time with "
+                       "the clock fit; conservative: it contains the load and part of "
+                       "the harness"),
+        "start_boot_ns": mapped_start,
+        "end_boot_ns": mapped_end,
+        "start_host_mono": start_mono,
+        "end_host_mono": end_mono,
+        "start_boot_read_ns": boot_start_read,
+        "end_boot_read_ns": boot_end_read,
+        "uncertainty_ms": uncertainty,
+        "uncertainty_terms": {
+            "clock_fit_max_residual_ms": clock_fit.get("max_residual_ms"),
+            "half_max_clock_pair_latency_ms": (
+                (clock_fit.get("max_host_latency_ms") or 0.0) / 2.0
+                if clock_fit.get("max_host_latency_ms") is not None else None),
+            "uptime_quantum_ms": UPTIME_QUANTUM_MS,
+        },
+        "includes": ["adb launch latency up to the device command",
+                     "local exit observation latency"],
+        "excludes": [],
+        "not_claimed": ("this is not the application's execution time: tighter "
+                        "bounds need trace markers emitted by the instrumented "
+                        "workload, which does not exist"),
+    }
+
+
+class _Steps:
+    """Teardown that attempts every step, even when an earlier one failed.
+
+    The previous flow ran the post sample, the clock pairs, the fit and the trace
+    stop in one `finally` block, so a failure in the first of them skipped the
+    last and left a recorder running.  Each step here is independent, its failure
+    is recorded with its label, and the original exception is never lost: it is
+    re-raised chained to the cleanup report (or unchanged when it is not an
+    `Exception`, e.g. an interrupt).
+    """
+
+    def __init__(self) -> None:
+        self.errors: List[str] = []
+
+    def run(self, label: str, fn, *args: Any, **kwargs: Any) -> Tuple[bool, Any]:
+        try:
+            return True, fn(*args, **kwargs)
+        except Exception as exc:  # recorded, never swallowed
+            self.errors.append(f"{label}: {exc}")
+            return False, None
+
+
 # ---------------------------------------------------------------------------
 # trace lifecycle: the capturer controls the recorder it started, and only that one
 # ---------------------------------------------------------------------------
@@ -432,12 +527,15 @@ def abort_trace(transport: "Transport", started: Optional[Dict[str, Any]]) -> Op
 # remote workload lifecycle
 # ---------------------------------------------------------------------------
 
-def remote_process_alive(shell, package: str) -> Optional[bool]:
-    """Whether `package` still has a process on the device, or None if unknown."""
-    try:
-        raw = shell(f"pidof {package}", check=False).strip()
-    except Exception:  # pragma: no cover - transport failure
-        return None
+def remote_process_alive(shell, package: str) -> bool:
+    """Whether `package` still has a process on the device.
+
+    A transport failure is **not** caught here: "the device did not answer" and
+    "the package is gone" are different states, and reporting the first as the
+    second is how an orphaned workload is left running.  The caller records the
+    exception as a cleanup failure.
+    """
+    raw = shell(f"pidof {package}", check=False).strip()
     return bool(raw.split())
 
 
@@ -551,6 +649,7 @@ def capture(args: argparse.Namespace, transport: Optional[Transport] = None,
     if transport is None:
         transport = Transport(args.serial)
     shell = transport.shell
+    steps = _Steps()
 
     identity = device_identity(shell)
     with open(os.path.join(out_dir, "device.json"), "w", encoding="utf-8") as fh:
@@ -568,95 +667,143 @@ def capture(args: argparse.Namespace, transport: Optional[Transport] = None,
         transport.shell(args.workload)
         warmup_s = clock() - t0
 
-    started = start_trace(transport, DEFAULT_CONFIG)
-    samples: List[Dict[str, Any]] = []
-    timed_out = False
-    start_mono = end_mono = clock()
-    start_wall = end_wall = time.time()
-    boot_start = boot_end = None
-    clock_fit: Dict[str, Any] = {"reliable": False, "reason": "not fitted"}
-    remote: Optional[subprocess.Popen] = None
-    aborted = False
+    st: Dict[str, Any] = {
+        "started": None, "remote": None, "samples": [], "timed_out": False,
+        "start_mono": None, "end_mono": None,
+        "start_wall": None, "end_wall": None,
+        "boot_start_read": None, "boot_end_read": None, "post": None,
+        "sync": [], "clock_fit": {"reliable": False, "reason": "not fitted"},
+        "trace": {"bytes": 0}, "abort_reason": None, "remote_state": {},
+    }
+    primary: Optional[BaseException] = None
+
+    def _teardown() -> None:
+        """Release everything this capture started, whatever else failed."""
+        remote = st["remote"]
+        if remote is not None and remote.poll() is None:
+            steps.run("terminating the local workload process", _terminate, remote)
+        st["end_mono"], st["end_wall"] = clock(), time.time()
+        _ok, st["post"] = steps.run("taking the post sample", sample_once, shell,
+                                    args.package, clock, POST)
+        for _ in range(2):
+            _ok, point = steps.run("reading a (host, device) clock pair", clock_point,
+                                   shell, clock)
+            if point:
+                st["sync"].append(point)
+        st["clock_fit"] = fit_clock([*sync_before, *st["sync"]])
+        if not st["sync"]:
+            # A fit on pre-load pairs alone extrapolates over the load without
+            # ever checking it across that span; that is not a reliable mapping.
+            st["clock_fit"].update({
+                "reliable": False,
+                "reason": ("no clock pair was read after the load: the mapping is "
+                           "not checked across the interval it would describe")})
+        _ok, st["boot_end_read"] = steps.run(
+            "reading /proc/uptime after the load", device_boot_ns, shell)
+        if st["started"] is not None:
+            if st["remote"] is None:
+                # The workload never ran: do not pull a trace that describes an
+                # idle device, but do stop the recorder this capture started.
+                _ok, st["abort_reason"] = steps.run(
+                    "stopping the recorder after a failed start", abort_trace,
+                    transport, st["started"])
+                if st["abort_reason"]:
+                    steps.errors.append(f"recorder cleanup: {st['abort_reason']}")
+            else:
+                _ok, trace = steps.run("stopping the recorder", stop_trace,
+                                       transport, st["started"], out_dir)
+                if _ok and trace:
+                    st["trace"] = trace
+        _ok, state = steps.run("confirming the remote workload stopped",
+                               stop_remote_workload, transport, args.package)
+        st["remote_state"] = state or {"alive_after_force_stop": None}
+
     try:
-        start_mono, start_wall = clock(), time.time()
-        boot_start = device_boot_ns(shell)
+        st["started"] = start_trace(transport, DEFAULT_CONFIG)
+        st["start_mono"], st["start_wall"] = clock(), time.time()
+        _ok, st["boot_start_read"] = steps.run(
+            "reading /proc/uptime before the load", device_boot_ns, shell)
         try:
-            remote = transport.popen_shell(
+            st["remote"] = transport.popen_shell(
                 args.workload,
                 os.path.join(out_dir, "workload.stdout"),
                 os.path.join(out_dir, "workload.stderr"))
         except Exception as exc:
-            aborted = True
-            cleanup = abort_trace(transport, started)
-            raise RuntimeError(f"the workload could not be started: {exc}"
-                               + (f"; recorder cleanup: {cleanup}" if cleanup else ""))
+            raise RuntimeError(f"the workload could not be started: {exc}") from exc
         next_tick = clock()
         while True:
             now = clock()
-            if remote.poll() is not None:
+            if st["remote"].poll() is not None:
                 break
-            if now - start_mono >= args.duration:
-                timed_out = True
-                _terminate(remote)
+            if now - st["start_mono"] >= args.duration:
+                st["timed_out"] = True
+                _terminate(st["remote"])
                 break
             if now >= next_tick:
-                samples.append(sample_once(shell, args.package, clock, WORKLOAD))
+                st["samples"].append(sample_once(shell, args.package, clock, WORKLOAD))
                 next_tick += args.interval
             # Wake for the next sample, and never later than a quarter second, so
             # the end of a short workload is noticed instead of overshooting by a
             # whole sampling interval.
             wake_at = min(next_tick, clock() + 0.25)
             sleep(max(0.0, wake_at - clock()))
+    except BaseException as exc:   # noqa: BLE001 - teardown must run for any failure
+        primary = exc
     finally:
-        if remote is not None and remote.poll() is None:
-            _terminate(remote)
-        end_mono, end_wall = clock(), time.time()
-        boot_end = device_boot_ns(shell)
-        post = sample_once(shell, args.package, clock, POST)
-        sync_after = [p for p in (clock_point(shell, clock) for _ in range(2)) if p]
-        clock_fit = fit_clock([*sync_before, *sync_after])
-        # The recorder was already stopped on the failure path; do not try to stop
-        # it twice, which would hide the original error behind a second one.
-        trace = {"bytes": 0} if aborted else stop_trace(transport, started, out_dir)
+        _teardown()
 
-    remote_state = stop_remote_workload(transport, args.package)
+    samples: List[Dict[str, Any]] = st["samples"]
+    remote: Optional[subprocess.Popen] = st["remote"]
+    clock_fit: Dict[str, Any] = st["clock_fit"]
+    start_mono, end_mono = st["start_mono"], st["end_mono"]
+    window = measurement_window(clock_fit, start_mono, end_mono,
+                                st["boot_start_read"], st["boot_end_read"])
 
-    with open(os.path.join(out_dir, "samples.jsonl"), "w", encoding="utf-8") as fh:
-        for row in (baseline, *samples, post):
-            fh.write(json.dumps(row, sort_keys=True) + "\n")
+    _ok, _written = steps.run("writing samples.jsonl", _write_samples, out_dir,
+                              [row for row in (baseline, *samples, st["post"])
+                               if row is not None])
 
     workload_exit = remote.returncode if remote is not None else None
     rejection = None
-    if timed_out:
+    if st["timed_out"]:
         rejection = f"workload exceeded the maximum duration of {args.duration} s"
+    elif primary is not None:
+        rejection = f"capture failed before the load completed: {primary}"
     elif workload_exit != 0:
         rejection = f"workload exited with status {workload_exit}"
     elif len(samples) < 2:
         rejection = (f"only {len(samples)} sample(s) during the workload: a load shorter "
                      f"than the {args.interval} s sampling interval has no delta to "
                      f"measure")
+    remote_state = st["remote_state"] or {}
     if remote_state.get("alive_after_force_stop"):
         rejection = (rejection + "; " if rejection else "") + \
             f"the package {args.package} was still running after force-stop"
+    if steps.errors:
+        rejection = (rejection + "; " if rejection else "") + \
+            "teardown did not complete: " + "; ".join(steps.errors)
 
     app_pids = sorted({pid for s in samples
                        for pid in (s.get("pids") or ([s["pid"]] if s.get("pid") is not None else []))})
+    started = st["started"] or {}
     run = {
         "label": args.label,
         "package": args.package,
         "workload": args.workload,
         "workload_exit": workload_exit,
-        "timeout": timed_out,
+        "timeout": st["timed_out"],
         "rejected": rejection,
         "warmup": bool(args.warmup),
         "warmup_s": warmup_s,
-        "start_wall": start_wall,
-        "end_wall": end_wall,
+        "start_wall": st["start_wall"],
+        "end_wall": st["end_wall"],
         "work_start_mono": start_mono,
         "work_end_mono": end_mono,
-        "work_s": end_mono - start_mono,
-        "work_start_boot_ns": boot_start,
-        "work_end_boot_ns": boot_end,
+        "work_s": ((end_mono - start_mono)
+                   if start_mono is not None and end_mono is not None else None),
+        "work_start_boot_ns": window["start_boot_ns"],
+        "work_end_boot_ns": window["end_boot_ns"],
+        "measurement_window": window,
         "clock_sync": clock_fit,
         "duration_max_s": args.duration,
         "interval_s": args.interval,
@@ -670,17 +817,45 @@ def capture(args: argparse.Namespace, transport: Optional[Transport] = None,
         "clock_ticks": identity.get("clock_ticks"),
         "app_pids": app_pids,
         "remote_workload": remote_state,
-        "trace_pid": started["pid"],
-        "trace_bytes": trace["bytes"],
+        "trace_pid": started.get("pid"),
+        "trace_bytes": st["trace"].get("bytes", 0),
+        "teardown_errors": list(steps.errors),
         "config": DEFAULT_CONFIG,
     }
-    with open(os.path.join(out_dir, "run.json"), "w", encoding="utf-8") as fh:
-        json.dump(run, fh, indent=2, sort_keys=True)
-    print(f"captured {len(samples)} workload samples in {run['work_s']:.1f} s into {out_dir}")
+    _ok, _written = steps.run("writing run.json", _write_json, out_dir, "run.json", run)
+
+    if primary is not None:
+        if not isinstance(primary, Exception):
+            raise primary
+        detail = f"capture failed: {primary}"
+        if steps.errors:
+            detail += "; teardown also failed: " + "; ".join(steps.errors)
+        raise RuntimeError(detail) from primary
+    if steps.errors:
+        raise RuntimeError("capture finished but its teardown did not: "
+                           + "; ".join(steps.errors))
+
+    span = f" in {run['work_s']:.1f} s" if run["work_s"] is not None else ""
+    print(f"captured {len(samples)} workload samples{span} into {out_dir}")
     if rejection:
         print(f"run rejected: {rejection}", file=sys.stderr)
         return 1
     return 0
+
+
+def _write_json(out_dir: str, name: str, payload: Dict[str, Any]) -> str:
+    path = os.path.join(out_dir, name)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=2, sort_keys=True)
+    return path
+
+
+def _write_samples(out_dir: str, rows: Sequence[Dict[str, Any]]) -> str:
+    path = os.path.join(out_dir, "samples.jsonl")
+    with open(path, "w", encoding="utf-8") as fh:
+        for row in rows:
+            fh.write(json.dumps(row, sort_keys=True) + "\n")
+    return path
 
 
 def build_parser() -> argparse.ArgumentParser:

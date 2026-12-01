@@ -449,6 +449,152 @@ class RecorderShutdown(unittest.TestCase):
         self.assertIn("did not stop growing", str(ctx.exception))
 
 
+def fail_when(device: FakeDevice, prefix: str, predicate, error: str = "adb: device offline") -> None:
+    """Make a device command raise, once `predicate(device)` is true."""
+    original = device.shell
+
+    def shell(command: str, check: bool = True, timeout=None) -> str:
+        if command.startswith(prefix) and predicate(device):
+            raise RuntimeError(error)
+        return original(command, check=check, timeout=timeout)
+
+    device.shell = shell
+
+
+def workload_finished(device: FakeDevice) -> bool:
+    return device.workload is not None and device.workload.poll() is not None
+
+
+class EnvelopeWindow(unittest.TestCase):
+    """The published window is the instrument envelope, and it says so."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="device-measure-")
+        self.clock = Clock()
+
+    def test_the_window_is_an_envelope_with_a_declared_uncertainty(self):
+        device = FakeDevice(self.clock, workload_s=3.0)
+        self.assertEqual(capture.capture(make_args(self.tmp), transport=device,
+                                         clock=self.clock.now, sleep=self.clock.sleep), 0)
+        with open(os.path.join(self.tmp, "run", "run.json"), encoding="utf-8") as fh:
+            run = json.load(fh)
+        window = run["measurement_window"]
+        self.assertEqual(window["source"], "instrument_envelope")
+        self.assertIsNotNone(window["uncertainty_ms"])
+        self.assertGreater(window["uncertainty_ms"], 0)
+        self.assertIn("not the application's execution time", window["not_claimed"])
+        self.assertIn("adb launch latency", " ".join(window["includes"]))
+
+    def test_the_envelope_starts_before_the_device_reading(self):
+        """The `/proc/uptime` read lands an adb round trip after the load began."""
+        device = FakeDevice(self.clock, workload_s=3.0)
+        capture.capture(make_args(self.tmp), transport=device, clock=self.clock.now,
+                        sleep=self.clock.sleep)
+        with open(os.path.join(self.tmp, "run", "run.json"), encoding="utf-8") as fh:
+            window = json.load(fh)["measurement_window"]
+        self.assertLessEqual(window["start_boot_ns"], window["start_boot_read_ns"])
+        self.assertGreaterEqual(window["end_boot_ns"], window["end_boot_read_ns"])
+
+
+class GuaranteedCleanup(unittest.TestCase):
+    """A failure in one teardown step must not skip the ones that release resources."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="device-measure-")
+        self.clock = Clock()
+
+    def run_capture(self, device: FakeDevice) -> int:
+        return capture.capture(make_args(self.tmp), transport=device,
+                               clock=self.clock.now, sleep=self.clock.sleep)
+
+    def record(self, name: str):
+        with open(os.path.join(self.tmp, "run", name), encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def test_a_failing_post_sample_still_stops_the_recorder(self):
+        device = FakeDevice(self.clock, workload_s=3.0)
+        fail_when(device, "dumpsys meminfo", workload_finished)
+        with self.assertRaises(RuntimeError) as ctx:
+            self.run_capture(device)
+        self.assertIn("post sample", str(ctx.exception))
+        self.assertEqual(device.shell_calls("kill -INT"), ["kill -INT 4242"])
+        run = self.record("run.json")
+        self.assertTrue(run["teardown_errors"])
+        self.assertIn("teardown did not complete", run["rejected"])
+        self.assertGreater(run["trace_bytes"], 0)
+
+    def test_a_failing_proc_stat_or_thermal_read_does_not_hide_the_trace(self):
+        for prefix in ("cat /proc/stat", "ls /sys/class/thermal"):
+            with self.subTest(prefix=prefix):
+                self.setUp()
+                device = FakeDevice(self.clock, workload_s=3.0)
+                fail_when(device, prefix, workload_finished)
+                with self.assertRaises(RuntimeError):
+                    self.run_capture(device)
+                self.assertEqual(device.shell_calls("kill -INT"), ["kill -INT 4242"])
+                self.assertGreater(self.record("run.json")["trace_bytes"], 0)
+
+    def test_a_failing_clock_pair_invalidates_the_window_but_stops_the_recorder(self):
+        device = FakeDevice(self.clock, workload_s=3.0)
+        fail_when(device, "cat /proc/uptime", workload_finished)
+        with self.assertRaises(RuntimeError) as ctx:
+            self.run_capture(device)
+        self.assertIn("clock pair", str(ctx.exception))
+        self.assertEqual(device.shell_calls("kill -INT"), ["kill -INT 4242"])
+        run = self.record("run.json")
+        self.assertFalse(run["clock_sync"]["reliable"])
+        self.assertIn("after the load", run["clock_sync"]["reason"])
+        self.assertIsNone(run["measurement_window"]["start_boot_ns"])
+
+    def test_a_failing_extraction_is_reported_with_the_cleanup(self):
+        device = FakeDevice(self.clock, workload_s=3.0)
+
+        def failing_pull(remote, local):
+            raise RuntimeError("adb pull failed: protocol fault")
+
+        device.pull = failing_pull
+        with self.assertRaises(RuntimeError) as ctx:
+            self.run_capture(device)
+        self.assertIn("stopping the recorder", str(ctx.exception))
+        self.assertIn("protocol fault", str(ctx.exception))
+        self.assertEqual(device.shell_calls("kill -INT"), ["kill -INT 4242"])
+
+    def test_a_failing_remote_check_is_not_reported_as_stopped(self):
+        device = FakeDevice(self.clock, workload_s=3.0)
+        fail_when(device, "pidof com.example.app", workload_finished)
+        with self.assertRaises(RuntimeError) as ctx:
+            self.run_capture(device)
+        self.assertIn("confirming the remote workload stopped", str(ctx.exception))
+        run = self.record("run.json")
+        self.assertIsNone(run["remote_workload"]["alive_after_force_stop"])
+        self.assertIn("teardown did not complete", run["rejected"])
+
+    def test_the_original_error_and_the_cleanup_error_are_both_reported(self):
+        device = FakeDevice(self.clock, workload_s=3.0, fail_workload_start=True)
+        fail_when(device, "dumpsys meminfo",
+                  lambda d: d.perfetto_running and d.workload is None)
+        with self.assertRaises(RuntimeError) as ctx:
+            self.run_capture(device)
+        message = str(ctx.exception)
+        self.assertIn("the workload could not be started", message)
+        self.assertIn("teardown also failed", message)
+        self.assertIn("post sample", message)
+        self.assertFalse(device.perfetto_running)
+
+    def test_the_original_exception_is_the_cause(self):
+        device = FakeDevice(self.clock, workload_s=3.0, fail_workload_start=True)
+        with self.assertRaises(RuntimeError) as ctx:
+            self.run_capture(device)
+        self.assertIsInstance(ctx.exception.__cause__, RuntimeError)
+        self.assertIn("could not be started", str(ctx.exception.__cause__))
+
+    def test_a_failed_teardown_never_returns_success(self):
+        device = FakeDevice(self.clock, workload_s=3.0)
+        fail_when(device, "dumpsys meminfo", workload_finished)
+        with self.assertRaises(RuntimeError):
+            self.run_capture(device)   # would have returned 0: the run itself was fine
+
+
 class Drivers(unittest.TestCase):
     def test_parser_defaults_are_the_documented_ones(self):
         parser = capture.build_parser()
