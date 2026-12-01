@@ -152,9 +152,12 @@ class RailEnergy(unittest.TestCase):
     def test_no_rows_and_no_exclusion_is_no_measurement(self):
         self.assertIsNone(analyze.energy_from_rail_counters([]))
 
-    def test_a_counter_reset_is_refused(self):
-        with self.assertRaises(ValueError):
-            analyze.energy_from_rail_counters([("CPU_BIG", 0, 10, 5000, 1000)])
+    def test_a_counter_reset_is_declared_instead_of_repaired(self):
+        """Perfetto does not reinterpret a decrease as a rollover; neither do we."""
+        got = analyze.energy_from_rail_counters([("CPU_BIG", 0, 10, 5000, 1000)])
+        self.assertFalse(got["available"])
+        self.assertIn("backwards", got["excluded"]["CPU_BIG"])
+        self.assertNotIn("total_uj", got)
 
     def test_energy_is_clipped_to_the_workload_window(self):
         got = analyze.energy_from_rail_counters([("CPU_BIG", 0, 10_000, 0, 10_000)],
@@ -162,10 +165,12 @@ class RailEnergy(unittest.TestCase):
         self.assertAlmostEqual(got["per_rail_uj"]["CPU_BIG"], 5_000.0)
         self.assertTrue(got["windowed"])
 
-    def test_an_interval_outside_the_window_contributes_nothing(self):
+    def test_an_interval_outside_the_window_is_not_a_measurement_of_it(self):
         got = analyze.energy_from_rail_counters([("CPU_BIG", 0, 1000, 0, 900)],
                                                 (5000, 9000))
-        self.assertIsNone(got)
+        self.assertFalse(got["available"])
+        self.assertEqual(got["coverage"]["uncovered_ns"]["CPU_BIG"], 4000.0)
+        self.assertIn("cover", got["reason"])
 
     def test_energy_before_and_after_the_window_is_dropped(self):
         rows = [("CPU_BIG", 0, 5_000, 0, 5_000),          # before: 5000 µJ
@@ -405,6 +410,204 @@ class Metrics(unittest.TestCase):
         m = analyze.metrics_from_samples(_samples(), {}, {"work_s": 1.0}, {})
         self.assertFalse(m["cpu_device"]["available"])
         self.assertIn("CLK_TCK", m["cpu_device"]["reason"])
+
+
+class WindowContainment(unittest.TestCase):
+    """A window that merely overlaps the trace is not a window inside it."""
+
+    BOUNDS = (1_000, 10_000)
+
+    def test_a_window_inside_the_trace_is_accepted(self):
+        self.assertEqual(analyze.validate_window((2_000, 9_000), self.BOUNDS),
+                         ((2_000, 9_000), None))
+
+    def test_a_window_that_starts_before_the_trace_is_refused(self):
+        got, why = analyze.validate_window((500, 9_000), self.BOUNDS)
+        self.assertIsNone(got)
+        self.assertIn("not contained in the trace", why)
+
+    def test_a_window_that_ends_after_the_trace_is_refused(self):
+        got, why = analyze.validate_window((2_000, 10_500), self.BOUNDS)
+        self.assertIsNone(got)
+        self.assertIn("not contained", why)
+
+    def test_a_window_completely_outside_the_trace_is_refused(self):
+        got, why = analyze.validate_window((20_000, 30_000), self.BOUNDS)
+        self.assertIsNone(got)
+        self.assertIn("not contained", why)
+
+    def test_an_empty_or_inverted_window_is_refused(self):
+        for window in ((5_000, 5_000), (9_000, 2_000)):
+            got, why = analyze.validate_window(window, self.BOUNDS)
+            self.assertIsNone(got)
+            self.assertIn("empty or inverted", why)
+
+    def test_unreadable_bounds_do_not_validate_anything(self):
+        got, why = analyze.validate_window((2_000, 9_000), None)
+        self.assertIsNone(got)
+        self.assertIn("could not be read", why)
+
+    def test_the_bounds_may_touch_the_window_exactly(self):
+        self.assertEqual(analyze.validate_window((1_000, 10_000), self.BOUNDS),
+                         ((1_000, 10_000), None))
+
+
+class RailCoverage(unittest.TestCase):
+    """A rail figure is published only when it covers the window it claims."""
+
+    WINDOW = (1_000, 5_000)
+
+    def test_a_gap_in_the_series_withholds_the_total(self):
+        rows = [("CPU_BIG", 0, 1_000, 0, 100),          # ends where the window opens
+                ("CPU_BIG", 2_000, 3_000, 150, 300)]   # starts 1000 ns late
+        got = analyze.energy_from_rail_counters(rows, self.WINDOW)
+        self.assertFalse(got["available"])
+        self.assertEqual(got["coverage"]["uncovered_ns"]["CPU_BIG"], 1_000.0)
+        self.assertNotIn("total_uj", got)
+        self.assertIn("lower bound", got["reason"])
+
+    def test_duplicate_timestamps_invalidate_the_rail(self):
+        got = analyze.energy_from_rail_counters(
+            [("CPU_BIG", 1_000, 2_000, 0, 100), ("CPU_BIG", 1_000, 2_000, 100, 200)],
+            self.WINDOW)
+        self.assertFalse(got["available"])
+        self.assertIn("duplicate", got["excluded"]["CPU_BIG"])
+
+    def test_overlapping_intervals_invalidate_the_rail(self):
+        got = analyze.energy_from_rail_counters(
+            [("CPU_BIG", 1_000, 3_000, 0, 100), ("CPU_BIG", 3_000, 2_000, 100, 300)],
+            self.WINDOW)
+        self.assertFalse(got["available"])
+        self.assertIn("overlap", got["excluded"]["CPU_BIG"])
+
+    def test_a_zero_or_negative_duration_invalidates_the_rail(self):
+        for duration in (0, -5):
+            got = analyze.energy_from_rail_counters(
+                [("CPU_BIG", 1_000, duration, 0, 100)], self.WINDOW)
+            self.assertFalse(got["available"])
+            self.assertIn("duration", got["excluded"]["CPU_BIG"])
+
+    def test_a_rail_that_starts_late_is_not_filled_with_zero(self):
+        rows = [("CPU_BIG", 0, 5_000, 0, 500),
+                ("CPU_LITTLE", 2_000, 3_000, 0, 200)]   # misses 1000..2000
+        got = analyze.energy_from_rail_counters(rows, self.WINDOW)
+        self.assertFalse(got["available"])
+        # CPU_BIG is clipped to the window: 500 uJ over 5000 ns is 400 uJ for 4000 ns.
+        self.assertEqual(got["per_rail_uj"], {"CPU_BIG": 400.0, "CPU_LITTLE": 200.0})
+        self.assertEqual(got["coverage"]["uncovered_ns"]["CPU_LITTLE"], 1_000.0)
+        self.assertNotIn("total_uj", got)
+
+    def test_a_missing_rail_value_excludes_that_rail(self):
+        got = analyze.energy_from_rail_counters(
+            [("CPU_BIG", 0, 5_000, 0, 500), ("CPU_LITTLE", 1_000, 4_000, None, 200)],
+            self.WINDOW)
+        self.assertFalse(got["available"])
+        self.assertIn("CPU_LITTLE", got["excluded"])
+
+    def test_every_rail_covering_the_window_publishes_the_clipped_total(self):
+        rows = [("CPU_BIG", 0, 2_500, 0, 250), ("CPU_BIG", 2_500, 2_500, 250, 500),
+                ("CPU_LITTLE", 1_000, 4_000, 0, 200)]
+        got = analyze.energy_from_rail_counters(rows, self.WINDOW)
+        self.assertTrue(got["available"])
+        # CPU_BIG contributes 250*(1500/2500) + 250 = 400 uJ; CPU_LITTLE 200 uJ.
+        self.assertAlmostEqual(got["total_uj"], 600.0)
+        self.assertTrue(got["coverage"]["complete"])
+        self.assertEqual(got["coverage"]["uncovered_ns"], {"CPU_BIG": 0,
+                                                            "CPU_LITTLE": 0})
+
+    def test_the_subsystem_scope_is_declared(self):
+        got = analyze.energy_from_rail_counters([("CPU_BIG", 0, 10, 0, 10)])
+        self.assertIn("not the energy attributable", got["scope"])
+
+
+class ProcessIdentity(unittest.TestCase):
+    """A pid is not an identity; the trace-local instance is."""
+
+    WINDOW = (0, 10_000)
+    START = 0
+    END = 10_000
+
+    def event(self, ts=1_000, dur=100, pid=123, upid=7, start=START, end=END,
+              name="task:inference"):
+        return {"name": name, "ts": ts, "dur": dur, "pid": pid, "upid": upid,
+                "proc_start_ts": start, "proc_end_ts": end}
+
+    def test_a_normal_single_instance_is_attributed(self):
+        got = analyze.filter_operation_events([self.event()], self.WINDOW, [123])
+        self.assertEqual(got["total_operations"], 1)
+        self.assertEqual(got["identity"]["method"], "pid+upid")
+        self.assertTrue(got["identity"]["reliable"])
+
+    def test_a_reused_pid_is_not_an_identity(self):
+        events = [self.event(upid=7, end=5_000),
+                  self.event(ts=5_000, upid=8, start=5_000)]
+        got = analyze.filter_operation_events(events, self.WINDOW, [123])
+        self.assertEqual(got["total_operations"], 0)
+        self.assertEqual(got["rejected"]["pid_reused"], 2)
+        self.assertEqual(got["identity"]["reused_pids"], [123])
+        self.assertFalse(got["identity"]["reliable"])
+        self.assertIn("reused pid", got["identity"]["declarations"][0])
+
+    def test_a_restart_inside_the_window_is_declared(self):
+        got = analyze.filter_operation_events(
+            [self.event(upid=8, start=4_000)], self.WINDOW, [123])
+        self.assertEqual(got["total_operations"], 1)
+        self.assertEqual(got["identity"]["restarted_pids"], [123])
+        self.assertFalse(got["identity"]["reliable"])
+        self.assertIn("started at 4000", got["identity"]["declarations"][0])
+
+    def test_a_process_that_disappears_is_declared(self):
+        got = analyze.filter_operation_events(
+            [self.event(upid=7, end=6_000)], self.WINDOW, [123])
+        self.assertEqual(got["total_operations"], 1)
+        self.assertEqual(got["identity"]["disappeared_pids"], [123])
+        self.assertFalse(got["identity"]["reliable"])
+        self.assertIn("ended at 6000", got["identity"]["declarations"][0])
+
+    def test_a_new_pid_of_the_package_is_attributable_but_declared(self):
+        events = [self.event(upid=7, end=3_000),
+                  self.event(ts=5_000, pid=124, upid=9, start=4_000)]
+        got = analyze.filter_operation_events(events, self.WINDOW, [123, 124])
+        self.assertEqual(got["total_operations"], 2)
+        self.assertEqual(got["identity"]["reused_pids"], [])
+        self.assertFalse(got["identity"]["reliable"])
+        self.assertEqual(len(got["identity"]["declarations"]), 2)
+
+    def test_a_slice_of_another_process_in_the_same_window_is_excluded(self):
+        got = analyze.filter_operation_events(
+            [self.event(pid=999, upid=42), self.event()], self.WINDOW, [123])
+        self.assertEqual(got["total_operations"], 1)
+        self.assertEqual(got["rejected"]["other_process"], 1)
+        self.assertTrue(got["identity"]["reliable"])
+
+    def test_an_event_without_an_instance_is_declared_pid_only(self):
+        got = analyze.filter_operation_events(
+            [self.event(upid=None, start=None, end=None)], self.WINDOW, [123])
+        self.assertEqual(got["total_operations"], 1)
+        self.assertEqual(got["identity"]["method"], "pid_only")
+        self.assertFalse(got["identity"]["reliable"])
+        self.assertIn("upid", got["identity"]["declarations"][0])
+
+    def test_an_event_with_no_process_at_all_is_not_attributed(self):
+        got = analyze.filter_operation_events(
+            [self.event(pid=None, upid=None)], self.WINDOW, [123])
+        self.assertEqual(got["total_operations"], 0)
+        self.assertEqual(got["rejected"]["unknown_process"], 1)
+
+    def test_an_unreliable_identity_withholds_the_per_operation_energy(self):
+        """The denominator is only a denominator if the attribution holds."""
+        energy = {"available": True, "windowed": True, "total_uj": 1_000.0,
+                  "per_rail_uj": {"CPU_BIG": 1_000.0}, "excluded": {},
+                  "window_ns": [1, 2]}
+        metrics = analyze.metrics_from_samples(_samples(), {}, {}, {
+            "latency_s": {"inference": [1.0] * 120},
+            "latency_identity": {"reliable": False, "reason": "pid 123 was reused"},
+            "energy": energy})
+        got = metrics["energy_per_operation"]
+        self.assertEqual(got["total_uj"], 1_000.0)
+        self.assertIsNone(got["value_uj"])
+        self.assertFalse(got["available"])
+        self.assertIn("reused", got["reason"])
 
 
 if __name__ == "__main__":

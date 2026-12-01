@@ -125,17 +125,24 @@ class Pipeline(unittest.TestCase):
              ("CPU_BIG", w1, 10_000_000_000, 8_000, 20_000)]
             if rails else [])
         if slices:
+            # One process instance of the app (`upid` 7, pid 123) that exists for the
+            # whole window: the process table knows its lifetime, as a production
+            # trace does when the process creation events are enabled.
+            app = {"pid": 123, "upid": 7,
+                   "proc_start_ts": w0 - 1_000_000_000,
+                   "proc_end_ts": w1 + 1_000_000_000}
             ROWS["slices"] = (
-                [{"name": "task:inference", "ts": w0 + 1_000_000, "dur": 2_000_000,
-                  "pid": 123} for _ in range(120)]
-                + [{"name": "task:startup", "ts": w0 + 3_000_000, "dur": 900_000_000,
-                    "pid": 123} for _ in range(3)]
+                [{**app, "name": "task:inference", "ts": w0 + 1_000_000,
+                  "dur": 2_000_000} for _ in range(120)]
+                + [{**app, "name": "task:startup", "ts": w0 + 3_000_000,
+                    "dur": 900_000_000} for _ in range(3)]
                 + [{"name": "task:decision", "ts": w0 + 2_000_000, "dur": 1_000_000,
-                    "pid": 999} for _ in range(5)]
-                + [{"name": "task:inference", "ts": w0 - 5_000_000, "dur": 2_000_000,
-                    "pid": 123} for _ in range(4)]
-                + [{"name": "am_activity_launch", "ts": w0 + 1_000_000, "dur": 2_000_000,
-                    "pid": 123}])
+                    "pid": 999, "upid": 9, "proc_start_ts": None,
+                    "proc_end_ts": None} for _ in range(5)]
+                + [{**app, "name": "task:inference", "ts": w0 - 5_000_000,
+                    "dur": 2_000_000} for _ in range(4)]
+                + [{**app, "name": "am_activity_launch", "ts": w0 + 1_000_000,
+                    "dur": 2_000_000}])
         return w0, w1
 
     def analyse(self):
@@ -264,7 +271,7 @@ class Pipeline(unittest.TestCase):
         ROWS["rails"] = [("CPU_BIG", w0 - 60_000_000_000, 10_000_000_000, 0, 9_000)]
         energy = self.analyse()["energy_per_operation"]
         self.assertFalse(energy["available"])
-        self.assertIn("outside the trace", energy["reason"])
+        self.assertIn("not contained in the trace", energy["reason"])
 
     def test_an_unreadable_trace_leaves_energy_unavailable(self):
         device = FakeDevice(self.clock, workload_s=4.0)
@@ -291,6 +298,74 @@ class Pipeline(unittest.TestCase):
         device.pull = failing_pull
         with self.assertRaises(RuntimeError):
             self.capture_run(device)
+
+    # -- window integrity and rail coverage ---------------------------------
+    def test_a_window_that_starts_before_the_trace_is_refused(self):
+        """A partial overlap is not a complete measurement, in either direction."""
+        device = FakeDevice(self.clock, workload_s=4.0)
+        self.capture_run(device)
+        w0, w1 = self.build_trace()
+        ROWS["bounds"] = (w0 + 1_000_000_000, w1 + 20_000_000_000)
+        m = self.analyse()
+        self.assertFalse(m["energy_per_operation"]["available"])
+        self.assertIn("not contained", m["energy_per_operation"]["reason"])
+        self.assertFalse(m["trace"]["window_validated"])
+        # Nothing is windowed against an unvalidated window, latencies included.
+        self.assertFalse(m["latency_operation"]["available"])
+        self.assertEqual(m["latency_operation"]["total_operations"], 0)
+
+    def test_unreadable_trace_bounds_do_not_validate_the_window(self):
+        device = FakeDevice(self.clock, workload_s=4.0)
+        self.capture_run(device)
+        self.build_trace()
+        ROWS["bounds"] = None          # the fake raises on `trace_bounds`
+        m = self.analyse()
+        self.assertFalse(m["trace"]["window_validated"])
+        self.assertFalse(m["energy_per_operation"]["available"])
+        self.assertIn("could not be read", m["energy_per_operation"]["reason"])
+
+    def test_rail_counters_that_miss_part_of_the_window_publish_no_total(self):
+        device = FakeDevice(self.clock, workload_s=4.0)
+        self.capture_run(device)
+        w0, w1 = self.build_trace()
+        span = w1 - w0
+        # CPU_BIG starts 500 ms after the window opened: the sum would be a lower
+        # bound, so it is reported as partial instead of as the load's energy.
+        ROWS["rails"] = [("CPU_BIG", w0 + span // 8, span, 0, 3_000)]
+        energy = self.analyse()["energy_per_operation"]
+        self.assertFalse(energy["available"])
+        self.assertIsNone(energy["value_uj"])
+        self.assertIn("lower bound", energy["reason"])
+        self.assertFalse(energy["coverage"]["complete"])
+        self.assertGreater(energy["coverage"]["uncovered_ns"]["CPU_BIG"], 0)
+
+    def test_the_envelope_window_is_declared_with_its_uncertainty(self):
+        device = FakeDevice(self.clock, workload_s=4.0)
+        self.capture_run(device)
+        self.build_trace()
+        m = self.analyse()
+        window = m["trace"]["window"]
+        self.assertEqual(window["source"], "instrument_envelope")
+        self.assertIsNotNone(window["uncertainty_ms"])
+        self.assertIn("not the application's execution time", window["not_claimed"])
+        self.assertTrue(m["trace"]["window_validated"])
+
+    def test_a_reused_pid_withholds_the_per_operation_energy(self):
+        device = FakeDevice(self.clock, workload_s=4.0)
+        self.capture_run(device)
+        w0, w1 = self.build_trace()
+        ROWS["slices"] = [
+            {"name": "task:inference", "ts": w0 + 1_000_000, "dur": 2_000_000,
+             "pid": 123, "upid": 7, "proc_start_ts": w0 - 1_000, "proc_end_ts": w0 + 500},
+            {"name": "task:inference", "ts": w0 + 2_000_000_000, "dur": 2_000_000,
+             "pid": 123, "upid": 8, "proc_start_ts": w0 + 1_500,
+             "proc_end_ts": None},
+        ]
+        m = self.analyse()
+        self.assertEqual(m["latency_operation"]["excluded"]["pid_reused"], 2)
+        self.assertFalse(m["latency_operation"]["identity"]["reliable"])
+        self.assertIsNone(m["energy_per_operation"]["value_uj"])
+        self.assertEqual(m["energy_per_operation"]["total_uj"], 3_000.0)
 
     def test_the_metrics_file_is_written_next_to_the_run(self):
         device = FakeDevice(self.clock, workload_s=4.0)

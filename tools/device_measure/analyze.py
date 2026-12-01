@@ -285,51 +285,173 @@ def parse_thermal_zones(text: str) -> List[Dict[str, Any]]:
 # energy
 # ---------------------------------------------------------------------------
 
+#: What `android_power_rails_counters` is.  Perfetto builds that table with
+#: `counter_leading_intervals!` over the `power.*` counter tracks, so each row
+#: spans from one counter sample to the next and the *last* value is carried to
+#: the end of the trace.  The column `energy_since_boot` is the accumulated energy
+#: in microwatt-seconds (i.e. microjoules) at `ts`, and `energy_since_boot_at_end`
+#: is the value at the next sample.  Sources: the stdlib SQL
+#: (`android/power_rails.sql`), the stdlib table reference
+#: (`#android-power_rails`), and the transform it uses
+#: (`#counter_leading_intervals`).
+#:
+#: Two consequences are load-bearing here and neither is a guess:
+#:
+#: * the transformation does **not** represent a sampling gap as an uncovered
+#:   span -- it forward-fills the last value until the next sample, so a rail that
+#:   stopped reporting appears to keep producing (or consuming) at its last value,
+#:   and a long interval is not a long measurement;
+#: * it does not document any special handling for duplicate timestamps, zero or
+#:   negative durations or a counter that decreases.  A decrease is not repaired
+#:   or reinterpreted as rollover, so this module treats it as invalid data.
+#:
+#: Because of the first point, a rail's series covering the window is a
+#: *necessary* condition for publishing its energy, not proof that the hardware
+#: sampled it.  The window is published together with the coverage so the reader
+#: can see which part of the interval rests on samples and which on the fill.
+RAIL_METHOD = ("android_power_rails_counters (counter_leading_intervals over "
+               "power.* tracks): accumulated rail energy in uJ, intervals clipped "
+               "to the workload window")
+RAIL_SCOPE = ("energy of the instrumented subsystems (ODPM rails); not the energy "
+              "attributable to the application process")
+
+
+def _rail_series(rail: str, intervals: List[Tuple[float, float, float, float]],
+                 window_ns: Optional[Tuple[int, int]]) -> Dict[str, Any]:
+    """One rail's validity, coverage and windowed energy.
+
+    Validity is a property of the series alone: a row without counters, a zero or
+    negative duration (two samples sharing a timestamp), a counter that goes
+    backwards, or intervals that overlap cannot be repaired without inventing
+    data, so the whole rail is declared invalid with its reason.
+    """
+    out: Dict[str, Any] = {"rail": rail, "intervals": len(intervals),
+                           "valid": False, "reason": None, "energy_uj": None,
+                           "covered_ns": 0, "uncovered_ns": None,
+                           "coverage": None}
+    for ts, dur, start_uj, end_uj in intervals:
+        if start_uj is None or end_uj is None or dur is None or ts is None:
+            out["reason"] = "rail row without counter values"
+            return out
+    ordered = sorted((float(ts), float(dur), float(start_uj), float(end_uj))
+                     for ts, dur, start_uj, end_uj in intervals)
+    for i, (ts, dur, start_uj, end_uj) in enumerate(ordered):
+        if dur <= 0.0:
+            out["reason"] = (f"interval {i} has duration {dur:g} ns: two counter "
+                             f"samples share a timestamp and no period can be read")
+            return out
+        if end_uj < start_uj:
+            out["reason"] = (f"the counter went backwards at interval {i} "
+                             f"({start_uj:g} -> {end_uj:g} uJ): not repaired")
+            return out
+        if i:
+            prev_ts, prev_dur = ordered[i - 1][0], ordered[i - 1][1]
+            if ts == prev_ts:
+                out["reason"] = f"duplicate counter timestamps at {ts:g} ns"
+                return out
+            if ts < prev_ts + prev_dur:
+                out["reason"] = (f"intervals overlap: {prev_ts:g}+{prev_dur:g} ns "
+                                 f"runs into {ts:g} ns")
+                return out
+    out["valid"] = True
+    if window_ns is None:
+        out["energy_uj"] = sum(end - start for _ts, _d, start, end in ordered)
+        out["uncovered_ns"] = 0
+        out["coverage"] = 1.0
+        return out
+    w0, w1 = window_ns
+    energy = 0.0
+    spans: List[Tuple[float, float]] = []
+    for ts, dur, start_uj, end_uj in ordered:
+        lo, hi = max(ts, float(w0)), min(ts + dur, float(w1))
+        if hi <= lo:
+            continue
+        energy += (end_uj - start_uj) * (hi - lo) / dur
+        spans.append((lo, hi))
+    covered = 0.0
+    cursor: Optional[float] = None
+    for lo, hi in spans:
+        start = lo if cursor is None else max(lo, cursor)
+        if hi > start:
+            covered += hi - start
+        cursor = hi if cursor is None else max(cursor, hi)
+    length = float(w1) - float(w0)
+    out.update({
+        "energy_uj": energy,
+        "covered_ns": covered,
+        "uncovered_ns": max(0.0, length - covered),
+        "coverage": (covered / length) if length else 0.0,
+    })
+    return out
+
+
 def energy_from_rail_counters(rows: Iterable[Sequence[Any]],
                               window_ns: Optional[Tuple[int, int]] = None
                               ) -> Optional[Dict[str, Any]]:
-    """Energy in microjoules per rail inside a window of the trace.
+    """Energy in microjoules per rail, with a declared coverage of the window.
 
     `rows` are `(rail, ts_ns, dur_ns, energy_at_start_uj, energy_at_end_uj)` as the
-    `android.power_rails` module reports them.  Each row is a counter interval; the
-    energy of the window is the sum of the parts of the intervals that fall inside
-    it, so a counter that was already running before the workload does not add its
-    pre-workload energy.
+    `android.power_rails` module reports them.  The energy inside the window is the
+    sum of the parts of the intervals that fall inside it, so a counter that was
+    already running before the workload does not add its pre-workload energy.
 
-    Rails whose counter is missing are listed in `excluded` with a reason rather
-    than silently contributing zero.  A counter that goes backwards is an error.
+    Every rail declares how much of the window it actually covers.  The total is
+    published **only** when every rail of the trace is valid and covers the whole
+    window: a rail that is missing, invalid or starts late makes the sum a lower
+    bound of the load's energy, and a lower bound presented as a total is a false
+    measurement.  In that case `available` is `false`, the per-rail figures and the
+    uncovered nanoseconds are still reported as the diagnostic they are, and no
+    `total_uj` is written.  Missing values are never filled in with zero.
     """
-    per_rail: Dict[str, float] = {}
-    excluded: Dict[str, str] = {}
+    by_rail: Dict[str, List[Tuple[Any, Any, Any, Any]]] = {}
     for row in rows:
-        rail, ts, dur, start_uj, end_uj = row[0], row[1], row[2], row[3], row[4]
-        if start_uj is None or end_uj is None or dur is None or ts is None:
-            excluded[str(rail)] = "rail row without counter values"
-            continue
-        ts, dur = float(ts), float(dur)
-        start_uj, end_uj = float(start_uj), float(end_uj)
-        if end_uj < start_uj:
-            raise ValueError(f"rail {rail}: counter went backwards inside the trace")
-        if end_uj == start_uj:
-            per_rail[str(rail)] = per_rail.get(str(rail), 0.0) + 0.0
-            continue
-        overlap = 1.0
-        if window_ns is not None:
-            w0, w1 = window_ns
-            lo, hi = max(ts, w0), min(ts + dur, w1)
-            if hi <= lo:
-                continue
-            overlap = (hi - lo) / dur if dur else 0.0
-        per_rail[str(rail)] = per_rail.get(str(rail), 0.0) + (end_uj - start_uj) * overlap
-    if not per_rail:
-        if excluded:
-            return {"available": False, "reason": "no usable rail counters",
-                    "per_rail_uj": {}, "excluded": excluded}
+        by_rail.setdefault(str(row[0]), []).append((row[1], row[2], row[3], row[4]))
+    if not by_rail:
         return None
-    return {"available": True, "per_rail_uj": per_rail,
-            "total_uj": sum(per_rail.values()), "excluded": excluded,
-            "windowed": window_ns is not None,
-            "window_ns": list(window_ns) if window_ns else None}
+    rails = {rail: _rail_series(rail, intervals, window_ns)
+             for rail, intervals in sorted(by_rail.items())}
+    excluded = {rail: detail["reason"] for rail, detail in rails.items()
+                if not detail["valid"]}
+    usable = {rail: detail for rail, detail in rails.items() if detail["valid"]}
+    # A rail that is excluded is a rail whose share of the window is unknown, so the
+    # sum of the others is not the total either.
+    covered_all = bool(usable) and not excluded and all(
+        detail["uncovered_ns"] == 0 for detail in usable.values())
+    per_rail = {rail: detail["energy_uj"] for rail, detail in usable.items()}
+    result: Dict[str, Any] = {
+        "method": RAIL_METHOD,
+        "scope": RAIL_SCOPE,
+        "rails": rails,
+        "per_rail_uj": per_rail,
+        "excluded": excluded,
+        "coverage": {
+            "complete": covered_all,
+            "rails": len(rails),
+            "rails_valid": len(usable),
+            "window_ns": list(window_ns) if window_ns else None,
+            "uncovered_ns": {rail: detail["uncovered_ns"]
+                             for rail, detail in rails.items()},
+            "coverage": {rail: detail["coverage"] for rail, detail in rails.items()},
+        },
+        "windowed": window_ns is not None,
+        "window_ns": list(window_ns) if window_ns else None,
+        "available": False,
+    }
+    if not usable:
+        result["reason"] = "no usable rail counter: " + "; ".join(
+            f"{rail}: {reason}" for rail, reason in sorted(excluded.items()))
+        return result
+    if not covered_all:
+        partial = [rail for rail, detail in usable.items() if detail["uncovered_ns"]]
+        result["reason"] = (
+            "the rail counters do not cover the whole workload window ("
+            + ", ".join(f"{rail} misses {usable[rail]['uncovered_ns']:g} ns"
+                        for rail in sorted(partial))
+            + "): the sum is a lower bound of the load's energy, not its total")
+        return result
+    result["available"] = True
+    result["total_uj"] = sum(per_rail.values())
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -337,29 +459,44 @@ def energy_from_rail_counters(rows: Iterable[Sequence[Any]],
 # ---------------------------------------------------------------------------
 
 def filter_operation_events(events: Iterable[Dict[str, Any]],
-                            window_ns: Optional[Tuple[int, int]],
-                            app_pids: Optional[Sequence[int]]) -> Dict[str, Any]:
+                           window_ns: Optional[Tuple[int, int]],
+                           app_pids: Optional[Sequence[int]]
+                           ) -> Dict[str, Any]:
     """Keep the operation slices that belong to the app and to the window.
 
-    `events` are dicts with `name`, `ts`, `dur` and `pid` (None when the slice's
-    track has no process).  A slice is an operation of this measurement only when
+    `events` are dicts with `name`, `ts`, `dur` and `pid`; a row that comes from
+    `query_trace` also carries `upid`, the trace-local process instance, and the
+    process lifetime columns `proc_start_ts` / `proc_end_ts` when the trace knows
+    them.  A pid is **not** an identity: the kernel reuses it after the process
+    dies, so two instances of the application can share a number in one trace.
+    A slice is an operation of this measurement only when
 
     * its name is `task:<kind>`,
     * it lies **entirely** inside the workload window (a slice that started before
       the load began is not an operation of the load),
-    * its pid is one of the pids the package had while the workload ran.
+    * its pid is one of the pids the package had while the workload ran, and
+    * the process instance behind it is unambiguous.
 
-    The filter is in Python, not only in SQL, so that it is exercised by the tests
-    with the same code that runs against a real trace.
+    When the trace reports `upid`, one pid carrying two instances inside the window
+    is a reused pid: those events are excluded and the limitation is declared.  An
+    instance that began after the window opened or ended before it closed is
+    reported as a restart or a disappearance: its own events are still attributable
+    while it existed, but the identity is declared unreliable.  Only a trace whose
+    slices carry no instance at all falls back to the pid alone, and then
+    `identity.method` says `pid_only` and `reliable` is false -- the filter never
+    claims an identity it could not show.
     """
     grouped: Dict[str, List[float]] = {}
     pids = set(int(p) for p in (app_pids or []))
     rejected = {"outside_window": 0, "other_process": 0, "unknown_process": 0,
-                "not_an_operation": 0}
+                "not_an_operation": 0, "pid_reused": 0}
     if window_ns is None:
         return {"kinds": {}, "total_operations": 0, "reason": "no workload window",
-                "rejected": rejected}
+                "rejected": rejected,
+                "identity": {"method": None, "reliable": False,
+                             "reason": "no workload window: no slice is attributed"}}
     w0, w1 = window_ns
+    candidates: List[Tuple[int, Optional[int], str, float]] = []
     for event in events:
         name = str(event.get("name", ""))
         if not name.startswith(TASK_PREFIX):
@@ -383,11 +520,92 @@ def filter_operation_events(events: Iterable[Dict[str, Any]],
         if not kind:
             rejected["not_an_operation"] += 1
             continue
-        grouped.setdefault(kind, []).append(float(dur) / 1e6)
+        upid = event.get("upid")
+        candidates.append((int(pid), None if upid is None else int(upid), kind,
+                           float(dur) / 1e6))
+
+    # -- identity of each pid inside the window ----------------------------
+    with_upid = [c for c in candidates if c[1] is not None]
+    method = "pid+upid" if candidates and len(with_upid) == len(candidates) \
+        else "pid_only"
+    instances: Dict[int, set] = {}
+    counts: Dict[int, int] = {}
+    for pid, upid, _kind, _dur in candidates:
+        counts[pid] = counts.get(pid, 0) + 1
+        if upid is not None:
+            instances.setdefault(pid, set()).add(upid)
+    lifetimes: Dict[int, Dict[str, Optional[int]]] = {}
+    for event in events:
+        upid = event.get("upid")
+        if upid is None:
+            continue
+        record = lifetimes.setdefault(int(upid), {"start_ts": None, "end_ts": None})
+        for source, dest in (("proc_start_ts", "start_ts"), ("proc_end_ts", "end_ts")):
+            if record[dest] is None and event.get(source) is not None:
+                record[dest] = int(event[source])
+
+    declarations: List[str] = []
+    reused = {pid for pid, upids in instances.items() if len(upids) > 1}
+    for pid in sorted(reused):
+        declarations.append(
+            f"pid {pid} carried {len(instances[pid])} process instances inside the "
+            f"window ({sorted(instances[pid])}): a reused pid is not an identity, so "
+            f"every slice of that pid is excluded")
+    restarted: List[int] = []
+    disappeared: List[int] = []
+    for pid, upids in instances.items():
+        if pid in reused:
+            continue
+        upid = next(iter(upids))
+        life = lifetimes.get(upid) or {}
+        if life.get("start_ts") is not None and life["start_ts"] > w0:
+            restarted.append(pid)
+            declarations.append(
+                f"process {upid} (pid {pid}) started at {life['start_ts']} ns, after the "
+                f"window opened at {w0} ns: the application was restarted during the load")
+        if life.get("end_ts") is not None and life["end_ts"] < w1:
+            disappeared.append(pid)
+            declarations.append(
+                f"process {upid} (pid {pid}) ended at {life['end_ts']} ns, before the "
+                f"window closed at {w1} ns: its slices cover part of the load only")
+    unknown_lifetime = sorted(pid for pid, upids in instances.items()
+                              if pid not in reused
+                              and (lifetimes.get(next(iter(upids))) or {}).get("start_ts") is None)
+    if method == "pid_only":
+        declarations.append(
+            "the trace rows carried no process instance (upid): PID reuse inside the "
+            "window cannot be detected, so the attribution rests on the pid alone")
+
+    for pid, upid, kind, milliseconds in candidates:
+        if pid in reused:
+            rejected["pid_reused"] += 1
+            continue
+        grouped.setdefault(kind, []).append(milliseconds)
+
+    if not candidates:
+        # Nothing of the package in the window: no identity is claimed either way.
+        method = None
+        reliable, reason = True, "no slice of the package inside the window"
+    else:
+        reliable = (method == "pid+upid" and not reused and not restarted
+                    and not disappeared)
+        reason = None if reliable else (declarations[0] if declarations else None)
+    identity = {
+        "method": method,
+        "reliable": reliable,
+        "reason": reason,
+        "instances": [{"pid": pid, "upids": sorted(instances.get(pid, [])),
+                       "slices": counts[pid]} for pid in sorted(instances)],
+        "reused_pids": sorted(reused),
+        "restarted_pids": sorted(restarted),
+        "disappeared_pids": sorted(disappeared),
+        "lifetime_unknown_pids": unknown_lifetime,
+        "declarations": declarations,
+    }
     return {"kinds": grouped,
             "total_operations": sum(len(v) for v in grouped.values()),
             "reason": None if grouped else "no operation slice of this app inside the window",
-            "rejected": rejected}
+            "rejected": rejected, "identity": identity}
 
 
 def latency_by_kind(events: Iterable[Sequence[Any]]) -> Dict[str, List[float]]:
@@ -546,6 +764,7 @@ def metrics_from_samples(samples: Sequence[Dict[str, Any]],
 
     # --- latency ----------------------------------------------------------
     grouped = trace.get("latency_s") or {}
+    identity = trace.get("latency_identity")
     if grouped:
         metrics["latency_operation"] = latency_metrics(
             grouped, trace.get("latency_rejected"))
@@ -558,36 +777,46 @@ def metrics_from_samples(samples: Sequence[Dict[str, Any]],
                                 "the trace has no slice named task:<kind> of this "
                                 "application inside the workload window"),
         }
+    metrics["latency_operation"]["identity"] = identity
 
     # --- energy -----------------------------------------------------------
     energy = trace.get("energy")
     operations = metrics["latency_operation"].get("total_operations") or 0
     window_ok = bool((energy or {}).get("windowed"))
+    # A per-operation figure with an unreliable denominator would be a partial
+    # measurement dressed up as a complete one.  `identity` is None for a trace
+    # record that does not carry process-instance information at all (the pure
+    # analyser tests); when it is present and unreliable, the ratio is withheld.
+    identity_reliable = identity is None or bool(identity.get("reliable"))
     if (energy and window_ok and energy.get("available")
             and energy.get("total_uj") is not None):
         total = energy["total_uj"]
-        per_op = (total / operations) if operations else None
+        per_op = (total / operations) if operations and identity_reliable else None
         metrics["energy_per_operation"] = {
             "value_uj": per_op,
             "total_uj": total,
             "rails_uj": energy.get("per_rail_uj"),
             "excluded_rails": energy.get("excluded") or {},
+            "coverage": energy.get("coverage"),
             "operations": operations,
             "operations_with_percentiles": metrics["latency_operation"].get(
                 "operations_with_percentiles"),
             "window_ns": energy.get("window_ns"),
             "windowed": window_ok,
+            "identity": identity,
             "method": "ODPM rail counters clipped to the workload window; energy of "
                       "the instrumented subsystems, not of the application process",
             "available": per_op is not None,
             # `is not None`, not truthiness: a measured 0 µJ is a measurement.
             "reason": None if per_op is not None else (
+                (identity or {}).get("reason") if not identity_reliable else
                 "no operation slice of this application inside the window, so there "
                 "is no per-operation energy"),
         }
     else:
         metrics["energy_per_operation"] = {
             "value_uj": None, "available": False, "windowed": window_ok,
+            "coverage": (energy or {}).get("coverage"),
             "reason": (energy or {}).get("reason") or (
                 "the rail energy is not windowed to the workload"),
         }
@@ -609,7 +838,9 @@ RAILS_SQL = """
 #: filters are applied in `filter_operation_events`, so the same code that runs
 #: against a device trace is exercised by the tests.
 SLICES_SQL = """
-    SELECT s.name AS name, s.ts AS ts, s.dur AS dur, p.pid AS pid
+    SELECT s.name AS name, s.ts AS ts, s.dur AS dur,
+           p.pid AS pid, p.upid AS upid,
+           p.start_ts AS proc_start_ts, p.end_ts AS proc_end_ts
     FROM slice s
     LEFT JOIN thread_track tt ON s.track_id = tt.id
     LEFT JOIN thread t ON tt.utid = t.utid
@@ -627,6 +858,39 @@ FREQ_SQL = """
 BOUNDS_SQL = "SELECT start_ts, end_ts FROM trace_bounds"
 
 
+def validate_window(window_ns: Optional[Tuple[int, int]],
+                    bounds: Optional[Tuple[int, int]]
+                    ) -> Tuple[Optional[Tuple[int, int]], Optional[str]]:
+    """The workload window, but only when the trace demonstrably contains it.
+
+    A window that *overlaps* the trace is not a window that is inside it: if the
+    load began before the recording, the counters describe a truncated part of it
+    and a slice that started before the trace has no start time to clip to.  The
+    condition is therefore the strong one::
+
+        trace_start <= workload_start < workload_end <= trace_end
+
+    When the bounds of the trace cannot be read the window is **not** validated:
+    this function does not assume the trace starts before the load just because
+    the load is in the trace somewhere.
+    """
+    if window_ns is None:
+        return None, None
+    w0, w1 = int(window_ns[0]), int(window_ns[1])
+    if w1 <= w0:
+        return None, (f"the workload window {[w0, w1]} is empty or inverted: "
+                      f"no period can be measured")
+    if bounds is None:
+        return None, ("the bounds of the trace could not be read: the workload "
+                      "window is not validated and nothing is windowed against it")
+    b0, b1 = int(bounds[0]), int(bounds[1])
+    if not (b0 <= w0 and w1 <= b1):
+        return None, (f"the workload window {[w0, w1]} is not contained in the trace "
+                      f"bounds {[b0, b1]}: the clock mapping or the trace is wrong, "
+                      f"and a partial overlap is not a complete measurement")
+    return (w0, w1), None
+
+
 def query_trace(trace_path: str,
                 window_ns: Optional[Tuple[int, int]] = None,
                 window_reason: Optional[str] = None,
@@ -636,7 +900,10 @@ def query_trace(trace_path: str,
     Without a reliable workload window this function does **not** compute energy:
     the difference of the rail counters over the whole trace describes the whole
     trace, not the load, and publishing it under the workload's name would be a
-    false measurement.
+    false measurement.  With a window that the trace does not demonstrably
+    contain, the window is discarded and the same thing happens: energy, latency
+    and per-operation figures are declared unavailable instead of being computed
+    over a truncated interval.
     """
     try:
         from perfetto.trace_processor import TraceProcessor  # type: ignore
@@ -645,10 +912,15 @@ def query_trace(trace_path: str,
                 "reason": f"perfetto python package not installed: {exc}",
                 "energy": {"available": False, "windowed": False,
                            "reason": "trace could not be read without the perfetto package"},
-                "latency_s": {}}
+                "latency_s": {}, "window": {"validated": False,
+                                            "reason": "trace could not be read"}}
 
     out: Dict[str, Any] = {"available": True}
-    if window_ns is None:
+    window = window_ns
+    if window is None:
+        out["window"] = {"validated": False,
+                         "reason": window_reason or (
+                             "the run has no reliable workload window in trace time")}
         out["energy"] = {
             "available": False, "windowed": False,
             "reason": window_reason or (
@@ -661,18 +933,28 @@ def query_trace(trace_path: str,
             try:
                 for row in tp.query(BOUNDS_SQL):
                     bounds = (int(row.start_ts), int(row.end_ts))
-            except Exception:
+            except Exception as exc:
                 bounds = None
-            if window_ns is not None and bounds is not None:
-                if window_ns[0] >= bounds[1] or window_ns[1] <= bounds[0]:
-                    out["energy"] = {
-                        "available": False, "windowed": False,
-                        "reason": (f"the workload window {list(window_ns)} lies outside "
-                                   f"the trace bounds {list(bounds)}: the clock mapping "
-                                   f"or the trace is wrong"),
-                    }
-                    window_ns = None
-            if window_ns is not None:
+                bounds_reason = f"trace_bounds is unreadable: {exc}"
+            else:
+                bounds_reason = (None if bounds is not None
+                                 else "trace_bounds returned no row")
+            if window is not None:
+                validated, why = validate_window(window, bounds)
+                if validated is None:
+                    out["window"] = {"validated": False, "reason": why,
+                                     "bounds_ns": list(bounds) if bounds else None,
+                                     "attempted_ns": list(window)}
+                    out["energy"] = {"available": False, "windowed": False,
+                                     "reason": why}
+                    window = None
+                else:
+                    out["window"] = {"validated": True, "ns": list(window),
+                                     "bounds_ns": [bounds[0], bounds[1]],
+                                     "reason": None}
+            elif bounds_reason:
+                out["window"]["bounds_reason"] = bounds_reason
+            if window is not None:
                 rail_rows = []
                 try:
                     for row in tp.query(RAILS_SQL):
@@ -683,7 +965,7 @@ def query_trace(trace_path: str,
                     out["energy"] = {"available": False, "windowed": False,
                                      "reason": f"android.power_rails unavailable: {exc}"}
                 else:
-                    energy = energy_from_rail_counters(rail_rows, window_ns)
+                    energy = energy_from_rail_counters(rail_rows, window)
                     out["energy"] = energy or {
                         "available": False, "windowed": False,
                         "reason": "the trace contains no power rail counters "
@@ -693,13 +975,17 @@ def query_trace(trace_path: str,
             try:
                 for row in tp.query(SLICES_SQL):
                     events.append({"name": row.name, "ts": row.ts, "dur": row.dur,
-                                   "pid": getattr(row, "pid", None)})
+                                   "pid": getattr(row, "pid", None),
+                                   "upid": getattr(row, "upid", None),
+                                   "proc_start_ts": getattr(row, "proc_start_ts", None),
+                                   "proc_end_ts": getattr(row, "proc_end_ts", None)})
             except Exception as exc:
                 out["latency_reason"] = f"slice table unavailable: {exc}"
             else:
-                filtered = filter_operation_events(events, window_ns, app_pids)
+                filtered = filter_operation_events(events, window, app_pids)
                 out["latency_s"] = filtered["kinds"]
                 out["latency_rejected"] = filtered["rejected"]
+                out["latency_identity"] = filtered["identity"]
                 if not filtered["kinds"]:
                     out["latency_reason"] = filtered["reason"]
             try:
@@ -713,7 +999,8 @@ def query_trace(trace_path: str,
         return {"available": False, "reason": f"trace could not be read: {exc}",
                 "energy": {"available": False, "windowed": False,
                            "reason": "the trace could not be read"},
-                "latency_s": {}}
+                "latency_s": {},
+                "window": {"validated": False, "reason": "the trace could not be read"}}
     return out
 
 
@@ -729,11 +1016,33 @@ def window_from_run(run: Dict[str, Any]) -> Optional[Tuple[int, int]]:
     sync = run.get("clock_sync") or {}
     if not sync.get("reliable"):
         return None
-    start = run.get("work_start_boot_ns")
-    end = run.get("work_end_boot_ns")
+    measured = run.get("measurement_window") or {}
+    start = measured.get("start_boot_ns", run.get("work_start_boot_ns"))
+    end = measured.get("end_boot_ns", run.get("work_end_boot_ns"))
     if start is None or end is None or int(end) <= int(start):
         return None
     return int(start), int(end)
+
+
+def window_details(run: Dict[str, Any]) -> Dict[str, Any]:
+    """What the window is, and what it is not, in the run record's own terms.
+
+    The capture records an **instrument envelope**: it opens when the local `adb`
+    workload process is created and closes when its exit is observed, both mapped
+    to device time with the clock fit.  It therefore contains the load, and also a
+    little of the launch and teardown of the harness.  The uncertainty published
+    with it is the worst case of the mapping, so the number is never presented as
+    the application's exact execution time.
+    """
+    measured = run.get("measurement_window") or {}
+    return {
+        "source": measured.get("source", "instrument_envelope"
+                               if measured else None),
+        "definition": measured.get("definition"),
+        "uncertainty_ms": measured.get("uncertainty_ms"),
+        "includes": measured.get("includes"),
+        "not_claimed": measured.get("not_claimed"),
+    }
 
 
 def window_reason(run: Dict[str, Any]) -> str:
@@ -793,10 +1102,16 @@ def run_analysis(run_dir: str, out: Optional[str] = None,
                       ("label", "work_s", "duration_max_s", "timeout", "rejected",
                        "warmup", "samples", "samples_total", "sample_span_s",
                        "trace_bytes")}
+    validated = (trace.get("window") or {}) if os.path.exists(trace_path) else {}
     metrics["trace"] = {"available": trace.get("available"),
                         "reason": trace.get("reason"),
                         "window_ns": list(window) if window else None,
-                        "window_reason": None if window else window_reason(run)}
+                        "window_reason": None if window else window_reason(run),
+                        "window_validated": validated.get("validated"),
+                        "window_bounds_ns": validated.get("bounds_ns"),
+                        "window_detail_reason": validated.get("reason"),
+                        "window": window_details(run),
+                        "identity": trace.get("latency_identity")}
     path = out or os.path.join(run_dir, "metrics.json")
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(metrics, fh, indent=2, sort_keys=True)
