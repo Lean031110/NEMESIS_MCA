@@ -211,7 +211,7 @@ Una medida se **acepta** si y solo si:
 4b. `CLK_TCK` se leyó del dispositivo, hay al menos **dos muestras `workload`** y `sample_span_s` no
    supera `work_s` por más de un intervalo.
 4c. `run.json.clock_sync.reliable` es `true` con residuo máximo ≤ 250 ms, y `work_start_boot_ns`/
-   `work_end_boot_ns` existen; si no, la energía no se publica y la medida no puede aprobar el criterio 7.
+   `work_end_boot_ns` existen; si no, la energía no se publica y la medida no cumple este criterio.
 5. Cada tipo de operación con percentiles publicados tiene ≥ 100 observaciones; los tipos con menos no
    publican p50/p95/p99, aunque sus operaciones sí cuentan en `total_operations`.
 6. La medida se repite cinco veces (rendimiento) o cubre la duración declarada (batería, sostenido).
