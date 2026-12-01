@@ -11,17 +11,17 @@ from .baseline import Baseline0
 from .evaluator import evaluate_predictions, evaluate_run, write_summary
 
 class ExperimentRunner:
-    def __init__(self, seed=7, out_dir="runs/patio", episode_id="episode-001", camera=None, scenario=None):
+    def __init__(self, seed=7, out_dir="runs/patio", episode_id="episode-001", camera=None, scenario=None, instrumentation=True):
         self.seed,self.out=seed,Path(out_dir); self.out.mkdir(parents=True,exist_ok=True)
         self.sensor_dir=self.out/"sensor"; self.private_dir=self.out/"private"; self.sensor_dir.mkdir(exist_ok=True); self.private_dir.mkdir(exist_ok=True)
-        self.scenario=dict(scenario or {"version":"patio-scenario/0.1","variant":0}); self.scene=SceneState.create(seed,episode_id,self.scenario); self.camera=camera or Camera(); self.renderer=Renderer(self.camera); self.sensor=RGBLocalSensor(self.camera,self.sensor_dir); self.baseline=Baseline0()
+        self.scenario=dict(scenario or {"version":"patio-scenario/0.1","variant":0}); self.instrumentation=instrumentation; self.scene=SceneState.create(seed,episode_id,self.scenario); self.camera=camera or Camera(); self.renderer=Renderer(self.camera); self.sensor=RGBLocalSensor(self.camera,self.sensor_dir); self.baseline=Baseline0()
     def run(self, frames=3, actions=None, evaluate=True):
         observations=[]; events=[]; predictions=[]; frame_metrics=[]; frame_records=[]; render_times=[]; perception_times=[]; cpu_render_times=[]; cpu_perception_times=[]; evaluator_times=[]; stage_samples={name:[] for name in ('render_raster_seconds','render_write_seconds','sensor_observe_seconds','sensor_read_seconds','sensor_hash_validation_seconds','baseline_predict_seconds','evaluator_mask_seconds','evaluator_matching_seconds','world_action_seconds','frame_loop_wall_seconds')}
         actions=actions or []
         tracemalloc.start(); episode_started=time.perf_counter_ns()
         for frame in range(frames):
             frame_started=time.perf_counter_ns(); image=self.sensor_dir/f"frame-{frame:04d}.ppm"
-            state_before=self.scene.truth_hash(); pose_before=self.scene.agent_pose_hash(); t=time.perf_counter(); c=time.process_time(); render_info=self.renderer.render(self.scene,image,instrument=True); render_times.append(time.perf_counter()-t); cpu_render_times.append(time.process_time()-c)
+            state_before=self.scene.truth_hash(); pose_before=self.scene.agent_pose_hash(); t=time.perf_counter(); c=time.process_time(); render_info=self.renderer.render(self.scene,image,instrument=self.instrumentation); render_times.append(time.perf_counter()-t); cpu_render_times.append(time.process_time()-c)
             stage_samples['render_raster_seconds'].append(render_info['render_raster_seconds']); stage_samples['render_write_seconds'].append(render_info['render_write_seconds'])
             stage_samples['sensor_observe_seconds'].append(0.0)
             observe_started=time.perf_counter_ns(); obs=self.sensor.observe(self.scene,image,events=[]); stage_samples['sensor_observe_seconds'][-1]=(time.perf_counter_ns()-observe_started)/1e9; observations.append(obs)
