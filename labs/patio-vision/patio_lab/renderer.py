@@ -78,7 +78,7 @@ class Renderer:
 
     def _base(self, scene, x, y): return PALETTE["wall"] if scene.is_wall(x,y) else PALETTE["floor"]
 
-    def render(self, scene, path):
+    def render(self, scene, path, instrument=False):
         path=Path(path); w,h=self.camera.width,self.camera.height
         pixels=[[PALETTE["void"] for _ in range(w)] for _ in range(h)]
         for y in range(scene.HEIGHT):
@@ -89,16 +89,25 @@ class Renderer:
                     for xx in range(sx,sx+self.camera.scale):
                         if 0 <= xx < w and 0 <= yy < h: pixels[yy][xx]=self._base(scene,x,y)
         ordered=sorted(scene.objects, key=lambda o: (math.hypot(o.x-scene.agent_x,o.y-scene.agent_y), o.object_id), reverse=True)
+        records=[]
         for obj in ordered:
             origin=self.camera.world_to_screen(scene,obj.x,obj.y)
             mask=set(self._shape_mask(obj))
             visible_cells={(x,y) for y in range(int(obj.y),int(obj.y+obj.height)) for x in range(int(obj.x),int(obj.x+obj.width)) if self._cell_visible(scene,obj,x,y)}
+            original=[]; clipped=[]; fov_or_range=[]; wall_blocked=[]; opaque_blocked=[]; visible=[]
             for px,py in mask:
                 cell=(int(obj.x)+px//self.camera.scale, int(obj.y)+py//self.camera.scale)
-                if cell not in visible_cells: continue
                 xx,yy=origin[0]+px,origin[1]+py
-                if 0 <= xx < w and 0 <= yy < h:
-                    pixels[yy][xx]=self._blend(pixels[yy][xx],PALETTE[obj.color],obj.alpha)
+                point=[xx,yy]; original.append(point)
+                if not (0 <= xx < w and 0 <= yy < h): clipped.append(point); continue
+                if not self.camera.visible_cell(scene,*cell): fov_or_range.append(point); continue
+                path_cells=self._line_cells(scene.agent_x,scene.agent_y,*cell)[1:-1]
+                if any(scene.is_wall(cx,cy) for cx,cy in path_cells): wall_blocked.append(point); continue
+                if any((blocker:=scene.object_at(cx,cy,exclude=obj)) is not None and blocker.opaque for cx,cy in path_cells): opaque_blocked.append(point); continue
+                if cell not in visible_cells: continue
+                visible.append(point); pixels[yy][xx]=self._blend(pixels[yy][xx],PALETTE[obj.color],obj.alpha)
+            if instrument:
+                records.append({"object_id":obj.object_id,"category":obj.kind,"draw_order":len(records),"silhouette_pixels":original,"clipped_pixels":clipped,"fov_or_range_pixels":fov_or_range,"wall_blocked_pixels":wall_blocked,"opaque_blocked_pixels":opaque_blocked,"visible_pixels":visible,"contributed_pixels":visible,"alpha":obj.alpha,"opaque":obj.opaque})
         ax,ay=self.camera.world_to_screen(scene,scene.agent_x,scene.agent_y)
         for yy in range(ay,ay+self.camera.scale):
             for xx in range(ax,ax+self.camera.scale):
@@ -106,4 +115,6 @@ class Renderer:
         with path.open("wb") as f:
             f.write(f"P6\n{w} {h}\n255\n".encode())
             f.write(bytes(c for row in pixels for rgb in row for c in rgb))
-        return {"width":w,"height":h,"format":"ppm-p6-rgb","camera_radius":self.camera.radius,"fov":self.camera.fov}
+        result={"width":w,"height":h,"format":"ppm-p6-rgb","camera_radius":self.camera.radius,"fov":self.camera.fov}
+        if instrument: result["instrumentation"]={"objects":records,"draw_order":[o.object_id for o in ordered]}
+        return result

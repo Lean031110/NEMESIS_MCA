@@ -23,6 +23,7 @@ class SceneState:
         cfg.update(dict(scenario or {}));
         if cfg.get("version") not in ("patio-scenario/0.1","patio-scenario/0.2"): raise ValueError("unsupported scenario version")
         variant=int(cfg.get("variant",0))%4; composition=cls._composition_index(cfg.get("composition",5)); size=int(cfg.get("size_variant",0))%3; position=int(cfg.get("position_variant",0))%4; color_variant=int(cfg.get("color_variant",0))%4; agent_variant=int(cfg.get("agent_variant",variant))%4; occluder_variant=int(cfg.get("occluder_variant",0))%2; difficulty=max(0,min(2,int(cfg.get("difficulty",0))))
+        if composition==3 and "allowed_overlaps" not in cfg: cfg["allowed_overlaps"]=[["ball_0","box_1"]]
         colors=random.Random(seed+10007*color_variant)
         def color(): return cls.COLORS[colors.randrange(len(cls.COLORS))]
         specs=cls._composition_specs(composition)
@@ -76,7 +77,7 @@ class SceneState:
 
     def validate_layout(self):
         if not self.in_bounds(self.agent_x,self.agent_y) or self.is_wall(self.agent_x,self.agent_y): raise ValueError("agent outside walkable layout")
-        allow_overlap=self._composition_index(self.scenario.get("composition",5))==3
+        allowed=set(tuple(sorted(pair)) for pair in self.scenario.get("allowed_overlaps", []))
         for obj in self.objects:
             if obj.width<=0 or obj.height<=0 or obj.x<0 or obj.y<0 or obj.x+obj.width>self.WIDTH or obj.y+obj.height>self.HEIGHT: raise ValueError("object outside world")
             for x in range(int(obj.x),int(obj.x+obj.width)):
@@ -86,18 +87,27 @@ class SceneState:
         for i,a in enumerate(self.objects):
             for b in self.objects[i+1:]:
                 if self._overlap(a,b): collisions.append((a.object_id,b.object_id))
-        if collisions and not allow_overlap: raise ValueError(f"accidental object collision: {collisions}")
+        unexpected=[pair for pair in collisions if tuple(sorted(pair)) not in allowed]
+        if unexpected: raise ValueError(f"accidental object collision: {unexpected}")
         return True
 
     @staticmethod
     def _overlap(a,b): return a.x < b.x+b.width and b.x < a.x+a.width and a.y < b.y+b.height and b.y < a.y+a.height
     def collisions(self): return [(a.object_id,b.object_id) for i,a in enumerate(self.objects) for b in self.objects[i+1:] if self._overlap(a,b)]
-    def layout_hash(self):
-        data=[(o.kind,o.x,o.y,o.width,o.height,o.shape) for o in self.objects]
-        return hashlib.sha256(json.dumps({"agent":[self.agent_x,self.agent_y],"orientation":self.orientation,"objects":data},sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    def _digest(self, value): return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    def _object_geometry_records(self):
+        return sorted((o.kind,o.shape,o.x,o.y,o.width,o.height) for o in self.objects)
+    def object_geometry_hash(self): return self._digest(self._object_geometry_records())
+    def world_geometry_hash(self): return self._digest({"dimensions":[self.WIDTH,self.HEIGHT],"room_width":self.ROOM_W,"opening_y":self.OPENING_Y,"objects":self._object_geometry_records()})
+    def agent_pose_hash(self): return self._digest({"agent":[self.agent_x,self.agent_y],"orientation":self.orientation})
+    def scenario_config_hash(self): return self._digest(self.scenario)
+    def layer_order(self):
+        return [o.object_id for o in sorted(self.objects,key=lambda o:(-((o.x-self.agent_x)**2+(o.y-self.agent_y)**2),o.object_id))]
+    def object_layer_order_hash(self): return self._digest(self.layer_order())
+    def layout_hash(self): return self.object_geometry_hash()
     def appearance_hash(self):
-        data=[(o.color,o.alpha,o.opaque) for o in self.objects]
-        return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+        data=sorted((o.kind,o.x,o.y,o.width,o.height,o.color,o.alpha,o.opaque) for o in self.objects)
+        return self._digest(data)
     def clone_public(self): return {"tick":self.tick,"orientation":self.orientation}
     def in_bounds(self,x,y): return 0<=x<self.WIDTH and 0<=y<self.HEIGHT
     def is_wall(self,x,y): return (not self.in_bounds(x,y) or x in (0,self.WIDTH-1) or y in (0,self.HEIGHT-1) or (x==self.ROOM_W and y not in (self.OPENING_Y,self.OPENING_Y+1)))
