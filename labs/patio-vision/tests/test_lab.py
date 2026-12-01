@@ -1,4 +1,4 @@
-import json, tempfile, unittest
+import hashlib, json, tempfile, unittest
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).parents[1]))
@@ -6,55 +6,88 @@ from patio_lab.world import SceneState, ObjectState
 from patio_lab.renderer import Camera, Renderer
 from patio_lab.sensor import RGBLocalSensor, validate_observation
 from patio_lab.runner import ExperimentRunner
-from patio_lab.baseline import Baseline0
+from patio_lab.baseline import Baseline0, read_ppm
+from patio_lab.evaluator import global_matches
 
 class PatioLabTests(unittest.TestCase):
-    def run_one(self,seed=7,frames=2,camera=None,actions=None):
+    def run_one(self, seed=7, frames=2, camera=None, actions=None):
         d=tempfile.TemporaryDirectory(); runner=ExperimentRunner(seed,d.name,camera=camera); manifest,summary=runner.run(frames,actions=actions); return d,runner,manifest,summary
     def test_same_seed_same_truth_and_actions(self):
         a,b=SceneState.create(11),SceneState.create(11); actions=[{"type":"move","dx":1,"dy":0},{"type":"look","orientation":"S"},{"type":"wait"}]
-        for x in actions:self.assertEqual(a.step(x),b.step(x))
+        for x in actions: self.assertEqual(a.step(x),b.step(x))
         self.assertEqual(a.truth_hash(),b.truth_hash())
     def test_contract_has_pixels_but_no_privileged_data(self):
-        d,r,_,_=self.run_one(frames=1); self.addCleanup(d.cleanup); row=json.loads(Path(d.name,'observations.jsonl').read_text())
-        self.assertEqual(row['contract'],'patio-vision/0.2'); self.assertIn('image_ref',row); self.assertNotIn('seed',row); self.assertNotIn('truth_hash',row); self.assertNotIn('agent',row); self.assertNotIn('objects',json.dumps(row)); self.assertEqual(len(r.sensor.read_pixels(type('O',(),{'image_ref':row['image_ref']})())),96*64*3+len('P6\n96 64\n255\n'))
-        validate_observation(row)
+        d,r,_,_=self.run_one(frames=1); self.addCleanup(d.cleanup)
+        row=json.loads(Path(d.name,'sensor','observations.jsonl').read_text()); self.assertEqual(row['contract'],'patio-vision/0.2')
+        for forbidden in ('seed','truth_hash','objects','object_id','global_x','global_y'): self.assertNotIn(forbidden,json.dumps(row))
+        data=r.sensor.read_pixels(row); self.assertEqual(len(data),96*64*3+len(b'P6\n96 64\n255\n')); validate_observation(row)
+        self.assertTrue(Path(d.name,'private','manifest.json').exists()); self.assertFalse(Path(d.name,'sensor','manifest.json').exists())
     def test_replay_images_observations_hashes_are_stable(self):
         a,_,_,_=self.run_one(7,2); b,_,_,_=self.run_one(7,2); self.addCleanup(a.cleanup); self.addCleanup(b.cleanup)
-        for name in ('manifest.json','observations.jsonl','events.jsonl','predictions.jsonl','frame-0000.ppm','frame-0001.ppm'): self.assertEqual(Path(a.name,name).read_bytes(),Path(b.name,name).read_bytes(),name)
-    def test_camera_radius_and_orientation_change_pixels(self):
-        a,_,_,_=self.run_one(7,1,Camera(radius=2)); b,_,_,_=self.run_one(7,1,Camera(radius=8)); self.addCleanup(a.cleanup); self.addCleanup(b.cleanup)
-        self.assertNotEqual(Path(a.name,'frame-0000.ppm').read_bytes(),Path(b.name,'frame-0000.ppm').read_bytes())
-    def test_baseline_detects_isolated_region_and_geometry(self):
-        d,r,_,summary=self.run_one(7,1); self.addCleanup(d.cleanup); pred=json.loads(Path(d.name,'predictions.jsonl').read_text()); self.assertGreaterEqual(len(pred['regions']),1); self.assertTrue(all('bbox' in x and 'centroid' in x and 'shape' in x for x in pred['regions'])); self.assertIn('precision',summary); self.assertIn('mean_iou',summary)
-    def test_look_and_invalid_action_are_explicit(self):
-        d,r,_,_=self.run_one(7,2,actions=[{'type':'look','orientation':'N'},{'type':'bad'}]); self.addCleanup(d.cleanup); events=[json.loads(x) for x in Path(d.name,'events.jsonl').read_text().splitlines()]; self.assertTrue(events[0]['accepted']); self.assertFalse(events[1]['accepted']); self.assertEqual(events[1]['reason'],'unsupported_action')
-    def test_visibility_distinguishes_out_of_range_and_occluded(self):
-        scene=SceneState.create(7); cam=Camera(radius=20,fov=360); sensor=RGBLocalSensor(cam,tempfile.mkdtemp());
-        hidden=ObjectState('hidden','box',4,3,'red',1,1,False,True); scene.objects=[ObjectState('block','box',4,3,'blue',1,1,False,True),hidden]
-        self.assertIn(sensor.visibility(scene,hidden),('occluded','visible'))
-        far=ObjectState('far','ball',22,10,'red',1,1,False,False); self.assertEqual(RGBLocalSensor(Camera(radius=1),tempfile.mkdtemp()).visibility(scene,far),'out-of-range')
-    def test_visibility_reports_partial_and_overlap_without_truth_leak(self):
-        sensor=RGBLocalSensor(Camera(radius=20,fov=360),tempfile.mkdtemp())
-        target=ObjectState('target','box',4,2,'red',2,2,False,True); blocker=ObjectState('blocker','box',1,1,'blue',1,1,False,True)
-        scene=SceneState(7,'episode',0,3,3,'E',[blocker,target]); self.assertEqual(sensor.visibility(scene,target),'partially-occluded')
-        overlap=ObjectState('overlap','ball',4,2,'red',1,1,False,False); scene.objects=[overlap,target]; self.assertIn(sensor.visibility(scene,target),('visible','partially-occluded','occluded'))
-    def test_corrupt_image_and_incompatible_contract_fail(self):
-        with tempfile.NamedTemporaryFile(suffix='.ppm') as f:
-            f.write(b'bad'); f.flush()
-            with self.assertRaises(ValueError): Baseline0().predict(type('O',(),{'image_ref':'x'})(),f.name)
+        for name in ('frame-0000.ppm','frame-0001.ppm'): self.assertEqual(Path(a.name,'sensor',name).read_bytes(),Path(b.name,'sensor',name).read_bytes(),name)
+        self.assertEqual(Path(a.name,'sensor','observations.jsonl').read_bytes(),Path(b.name,'sensor','observations.jsonl').read_bytes())
+    def test_camera_radius_orientation_and_fov_change_pixels(self):
+        a,_,_,_=self.run_one(7,1,Camera(radius=2)); b,_,_,_=self.run_one(7,1,Camera(radius=8)); c,_,_,_=self.run_one(7,1,Camera(radius=8,fov=360)); self.addCleanup(a.cleanup); self.addCleanup(b.cleanup); self.addCleanup(c.cleanup)
+        self.assertNotEqual(Path(a.name,'sensor','frame-0000.ppm').read_bytes(),Path(b.name,'sensor','frame-0000.ppm').read_bytes())
+        self.assertNotEqual(Path(b.name,'sensor','frame-0000.ppm').read_bytes(),Path(c.name,'sensor','frame-0000.ppm').read_bytes())
+    def test_baseline_consumes_bytes_and_geometry(self):
+        d,r,_,summary=self.run_one(7,1); self.addCleanup(d.cleanup); obs=json.loads(Path(d.name,'sensor','observations.jsonl').read_text()); data=r.sensor.read_pixels(obs); pred=Baseline0().predict(obs,data)
+        self.assertGreaterEqual(len(pred['regions']),1); self.assertTrue(all('bbox' in x and 'centroid' in x and 'shape' in x for x in pred['regions'])); self.assertIn('precision',summary)
+        with self.assertRaises(TypeError): Baseline0().predict(obs,Path(d.name,'sensor','frame-0000.ppm'))
+    def test_hash_corruption_contract_and_ppm_fail(self):
+        d,r,_,_=self.run_one(7,1); self.addCleanup(d.cleanup); obs=json.loads(Path(d.name,'sensor','observations.jsonl').read_text()); data=r.sensor.read_pixels(obs)
+        bad=dict(obs); bad['image_sha256']='0'*64
+        with self.assertRaises(ValueError): r.sensor.read_pixels(bad)
+        with self.assertRaises(ValueError): Baseline0().predict(bad,data)
         with self.assertRaises(ValueError): validate_observation({'contract':'patio-vision/0.1'})
-    def test_resource_metrics_separate_evaluator(self):
-        d,_,_,summary=self.run_one(7,3); self.addCleanup(d.cleanup); self.assertGreaterEqual(summary['rss_max_bytes'],0); self.assertGreaterEqual(summary['latency_render_p95'],summary['latency_render_p50']); self.assertGreaterEqual(summary['evaluator_seconds'],0); self.assertNotEqual(summary['perception_seconds'],summary['evaluator_seconds'])
-    def test_world_contains_shared_colors_without_category_encoding(self):
-        scene=SceneState.create(7); self.assertLess(len({o.color for o in scene.objects}),len(scene.objects)); self.assertGreater(len({o.kind for o in scene.objects}),1)
-    def test_swapping_internal_ids_does_not_change_raster(self):
-        a=SceneState.create(7); b=SceneState.create(7); b.objects=[ObjectState('swapped-'+str(i),o.kind,o.x,o.y,o.color,o.width,o.height,o.movable,o.opaque,o.alpha) for i,o in enumerate(a.objects)]
+        with self.assertRaises(ValueError): read_ppm(b'bad')
+    def test_sensor_rejects_absolute_and_traversal_references(self):
+        d,r,_,_=self.run_one(7,1); self.addCleanup(d.cleanup); obs=json.loads(Path(d.name,'sensor','observations.jsonl').read_text())
+        for ref in ('/etc/passwd','../private/manifest.json','sensor/../private/manifest.json'):
+            bad=dict(obs); bad['image_ref']=ref
+            with self.assertRaises(ValueError): r.sensor.read_pixels(bad)
+    def test_visibility_reference_scenes_are_exact(self):
+        cam=Camera(radius=20,fov=360); sensor=RGBLocalSensor(cam,tempfile.mkdtemp())
+        visible=ObjectState('v','box',4,3,'red',1,1,False,True); scene=SceneState(1,'e',0,3,3,'E',[visible]); self.assertEqual(sensor.visibility(scene,visible),'visible')
+        far=ObjectState('far','box',10,3,'red',1,1,False,True); self.assertEqual(RGBLocalSensor(Camera(radius=2,fov=360),tempfile.mkdtemp()).visibility(scene,far),'out-of-range')
+        partial=ObjectState('target','box',4,1,'red',2,2,False,True); blocker=ObjectState('blocker','box',3,2,'blue',1,1,False,True); scene=SceneState(1,'e',0,3,3,'E',[blocker,partial]); self.assertEqual(sensor.visibility(scene,partial),'partially-occluded')
+    def test_wall_and_opaque_box_block_without_self_occlusion(self):
+        sensor=RGBLocalSensor(Camera(radius=20,fov=360),tempfile.mkdtemp())
+        wall_target=ObjectState('behind-wall','box',13,3,'red',1,1,False,True); scene=SceneState(1,'e',0,3,3,'E',[wall_target]); self.assertEqual(sensor.visibility(scene,wall_target),'occluded')
+        blocker=ObjectState('blocker','box',4,3,'blue',1,1,False,True); target=ObjectState('target','box',5,3,'red',1,1,False,True); scene=SceneState(1,'e',0,3,3,'E',[blocker,target]); self.assertEqual(sensor.visibility(scene,target),'occluded')
+        own=ObjectState('own','box',4,3,'red',2,1,False,True); scene=SceneState(1,'e',0,3,3,'E',[own]); self.assertEqual(sensor.visibility(scene,own),'visible')
+    def test_renderer_entity_masks_transparency_and_layers(self):
+        scene=SceneState(1,'e',0,3,3,'E',[ObjectState('cup','cup',4,3,'red',2,2,False,False,128),ObjectState('box','box',5,3,'blue',1,1,False,True)])
         with tempfile.TemporaryDirectory() as d:
-            cam=Camera(); p=Path(d); Renderer(cam).render(a,p/'a.ppm'); Renderer(cam).render(b,p/'b.ppm'); self.assertEqual((p/'a.ppm').read_bytes(),(p/'b.ppm').read_bytes())
-    def test_incomplete_replay_is_explicitly_missing(self):
+            p=Path(d,'x.ppm'); Renderer(Camera(radius=20,fov=360)).render(scene,p); w,h,raw=read_ppm(p.read_bytes()); self.assertEqual((w,h),(96,64)); self.assertGreater(len(set(raw)),3)
+    def test_renderer_pixels_respect_wall_box_and_partial_visibility(self):
+        cam=Camera(radius=20,fov=360)
         with tempfile.TemporaryDirectory() as d:
-            sensor=RGBLocalSensor(Camera(),d); obs=type('O',(),{'image_ref':'missing.ppm'})()
-            with self.assertRaises(FileNotFoundError): sensor.read_pixels(obs)
+            wall_scene=SceneState(1,'e',0,3,3,'E',[ObjectState('behind','box',13,3,'red',1,1,False,True)])
+            p=Path(d,'wall.ppm'); Renderer(cam).render(wall_scene,p); _,_,raw=read_ppm(p.read_bytes()); self.assertNotIn(bytes((210,60,60)),raw)
+            box_scene=SceneState(1,'e',0,3,3,'E',[ObjectState('block','box',4,3,'blue',1,1,False,True),ObjectState('behind','box',5,3,'red',1,1,False,True)])
+            p=Path(d,'box.ppm'); Renderer(cam).render(box_scene,p); _,_,raw=read_ppm(p.read_bytes()); self.assertNotIn(bytes((210,60,60)),raw); self.assertIn(bytes((60,90,210)),raw)
+            partial_scene=SceneState(1,'e',0,3,3,'E',[ObjectState('block','box',3,2,'blue',1,1,False,True),ObjectState('target','box',4,1,'red',2,2,False,True)])
+            p=Path(d,'partial.ppm'); Renderer(cam).render(partial_scene,p); _,_,raw=read_ppm(p.read_bytes()); self.assertIn(bytes((210,60,60)),raw); self.assertIn(bytes((60,90,210)),raw)
+    def test_look_and_invalid_action_are_explicit(self):
+        d,_,_,_=self.run_one(7,2,actions=[{'type':'look','orientation':'N'},{'type':'bad'}]); self.addCleanup(d.cleanup); events=[json.loads(x) for x in Path(d.name,'private','events.jsonl').read_text().splitlines()]; self.assertTrue(events[0]['accepted']); self.assertFalse(events[1]['accepted'])
+    def test_evaluator_has_visible_boxes_global_thresholds_and_conditions(self):
+        d,_,_,summary=self.run_one(7,2); self.addCleanup(d.cleanup); frame=summary['frame_metrics'][0]; self.assertEqual(set(frame['thresholds']),{'0.50','0.75'}); self.assertIn('conditions',frame); self.assertIn('coverage',frame)
+    def test_resource_metrics_separate_and_portable_marker(self):
+        d,_,_,summary=self.run_one(7,3); self.addCleanup(d.cleanup); self.assertGreaterEqual(summary['rss_max_bytes'],0); self.assertIn('cpu_render_seconds',summary); self.assertIn('cpu_perception_seconds',summary); self.assertNotEqual(summary['perception_seconds'],summary['evaluator_seconds'])
+    def test_global_matching_prefers_maximum_cardinality(self):
+        truth=[('a',(0,0,10,10),'visible'),('b',(10,0,10,10),'visible')]
+        preds=[{'bbox':(0,0,10,10)},{'bbox':(10,0,10,10)}]
+        self.assertEqual(len(global_matches(truth,preds,0.50)),2)
+    def test_contract_rejects_bad_hash_types_and_camera(self):
+        d,_,_,_=self.run_one(7,1); self.addCleanup(d.cleanup); obs=json.loads(Path(d.name,'sensor','observations.jsonl').read_text())
+        bad=dict(obs); bad['image_sha256']='g'*64
+        with self.assertRaises(ValueError): validate_observation(bad)
+        bad=dict(obs); bad['camera']=dict(obs['camera']); bad['camera']['fov']=0
+        with self.assertRaises(ValueError): validate_observation(bad)
+    def test_shared_colors_and_id_swap_do_not_change_raster(self):
+        a=SceneState.create(7); b=SceneState.create(7); self.assertLess(len({o.color for o in a.objects}),len(a.objects)); b.objects=[ObjectState('swapped-'+str(i),o.kind,o.x,o.y,o.color,o.width,o.height,o.movable,o.opaque,o.alpha) for i,o in enumerate(a.objects)]
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d); cam=Camera(); Renderer(cam).render(a,p/'a.ppm'); Renderer(cam).render(b,p/'b.ppm'); self.assertEqual((p/'a.ppm').read_bytes(),(p/'b.ppm').read_bytes())
 
 if __name__=='__main__': unittest.main()

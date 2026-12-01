@@ -1,18 +1,21 @@
-"""Small explainable CPU baseline: colour regions, connected components and geometry."""
+"""Small explainable CPU baseline operating only on validated sensor bytes."""
 from dataclasses import dataclass, asdict
-from pathlib import Path
 import hashlib, math
+from .sensor import validate_observation
 
 @dataclass(frozen=True)
 class Region:
     bbox: tuple; centroid: tuple; area_px: int; shape: dict; status: str; confidence: float
     def to_dict(self): return asdict(self)
 
-def read_ppm(path):
-    data=Path(path).read_bytes(); parts=data.split(b"\n",3)
+def read_ppm(data):
+    if not isinstance(data,(bytes,bytearray)): raise TypeError("PPM input must be bytes")
+    parts=bytes(data).split(b"\n",3)
     if len(parts)!=4 or parts[0]!=b"P6": raise ValueError("invalid PPM")
-    w,h=map(int,parts[1].split()); maxv=int(parts[2]); raw=parts[3]
-    if maxv!=255 or len(raw)!=w*h*3: raise ValueError("invalid PPM payload")
+    try: w,h=map(int,parts[1].split()); maxv=int(parts[2])
+    except Exception as exc: raise ValueError("invalid PPM header") from exc
+    raw=parts[3]
+    if w<=0 or h<=0 or maxv!=255 or len(raw)!=w*h*3: raise ValueError("invalid PPM payload")
     return w,h,raw
 
 def connected_components(w,h,raw):
@@ -32,16 +35,20 @@ def connected_components(w,h,raw):
             if len(pixels)<4: continue
             xs=[q[0] for q in pixels]; ys=[q[1] for q in pixels]; minx,maxx,miny,maxy=min(xs),max(xs),min(ys),max(ys)
             bw,bh=maxx-minx+1,maxy-miny+1; area=len(pixels); compact=4*math.pi*area/(max(1,2*(bw+bh))**2)
-            conf=min(0.99, max(0.05, 0.45+0.45*min(1,area/(bw*bh))))
+            conf=min(0.99,max(0.05,0.45+0.45*min(1,area/(bw*bh))))
             regions.append(Region((minx,miny,bw,bh),(sum(xs)/area,sum(ys)/area),area,{"aspect_ratio":bw/bh,"compactness":compact},"candidate",conf))
     return regions
 
 class Baseline0:
-    name="baseline-classical-0.1"
-    def predict(self, observation, image_bytes_or_path):
-        path=Path(image_bytes_or_path); w,h,raw=read_ppm(path)
-        regions=connected_components(w,h,raw)
-        return {"observation_ref":observation.image_ref,"algorithm":self.name,"regions":[r.to_dict() for r in regions],"abstentions":[] if regions else ["unknown: no sufficiently large non-background region"],"image_sha256":hashlib.sha256(raw).hexdigest()}
+    name="baseline-classical-0.2"
+    def predict(self, observation, image_bytes):
+        payload=observation.to_dict() if hasattr(observation,"to_dict") else observation
+        validate_observation(payload)
+        if not isinstance(image_bytes,(bytes,bytearray)): raise TypeError("baseline requires sensor bytes")
+        digest=hashlib.sha256(bytes(image_bytes)).hexdigest()
+        if digest != payload["image_sha256"]: raise ValueError("image hash mismatch")
+        w,h,raw=read_ppm(bytes(image_bytes)); regions=connected_components(w,h,raw)
+        return {"observation_ref":payload["image_ref"],"algorithm":self.name,"regions":[r.to_dict() for r in regions],"abstentions":[] if regions else ["unknown: no sufficiently large non-background region"],"image_sha256":digest}
     def motion(self, previous, current):
         a=previous["regions"]; b=current["regions"]; pairs=[]
         for r in a:

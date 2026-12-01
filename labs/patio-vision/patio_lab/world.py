@@ -34,19 +34,33 @@ class SceneState:
     COLORS = ["red", "blue", "yellow", "green"]
 
     @classmethod
-    def create(cls, seed=7, episode_id="episode-001"):
+    def create(cls, seed=7, episode_id="episode-001", scenario=None):
         rng = random.Random(seed)
+        scenario = dict(scenario or {})
+        variant = int(scenario.get("variant", 0)) % 4
         def color(): return cls.COLORS[rng.randrange(len(cls.COLORS))]
         # Deliberate shared colours: colour is not a category label.
+        starts=[(3,3),(4,8),(19,8),(18,3)]
+        ax,ay=starts[variant]
         objects = [
-            ObjectState("ball_a", "ball", 5+rng.randrange(2), 3, color(), 1+rng.randrange(2), 1+rng.randrange(2), True, False),
-            ObjectState("box_a", "box", 14, 4+rng.randrange(2), color(), 2, 2, True, True),
-            ObjectState("cup_a", "cup", 18, 8, color(), 2, 2, False, False, 190),
-            ObjectState("key_a", "key", 20, 3, color(), 3, 1, True, False),
-            ObjectState("plant_a", "plant", 8, 8+rng.randrange(2), color(), 3, 3, False, True),
-            ObjectState("ball_b", "ball", 16, 8, color(), 1, 1, True, False),
+            ObjectState("ball_a", "ball", 5+variant%3, 3+variant%2, color(), 1+rng.randrange(2), 1+rng.randrange(2), True, False),
+            ObjectState("box_a", "box", 14-variant%2, 4+variant%3, color(), 2+(variant%2), 2, True, True),
+            ObjectState("cup_a", "cup", 18-variant%3, 8-variant%2, color(), 2, 2, False, False, 150+variant*30),
+            ObjectState("key_a", "key", 20-variant, 3+variant%3, color(), 3, 1, True, False),
+            ObjectState("plant_a", "plant", 8+min(variant,1), 8-variant%2, color(), 3, 3, False, True),
+            ObjectState("ball_b", "ball", 16-variant, 8, color(), 1, 1, True, False),
         ]
-        return cls(seed, episode_id, 0, 3, 3, "E", objects)
+        scene=cls(seed, episode_id, 0, ax, ay, ("E","N","W","S")[variant], objects)
+        scene.validate_layout(); return scene
+
+    def validate_layout(self):
+        if not self.in_bounds(self.agent_x,self.agent_y) or self.is_wall(self.agent_x,self.agent_y): raise ValueError("agent outside walkable layout")
+        for obj in self.objects:
+            if obj.width<=0 or obj.height<=0 or obj.x<0 or obj.y<0 or obj.x+obj.width>self.WIDTH or obj.y+obj.height>self.HEIGHT: raise ValueError("object outside world")
+            for x in range(int(obj.x),int(obj.x+obj.width)):
+                for y in range(int(obj.y),int(obj.y+obj.height)):
+                    if self.is_wall(x,y): raise ValueError("object overlaps wall")
+        return True
 
     def clone_public(self):
         """Safe public timing/contract data; no seed, coordinates, IDs or truth."""
@@ -58,8 +72,9 @@ class SceneState:
         return (not self.in_bounds(x,y) or x in (0,self.WIDTH-1) or y in (0,self.HEIGHT-1)
                 or (x == self.ROOM_W and y not in (self.OPENING_Y, self.OPENING_Y+1)))
 
-    def object_at(self, x, y):
+    def object_at(self, x, y, exclude=None):
         for obj in reversed(self.objects):
+            if obj is exclude or (exclude is not None and obj.object_id == exclude.object_id): continue
             if obj.x <= x < obj.x+obj.width and obj.y <= y < obj.y+obj.height:
                 return obj
         return None
