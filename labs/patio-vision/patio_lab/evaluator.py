@@ -38,6 +38,11 @@ def _pixel_bbox(pixels):
     xs=[p[0] for p in pixels]; ys=[p[1] for p in pixels]
     return (min(xs),min(ys),max(xs)-min(xs)+1,max(ys)-min(ys)+1)
 
+def mask_iou(a,b):
+    sa,sb=set(tuple(p) for p in a),set(tuple(p) for p in b)
+    union=sa|sb
+    return len(sa&sb)/len(union) if union else 0.0
+
 def diagnose_errors(scene, sensor, predictions, threshold=0.50, render_info=None):
     """Evaluator-only attribution; never serialized into sensor observations."""
     preds=predictions.get("regions",[]); truth=[]; by_id={r["object_id"]:r for r in (render_info or {}).get("objects",[])}
@@ -87,12 +92,13 @@ def evaluate_predictions(scene, sensor, observations, predictions, render_info=N
     records={r["object_id"]:r for r in (render_info or {}).get("objects",[])}
     for o in scene.objects:
         status=sensor.visibility(scene,o); box=_pixel_bbox(records[o.object_id].get("final_contribution_pixels",[])) if o.object_id in records else visible_bbox(scene,sensor,o)
-        if box is not None: truth.append((o.object_id,box,status))
+        if box is not None: truth.append((o.object_id,box,status,records.get(o.object_id,{}).get("final_contribution_pixels",[])))
     preds=predictions.get("regions",[])
     by_threshold={}
     for threshold in (0.50,0.75):
         matches=global_matches(truth,preds,threshold); tp=len(matches); fp=len(preds)-tp; fn=len(truth)-tp
-        by_threshold[f"{threshold:.2f}"]={"precision":tp/(tp+fp) if tp+fp else None,"recall":tp/(tp+fn) if tp+fn else None,"tp":tp,"fp":fp,"fn":fn,"status":"empty_frame" if not truth and not preds else ("no_visible_ground_truth" if not truth else ("no_predictions" if not preds else "valid")),"mean_iou":sum(m[0] for m in matches)/tp if tp else None,"mask_iou":None,"mask_iou_reason":"prediction masks unavailable; bbox_iou only","matches":[{"bbox_iou":m[0],"truth_index":m[1],"prediction_index":m[2]} for m in matches]}
+        mask_values=[mask_iou(truth[ti][3],preds[pi].get("pixels",[])) for _,ti,pi in matches if truth[ti][3] and preds[pi].get("pixels")]
+        by_threshold[f"{threshold:.2f}"]={"precision":tp/(tp+fp) if tp+fp else None,"recall":tp/(tp+fn) if tp+fn else None,"tp":tp,"fp":fp,"fn":fn,"status":"empty_frame" if not truth and not preds else ("no_visible_ground_truth" if not truth else ("no_predictions" if not preds else "valid")),"mean_iou":sum(m[0] for m in matches)/tp if tp else None,"mask_iou":sum(mask_values)/len(mask_values) if mask_values else None,"mask_iou_reason":None if mask_values else "missing ground-truth or prediction mask","matches":[{"bbox_iou":m[0],"mask_iou":mask_iou(truth[m[1]][3],preds[m[2]].get("pixels",[])) if truth[m[1]][3] and preds[m[2]].get("pixels") else None,"truth_index":m[1],"prediction_index":m[2]} for m in matches]}
     primary=by_threshold["0.50"]
     condition={}
     for status in ("visible","partially-occluded","occluded","out-of-range"):

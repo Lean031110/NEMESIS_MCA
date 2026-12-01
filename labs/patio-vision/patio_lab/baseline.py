@@ -5,7 +5,7 @@ from .sensor import validate_observation
 
 @dataclass(frozen=True)
 class Region:
-    bbox: tuple; centroid: tuple; area_px: int; shape: dict; status: str; confidence: float
+    bbox: tuple; centroid: tuple; area_px: int; shape: dict; status: str; confidence: float; pixels: tuple = ()
     def to_dict(self): return asdict(self)
 
 def read_ppm(data):
@@ -36,7 +36,7 @@ def connected_components(w,h,raw):
             xs=[q[0] for q in pixels]; ys=[q[1] for q in pixels]; minx,maxx,miny,maxy=min(xs),max(xs),min(ys),max(ys)
             bw,bh=maxx-minx+1,maxy-miny+1; area=len(pixels); compact=4*math.pi*area/(max(1,2*(bw+bh))**2)
             conf=min(0.99,max(0.05,0.45+0.45*min(1,area/(bw*bh))))
-            regions.append(Region((minx,miny,bw,bh),(sum(xs)/area,sum(ys)/area),area,{"aspect_ratio":bw/bh,"compactness":compact},"candidate",conf))
+            regions.append(Region((minx,miny,bw,bh),(sum(xs)/area,sum(ys)/area),area,{"aspect_ratio":bw/bh,"compactness":compact},"candidate",conf,tuple(pixels)))
     return regions
 
 def connected_components_by_color(w,h,raw):
@@ -58,7 +58,7 @@ def connected_components_by_color(w,h,raw):
             xs=[q[0] for q in pixels]; ys=[q[1] for q in pixels]; minx,maxx,miny,maxy=min(xs),max(xs),min(ys),max(ys)
             bw,bh=maxx-minx+1,maxy-miny+1; area=len(pixels); compact=4*math.pi*area/(max(1,2*(bw+bh))**2)
             conf=min(0.99,max(0.05,0.45+0.45*min(1,area/(bw*bh))))
-            regions.append(Region((minx,miny,bw,bh),(sum(xs)/area,sum(ys)/area),area,{"aspect_ratio":bw/bh,"compactness":compact},"candidate-color",conf))
+            regions.append(Region((minx,miny,bw,bh),(sum(xs)/area,sum(ys)/area),area,{"aspect_ratio":bw/bh,"compactness":compact},"candidate-color",conf,tuple(pixels)))
     return regions
 
 class Baseline0:
