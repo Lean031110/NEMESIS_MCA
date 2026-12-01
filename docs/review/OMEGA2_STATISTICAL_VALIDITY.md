@@ -440,7 +440,7 @@ python check_documents.py               # 31 filas / 68 valores, 0 discrepancias
 python make_manifest.py                 # escribe results/omega2_manifest.json
 python -m unittest discover -s tests    # 207 pruebas, OK
 python -m unittest discover -s reference_checks -t . -p "test_*.py"   # 25 pruebas, OK
-python reference_checks/checks.py       # 20 comprobaciones, 1 pendiente
+python reference_checks/checks.py       # 24 comprobaciones, 2 pendientes
 python reference_checks/conformance.py  # 4 comprobaciones sobre el JSON registrado
 ```
 
@@ -608,7 +608,7 @@ El suelo de D-18 es una **condición de selección**: no acota por sí mismo el 
 | `script_sha256` | `7f1fb68a992cb70c733c429687ce6371d6a4257fe9a50d4ac19fc6a28fe5dbf0` |
 | `results_body_sha256` | `98cdec2c03d02166645ff016280858c58e3cee4e162cff576e875a2b4f3e8ace` |
 | Manifiesto | `tools/statistical-audit/results/omega2_manifest.json` (hashes, versiones, recuentos por celda, semillas, comandos), validado con `verify_manifest.py` |
-| Pruebas | `python -m unittest discover -s tests` — **207 pruebas** internas; `reference_checks/` — **25 pruebas** y 20 comprobaciones de referencia (19 superadas, 1 pendiente: `REF-DIST-CR`) |
+| Pruebas | `python -m unittest discover -s tests` — **207 pruebas** internas; `reference_checks/` — **60 pruebas** y 24 comprobaciones de referencia (22 superadas, 2 pendientes: `REF-H2-POWER` y `REF-DIST-CR`) |
 | Verificador | `python check_documents.py` — **31 filas / 68 valores**, 0 discrepancias |
 
 **Qué es y qué no es esta reproducción.** Los resultados los genera y los comprueba la **misma** implementación: es una reproducción **interna** y reproducible por terceros, no una validación independiente. Dos jobs de GitHub Actions con el mismo código tampoco son una segunda implementación. Desde la revisión OMEGA-3 existe `tools/statistical-audit/reference_checks/`, que recalcula por rutas distintas (cuadrática del score, cuadratura de la densidad t, bisección sobre vectores de carga, determinante por cofactores, enumeración entera con binomial exacta) **comprobaciones seleccionadas** —Wilson, Holm, t, varianza cero, IUT, correlación adaptativa, semidefinición positiva, búsqueda de mínimos y momentos del modelo de razones— sin importar el motor auditado. No sustituye a una reimplementación completa del motor escrita por otra persona, que sigue siendo necesaria para declarar el laboratorio validado.

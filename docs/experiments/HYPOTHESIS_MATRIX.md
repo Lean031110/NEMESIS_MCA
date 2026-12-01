@@ -149,7 +149,7 @@ CR divide por `S(0)`. Si `S(0)` es 0, la razón no existe; si es muy pequeño, l
 | Potencia a `δ = 0,5`, n = 41, ρ_c = 0,5 | **0,8865** | **no derivable de `δ = 0,5`**: con `ΔS = CR·S(0)` sale 0,17–0,56 según el modelo (§2.4.2) |
 | n para 0,80 con `δ = 0,5` | 34 (ρ_c = 0,5) / 35 (ρ_c = 0) | no aplicable sin `SD_ΔS` |
 | n para 0,80 con `δ = 0,35` | 52–56 | no aplicable sin `SD_ΔS` |
-| Estado | aprobable; umbral propuesto pendiente del propietario | **parcial / no verificado** (§2.4.2); umbrales pendientes (D-18) |
+| Estado | **adoptada por D-26 (DEC-024)**: es la reclamación primaria, con la elegibilidad basal de §2.4 | **secundaria declarada (D-26)**: se reporta como sensibilidad; nunca sustituye a la primaria ni la rescata. Sigue sin `SD_ΔS` medida |
 
 **Por qué la potencia de CR′ no se hereda de la de CR.** La versión anterior afirmaba que las dos potencias coinciden «por construcción del modelo estandarizado». Eso solo vale si `δ_CR = δ_CR′ = 0,5` se postula **dos veces, por separado**, y si las dos ramas se aplicaran a datos distintos. Sobre los mismos datos no es así: por definición `ΔS_i = CR_i · S(0)_i`, de modo que
 
@@ -238,6 +238,22 @@ Las dos lecturas son incompatibles y ninguna está escrita. Hay tres salidas, y 
 
 **Consecuencia de la regla «alguna corrida».** Con 41 semillas independientes y probabilidad por semilla `p` de que `S(0) < 20`, la probabilidad de que la campaña entera caiga en CR′ es `1 − (1 − p)^41`: con `p = 0,02` es 0,56; con `p = 0,05`, 0,88; con `p = 0,10`, 0,99. Es aritmética, no una estimación de `p`. Si el piloto sugiere que `S(0)` ronda el suelo en una fracción no despreciable de semillas, CR′ deja de ser una reserva y se convierte en la rama probable; el propietario debería decidirlo **antes** de la campaña, porque cambia qué margen se está probando. La regla actual se conserva tal como está y no se aprueba aquí.
 
+
+### 2.4.4 Tamaño de la campaña: qué significa exactamente `n = 41`
+
+La ambigüedad anterior permitía tres lecturas del mismo número. Se fija una:
+
+1. **41 es el número de semillas elegibles** que entran en H1. No es el número de intentos, ni el de
+   evaluaciones del banco, ni una garantía de potencia.
+2. **La lista de semillas se genera y se registra antes de la campaña** (semillas, no resultados). Se
+   recluta y se mide hasta obtener 41 semillas elegibles; no se elige ninguna después de ver `S(100)`.
+3. **Las semillas excluidas por `S(0) < 20` no se sustituyen ni se repiten.** Se registran con su `S(0)`,
+   la causa y el instante, y su recuento y tasa se publican con la conclusión.
+4. **Si la campaña termina con menos de 41 elegibles**, se analiza la población elegible disponible y se
+   declara que la potencia es la que corresponde a ese `n`. No se completa el número con exclusiones ni
+   con reemplazos.
+5. **La potencia publicada (0,871–0,910 a n = 41) es del modelo de planificación**, no del sistema real.
+   Con `SD_CR` y `ρ_{CR,VD}` no medidos no hay potencia real que declarar.
 
 ### 2.4.3 Diagnóstico del selector y formulaciones de reclamación fija (OMEGA-2)
 

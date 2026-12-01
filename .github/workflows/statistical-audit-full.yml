@@ -30,6 +30,7 @@ on:
     paths:
       # anything that changes the numbers, or the comparison of the numbers
       - "tools/statistical-audit/**"
+      - "tools/device_measure/**"
       - "results/**"
       # the workflows that control the process
       - ".github/workflows/statistical-audit-fast.yml"
@@ -37,6 +38,7 @@ on:
   pull_request:
     paths:
       - "tools/statistical-audit/**"
+      - "tools/device_measure/**"
       - "results/**"
       - ".github/workflows/statistical-audit-fast.yml"
       - ".github/workflows/statistical-audit-full.yml"
@@ -115,6 +117,10 @@ jobs:
             bash -euo pipefail -c '
               python -m unittest discover -s tests -v
               python -m unittest discover -s reference_checks -t . -p "test_*.py" -v
+              # Instrumentation tests: synthetic data and a simulated adb, no phone.
+              # They fail the job like any other suite; nothing here is allowed to
+              # be skipped in the name of a green run.
+              python -m unittest discover -s ../device_measure -t ../device_measure -p "test_*.py" -v
               python reference_checks/checks.py
               python reference_checks/conformance.py
               python check_documents.py --json "$RUNNER_TEMP/out/omega2_results.json" \

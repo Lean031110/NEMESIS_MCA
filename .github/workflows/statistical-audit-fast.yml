@@ -28,6 +28,7 @@ on:
       - fix/omega3-statistical-audit
     paths:
       - "tools/statistical-audit/**"
+      - "tools/device_measure/**"
       # documents whose wording changes the published statistics
       - "docs/experiments/HYPOTHESIS_MATRIX.md"
       - "docs/review/OMEGA2_STATISTICAL_VALIDITY.md"
@@ -38,6 +39,7 @@ on:
   pull_request:
     paths:
       - "tools/statistical-audit/**"
+      - "tools/device_measure/**"
       - "docs/experiments/HYPOTHESIS_MATRIX.md"
       - "docs/review/OMEGA2_STATISTICAL_VALIDITY.md"
       - "docs/review/OMEGA3_REPRODUCIBILITY.md"
@@ -91,6 +93,10 @@ jobs:
             bash -euo pipefail -c '
               python -m unittest discover -s tests -v
               python -m unittest discover -s reference_checks -t . -p "test_*.py" -v
+              # Instrumentation tests: synthetic data and a simulated adb, no phone.
+              # They fail the job like any other suite; nothing here is allowed to
+              # be skipped in the name of a green run.
+              python -m unittest discover -s ../device_measure -t ../device_measure -p "test_*.py" -v
               python reference_checks/checks.py
               python reference_checks/conformance.py
               python check_documents.py --json results/omega2_results.json \

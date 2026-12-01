@@ -79,7 +79,7 @@ python -m unittest discover -s tests -v
 
 # independent reference checks: a different route for each selected claim
 python -m unittest discover -s reference_checks -t . -p "test_*.py" -v   # 25 tests
-python reference_checks/checks.py        # 20 checks: 19 passed, 1 pending
+python reference_checks/checks.py        # 24 checks: 22 passed, 2 pending
 python reference_checks/conformance.py   # the recorded JSON against independent recomputation
 
 # structural comparison of two runs (counts exact, floats within a scaled tolerance)

@@ -126,7 +126,7 @@ round of 2026-11-30 and the JSON was regenerated from scratch (OMEGA3-013).
 From `tools/statistical-audit`:
 
 ```bash
-python reference_checks/checks.py            # 20 checks: 19 passed, 0 failed, 1 pending
+python reference_checks/checks.py            # 24 checks: 22 passed, 0 failed, 2 pending
 python reference_checks/conformance.py       # 4 checks over the recorded JSON
 python -m unittest discover -s reference_checks -t . -p "test_*.py" -v   # 25 tests
 python reference_checks/engine_min.py        # regenerate the independent trace and report it
