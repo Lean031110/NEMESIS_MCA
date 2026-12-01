@@ -16,9 +16,19 @@ The project combines research into:
 
 ## Current status
 
-**Phase: research and architecture design only.**
+**Phase: research, architecture design, and explicitly authorized isolated F0 infrastructure.**
 
-The owner has approved a clearer direction for modular, sequential development and three parallel workstreams. This repository update is documentation and planning only. It does not authorize implementation, training scripts, simulation code, or runtime construction.
+The owner has approved a limited exception to implement and validate the CPU-first, offline-first Patio Vision Lab F0 infrastructure. This does not authorize the cognitive engine, production world integration, memory, learning, decisions, metabolism, neural architecture selection, paid dependencies, cloud infrastructure, or direct changes to `main`.
+
+## Licensing
+
+Licensing is deliberately separated by material type:
+
+- **Software:** PolyForm Strict License 1.0.0. It permits use for noncommercial purposes, but does not grant permission to distribute the software or make modifications or derivative works. Read [LICENSE](LICENSE).
+- **Documentation and other non-software materials:** All Rights Reserved unless a file contains a separate explicit license. Read [DOCUMENTATION-RIGHTS.md](DOCUMENTATION-RIGHTS.md).
+- **Third-party materials:** Their own licenses, copyright notices, and applicable legal exceptions continue to apply.
+
+**Important GitHub caveat:** if this repository is made public, GitHub's Terms of Service grant other GitHub users permission to view and fork/reproduce repository content through GitHub. That platform permission is separate from PolyForm Strict. Therefore, PolyForm Strict alone cannot guarantee that public GitHub forks will be unavailable; it also does not grant general permission to redistribute software outside GitHub or to make modifications. Review the interaction with GitHub's current Terms before making the repository public. The software license is not an open-source license because it restricts distribution and modification.
 
 ## Start here
 
@@ -91,15 +101,32 @@ The Observer must not fabricate internal thoughts or interfere with official ben
 
 ## Repository structure
 
-The initial research documents 1–7 remain useful background. New direction and planning documents are grouped under:
-- docs/vision/ — owner-approved project direction;
-- docs/design/ — architecture, world and Observer contracts;
-- docs/planning/ — sequential module gates and three-agent responsibilities;
-- docs/experiments/ — evaluation and compute/CI policies;
-- docs/research/ — literature and source register.
+The research documents 1–7 remain useful background. Direction and planning documents are grouped under `docs/vision/`, `docs/design/`, `docs/planning/`, `docs/experiments/` and `docs/research/`. The explicitly authorized isolated laboratory lives under `labs/patio-vision/`; it is not the product or a cognitive module.
 
-The implementation structure will be created only after the design is reviewed and the owner explicitly authorizes implementation.
+```text
+.
+├── AGENTS.md
+├── README.md
+├── LICENSE
+├── DOCUMENTATION-RIGHTS.md
+├── docs/
+│   ├── PROJECT_CHARTER.md
+│   ├── RESEARCH_PROTOCOL.md
+│   ├── DELIVERABLES.md
+│   ├── DESIGN_REVIEW_CHECKLIST.md
+│   ├── DECISION_LOG.md
+│   ├── design/
+│   ├── experiments/
+│   ├── planning/
+│   ├── research/
+│   └── vision/
+├── labs/
+│   └── patio-vision/
+└── .github/
+    └── pull_request_template.md
+```
 
+The cognitive implementation structure will be created only after the design is reviewed and explicitly authorized. The isolated F0 Patio Vision Lab is the limited exception described above.
 
 ## Laboratorio visual independiente
 
