@@ -4,43 +4,30 @@
 **Rama:** `research/patio-vision-lab`  
 **PR:** [#10](https://github.com/Lean031110/NEMESIS_MCA/pull/10), apilado sobre [PR #9](https://github.com/Lean031110/NEMESIS_MCA/pull/9)
 
-## Estado del repositorio
+## Estado de repositorio y alcance
 
-La auditoría remota encontró `main` en `863cfcd60050ced1114f23b915f0c186bd906a14` antes de la integración legal. PR #4 estaba abierto con la rama `chore/polyform-strict-license`; PR #6 y PR #9 siguen abiertos y no fueron fusionados. El estado histórico de PR #9 sigue siendo `867a80f0846943e5657913d8910558954883b70a`.
+`main` conserva el commit legal `52137de99856070a1bff44a5a3d99c097c9d4d32`. PR #4 fue el único PR fusionado en esta misión. PR #5, #6, #9 y #10 no se fusionan; PR #6 permanece intacto. La rama de trabajo es `research/patio-vision-lab` y no se hizo force-push.
 
-PR #4 se actualizó con `main` mediante merge normal, se corrigió `LICENSE` contra el texto oficial de PolyForm Strict 1.0.0 y se fusionó exclusivamente ese PR. El `main` remoto posterior es `52137de99856070a1bff44a5a3d99c097c9d4d32`. `LICENSE`, `DOCUMENTATION-RIGHTS.md` y las referencias del README están presentes. PR #4 está `MERGED`; PR #6 y PR #9 continúan `OPEN`; PR #10 continúa `OPEN`.
-
-## Ramas y commits de esta misión
-
-La rama `research/patio-vision-lab` se creó sobre la rama de PR #9 sin modificar `main`. El primer checkpoint de investigación es `21f54b26cae6f2e36e2e0715f1d4ea4e0c4f452b`. El checkpoint funcional es `113bd068684bafede2f3e0a94bd4e1b8596a8384`. No se hizo force-push.
-
-## Investigación realizada
-
-Se compararon diez líneas: visión clásica, CNN compactas, Transformers ligeros, object-centric learning, visión temporal, percepción activa, autosupervisión, principios de visión biológica, píxeles frente a observaciones estructuradas y reproducibilidad/leakage. La síntesis recomienda comenzar por un baseline clásico auditable y usar MobileNetV3-Small, MobileViT, Slot Attention y VICReg como líneas posteriores condicionadas a carencias concretas.
-
-Las cifras de papers externos no se trataron como resultados de Patio. La investigación deja abiertas las preguntas de resolución, cuantización, generalización a pixel-art, identidad durante oclusión, utilidad de slots y coste real en CPU local. Las fuentes y afirmaciones trazables están en `docs/vision/VISUAL_PERCEPTION_RESEARCH.md`, `.research/` y `docs/research/SOURCE_REGISTER.md`.
+La autorización F0 está registrada en `AGENTS.md`, `README.md` y DEC-010. Permite sólo infraestructura aislada de Patio Vision Lab, baselines clásicos, tests, benchmarks e instrumentación. No autoriza núcleo cognitivo, memoria, aprendizaje, decisiones, metabolismo, CNN, MobileViT, Slot Attention ni integración con otros módulos.
 
 ## Arquitectura entregada
 
-`labs/patio-vision/` contiene un laboratorio sin dependencias externas obligatorias. `world.py` conserva el estado verdadero y valida acciones; `renderer.py` produce un PPM separado; `sensor.py` entrega una observación RGB local sin IDs ni etiquetas; `evaluator.py` mantiene el acceso exclusivo al ground truth; `runner.py` crea manifiestos, eventos, observaciones y resumen; y `tests/test_lab.py` verifica determinismo, ausencia de IDs y replay byte-a-byte.
+`labs/patio-vision/` contiene un laboratorio CPU-first, offline-first y sin dependencias externas obligatorias. `world.py` conserva el estado verdadero y valida acciones; `renderer.py` produce PPM P6 RGB desde una cámara local con radio, FOV y orientación; `sensor.py` entrega el contrato `patio-vision/0.2` con bytes reales, procedencia e integridad, sin datos privilegiados; `evaluator.py` mantiene el ground truth fuera del canal; `runner.py` mide y evalúa por frame; `baseline.py` implementa segmentación clásica, componentes conectados, descriptores geométricos, movimiento básico y abstención.
 
-El mundo inicial es una habitación y patio conectados, con un agente, paredes, oclusores y cinco familias de objetos: pelota, caja, vaso, llave y planta. La implementación es una base de infraestructura y no incluye núcleo cognitivo, memoria, aprendizaje general, ciudad, NPCs ni producto final.
+El mundo incluye habitación/patio conectados, paredes, oclusores, objetos móviles e inmóviles, opacos y transparentes, y las familias pelota, caja, vaso, llave y planta. Las categorías no se codifican como una etiqueta sensorial y los colores pueden compartirse entre categorías.
 
-## Ejecución y evidencia real
+## Evidencia ejecutada
 
-Desde la raíz:
+La batería ampliada de 12 pruebas pasa en el entorno actual. El benchmark final usa seeds `7, 11, 19` y 5 frames por seed. Precisión y recall medianos fueron 1.0; IoU mediano 0.5; mediana de p95 de render ~0.002020 s; mediana de p95 de percepción ~0.003366 s; RSS mediana 19,087,360 bytes. CPU de render y percepción, latencias y coste del evaluator se reportan por separado.
 
-```bash
-python3 -m unittest discover -s labs/patio-vision/tests -v
-python3 labs/patio-vision/run_experiment.py --seed 7 --frames 3 --out /tmp/patio-run
-```
+La evaluación ya no compara la primera predicción con el estado final. Cada predicción se compara con el estado de su frame, antes de aplicar la acción siguiente. Esta corrección evita métricas incoherentes en secuencias con movimiento, aunque el tracking todavía no está implementado.
 
-Las tres pruebas automatizadas pasaron. Dos ejecuciones separadas con la misma semilla produjeron los mismos bytes de imágenes, observaciones y eventos. El resumen de la corrida de tres frames registró tres eventos, tres observaciones y dos objetos visibles según el evaluador separado. Esta última cifra sólo confirma trazabilidad del evaluador; el baseline aún no realiza detección semántica.
+## Hallazgos negativos y límites
 
-Por tanto, el resultado es evidencia de integración técnica local, separación básica de información y reproducibilidad de replay. No es evidencia de que NÉMESIS vea, reconozca, comprenda o haya validado una arquitectura perceptiva.
+Baseline 0 no identifica clases semánticas y puede fusionar regiones del mismo color cuando están conectadas. No se han demostrado todavía fragmentación, ID switches ni generalización a layouts sellados. La escena es sintética y la corrida inicial es pequeña. Las métricas no deben presentarse como rendimiento de percepción general.
 
-## Limitaciones y siguiente gate
+El contrato es reutilizable para futuros adaptadores porque separa observación, mundo y evaluación. La ausencia de evidencia se mantiene distinta de evidencia de ausencia. Las fuentes científicas y sus limitaciones permanecen en `docs/research/SOURCE_REGISTER.md`; las URLs fueron verificadas el 2026-12-01, sin convertir resultados externos en resultados de NÉMESIS.
 
-Faltan detección de regiones con métricas de IoU, oclusión geométrica completa, tracking temporal, batería multi-semilla, medición CPU/RAM p50/p95, particiones selladas operativas y comparación de las tres condiciones de observación. También falta revisar la licencia y procedencia de cualquier dependencia futura antes de incorporar modelos o frameworks.
+## Cierre de fase
 
-El siguiente paso legítimo es ampliar el baseline determinista y cerrar sus pruebas de fuga y oclusión. Sólo después debe evaluarse una CNN compacta bajo el mismo replay y presupuesto. La integración con el módulo cognitivo de Percepción requiere una aprobación posterior y no se incluye en esta rama.
+Patio-Lab 0 está listo como infraestructura experimental F0 cuando el checkpoint de código y el checkpoint documental se hayan confirmado en PR #10. El siguiente gate, fuera de esta fase, requiere nuevas semillas y escenarios sellados, tracking temporal y una autorización explícita antes de cualquier modelo neuronal o integración cognitiva.

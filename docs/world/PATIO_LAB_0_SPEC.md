@@ -28,11 +28,11 @@ El laboratorio expone propuestas `look`, `move`, `approach`, `take`, `drop`, `us
 
 ## Cámara y sensor
 
-El sensor entrega una imagen RGB de la ventana autorizada y metadatos no privilegiados: versión de contrato, tick, resolución, orientación y procedencia. No entrega etiquetas, bounding boxes, IDs, coordenadas globales ni estados internos. La condición estructurada y las representaciones intermedias son variantes experimentales separadas, no parte de la observación RGB por defecto.
+El sensor entrega una imagen RGB real de una ventana local de 96×64 píxeles, con FOV de 90 grados, radio configurable y orientación N/S/E/O. El contrato `patio-vision/0.2` referencia los bytes mediante `image_ref` e `image_sha256`, además de tick, episodio, resolución, orientación y procedencia. No entrega semillas, etiquetas, bounding boxes, IDs, coordenadas globales, hash del estado verdadero ni estados internos. La condición estructurada y las representaciones intermedias son variantes experimentales separadas, no parte de la observación RGB por defecto.
 
 ## Oclusión
 
-La visibilidad se calcula por rayos discretos desde el centro de la cámara hacia las celdas observadas. Una pared o un objeto opaco puede marcar una región como `occluded`; la ausencia de evidencia no se convierte en `absent`. El mismo layout y semilla producen la misma máscara de oclusión.
+La visibilidad se calcula mediante línea de visión discreta tipo Bresenham desde el agente hacia cada celda del objeto. La cámara aplica primero radio y FOV; después una pared u objeto opaco puede bloquear el rayo. El evaluador distingue `visible`, `partially-occluded`, `occluded`, `out-of-range` y `absent`; el sensor no entrega esas etiquetas al agente. La ausencia de evidencia no se convierte en `absent`.
 
 ## Determinismo y replay
 

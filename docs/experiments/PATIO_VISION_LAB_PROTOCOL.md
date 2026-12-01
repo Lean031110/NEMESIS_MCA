@@ -36,3 +36,17 @@ Cada ejecución conserva `run_id`, commit, versión, semilla, configuración, ha
 4. Mantener `occluded`, `unknown` y `out-of-range` distintos.
 5. No descargar checkpoints ni depender de servicios remotos.
 6. Reportar resultados negativos y límites.
+
+## Benchmark F0 y particiones operativas
+
+`development`, `validation` y `sealed evaluation` se separan por semillas y composiciones completas. La evaluación sellada debe reservar semillas, layouts, posiciones, tamaños, combinaciones de objetos, paletas y oclusiones que no se hayan usado para ajustar el baseline. Cambiar sólo el color de una escena no constituye diversidad suficiente.
+
+La corrida conserva commit, seed, episodio, contrato, resolución, radio, FOV, orientación, acciones, hashes de imágenes y configuración. El runner separa render, percepción y evaluación; el tiempo del evaluator no se contabiliza como coste del agente.
+
+Las métricas mínimas son precisión, recall, IoU, cobertura/error de regiones y abstención por condición de cobertura. Tracking añadirá fragmentación e ID switches cuando exista una implementación temporal. Recursos se reportan por separado: latencia p50/p95, FPS, RSS máxima, CPU y tamaño de observación. También se reportan hashes, igualdad byte-a-byte y variación entre seeds.
+
+## Resultado F0 medido el 2026-12-01
+
+En la corrida final con seeds `7, 11, 19` y 5 frames por seed, Baseline 0 obtuvo precisión mediana 1.0 y recall mediano 1.0 en la escena sintética controlada; el IoU mediano fue 0.5. La mediana de p95 de render fue aproximadamente 0.002020 s y la de percepción aproximadamente 0.003366 s. La RSS mediana fue 19,087,360 bytes. Estos valores describen esta implementación y entorno, no validan percepción general ni constituyen un presupuesto universal.
+
+La evidencia negativa también queda registrada: el baseline no identifica clases semánticas, puede unir regiones conectadas del mismo color, no implementa tracking ni ID switches y su matching depende de geometría del evaluator. No se autoriza avanzar a CNN, MobileViT, Slot Attention o núcleo cognitivo a partir de esta corrida.

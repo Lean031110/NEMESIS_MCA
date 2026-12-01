@@ -1,24 +1,33 @@
 # Resultados iniciales — Patio Vision Lab
 
 **Fecha:** 2026-12-01  
-**Estado:** smoke test de infraestructura; no es una validación de percepción.
+**Rama:** `research/patio-vision-lab`
+**Estado:** infraestructura F0 ejecutable; no es validación de percepción general.
 
-## Ejecución
+## Ejecución reproducible
 
-Se ejecutó localmente con Python 3 y sin dependencias externas:
+Desde la raíz del repositorio, sin dependencias externas obligatorias:
 
 ```bash
 python3 -m unittest discover -s labs/patio-vision/tests -v
-python3 labs/patio-vision/run_experiment.py --seed 7 --frames 3 --out /tmp/patio-run-a
-python3 labs/patio-vision/run_experiment.py --seed 7 --frames 3 --out /tmp/patio-run-b
+python3 labs/patio-vision/run_experiment.py --seed 7 --frames 3 --out /tmp/patio-f0-run
+python3 labs/patio-vision/benchmark.py --seeds 7,11,19 --frames 5 --out /tmp/patio-benchmark
 ```
 
-Las tres pruebas automatizadas pasaron: misma semilla y acciones producen el mismo hash de estado verdadero; la observación serializada no contiene IDs de objetos ni el resumen del evaluador; y dos ejecuciones producen los mismos bytes para imágenes PPM, eventos y observaciones.
+La batería actual contiene 12 pruebas y cubre determinismo, replay byte-a-byte, contrato RGB, aislamiento de seed/IDs/clases/coordenadas, cambios de radio y orientación, detección de regiones, acciones inválidas, imagen corrupta, contrato incompatible, colores compartidos, IDs intercambiables, replay incompleto y separación del coste del evaluator. El benchmark conserva resultados por seed y separa render, percepción, CPU y evaluación.
 
-La ejecución generó tres frames, tres eventos `wait`, un manifiesto, observaciones JSONL y un resumen. El evaluador registró `ground_truth_visible_objects = 2` en la configuración usada, pero esa cifra sólo comprueba que el evaluador separado puede consultar ground truth. El baseline todavía no detecta ni clasifica objetos.
+## Resultados F0 observados
 
-## Interpretación y límites
+Con seeds `7, 11, 19` y 5 frames por seed, la precisión mediana fue 1.0, el recall mediano 1.0 y el IoU mediano 0.5. La mediana de p95 de render fue aproximadamente 0.002020 s y la mediana de p95 de percepción aproximadamente 0.003366 s. La RSS mediana fue 19,087,360 bytes. La implementación usa PPM P6 RGB de 96×64 y no requiere red, GPU ni servicio externo.
 
-Esto demuestra que la infraestructura mínima corre offline y que el control de información y el replay básico funcionan para este caso. No demuestra exactitud visual, generalización, calibración, rendimiento estadístico, superioridad del baseline, ni ausencia total de fugas. Faltan baterías multi-semilla, oclusiones sistemáticas, detección de regiones, tracking y mediciones CPU/RAM p50/p95.
+La evaluación se realiza por frame contra el estado de ese frame, antes de aplicar su acción posterior. El tiempo de evaluación se mide en un campo separado y no se suma al tiempo de percepción. El hash de imagen y el manifiesto permiten auditar el replay.
 
-El resultado debe tratarse como evidencia de integración técnica, no como evidencia de que NÉMESIS ve, reconoce o comprende el entorno.
+## Resultados positivos y negativos
+
+Funciona el aislamiento básico del canal sensorial: no se serializan seed, IDs internos, clases verdaderas, coordenadas globales, máscaras ni truth hash. Misma configuración y seed reproducen los bytes del raster y la traza. La cámara cambia la observación con radio y orientación; el evaluator distingue visibilidad, oclusión y fuera de alcance.
+
+El resultado negativo es importante: Baseline 0 segmenta por color y componentes conectados, pero no identifica clases; puede fusionar objetos conectados del mismo color; no hay tracking, fragmentación ni ID switches; la escena y el número de seeds son pequeños; y el matching IoU depende de información del evaluator. Por tanto, precisión/recall 1.0 no demuestran generalización ni una capacidad visual general.
+
+## Límite de interpretación
+
+Esto demuestra infraestructura técnica local, no que NÉMESIS vea, reconozca, comprenda o tenga una arquitectura perceptiva validada. No se implementan CNN, MobileViT, Slot Attention, memoria, aprendizaje, decisiones, metabolismo ni integración con el núcleo cognitivo.
