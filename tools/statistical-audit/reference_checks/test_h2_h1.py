@@ -111,15 +111,25 @@ class H2Rule(unittest.TestCase):
         self.assertFalse(result["routes"]["s1"] or result["routes"]["s2"])
         self.assertFalse(result["reject"])
 
-    def test_the_union_needs_alpha_over_two_per_route(self):
-        """With alpha per route the union error is 1-(1-alpha)^2, not alpha."""
-        independent = h2.route_union_type_one(0.05, 4000, 3, independent=True)
-        self.assertAlmostEqual(independent["analytic"], 0.0975, places=6)
-        self.assertAlmostEqual(independent["rate"], 0.0975, delta=4 * independent["se"])
-        split = h2.route_union_type_one(0.025, 4000, 3, independent=True)
-        self.assertAlmostEqual(split["analytic"], 0.049375, places=6)
-        self.assertAlmostEqual(split["rate"], 0.049375, delta=4 * split["se"])
-        self.assertLessEqual(split["analytic"], 0.05)
+    def test_the_union_bound_is_arithmetic_and_not_a_simulation_finding(self):
+        """2 * alpha_route = alpha is Bonferroni, and is labelled as arithmetic."""
+        self.assertAlmostEqual(2.0 * h2.ALPHA_ROUTE, h2.ALPHA, places=12)
+        illustration = h2.route_union_type_one(0.05, 4000, 3, independent=True)
+        self.assertAlmostEqual(illustration["analytic"], 0.0975, places=6)
+        self.assertIn("not a property of the H2 tests", illustration["note"])
+        self.assertGreater(illustration["analytic"], h2.ALPHA)
+        split = h2.route_union_type_one(h2.ALPHA_ROUTE, 4000, 3, independent=True)
+        self.assertLessEqual(split["analytic"], h2.ALPHA)
+
+    def test_the_boundary_monte_carlo_keeps_the_level(self):
+        """Both routes on their margin, real one-sided t-tests, not Bernoulli coins."""
+        got = h2.union_at_margin(41, 800, 17)
+        for route in ("s1", "s2"):
+            detail = got["per_route"][route]
+            self.assertLessEqual(detail["rate"], h2.ALPHA_ROUTE + 3 * detail["se"])
+        self.assertLessEqual(got["either"]["rate"], h2.ALPHA)
+        self.assertAlmostEqual(got["bonferroni_bound"], h2.ALPHA, places=12)
+        self.assertIn("real one-sided t-tests", got["method"])
 
     def test_type_one_at_the_margin_is_below_the_route_alpha(self):
         got = h2.type_one_at_margin(41, 1500, 5)
@@ -149,10 +159,12 @@ class H2Rule(unittest.TestCase):
         self.assertAlmostEqual(with_guess["overall"], 0.876 * 0.8)
 
     def test_one_sided_directions_are_not_interchangeable(self):
-        values = [1.0, 1.1, 0.9, 1.05, 0.95]
         rng = random.Random(2)
-        noisy = [v + 0.2 * z for v, z in zip(values, h1.standard_normals(rng, 5))]
-        self.assertTrue(h2.at_least(noisy, 0.5, 0.05) or True)
+        noisy = [1.0 + 0.2 * z for z in h1.standard_normals(rng, 5)]
+        self.assertTrue(h2.at_least(noisy, 0.5, 0.05))
+        self.assertFalse(h2.at_most(noisy, 0.5, 0.05))
+        self.assertTrue(h2.at_most(noisy, 2.0, 0.05))
+        self.assertFalse(h2.at_least(noisy, 2.0, 0.05))
         # `at_most` with a high margin and `at_least` with the same margin cannot
         # both reject on the same data at a small alpha.
         self.assertFalse(h2.at_most(noisy, 5.0, 0.05) and h2.at_least(noisy, 5.0, 0.05))
@@ -257,6 +269,116 @@ class H2InputValidation(unittest.TestCase):
     def test_the_rule_and_its_margins_are_not_changed_by_validation(self):
         self.assertEqual(h2.GATE["p95_ms"], 120.0)
         self.assertEqual(h2.ALPHA_ROUTE, h2.ALPHA / 2.0)
+
+    # -- the validated representation is the one that is computed on ------
+    def test_validation_returns_an_immutable_representation(self):
+        normalised = h2.validate_arm(self.arm(n=3))
+        self.assertIsInstance(normalised["series"]["p95_c"], tuple)
+        self.assertTrue(all(isinstance(v, float) for v in normalised["series"]["p95_c"]))
+        self.assertEqual(normalised["n"], 3)
+
+    def test_an_input_that_converts_once_is_not_converted_again_later(self):
+        """The defect: validation converted a copy, the contrast used the originals."""
+
+        class ConvertOnce:
+            def __init__(self, value):
+                self.value = value
+                self.used = False
+
+            def __float__(self):
+                if self.used:
+                    raise TypeError("already consumed")
+                self.used = True
+                return float(self.value)
+
+        arm = {key: [ConvertOnce(v) for v in values]
+               for key, values in self.arm(n=4).items()}
+        decided = h2.decide(arm)
+        self.assertIn("reject", decided)
+        self.assertEqual(decided["validation"]["n"], 4)
+
+    def test_a_string_series_is_not_a_series(self):
+        arm = self.arm()
+        arm["p95_c"] = "100,101,102,103,104,105"
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.validate_arm(arm)
+        self.assertIn("expected a sequence", str(ctx.exception))
+
+    def test_a_mapping_or_a_set_is_refused_as_a_series(self):
+        for bad in ({0: 100.0, 1: 101.0}, {100.0, 101.0}):
+            arm = self.arm()
+            arm["cpu_c"] = bad
+            with self.assertRaises(h2.InputError) as ctx:
+                h2.gates_pass(arm)
+            self.assertIn("expected a sequence", str(ctx.exception))
+
+    def test_a_generator_is_refused_because_it_cannot_be_measured(self):
+        arm = self.arm()
+        arm["p99_c"] = (float(v) for v in range(6))
+        with self.assertRaises(h2.InputError):
+            h2.validate_arm(arm)
+
+    def test_a_boolean_is_not_a_number(self):
+        arm = self.arm()
+        arm["p95_c"] = [True] + arm["p95_c"][1:]
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.validate_arm(arm)
+        self.assertIn("not a number", str(ctx.exception))
+
+    def test_seeds_must_be_integers_or_strings(self):
+        arm = self.arm(n=3)
+        arm.update({"seed_c": [1.0, 2.0, 3.0], "seed_b": [1.0, 2.0, 3.0]})
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.validate_arm(arm)
+        self.assertIn("integer or string seed", str(ctx.exception))
+
+    # -- provenance of the dataset -----------------------------------------
+    def test_a_campaign_without_seeds_cannot_be_a_validated_campaign(self):
+        arm = self.arm()
+        arm["provenance"] = "campaign"
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.validate_arm(arm)
+        self.assertIn("requires seed_c and seed_b", str(ctx.exception))
+
+    def test_a_paired_campaign_with_seeds_is_validated_as_one(self):
+        arm = self.arm(n=6)
+        arm.update({"provenance": "campaign", "seed_c": list(range(6)),
+                    "seed_b": list(range(6))})
+        decided = h2.decide(arm)
+        self.assertTrue(decided["validation"]["campaign_validated"])
+        self.assertEqual(decided["validation"]["seeds"], 6)
+
+    def test_an_unlabelled_dataset_is_never_reported_as_a_campaign(self):
+        decided = h2.decide(self.arm())
+        self.assertIsNone(decided["validation"]["provenance"])
+        self.assertFalse(decided["validation"]["campaign_validated"])
+        self.assertIn("not a validated campaign", decided["validation"]["note"])
+
+    def test_a_synthetic_arm_may_omit_the_seeds_but_is_not_a_campaign(self):
+        arm = self.arm()
+        arm["provenance"] = "synthetic"
+        decided = h2.decide(arm)
+        self.assertEqual(decided["validation"]["provenance"], "synthetic")
+        self.assertFalse(decided["validation"]["campaign_validated"])
+
+    def test_an_unknown_provenance_is_refused(self):
+        arm = self.arm()
+        arm["provenance"] = "measured-ish"
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.validate_arm(arm)
+        self.assertIn("provenance", str(ctx.exception))
+
+    # -- significance levels ---------------------------------------------
+    def test_a_significance_level_must_be_a_probability(self):
+        for bad in (0, 1, -0.1, 1.5, "0.05", True, float("nan"), float("inf")):
+            with self.subTest(alpha=bad):
+                with self.assertRaises(h2.InputError) as ctx:
+                    h2.decide(self.arm(), alpha_route=bad)
+                self.assertIn("alpha_route must be", str(ctx.exception))
+
+    def test_the_gate_level_is_validated_too(self):
+        with self.assertRaises(h2.InputError):
+            h2.gates_pass(self.arm(), alpha=None)
 
 
 if __name__ == "__main__":

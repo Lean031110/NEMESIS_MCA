@@ -45,6 +45,7 @@ import math
 import os
 import random
 import sys
+from collections.abc import Sequence as AbcSequence
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -90,73 +91,155 @@ REQUIRED_KEYS = ("p95_c", "p95_b", "p99_c", "rss_c", "rss_b",
 DENOMINATOR_KEYS = ("rss_b", "cpu_b")
 
 
-def validate_arm(arm: Dict[str, List[float]], minimum: int = 2) -> None:
-    """Refuse to contrast series that are not paired, finite and positive.
+#: A campaign dataset and a synthetic simulation are not the same kind of input.
+#: A paired campaign must declare its provenance and carry its seeds; a synthetic
+#: arm (the scenario simulations of this module) has no external campaign to be
+#: paired with and may omit them -- but it must say so, and it can never be
+#: reported as a validated campaign.
+PROVENANCES = ("campaign", "synthetic")
 
-    `zip()` truncates to the shorter series, so a campaign with 40 outcomes in one
-    arm and 41 in the other would be compared on 40 pairs without saying so.  This
-    check makes that a named error before any statistic is computed.  It does not
-    touch the margins or the rule: those are the hypothesis, not a parameter.
+
+def _validate_alpha(alpha: Any, name: str) -> float:
+    """A significance level is a probability strictly between 0 and 1.
+
+    `alpha=True` is 1, `alpha="0.05"` is a string, `alpha=nan` poisons every
+    comparison -- none of them is a level, and each one is refused by name instead
+    of silently disabling the decision.
+    """
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+        raise InputError(f"{name} must be a number, got {type(alpha).__name__}")
+    value = float(alpha)
+    if not math.isfinite(value) or not 0.0 < value < 1.0:
+        raise InputError(f"{name} must be a probability strictly between 0 and 1, "
+                         f"got {alpha!r}")
+    return value
+
+
+def _normalised_series(key: str, values: Any, minimum: int) -> Tuple[float, ...]:
+    """One series, converted once to an immutable tuple of finite floats.
+
+    The previous version validated a `float()` copy and then computed on the
+    caller's originals, so an input that passed the check could still fail -- or,
+    worse, behave differently -- inside the contrast.  A `dict` or a `set` is
+    iterable and has a length, so it used to slip through validation and then be
+    averaged over its keys; both are refused here as not being series.
+    """
+    if isinstance(values, (str, bytes, dict, set, frozenset)) or not isinstance(
+            values, AbcSequence):
+        raise InputError(f"{key}: expected a sequence of numbers, got "
+                         f"{type(values).__name__}")
+    if len(values) < minimum:
+        raise InputError(f"{key}: {len(values)} observation(s), at least {minimum} "
+                         f"are needed for a t contrast")
+    clean: List[float] = []
+    for i, value in enumerate(values):
+        if isinstance(value, bool) or isinstance(value, (str, bytes)):
+            raise InputError(f"{key}[{i}]: not a number ({value!r})")
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            raise InputError(f"{key}[{i}]: not a number ({value!r})") from None
+        if not math.isfinite(number):
+            raise InputError(f"{key}[{i}]: {number!r} is not finite")
+        clean.append(number)
+    if key in DENOMINATOR_KEYS and any(v <= 0.0 for v in clean):
+        raise InputError(f"{key}: ratios need strictly positive denominators; "
+                         f"got {min(clean)!r}")
+    return tuple(clean)
+
+
+def normalise_arm(arm: Dict[str, Any], minimum: int = 2) -> Dict[str, Any]:
+    """Validate a campaign record and return the representation to compute on.
+
+    Returns `{"series": {key: tuple}, "seeds": (C, B) or None, "provenance", "n"}`.
+    Every caller uses this result and never the caller's own lists, so the series
+    that passed validation are the series the contrast sees.
+
+    Seed policy, which is the point of the provenance field:
+
+    * `provenance="campaign"` -- a paired campaign -- **requires** `seed_c` and
+      `seed_b`: unique, complete and in the same order.  A campaign record without
+      provenance is not rejected, because the simulations are built without it, but
+      it is never reported as a validated campaign either;
+    * `provenance="synthetic"` -- a declared scenario with no external campaign --
+      may omit the seeds; if it carries them they are validated like a campaign's;
+    * an unknown provenance is an error.
     """
     if not isinstance(arm, dict):
         raise InputError(f"a campaign arm must be a mapping, got {type(arm).__name__}")
     missing = [k for k in REQUIRED_KEYS if k not in arm]
     if missing:
         raise InputError(f"missing series: {', '.join(missing)}")
-    lengths = {}
-    for key in REQUIRED_KEYS:
-        values = arm[key]
-        if isinstance(values, (str, bytes)) or not hasattr(values, "__len__"):
-            raise InputError(f"{key}: expected a sequence of numbers")
-        if len(values) < minimum:
-            raise InputError(f"{key}: {len(values)} observation(s), at least {minimum} "
-                             f"are needed for a t contrast")
-        clean: List[float] = []
-        for i, value in enumerate(values):
-            try:
-                number = float(value)
-            except (TypeError, ValueError):
-                raise InputError(f"{key}[{i}]: not a number ({value!r})") from None
-            if not math.isfinite(number):
-                raise InputError(f"{key}[{i}]: {number!r} is not finite")
-            clean.append(number)
-        if key in DENOMINATOR_KEYS and any(v <= 0.0 for v in clean):
-            raise InputError(f"{key}: ratios need strictly positive denominators; "
-                             f"got {min(clean)!r}")
-        lengths[key] = len(clean)
+    provenance = arm.get("provenance")
+    if provenance is not None and provenance not in PROVENANCES:
+        raise InputError(f"provenance must be one of {PROVENANCES}, got {provenance!r}")
+    series = {key: _normalised_series(key, arm[key], minimum) for key in REQUIRED_KEYS}
+    lengths = {key: len(values) for key, values in series.items()}
     if len(set(lengths.values())) > 1:
         detail = ", ".join(f"{k}={v}" for k, v in sorted(lengths.items()))
         raise InputError(f"the series are not paired (different lengths: {detail})")
-    for key_c, key_b in (("seed_c", "seed_b"),):
-        if key_c in arm or key_b in arm:
-            if key_c not in arm or key_b not in arm:
-                raise InputError(f"{key_c} and {key_b} must be given together")
-            validate_seeds(arm[key_c], arm[key_b], lengths["p95_c"])
+    has_c, has_b = "seed_c" in arm, "seed_b" in arm
+    seeds = None
+    if has_c != has_b:
+        raise InputError("seed_c and seed_b must be given together")
+    if has_c:
+        seeds = validate_seeds(arm["seed_c"], arm["seed_b"], lengths["p95_c"])
+    elif provenance == "campaign":
+        raise InputError("provenance='campaign' requires seed_c and seed_b: a paired "
+                         "campaign without its seeds cannot be validated as one")
+    return {"series": series, "seeds": seeds, "provenance": provenance,
+            "n": lengths["p95_c"]}
 
 
-def validate_seeds(seeds_c: Sequence[Any], seeds_b: Sequence[Any], expected: int) -> None:
+def validate_arm(arm: Dict[str, Any], minimum: int = 2) -> Dict[str, Any]:
+    """Refuse to contrast series that are not paired, finite and positive.
+
+    Kept as the public name of the check, and now returns the normalised record so
+    a caller can compute on exactly what was validated instead of on the input.
+    """
+    return normalise_arm(arm, minimum)
+
+
+def _seed_tuple(name: str, seeds: Any) -> Tuple[Any, ...]:
+    if isinstance(seeds, (str, bytes, dict, set, frozenset)) or not isinstance(
+            seeds, AbcSequence):
+        raise InputError(f"{name}: expected a sequence of seeds, got "
+                         f"{type(seeds).__name__}")
+    clean: List[Any] = []
+    for i, seed in enumerate(seeds):
+        if isinstance(seed, bool) or not isinstance(seed, (int, str)):
+            raise InputError(f"{name}[{i}]: {seed!r} is not an integer or string seed")
+        clean.append(seed)
+    return tuple(clean)
+
+
+def validate_seeds(seeds_c: Sequence[Any], seeds_b: Sequence[Any],
+                   expected: int) -> Tuple[Tuple[Any, ...], Tuple[Any, ...]]:
     """C and B must be paired by the same seed, once per seed.
 
     A repeated seed means a replicate was counted twice; a seed that appears in C
     and not in B (or the other way round) means the pairing is not the one the
-    campaign claims.
+    campaign claims.  Returns the two seed sequences as immutable tuples.
     """
-    if len(seeds_c) != len(seeds_b) or len(seeds_c) != expected:
-        raise InputError(f"seeds do not cover the campaign: C={len(seeds_c)}, "
-                         f"B={len(seeds_b)}, outcomes={expected}")
-    if len(set(seeds_c)) != len(seeds_c):
+    c = _seed_tuple("seed_c", seeds_c)
+    b = _seed_tuple("seed_b", seeds_b)
+    if len(c) != len(b) or len(c) != expected:
+        raise InputError(f"seeds do not cover the campaign: C={len(c)}, "
+                         f"B={len(b)}, outcomes={expected}")
+    if len(set(c)) != len(c):
         raise InputError("duplicate seed in C: a replicate would be counted twice")
-    if len(set(seeds_b)) != len(seeds_b):
+    if len(set(b)) != len(b):
         raise InputError("duplicate seed in B: a replicate would be counted twice")
-    if set(seeds_c) != set(seeds_b):
-        only_c = sorted(set(seeds_c) - set(seeds_b))[:5]
-        only_b = sorted(set(seeds_b) - set(seeds_c))[:5]
+    if set(c) != set(b):
+        only_c = sorted(set(c) - set(b))[:5]
+        only_b = sorted(set(b) - set(c))[:5]
         raise InputError(f"seeds are not aligned between C and B (only in C: {only_c}, "
                          f"only in B: {only_b})")
-    misaligned = [i for i, (c, b) in enumerate(zip(seeds_c, seeds_b)) if c != b]
+    misaligned = [i for i, (x, y) in enumerate(zip(c, b)) if x != y]
     if misaligned:
         raise InputError(f"C and B are not in the same seed order at positions "
                          f"{misaligned[:5]}")
+    return c, b
 
 
 def t_statistic(values: Sequence[float], margin: float) -> Tuple[float, int]:
@@ -186,26 +269,25 @@ def at_most(values: Sequence[float], margin: float, alpha: float) -> bool:
     return t < 0 and rm.t_sf_by_quadrature(-t, df) <= alpha
 
 
-def gates_pass(arm: Dict[str, List[float]], alpha: float = ALPHA) -> Tuple[bool, Dict[str, bool]]:
-    """G1 and G2, each component tested one-sided at `alpha`."""
-    validate_arm(arm)
+def _gates(normalised: Dict[str, Any], alpha: float) -> Tuple[bool, Dict[str, bool]]:
+    series = normalised["series"]
     checks = {
-        "g1_p95": at_most(arm["p95_c"], GATE["p95_ms"], alpha),
-        "g1_p99": at_most(arm["p99_c"], GATE["p99_ms"], alpha),
-        "g1_p95_vs_b": at_most([c - b for c, b in zip(arm["p95_c"], arm["p95_b"])],
+        "g1_p95": at_most(series["p95_c"], GATE["p95_ms"], alpha),
+        "g1_p99": at_most(series["p99_c"], GATE["p99_ms"], alpha),
+        "g1_p95_vs_b": at_most([c - b for c, b in zip(series["p95_c"], series["p95_b"])],
                                GATE["p95_margin_ms"], alpha),
-        "g2_rss": at_most(arm["rss_c"], GATE["rss_mb"], alpha),
-        "g2_rss_vs_b": at_most([c / b - 1.0 for c, b in zip(arm["rss_c"], arm["rss_b"])],
+        "g2_rss": at_most(series["rss_c"], GATE["rss_mb"], alpha),
+        "g2_rss_vs_b": at_most([c / b - 1.0 for c, b in zip(series["rss_c"],
+                                                           series["rss_b"])],
                                GATE["rss_relative"], alpha),
     }
     return all(checks.values()), checks
 
 
-def routes(arm: Dict[str, List[float]], alpha_route: float = ALPHA_ROUTE) -> Dict[str, bool]:
-    """S1 and S2, each at `alpha_route` per component (IUT inside the route)."""
-    validate_arm(arm)
-    cap = [c - b for c, b in zip(arm["capacity_c"], arm["capacity_b"])]
-    cpu = [c / b - 1.0 for c, b in zip(arm["cpu_c"], arm["cpu_b"])]
+def _routes(normalised: Dict[str, Any], alpha_route: float) -> Dict[str, bool]:
+    series = normalised["series"]
+    cap = [c - b for c, b in zip(series["capacity_c"], series["capacity_b"])]
+    cpu = [c / b - 1.0 for c, b in zip(series["cpu_c"], series["cpu_b"])]
     return {
         "s1": (at_least(cap, ROUTE["s1_capacity"], alpha_route)
                and at_most(cpu, ROUTE["s1_cpu_relative"], alpha_route)),
@@ -214,12 +296,41 @@ def routes(arm: Dict[str, List[float]], alpha_route: float = ALPHA_ROUTE) -> Dic
     }
 
 
-def decide(arm: Dict[str, List[float]], alpha_route: float = ALPHA_ROUTE) -> Dict[str, Any]:
-    """The complete rule: G1 AND G2 AND (S1 OR S2)."""
-    ok_gates, gate_detail = gates_pass(arm)
-    route_detail = routes(arm, alpha_route)
+def gates_pass(arm: Dict[str, Any], alpha: float = ALPHA) -> Tuple[bool, Dict[str, bool]]:
+    """G1 and G2, each component tested one-sided at `alpha`."""
+    return _gates(normalise_arm(arm), _validate_alpha(alpha, "alpha"))
+
+
+def routes(arm: Dict[str, Any], alpha_route: float = ALPHA_ROUTE) -> Dict[str, bool]:
+    """S1 and S2, each at `alpha_route` per component (IUT inside the route)."""
+    return _routes(normalise_arm(arm), _validate_alpha(alpha_route, "alpha_route"))
+
+
+def decide(arm: Dict[str, Any], alpha_route: float = ALPHA_ROUTE) -> Dict[str, Any]:
+    """The complete rule: G1 AND G2 AND (S1 OR S2).
+
+    The record says what was validated, not only what was decided: a dataset with
+    no provenance is not a validated campaign, and `campaign_validated` is false
+    even when every series is well formed.
+    """
+    normalised = normalise_arm(arm)
+    alpha = _validate_alpha(alpha_route, "alpha_route")
+    ok_gates, gate_detail = _gates(normalised, ALPHA)
+    route_detail = _routes(normalised, alpha)
+    discovered = normalised["provenance"] == "campaign" and normalised["seeds"] is not None
     return {"reject": bool(ok_gates and (route_detail["s1"] or route_detail["s2"])),
-            "gates": gate_detail, "routes": route_detail}
+            "gates": gate_detail, "routes": route_detail,
+            "validation": {
+                "provenance": normalised["provenance"],
+                "n": normalised["n"],
+                "seeds": (len(normalised["seeds"][0])
+                          if normalised["seeds"] else None),
+                "campaign_validated": discovered,
+                "note": ("a paired campaign with unique, aligned seeds" if discovered
+                         else "not a validated campaign: no provenance and paired "
+                              "seeds were declared, so this is a scenario or an "
+                              "unlabelled dataset"),
+            }}
 
 
 # ---------------------------------------------------------------------------
@@ -350,12 +461,16 @@ def capacity_sensitivity(reps: int, seed: int = 20261201) -> List[Dict[str, Any]
 
 def route_union_type_one(alpha_per_route: float, reps: int, seed: int,
                          independent: bool = True) -> Dict[str, Any]:
-    """Error of `S1 OR S2` when each route is tested at `alpha_per_route`.
+    """The arithmetic of `S1 OR S2`, drawn from Bernoulli variables.
 
-    Under the null (both routes at their margin) a one-sided test rejects with
-    probability `alpha_per_route`.  Independent routes therefore give
-    `1 - (1 - alpha)^2`; perfectly dependent routes give `alpha`.  The simulation
-    is a check on the arithmetic, not a substitute for it.
+    This is deliberately **not** evidence about the H2 rule.  It draws two
+    independent coins with probability `alpha_per_route` and counts the union, so
+    it reproduces `1 - (1 - a)^2` (or `a` when the routes are perfectly dependent)
+    by construction.  It is kept because the bound is what the split of alpha rests
+    on, and because a reader should be able to see that the number is arithmetic
+    and not a simulation finding.  The non-vacuous type-I check, which draws arms
+    and evaluates the real one-sided tests, is `type_one_at_margin` and
+    `union_at_margin`.
     """
     rng = random.Random(seed)
     k = 0
@@ -368,7 +483,37 @@ def route_union_type_one(alpha_per_route: float, reps: int, seed: int,
             "k": k, "reps": reps, "rate": p,
             "analytic": 1.0 - (1.0 - alpha_per_route) ** 2 if independent
             else alpha_per_route,
-            "se": math.sqrt(max(p * (1 - p), 0.0) / reps)}
+            "se": math.sqrt(max(p * (1 - p), 0.0) / reps),
+            "note": ("arithmetic on two Bernoulli variables, not a property of the "
+                     "H2 tests; see union_at_margin for the boundary Monte Carlo")}
+
+
+def union_at_margin(n: int, reps: int, seed: int,
+                    scenario: Dict[str, float] = SCENARIO) -> Dict[str, Any]:
+    """Monte Carlo of `S1 OR S2` with both routes exactly on their own margins.
+
+    Each replicate draws a fresh arm for each route at that route's boundary
+    (`capacity_gain = 10`, `cpu_relative = 0.05` for S1; `capacity_gain = -5`,
+    `cpu_relative = -0.25` for S2) and evaluates the **real** one-sided t-tests, so
+    the reported rates are a property of the rule and of the declared noise model
+    rather than of the arithmetic above.
+
+    Two different levels are reported, because they answer two questions:
+
+    * `per_route` -- the level of each route at its own boundary, which must not
+      exceed `alpha_route`;
+    * `either` -- the union at that boundary, which must not exceed `alpha`, and in
+      practice sits far below it because an IUT of two one-sided tests rejects with
+      roughly `alpha_route^2` at the boundary.
+    """
+    got = type_one_at_margin(n, reps, seed, scenario)
+    return {"n": n, "reps": reps, "alpha": ALPHA, "alpha_route": ALPHA_ROUTE,
+            "per_route": {"s1": got["s1"], "s2": got["s2"]},
+            "either": got["either"],
+            "bonferroni_bound": 2.0 * ALPHA_ROUTE,
+            "independent_union_if_each_level_is_attained": 1.0 - (1.0 - ALPHA_ROUTE) ** 2,
+            "method": ("paired seeds drawn from the declared SCENARIO, both routes on "
+                       "their boundary, real one-sided t-tests")}
 
 
 SCENARIOS = {
@@ -407,12 +552,17 @@ def audit(reps: int) -> Dict[str, Any]:
         "union_perfectly_dependent": dependent,
         "type_one_null_n41": t1,
         "type_one_at_margin_n41": type_one_at_margin(41, max(reps // 2, 200), 13),
+        "union_at_margin_n41": union_at_margin(41, max(reps // 2, 200), 13),
         "capacity_sensitivity": capacity_sensitivity(max(reps // 4, 150)),
         "power": scenario_sensitivity(41, max(reps // 4, 200)),
         "h1_sequence": h1_sequence(0.876),
         "status": {
             "rule_reconstruction": "derived from HYPOTHESIS_MATRIX §2 and ARCHITECTURE §5.8",
-            "type_one_of_union": "arithmetic (1-(1-a)^2) plus simulation",
+            "type_one_of_union": "Bonferroni arithmetic (2*alpha_route = alpha) plus "
+                                 "a boundary Monte Carlo of the real route tests",
+            "union_arithmetic_is_not_evidence": ("route_union_type_one draws Bernoulli "
+                                                 "variables and reproduces its own "
+                                                 "analytic value by construction"),
             "power": "SCENARIO ONLY: the joint distribution of capacity, CPU, latency "
                      "and RSS is not documented and was not measured",
             "real_system": "pending: no H2 campaign exists",
