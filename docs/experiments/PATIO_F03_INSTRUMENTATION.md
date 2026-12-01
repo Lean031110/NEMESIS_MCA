@@ -67,7 +67,7 @@ Esta sección añade el cierre sin sobrescribir la historia anterior. La campañ
 
 Los percentiles del cierre se calcularon directamente sobre 3.000 muestras individuales de frames. TP/FP/FN globales son: Baseline0 `0.50 = 819/76/7`, `0.75 = 736/159/90`; Candidate experimental `0.50 = 819/79/7`, `0.75 = 733/165/93` (orden TP/FP/FN). No se interpreta esta diferencia como mejora del algoritmo.
 
-La mediana/p95 de render normal fue `0.002900/0.003545 s`; con instrumentación `0.011310/0.015551 s`, con overhead mediano `2.8995` (ratio `3.8995`). El ciclo completo por frame tuvo mediana/p95 `0.027748/0.033047 s`. Estos tiempos incluyen las etapas explicitadas en `stage-metrics.json`; no se activó `tracemalloc` en la campaña normal.
+La mediana/p95 de render normal fue `0.002900/0.003545 s`; con instrumentación `0.011310/0.015551 s`, con overhead medido por separado. `normal_pipeline_wall` suma render normal, observación, lectura, hash, ambas predicciones, ambas evaluaciones y acción, excluyendo la pasada instrumentada de verificación. Estos tiempos incluyen las etapas explicitadas en `stage-metrics.json`; no se activó `tracemalloc` en la campaña normal.
 
 ### RSS y aislamiento
 
@@ -75,7 +75,7 @@ Cada episodio se ejecutó en un proceso `spawn` nuevo, con warm-up incluido. `me
 
 ### Reconciliación F0.2/F0.3-I
 
-Los resultados históricos permanecen intactos. La discontinuidad con ellos se explica por el cambio de medición: antes se agregaban cajas/visibilidad y percentiles por episodio, mientras el cierre usa contribución raster alfa final, máscaras disponibles, muestras directas de frame y RSS aislado por worker. No es una mejora algorítmica atribuible a Baseline0 o Candidate.
+Los resultados históricos permanecen intactos y el cierre usa las seeds históricas `[101, 211, 307, 401, 503, 601]` en ciclo reproducible. La discontinuidad con ellos se explica por el cambio de medición: antes se agregaban cajas/visibilidad y percentiles por episodio, mientras el cierre usa contribución raster alfa final, máscaras disponibles, muestras directas de frame y RSS aislado por worker. No es una mejora algorítmica atribuible a Baseline0 o Candidate. `manifest.json` y `benchmark.json` conservan HEAD, versión Python/plataforma, cámara y hashes SHA-256 de los archivos fuente.
 
 ### Veredicto
 
