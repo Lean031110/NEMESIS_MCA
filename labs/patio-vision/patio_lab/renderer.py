@@ -1,6 +1,7 @@
 """CPU-first renderer with entity masks and independent line-of-sight rasterisation."""
 from pathlib import Path
-import math
+import math, time
+import hashlib, json
 
 PALETTE = {"floor": (180,160,120), "wall": (55,45,50), "red": (210,60,60),
            "blue": (60,90,210), "yellow": (220,190,55), "green": (55,155,75),
@@ -24,6 +25,9 @@ class Camera:
         elif scene.orientation == "S": rx, ry = -dx, dy
         else: rx, ry = -dy, -dx
         return int(self.width/2 + rx*self.scale), int(self.height/2 + ry*self.scale)
+    def config_hash(self):
+        value={"width":self.width,"height":self.height,"radius":self.radius,"fov":self.fov,"scale":self.scale}
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
 
 class Renderer:
     def __init__(self, camera=None): self.camera = camera or Camera()
@@ -87,7 +91,7 @@ class Renderer:
     def _base(self, scene, x, y): return PALETTE["wall"] if scene.is_wall(x,y) else PALETTE["floor"]
 
     def render(self, scene, path, instrument=False):
-        path=Path(path); w,h=self.camera.width,self.camera.height
+        started=time.perf_counter_ns(); path=Path(path); w,h=self.camera.width,self.camera.height
         pixels=[[PALETTE["void"] for _ in range(w)] for _ in range(h)]
         for y in range(scene.HEIGHT):
             for x in range(scene.WIDTH):
@@ -125,9 +129,11 @@ class Renderer:
         for yy in range(ay,ay+self.camera.scale):
             for xx in range(ax,ax+self.camera.scale):
                 if 0 <= xx < w and 0 <= yy < h: pixels[yy][xx]=PALETTE["agent"]
+        raster_finished=time.perf_counter_ns()
         with path.open("wb") as f:
             f.write(f"P6\n{w} {h}\n255\n".encode())
             f.write(bytes(c for row in pixels for rgb in row for c in rgb))
-        result={"width":w,"height":h,"format":"ppm-p6-rgb","camera_radius":self.camera.radius,"fov":self.camera.fov}
+        write_finished=time.perf_counter_ns()
+        result={"width":w,"height":h,"format":"ppm-p6-rgb","camera_radius":self.camera.radius,"fov":self.camera.fov,"render_raster_seconds":(raster_finished-started)/1e9,"render_write_seconds":(write_finished-raster_finished)/1e9}
         if instrument: result["instrumentation"]={"objects":records,"draw_order":[o.object_id for o in ordered]}
         return result
