@@ -119,16 +119,31 @@ class Renderer:
                 if any((blocker:=scene.object_at(cx,cy,exclude=obj)) is not None and blocker.opaque for cx,cy in path_cells): opaque_blocked.append(point); continue
                 if cell not in visible_cells: continue
                 visible.append(point); pixels[yy][xx]=self._blend(pixels[yy][xx],PALETTE[obj.color],obj.alpha)
-                if pixel_layers is not None: pixel_layers[yy][xx].append(obj.object_id)
+                if pixel_layers is not None: pixel_layers[yy][xx].append((obj.object_id,obj.alpha/255.0))
             if instrument:
-                records.append({"object_id":obj.object_id,"category":obj.kind,"draw_order":len(records),"silhouette_pixels":original,"clipped_pixels":clipped,"fov_or_range_pixels":fov_or_range,"wall_blocked_pixels":wall_blocked,"opaque_blocked_pixels":opaque_blocked,"visible_pixels":visible,"written_pixels":visible,"alpha":obj.alpha,"opaque":obj.opaque})
-        if instrument:
-            for record in records:
-                oid=record["object_id"]; record["final_contribution_pixels"]=[[x,y] for y in range(h) for x in range(w) if oid in pixel_layers[y][x]]
+                records.append({"object_id":obj.object_id,"category":obj.kind,"draw_order":len(records),"silhouette_pixels":original,"raster_pixels":[p for p in original if 0 <= p[0] < w and 0 <= p[1] < h],"clipped_pixels":clipped,"fov_or_range_pixels":fov_or_range,"wall_blocked_pixels":wall_blocked,"opaque_blocked_pixels":opaque_blocked,"geometrically_visible_pixels":visible,"visible_pixels":visible,"written_pixels":visible,"alpha":obj.alpha,"opaque":obj.opaque})
         ax,ay=self.camera.world_to_screen(scene,scene.agent_x,scene.agent_y)
         for yy in range(ay,ay+self.camera.scale):
             for xx in range(ax,ax+self.camera.scale):
-                if 0 <= xx < w and 0 <= yy < h: pixels[yy][xx]=PALETTE["agent"]
+                if 0 <= xx < w and 0 <= yy < h:
+                    pixels[yy][xx]=PALETTE["agent"]
+                    if pixel_layers is not None: pixel_layers[yy][xx].append(("__agent__",1.0))
+        if instrument:
+            for record in records:
+                oid=record["object_id"]; weights={}; pixels_by_id={}
+                for y in range(h):
+                    for x in range(w):
+                        layers=pixel_layers[y][x]
+                        for index,(layer_id,alpha) in enumerate(layers):
+                            if layer_id != oid: continue
+                            later=1.0
+                            for _,later_alpha in layers[index+1:]: later *= (1.0-later_alpha)
+                            weight=alpha*later
+                            if weight > 0:
+                                weights[f"{x},{y}"]=weight; pixels_by_id.setdefault(round(weight,12),[]).append([x,y])
+                record["final_contribution_pixels"]=[list(map(int,key.split(","))) for key in weights]
+                record["contribution_weights"]={key:value for key,value in weights.items()}
+                record["contribution_weight_sum"]=sum(weights.values())
         raster_finished=time.perf_counter_ns()
         with path.open("wb") as f:
             f.write(f"P6\n{w} {h}\n255\n".encode())

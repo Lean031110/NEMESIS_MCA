@@ -42,7 +42,7 @@ def diagnose_errors(scene, sensor, predictions, threshold=0.50, render_info=None
     """Evaluator-only attribution; never serialized into sensor observations."""
     preds=predictions.get("regions",[]); truth=[]; by_id={r["object_id"]:r for r in (render_info or {}).get("objects",[])}
     for obj in scene.objects:
-        record=by_id.get(obj.object_id); pixels=record.get("visible_pixels",[]) if record else []
+        record=by_id.get(obj.object_id); pixels=record.get("final_contribution_pixels",[]) if record else []
         box=_pixel_bbox(pixels) if record else visible_bbox(scene,sensor,obj)
         if box is not None: truth.append((obj,pixels,box,sensor.visibility(scene,obj),record))
     matches=global_matches([(o.object_id,b,status) for o,pixels,b,status,record in truth],preds,threshold)
@@ -58,9 +58,9 @@ def diagnose_errors(scene, sensor, predictions, threshold=0.50, render_info=None
         if len(pixels)<4: reasons.append("small-visible-area")
         cropped=box[0]==0 or box[1]==0 or box[0]+box[2]>=sensor.camera.width or box[1]+box[3]>=sensor.camera.height
         if cropped: reasons.append("camera-crop")
-        fusion=bool(match) and any(bbox_iou(preds[pi]["bbox"],other[2])>=0.10 for other in truth if other[0] is not obj)
+        fusion=None
         if fusion: reasons.append("fusion")
-        rows.append({"object_id":obj.object_id,"category":obj.kind,"mask_reference":record.get("object_id") if record else None,"total_silhouette_px":len(record.get("silhouette_pixels",[])) if record else None,"visible_area_px":len(pixels),"visible_fraction":len(pixels)/len(record.get("silhouette_pixels",[])) if record and record.get("silhouette_pixels") else None,"visibility":status,"reference_bbox":box,"prediction_index":pi,"iou":score,"correspondence":"TP" if match else "FN","false_negative":not bool(match),"fragmentation":fragmented,"fusion":fusion,"camera_crop":cropped,"transparency":obj.alpha<255,"size_insufficient":len(pixels)<4,"background_confusion":None,"causes":reasons})
+        rows.append({"object_id":obj.object_id,"category":obj.kind,"mask_reference":record.get("object_id") if record else None,"total_silhouette_px":len(record.get("silhouette_pixels",[])) if record else None,"visible_area_px":len(pixels),"visible_fraction":len(pixels)/len(record.get("silhouette_pixels",[])) if record and record.get("silhouette_pixels") else None,"visibility":status,"reference_bbox":box,"prediction_index":pi,"iou":score,"correspondence":"TP" if match else "FN","false_negative":not bool(match),"fragmentation":fragmented,"fusion":fusion,"fusion_fragmentation_status":"unknown_no_prediction_masks","camera_crop":cropped,"transparency":obj.alpha<255,"size_insufficient":len(pixels)<4,"background_confusion":None,"causes":reasons})
     matched_predictions={pi for score,ti,pi in matches}
     pred_rows=[{"prediction_id":i,"bbox":p.get("bbox"),"area_px":p.get("area_px"),"entity_index":next((ti for score,ti,pi in matches if pi==i),None),"iou":next((score for score,ti,pi in matches if pi==i),None),"correspondence":"TP" if i in matched_predictions else "FP","fragmentation":None,"fusion":None,"evaluation_status":"matched" if i in matched_predictions else "unmatched"} for i,p in enumerate(preds)]
     return {"entities":rows,"predictions":pred_rows}
@@ -86,13 +86,13 @@ def evaluate_predictions(scene, sensor, observations, predictions, render_info=N
     truth=[]
     records={r["object_id"]:r for r in (render_info or {}).get("objects",[])}
     for o in scene.objects:
-        status=sensor.visibility(scene,o); box=_pixel_bbox(records[o.object_id].get("visible_pixels",[])) if o.object_id in records else visible_bbox(scene,sensor,o)
+        status=sensor.visibility(scene,o); box=_pixel_bbox(records[o.object_id].get("final_contribution_pixels",[])) if o.object_id in records else visible_bbox(scene,sensor,o)
         if box is not None: truth.append((o.object_id,box,status))
     preds=predictions.get("regions",[])
     by_threshold={}
     for threshold in (0.50,0.75):
         matches=global_matches(truth,preds,threshold); tp=len(matches); fp=len(preds)-tp; fn=len(truth)-tp
-        by_threshold[f"{threshold:.2f}"]={"precision":tp/(tp+fp) if tp+fp else None,"recall":tp/(tp+fn) if tp+fn else None,"tp":tp,"fp":fp,"fn":fn,"status":"empty_frame" if not truth and not preds else ("no_visible_ground_truth" if not truth else ("no_predictions" if not preds else "valid")),"mean_iou":sum(m[0] for m in matches)/tp if tp else None,"matches":[{"iou":m[0],"truth_index":m[1],"prediction_index":m[2]} for m in matches]}
+        by_threshold[f"{threshold:.2f}"]={"precision":tp/(tp+fp) if tp+fp else None,"recall":tp/(tp+fn) if tp+fn else None,"tp":tp,"fp":fp,"fn":fn,"status":"empty_frame" if not truth and not preds else ("no_visible_ground_truth" if not truth else ("no_predictions" if not preds else "valid")),"mean_iou":sum(m[0] for m in matches)/tp if tp else None,"mask_iou":None,"mask_iou_reason":"prediction masks unavailable; bbox_iou only","matches":[{"bbox_iou":m[0],"truth_index":m[1],"prediction_index":m[2]} for m in matches]}
     primary=by_threshold["0.50"]
     condition={}
     for status in ("visible","partially-occluded","occluded","out-of-range"):
