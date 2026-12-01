@@ -3,7 +3,8 @@
 No phone, no `adb`, no CI secrets: the transport and the workload process are
 fakes, and the clock is driven by the test, so a two-minute capture is a loop of
 a few dozen iterations.  These tests exercise the **flow** -- concurrency,
-timeout, rejection, trace lifecycle, missing readings -- not only the parsers.
+timeout, rejection, trace lifecycle, phase labels, missing readings -- not only the
+parsers.
 
 Run with: ``python -m unittest discover -s tools/device_measure``
 """
@@ -21,15 +22,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import capture  # noqa: E402
 
-PROC_STAT = ("cpu  100 0 100 800 0 0 0 0 0 0\n"
-             "cpu0 50 0 50 400 0 0 0 0 0 0\n"
-             "cpu1 50 0 50 400 0 0 0 0 0 0\n")
-PROC_STAT_LATER = ("cpu  160 0 160 860 0 0 0 0 0 0\n"
-                   "cpu0 80 0 80 430 0 0 0 0 0 0\n"
-                   "cpu1 80 0 80 430 0 0 0 0 0 0\n")
-MEMINFO = ("TOTAL PSS:   183456            TOTAL RSS:   402188\n")
-PROC_PID_STAT = ("123 (app) S 1 1 1 0 -1 4194560 0 0 0 0 "
-                 "200 100 0 0 20 0 8 0 100 0 0\n")
+#: The device's boot clock starts here in the fake (about 5.8 days of uptime).
+BOOT_BASE_S = 500_000.0
+
+
+def proc_pid_stat(utime: int, stime: int = 100) -> str:
+    return (f"123 (app) S 1 1 1 0 -1 4194560 0 0 0 0 "
+            f"{utime} {stime} 0 0 20 0 8 0 100 0 0\n")
 
 
 class Clock:
@@ -78,21 +77,18 @@ class FakeWorkload:
     def returncode(self):
         return self.exit_code
 
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
 
 class FakeDevice:
     """A transport whose answers the test configures."""
 
     def __init__(self, clock: Clock, workload_s: float = 3.0, exit_code: int = 0,
-                 odpm: bool = True, meminfo: str = MEMINFO,
+                 odpm: bool = True, meminfo: str = "TOTAL PSS:   183456            "
+                                                       "TOTAL RSS:   402188\n",
                  process_present: bool = True, trace_bytes: int = 2048,
                  pulled_bytes: int = None, tick_rate: str = "100",
-                 proc_stat: str = PROC_STAT) -> None:
+                 multi_pid_after: int = None, remote_stuck: bool = False,
+                 boot_base_s: float = BOOT_BASE_S, fail_workload_start: bool = False,
+                 force_stop_works: bool = True) -> None:
         self.clock = clock
         self.workload_s = workload_s
         self.exit_code = exit_code
@@ -102,11 +98,18 @@ class FakeDevice:
         self.trace_bytes = trace_bytes
         self.pulled_bytes = trace_bytes if pulled_bytes is None else pulled_bytes
         self.tick_rate = tick_rate
-        self.proc_stat = proc_stat
+        self.multi_pid_after = multi_pid_after
+        self.remote_stuck = remote_stuck
+        self.boot_base_s = boot_base_s
+        self.fail_workload_start = fail_workload_start
+        self.force_stop_works = force_stop_works
         self.perfetto_running = False
         self.commands = []
         self.workload = None
         self.stat_reads = 0
+        self.package_pidof_calls = 0
+        self.force_stopped = False
+        self.trace_sizes = []
 
     # -- transport API -----------------------------------------------------
     def shell(self, command: str, check: bool = True, timeout=None) -> str:
@@ -125,6 +128,8 @@ class FakeDevice:
             return "8\n"
         if command == "cat /proc/meminfo":
             return "MemTotal:        8000000 kB\n"
+        if command == "cat /proc/uptime":
+            return f"{self.boot_base_s + self.clock.now():.2f} 12345.67\n"
         if command == "service list":
             return "power.stats: [android.hardware.power.stats.IPowerStats]\n" if self.odpm else ""
         if command == "ls /sys/class/thermal":
@@ -140,6 +145,9 @@ class FakeDevice:
         if command.startswith("nohup"):
             self.perfetto_running = True
             return "started\n"
+        if command.startswith("kill -9"):
+            self.perfetto_running = False
+            return ""
         if command.startswith("kill -INT"):
             self.perfetto_running = False
             return ""
@@ -155,10 +163,25 @@ class FakeDevice:
             return (f"cpu  {100 + step} 0 {100 + step} {800 + step} 0 0 0 0 0 0\n"
                     f"cpu0 {50 + step // 2} 0 {50 + step // 2} {400 + step // 2} 0 0 0 0 0 0\n"
                     f"cpu1 {50 + step // 2} 0 {50 + step // 2} {400 + step // 2} 0 0 0 0 0 0\n")
+        if command.startswith("am force-stop"):
+            self.force_stopped = True
+            return ""
         if command.startswith("pidof"):
-            return "123\n" if self.process_present else ""
+            self.package_pidof_calls += 1
+            if self.remote_stuck:
+                return "123\n"
+            if not self.process_present:
+                return ""
+            if self.workload is not None and self.workload.poll() is not None:
+                return ""  # the process ended with the workload
+            if (self.multi_pid_after is not None
+                    and self.package_pidof_calls > self.multi_pid_after):
+                return "123 124\n"
+            return "123\n"
         if command.startswith("cat /proc/123/stat"):
-            return PROC_PID_STAT
+            return proc_pid_stat(200 + 10 * self.stat_reads)
+        if command.startswith("cat /proc/124/stat"):
+            return proc_pid_stat(400)
         if command.startswith("cp "):
             return ""
         return ""
@@ -173,6 +196,8 @@ class FakeDevice:
 
     def popen_shell(self, command: str, stdout_path: str, stderr_path: str):
         self.commands.append(f"workload {command}")
+        if self.fail_workload_start:
+            raise RuntimeError("adb: device offline")
         self.workload = FakeWorkload(self.clock, self.workload_s, self.exit_code)
         return self.workload
 
@@ -202,13 +227,17 @@ class CaptureFlow(unittest.TestCase):
         with open(os.path.join(self.tmp, "run", name), encoding="utf-8") as fh:
             return json.load(fh)
 
+    def samples(self):
+        with open(os.path.join(self.tmp, "run", "samples.jsonl"), encoding="utf-8") as fh:
+            return [json.loads(line) for line in fh]
+
     def test_a_short_workload_does_not_sample_an_idle_period(self):
-        device = FakeDevice(self.clock, workload_s=0.5)
+        device = FakeDevice(self.clock, workload_s=1.5)
         self.assertEqual(self.run_capture(device), 0)
         run = self.read("run.json")
         self.assertFalse(run["timeout"])
         self.assertIsNone(run["rejected"])
-        self.assertLess(run["work_s"], 1.5)
+        self.assertLess(run["work_s"], 2.5)
         self.assertLessEqual(run["sample_span_s"], run["work_s"])
 
     def test_sampling_happens_while_the_workload_runs(self):
@@ -216,13 +245,32 @@ class CaptureFlow(unittest.TestCase):
         self.assertEqual(self.run_capture(device), 0)
         run = self.read("run.json")
         self.assertGreaterEqual(run["samples"], 3)
-        with open(os.path.join(self.tmp, "run", "samples.jsonl"), encoding="utf-8") as fh:
-            rows = [json.loads(line) for line in fh]
-        # Initial + final sample bracket the window; the periodic ones are inside it.
-        inside = [r for r in rows if run["work_start_mono"] <= r["ts_mono"] <= run["work_end_mono"]]
-        self.assertGreaterEqual(len(inside), 2)
-        for row in inside:
+        rows = self.samples()
+        work = [r for r in rows if r["phase"] == capture.WORKLOAD]
+        self.assertEqual(len(work), run["samples"])
+        for row in work:
+            self.assertGreaterEqual(row["ts_mono"], run["work_start_mono"])
             self.assertLessEqual(row["ts_mono"], run["work_end_mono"])
+
+    def test_baseline_workload_and_post_are_labelled(self):
+        device = FakeDevice(self.clock, workload_s=3.0)
+        self.assertEqual(self.run_capture(device), 0)
+        rows = self.samples()
+        self.assertEqual(rows[0]["phase"], "baseline")
+        self.assertEqual(rows[-1]["phase"], "post")
+        self.assertTrue(all(r["phase"] == "workload" for r in rows[1:-1]))
+        run = self.read("run.json")
+        self.assertEqual(run["samples_total"], len(rows))
+        self.assertEqual(run["samples"], len(rows) - 2)
+        self.assertEqual(run["samples_baseline"], 1)
+        self.assertEqual(run["samples_post"], 1)
+
+    def test_a_load_shorter_than_the_interval_is_rejected_not_measured(self):
+        device = FakeDevice(self.clock, workload_s=0.4)
+        self.assertEqual(self.run_capture(device, interval=1.0), 1)
+        run = self.read("run.json")
+        self.assertIn("sampling interval", run["rejected"])
+        self.assertLess(run["samples"], 2)
 
     def test_a_workload_that_exceeds_the_limit_is_interrupted_and_rejected(self):
         device = FakeDevice(self.clock, workload_s=60.0)
@@ -242,10 +290,26 @@ class CaptureFlow(unittest.TestCase):
         self.run_capture(device)
         starts = [c for c in device.commands if c.startswith("nohup")]
         self.assertEqual(len(starts), 1)
-        kills = device.shell_calls("kill -INT")
+        kills = [c for c in device.shell_calls("kill -INT")]
         self.assertEqual(kills, ["kill -INT 4242"])
         self.assertFalse([c for c in device.commands if "pkill" in c])
         self.assertGreater(self.read("run.json")["trace_bytes"], 0)
+
+    def test_the_remote_workload_is_confirmed_stopped(self):
+        device = FakeDevice(self.clock, workload_s=1.0)
+        self.run_capture(device)
+        state = self.read("run.json")["remote_workload"]
+        self.assertFalse(state["alive_after_local_exit"])
+        self.assertFalse(state["force_stop_sent"])
+
+    def test_a_remote_workload_that_survives_its_local_process_is_force_stopped(self):
+        device = FakeDevice(self.clock, workload_s=1.0, remote_stuck=True,
+                            force_stop_works=True)
+        # The fake keeps answering `pidof`, so the run must be rejected even after
+        # `am force-stop`: a local exit is not evidence that the device is idle.
+        self.assertEqual(self.run_capture(device), 1)
+        self.assertTrue(device.force_stopped)
+        self.assertIn("still running", self.read("run.json")["rejected"])
 
     def test_an_existing_recorder_is_refused_instead_of_adopted(self):
         device = FakeDevice(self.clock)
@@ -263,13 +327,19 @@ class CaptureFlow(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.run_capture(device)
 
+    def test_a_workload_that_cannot_start_is_an_error_and_the_recorder_is_cleaned(self):
+        device = FakeDevice(self.clock, fail_workload_start=True)
+        with self.assertRaises(RuntimeError):
+            self.run_capture(device)
+        self.assertEqual(device.shell_calls("kill -INT"), ["kill -INT 4242"])
+        self.assertFalse(device.perfetto_running)
+
     def test_warmup_is_recorded_and_discarded(self):
-        device = FakeDevice(self.clock, workload_s=1.0)
+        device = FakeDevice(self.clock, workload_s=2.0)
         self.assertEqual(self.run_capture(device, warmup=True), 0)
         run = self.read("run.json")
         self.assertTrue(run["warmup"])
         self.assertIsNotNone(run["warmup_s"])
-        # The warm-up is a blocking shell call; the measured workload is the popen.
         self.assertEqual(len(device.shell_calls("workload")), 1)
         self.assertEqual(len([c for c in device.commands if c == "am instrument -w test"]), 1)
 
@@ -279,10 +349,45 @@ class CaptureFlow(unittest.TestCase):
         self.assertFalse(self.read("run.json")["warmup"])
         self.assertIsNone(self.read("run.json")["warmup_s"])
 
+    def test_the_run_record_carries_a_reliable_clock_mapping(self):
+        device = FakeDevice(self.clock, workload_s=3.0)
+        self.run_capture(device)
+        run = self.read("run.json")
+        sync = run["clock_sync"]
+        self.assertTrue(sync["reliable"], sync.get("reason"))
+        self.assertGreaterEqual(sync["count"], 4)
+        self.assertLess(abs(sync["drift_ppm"]), 1000)
+        self.assertIsNotNone(run["work_start_boot_ns"])
+        self.assertIsNotNone(run["work_end_boot_ns"])
+        self.assertLess(run["work_start_boot_ns"], run["work_end_boot_ns"])
+        # The boot window is where the device's own uptime says the load was.
+        start_s = run["work_start_boot_ns"] / 1e9 - BOOT_BASE_S
+        self.assertAlmostEqual(start_s, run["work_start_mono"], delta=0.05)
+
+    def test_without_a_clock_mapping_the_window_is_not_published(self):
+        device = FakeDevice(self.clock, workload_s=2.0)
+        original = device.shell
+
+        def without_uptime(command, check=True, timeout=None):
+            if command == "cat /proc/uptime":
+                return ""
+            return original(command, check=check, timeout=timeout)
+
+        device.shell = without_uptime
+        self.run_capture(device)
+        run = self.read("run.json")
+        self.assertFalse(run["clock_sync"]["reliable"])
+        self.assertIsNone(run["work_start_boot_ns"])
+        self.assertIsNone(run["work_end_boot_ns"])
+
+    def test_app_pids_are_recorded(self):
+        device = FakeDevice(self.clock, workload_s=3.0)
+        self.run_capture(device)
+        self.assertEqual(self.read("run.json")["app_pids"], [123])
+
     def test_a_disappearing_process_leaves_process_cpu_unknown(self):
         device = FakeDevice(self.clock, workload_s=2.0, process_present=False)
         self.run_capture(device)
-        device.pull = lambda remote, local: open(local, "wb").write(b"x" * 10)
         import analyze
         metrics = analyze.metrics_from_samples(
             analyze.read_samples(os.path.join(self.tmp, "run", "samples.jsonl")),
@@ -304,6 +409,44 @@ class CaptureFlow(unittest.TestCase):
             self.read("device.json"), self.read("run.json"), {})
         self.assertFalse(metrics["memory"]["available"])
         self.assertIsNone(metrics["memory"]["pss_kb"]["max"])
+
+
+class RecorderShutdown(unittest.TestCase):
+    """`stop_trace` must fail loudly instead of pulling an unfinished file."""
+
+    class StuckTransport:
+        def __init__(self, sizes=(100, 100)):
+            self.sizes = list(sizes)
+            self.commands = []
+            self.running = True
+
+        def shell(self, command, check=True, timeout=None):
+            self.commands.append(command)
+            if command.startswith("stat -c %s"):
+                return f"{self.sizes.pop(0) if len(self.sizes) > 1 else self.sizes[0]}\n"
+            if command == "pidof perfetto":
+                return "4242\n" if self.running else ""
+            return ""
+
+        def pull(self, remote, local):
+            with open(local, "wb") as fh:
+                fh.write(b"x" * 100)
+
+    def test_a_recorder_that_does_not_exit_is_an_error(self):
+        transport = self.StuckTransport()
+        with self.assertRaises(RuntimeError) as ctx:
+            capture.stop_trace(transport, {"pid": 4242, "remote": "/tmp/t"},
+                               tempfile.mkdtemp(), timeout_s=0.4)
+        self.assertIn("did not exit", str(ctx.exception))
+        self.assertTrue(any(c.startswith("kill -9") for c in transport.commands))
+
+    def test_a_file_that_keeps_growing_is_an_error(self):
+        transport = self.StuckTransport(sizes=(100, 200, 300, 400, 500))
+        transport.running = False
+        with self.assertRaises(RuntimeError) as ctx:
+            capture.stop_trace(transport, {"pid": 4242, "remote": "/tmp/t"},
+                               tempfile.mkdtemp(), timeout_s=0.4)
+        self.assertIn("did not stop growing", str(ctx.exception))
 
 
 class Drivers(unittest.TestCase):

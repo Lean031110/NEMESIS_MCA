@@ -96,6 +96,42 @@ class ProcStat(unittest.TestCase):
             analyze.process_cpu_seconds(350, 100, 100)
 
 
+class ProcessCpu(unittest.TestCase):
+    def _rows(self, pids, ticks):
+        return [{"phase": "workload", "ts_mono": float(i), "pid": pids[i],
+                 "pids": [pids[i]], "proc_cpu_ticks": ticks[i]}
+                for i in range(len(pids))]
+
+    def test_one_pid_gives_a_delta(self):
+        got = analyze.process_cpu_metrics(self._rows([123] * 3, [100, 200, 350]), 100)
+        self.assertTrue(got["available"])
+        self.assertAlmostEqual(got["cpu_s"], 2.5)
+
+    def test_a_pid_change_is_not_subtracted_across_lifetimes(self):
+        got = analyze.process_cpu_metrics(self._rows([123, 123, 999], [100, 200, 350]), 100)
+        self.assertFalse(got["available"])
+        self.assertIn("2 pids", got["reason"])
+
+    def test_a_package_with_several_processes_is_not_attributed(self):
+        rows = [{"phase": "workload", "ts_mono": 0.0, "pid": 123, "pids": [123, 124],
+                 "proc_cpu_ticks": 100},
+                {"phase": "workload", "ts_mono": 1.0, "pid": 123, "pids": [123, 124],
+                 "proc_cpu_ticks": 200}]
+        got = analyze.process_cpu_metrics(rows, 100)
+        self.assertFalse(got["available"])
+        self.assertIn("124", got["reason"])
+
+    def test_unreadable_counters_leave_it_unavailable(self):
+        got = analyze.process_cpu_metrics(self._rows([123] * 2, [None, None]), 100)
+        self.assertFalse(got["available"])
+        self.assertIn("readable counter", got["reason"])
+
+    def test_a_counter_that_goes_backwards_is_declared(self):
+        got = analyze.process_cpu_metrics(self._rows([123] * 2, [350, 100]), 100)
+        self.assertFalse(got["available"])
+        self.assertIn("backwards", got["reason"])
+
+
 class Thermal(unittest.TestCase):
     def test_millidegrees_and_degrees_are_both_read(self):
         zones = analyze.parse_thermal_zones(
@@ -121,15 +157,22 @@ class RailEnergy(unittest.TestCase):
             analyze.energy_from_rail_counters([("CPU_BIG", 0, 10, 5000, 1000)])
 
     def test_energy_is_clipped_to_the_workload_window(self):
-        # One counter interval of 10 s, the workload covers the second half.
         got = analyze.energy_from_rail_counters([("CPU_BIG", 0, 10_000, 0, 10_000)],
                                                 (5_000, 10_000))
         self.assertAlmostEqual(got["per_rail_uj"]["CPU_BIG"], 5_000.0)
+        self.assertTrue(got["windowed"])
 
     def test_an_interval_outside_the_window_contributes_nothing(self):
         got = analyze.energy_from_rail_counters([("CPU_BIG", 0, 1000, 0, 900)],
                                                 (5000, 9000))
         self.assertIsNone(got)
+
+    def test_energy_before_and_after_the_window_is_dropped(self):
+        rows = [("CPU_BIG", 0, 5_000, 0, 5_000),          # before: 5000 µJ
+                ("CPU_BIG", 5_000, 5_000, 5_000, 8_000),  # during: 3000 µJ
+                ("CPU_BIG", 10_000, 5_000, 8_000, 20_000)]  # after: 12000 µJ
+        got = analyze.energy_from_rail_counters(rows, (5_000, 10_000))
+        self.assertAlmostEqual(got["total_uj"], 3_000.0)
 
     def test_a_row_without_counters_is_excluded_with_a_reason(self):
         got = analyze.energy_from_rail_counters([("CPU_BIG", 0, 10, None, 5000)])
@@ -142,54 +185,153 @@ class RailEnergy(unittest.TestCase):
         self.assertEqual(got["total_uj"], 0.0)
 
 
+class OperationFilter(unittest.TestCase):
+    WINDOW = (1_000, 2_000)
+
+    def test_operations_of_the_app_inside_the_window_are_kept(self):
+        got = analyze.filter_operation_events(
+            [{"name": "task:inference", "ts": 1_100, "dur": 50, "pid": 123}],
+            self.WINDOW, [123])
+        self.assertEqual(got["kinds"], {"inference": [0.00005]})
+        self.assertEqual(got["total_operations"], 1)
+
+    def test_operations_of_another_process_are_dropped(self):
+        got = analyze.filter_operation_events(
+            [{"name": "task:inference", "ts": 1_100, "dur": 50, "pid": 999}],
+            self.WINDOW, [123])
+        self.assertEqual(got["kinds"], {})
+        self.assertEqual(got["rejected"]["other_process"], 1)
+
+    def test_operations_outside_the_window_are_dropped(self):
+        got = analyze.filter_operation_events(
+            [{"name": "task:inference", "ts": 500, "dur": 50, "pid": 123},
+             {"name": "task:inference", "ts": 1_950, "dur": 100, "pid": 123}],
+            self.WINDOW, [123])
+        self.assertEqual(got["kinds"], {})
+        self.assertEqual(got["rejected"]["outside_window"], 2)
+
+    def test_a_slice_without_a_known_process_is_not_attributed(self):
+        got = analyze.filter_operation_events(
+            [{"name": "task:inference", "ts": 1_100, "dur": 50, "pid": None}],
+            self.WINDOW, [123])
+        self.assertEqual(got["kinds"], {})
+        self.assertEqual(got["rejected"]["unknown_process"], 1)
+
+    def test_without_a_window_nothing_is_counted(self):
+        got = analyze.filter_operation_events(
+            [{"name": "task:inference", "ts": 1_100, "dur": 50, "pid": 123}], None, [123])
+        self.assertEqual(got["total_operations"], 0)
+        self.assertIn("window", got["reason"])
+
+
 class Latency(unittest.TestCase):
     def test_kinds_are_never_pooled(self):
         events = ([("task:inference", 2_000_000)] * 120
                   + [("task:startup", 900_000_000)] * 5)
-        grouped = analyze.latency_by_kind(events)
-        metrics = analyze.latency_metrics(grouped)
-        self.assertEqual(metrics["inference"]["n"], 120)
-        self.assertAlmostEqual(metrics["inference"]["p50_ms"], 2.0)
-        self.assertNotIn("p99_ms", metrics["startup"])
-        self.assertFalse(metrics["startup"]["available"])
-        self.assertEqual(metrics["startup"]["n"], 5)
+        metrics = analyze.latency_metrics(analyze.latency_by_kind(events))
+        kinds = metrics["kinds"]
+        self.assertEqual(kinds["inference"]["n"], 120)
+        self.assertAlmostEqual(kinds["inference"]["p50_ms"], 2.0)
+        self.assertNotIn("p99_ms", kinds["startup"])
+        self.assertFalse(kinds["startup"]["available"])
+        self.assertEqual(kinds["startup"]["n"], 5)
 
     def test_fewer_than_a_hundred_operations_publishes_no_tail(self):
         metrics = analyze.latency_metrics({"inference": [1.0] * 99})
-        self.assertFalse(metrics["inference"]["available"])
-        self.assertIn("100", metrics["inference"]["reason"])
+        self.assertFalse(metrics["kinds"]["inference"]["available"])
+        self.assertIn("100", metrics["kinds"]["inference"]["reason"])
 
     def test_exactly_a_hundred_operations_publishes_percentiles(self):
         metrics = analyze.latency_metrics({"inference": [float(v) for v in range(1, 101)]})
-        self.assertTrue(metrics["inference"]["available"])
-        self.assertAlmostEqual(metrics["inference"]["p99_ms"], 99.01, places=6)
+        self.assertTrue(metrics["kinds"]["inference"]["available"])
+        self.assertAlmostEqual(metrics["kinds"]["inference"]["p99_ms"], 99.01, places=6)
+
+    def test_small_kinds_still_count_as_operations(self):
+        """The denominator is not limited to the kinds that publish percentiles."""
+        metrics = analyze.latency_metrics({"inference": [1.0] * 120,
+                                           "startup": [2.0] * 5})
+        self.assertEqual(metrics["total_operations"], 125)
+        self.assertEqual(metrics["operations_with_percentiles"], 120)
 
     def test_slices_without_the_task_prefix_are_not_operations(self):
         self.assertEqual(analyze.latency_by_kind([("am_activity_launch", 5)]), {})
 
 
-def _samples(n=150):
-    return [{"ts_mono": float(i), "proc_stat": f"cpu  10 0 10 80 0 0 0 0 0 0\ncpu0 10 0 10 80 0 0 0 0 0 0\n" * 1,
-             "pss_kb": 1000 + i, "rss_kb": 2000 + i, "temp_c": 30 + i / 100}
+class Window(unittest.TestCase):
+    def _run(self, **kw):
+        run = {"work_start_boot_ns": 1_000, "work_end_boot_ns": 2_000,
+               "clock_sync": {"reliable": True}}
+        run.update(kw)
+        return run
+
+    def test_a_reliable_fit_gives_the_window(self):
+        self.assertEqual(analyze.window_from_run(self._run()), (1_000, 2_000))
+
+    def test_an_unreliable_fit_gives_no_window(self):
+        run = self._run(clock_sync={"reliable": False, "reason": "clocks not linear"})
+        self.assertIsNone(analyze.window_from_run(run))
+        self.assertIn("clocks not linear", analyze.window_reason(run))
+
+    def test_missing_endpoints_give_no_window(self):
+        self.assertIsNone(analyze.window_from_run(self._run(work_end_boot_ns=None)))
+
+    def test_a_window_without_energy_is_never_taken_from_the_whole_trace(self):
+        run = self._run(work_start_boot_ns=None, work_end_boot_ns=None,
+                        clock_sync={"reliable": False, "reason": "no pairs"})
+        m = analyze.metrics_from_samples(_samples(), {}, run, {
+            "energy": {"available": True, "total_uj": 1_000_000.0,
+                       "per_rail_uj": {"CPU_BIG": 1_000_000.0}, "excluded": {},
+                       "windowed": False},
+            "latency_s": {"inference": [1.0] * 120}})
+        self.assertFalse(m["energy_per_operation"]["available"])
+        self.assertFalse(m["energy_per_operation"]["windowed"])
+
+
+def _samples(n=150, phase="workload"):
+    return [{"phase": phase, "ts_mono": float(i),
+             "proc_stat": "cpu  10 0 10 80 0 0 0 0 0 0\ncpu0 10 0 10 80 0 0 0 0 0 0\n",
+             "pss_kb": 1000 + i, "rss_kb": 2000 + i, "temp_c": 30 + i / 100,
+             "pid": 123, "pids": [123], "proc_cpu_ticks": 100 + 10 * i}
             for i in range(n)]
 
 
 class Metrics(unittest.TestCase):
     def _run(self, **kw):
-        run = {"clock_ticks": 100, "work_s": 10.0}
+        run = {"clock_ticks": 100, "work_s": 10.0, "interval_s": 1.0}
         run.update(kw)
         return run
 
     def test_a_full_run_declares_every_magnitude(self):
         trace = {"latency_s": {"inference": [40.0 + (i % 5) for i in range(120)]},
                  "energy": {"available": True, "total_uj": 4_000_000.0,
-                            "per_rail_uj": {"CPU_BIG": 4_000_000.0}, "excluded": {}}}
+                            "per_rail_uj": {"CPU_BIG": 4_000_000.0}, "excluded": {},
+                            "windowed": True, "window_ns": [1, 2]}}
         m = analyze.metrics_from_samples(_samples(), {}, self._run(), trace)
         self.assertTrue(m["memory"]["available"])
         self.assertEqual(m["memory"]["pss_kb"]["max"], 1149)
-        self.assertTrue(m["latency_operation"]["inference"]["available"])
+        self.assertTrue(m["latency_operation"]["kinds"]["inference"]["available"])
         self.assertAlmostEqual(m["energy_per_operation"]["value_uj"],
                                4_000_000.0 / 120)
+
+    def test_baseline_and_post_do_not_change_the_load_metrics(self):
+        samples = (_samples(10)
+                   + [{"phase": "baseline", "ts_mono": -1.0, "pss_kb": 10_000,
+                       "rss_kb": 20_000, "temp_c": 99.0,
+                       "proc_stat": "cpu0 0 0 0 0 0 0 0 0\n"},
+                      {"phase": "post", "ts_mono": 99.0, "pss_kb": 12_000,
+                       "rss_kb": 22_000, "temp_c": 98.0,
+                       "proc_stat": "cpu0 9 9 9 9 9 9 9 9\n"}])
+        m = analyze.metrics_from_samples(samples, {}, self._run(), {})
+        self.assertEqual(m["memory"]["pss_kb"]["max"], 1009)
+        self.assertEqual(m["temperature"]["max_c"], 30.09)
+        self.assertEqual(m["sampling"]["baseline"], 1)
+        self.assertEqual(m["sampling"]["post"], 1)
+
+    def test_unlabelled_samples_are_excluded_and_declared(self):
+        samples = [{"ts_mono": 0.0, "pss_kb": 10}]
+        m = analyze.metrics_from_samples(samples, {}, self._run(), {})
+        self.assertFalse(m["memory"]["available"])
+        self.assertIn("no phase", m["sampling"]["reason"])
 
     def test_without_odpm_the_energy_is_unavailable_with_a_reason(self):
         trace = {"latency_s": {"inference": [1.0] * 120},
@@ -203,7 +345,8 @@ class Metrics(unittest.TestCase):
     def test_a_measured_zero_energy_is_not_called_unknown_operations(self):
         trace = {"latency_s": {"inference": [1.0] * 120},
                  "energy": {"available": True, "total_uj": 0.0,
-                            "per_rail_uj": {"CPU_BIG": 0.0}, "excluded": {}}}
+                            "per_rail_uj": {"CPU_BIG": 0.0}, "excluded": {},
+                            "windowed": True, "window_ns": [1, 2]}}
         m = analyze.metrics_from_samples(_samples(), {}, self._run(), trace)
         energy = m["energy_per_operation"]
         self.assertTrue(energy["available"])
@@ -214,25 +357,39 @@ class Metrics(unittest.TestCase):
         trace = {"latency_s": {},
                  "latency_reason": "no task slices",
                  "energy": {"available": True, "total_uj": 900.0,
-                            "per_rail_uj": {"CPU_BIG": 900.0}, "excluded": {}}}
+                            "per_rail_uj": {"CPU_BIG": 900.0}, "excluded": {},
+                            "windowed": True, "window_ns": [1, 2]}}
         m = analyze.metrics_from_samples(_samples(), {}, self._run(), trace)
         self.assertFalse(m["latency_operation"]["available"])
         self.assertFalse(m["energy_per_operation"]["available"])
-        self.assertIn("operation slices", m["energy_per_operation"]["reason"])
+        self.assertIn("operation", m["energy_per_operation"]["reason"])
+
+    def test_small_kinds_enter_the_energy_denominator(self):
+        trace = {"latency_s": {"inference": [1.0] * 120, "decision": [2.0] * 5},
+                 "energy": {"available": True, "total_uj": 1_250.0,
+                            "per_rail_uj": {"CPU_BIG": 1_250.0}, "excluded": {},
+                            "windowed": True, "window_ns": [1, 2]}}
+        m = analyze.metrics_from_samples(_samples(), {}, self._run(), trace)
+        self.assertEqual(m["energy_per_operation"]["operations"], 125)
+        self.assertEqual(m["energy_per_operation"]["operations_with_percentiles"], 120)
+        self.assertAlmostEqual(m["energy_per_operation"]["value_uj"], 10.0)
 
     def test_missing_memory_samples_are_declared_not_zeroed(self):
-        m = analyze.metrics_from_samples([{"ts_mono": 0.0}], {}, self._run(), {})
+        m = analyze.metrics_from_samples([{"phase": "workload", "ts_mono": 0.0}],
+                                         {}, self._run(), {})
         self.assertFalse(m["memory"]["available"])
         self.assertIsNone(m["memory"]["pss_kb"]["max"])
 
     def test_pss_without_rss_reports_why_rss_is_missing(self):
-        samples = [{"ts_mono": float(i), "pss_kb": 900 + i} for i in range(10)]
+        samples = [{"phase": "workload", "ts_mono": float(i), "pss_kb": 900 + i}
+                   for i in range(10)]
         m = analyze.metrics_from_samples(samples, {}, self._run(), {})
         self.assertIsNone(m["memory"]["rss_kb"]["max"])
         self.assertIn("unknown", m["memory"]["rss_reason"])
 
     def test_process_cpu_is_scoped_to_the_process(self):
-        samples = [{"ts_mono": float(i), "proc_cpu_ticks": 100 + 50 * i}
+        samples = [{"phase": "workload", "ts_mono": float(i), "pid": 123,
+                    "pids": [123], "proc_cpu_ticks": 100 + 50 * i}
                    for i in range(11)]
         m = analyze.metrics_from_samples(samples, {}, self._run(), {})
         self.assertAlmostEqual(m["cpu_process"]["cpu_s"], 500 / 100)
@@ -240,7 +397,8 @@ class Metrics(unittest.TestCase):
         self.assertEqual(m["cpu_process"]["scope"], "the application process only")
 
     def test_device_cpu_needs_two_stat_samples(self):
-        m = analyze.metrics_from_samples([{"ts_mono": 0.0}], {}, self._run(), {})
+        m = analyze.metrics_from_samples([{"phase": "workload", "ts_mono": 0.0}],
+                                         {}, self._run(), {})
         self.assertFalse(m["cpu_device"]["available"])
 
     def test_device_cpu_without_tick_rate_is_declared_unavailable(self):

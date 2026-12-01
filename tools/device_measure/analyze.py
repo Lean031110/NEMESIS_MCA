@@ -5,13 +5,22 @@ The rule of this module is the one in `docs/experiments/ANDROID_MEASUREMENT_PROT
 and a magnitude that this device cannot measure is reported as `available: false`
 with a reason -- never as a zero.
 
-Two consequences that the previous version got wrong and this one encodes:
+What this version fixes, and encodes:
 
-* a latency percentile cannot come from one-second memory samples; it comes from
-  slices (`task:<kind>`) in the Perfetto trace, one observation per operation,
-  grouped by kind and never pooled across kinds;
-* energy is the difference of the rail counters **inside the workload window**,
-  not the difference between the minimum and the maximum of the whole trace.
+* **the window is real or absent.**  Host monotonic time and the device's
+  `CLOCK_BOOTTIME` (the base of Perfetto timestamps) are different clocks.  The
+  capturer pairs them before and after the run; `window_from_run` refuses to
+  produce a window unless that fit was reliable.  With no reliable window the
+  energy section is *unavailable* -- the whole-trace energy is never reported as
+  the workload's energy;
+* **phases are separate.**  `baseline` and `post` samples are kept as reference
+  and never enter maxima, medians or deltas, which use `workload` samples only;
+* **latencies belong to the app and to the window.**  Operation slices are
+  attributed by pid and only counted when they are entirely inside the workload
+  window; kinds are never pooled.  The number of operations is counted
+  independently of whether their kind has enough observations for percentiles;
+* **energy is the sum of rail-counter intervals clipped to the window**, not the
+  difference between the extremes of the whole trace.
 
 The parsers are pure functions over the text `adb` produces, so they are tested
 without a phone.  The trace queries need the `perfetto` python package and a trace
@@ -24,10 +33,14 @@ import argparse
 import json
 import os
 import sys
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 MIN_OPERATIONS = 100
 TASK_PREFIX = "task:"
+BASELINE = "baseline"
+WORKLOAD = "workload"
+POST = "post"
+PHASES = (BASELINE, WORKLOAD, POST)
 
 
 def percentiles(values: Sequence[float], qs: Sequence[float]) -> Dict[str, float]:
@@ -50,6 +63,30 @@ def percentiles(values: Sequence[float], qs: Sequence[float]) -> Dict[str, float
         frac = pos - low
         out[f"p{round(q * 100):g}"] = data[low] + (data[high] - data[low]) * frac
     return out
+
+
+# ---------------------------------------------------------------------------
+# phases
+# ---------------------------------------------------------------------------
+
+def by_phase(samples: Sequence[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+    """Split the sample stream into `baseline`, `workload` and `post`.
+
+    A row without a `phase` is counted as `unlabeled` instead of being assumed to
+    describe the workload: the previous schema mixed the three and that is exactly
+    what contaminated the metrics.
+    """
+    out: Dict[str, List[Dict[str, Any]]] = {p: [] for p in PHASES}
+    out["unlabeled"] = []
+    for row in samples:
+        phase = row.get("phase")
+        out[phase if phase in PHASES else "unlabeled"].append(row)
+    return out
+
+
+def workload_samples(samples: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The samples taken **while the workload ran**, in capture order."""
+    return by_phase(samples)[WORKLOAD]
 
 
 # ---------------------------------------------------------------------------
@@ -158,6 +195,64 @@ def process_cpu_seconds(before: Optional[int], after: Optional[int], hz: int) ->
     return delta / hz
 
 
+def process_cpu_metrics(samples: Sequence[Dict[str, Any]], hz: Optional[int]) -> Dict[str, Any]:
+    """CPU seconds attributable to one process, or a declaration of why not.
+
+    Counters from different processes are never subtracted.  If the pid changes
+    during the measurement the process restarted (or the package runs several
+    processes), the ticks belong to different lifetimes, and the figure is
+    unavailable with the reason stated.
+    """
+    # `pids` is the whole list `pidof` returned for the package; a package with
+    # several processes has several counters and they are never subtracted from
+    # each other.
+    pids = sorted({pid for s in samples
+                   for pid in (s.get("pids") or ([s["pid"]] if s.get("pid") is not None else []))})
+    ticks = [(s["pid"], s["proc_cpu_ticks"], s["ts_mono"]) for s in samples
+             if s.get("proc_cpu_ticks") is not None and s.get("pid") is not None]
+    base: Dict[str, Any] = {
+        "method": "/proc/<pid>/stat utime+stime deltas of the package process",
+        "scope": "the application process only",
+        "pids": pids,
+        "readings": len(ticks),
+        "available": False,
+    }
+    if not pids:
+        base["reason"] = "the package process was not observed while the workload ran"
+        return base
+    if len(pids) > 1:
+        base["reason"] = (f"the package showed {len(pids)} pids ({pids}) during the "
+                          f"measurement: counters from different processes are not "
+                          f"subtracted")
+        return base
+    if not hz:
+        base["reason"] = ("CLK_TCK is unavailable: ticks cannot be converted to seconds "
+                          "without assuming the divisor")
+        return base
+    if len(ticks) < 2:
+        base["reason"] = (f"{len(ticks)} readable counter reading(s): at least two are "
+                          f"needed for a delta")
+        return base
+    first, last = ticks[0], ticks[-1]
+    try:
+        seconds = process_cpu_seconds(first[1], last[1], int(hz))
+    except ValueError as exc:
+        base["reason"] = str(exc)
+        return base
+    elapsed = last[2] - first[2]
+    if elapsed <= 0:
+        base["reason"] = "the two counter readings share a timestamp"
+        return base
+    base.update({
+        "cpu_s": seconds,
+        "window_s": elapsed,
+        "cores": (seconds / elapsed) if seconds is not None else None,
+        "available": seconds is not None,
+        "reason": None,
+    })
+    return base
+
+
 # ---------------------------------------------------------------------------
 # thermal
 # ---------------------------------------------------------------------------
@@ -233,6 +328,7 @@ def energy_from_rail_counters(rows: Iterable[Sequence[Any]],
         return None
     return {"available": True, "per_rail_uj": per_rail,
             "total_uj": sum(per_rail.values()), "excluded": excluded,
+            "windowed": window_ns is not None,
             "window_ns": list(window_ns) if window_ns else None}
 
 
@@ -240,15 +336,66 @@ def energy_from_rail_counters(rows: Iterable[Sequence[Any]],
 # latency from trace slices
 # ---------------------------------------------------------------------------
 
+def filter_operation_events(events: Iterable[Dict[str, Any]],
+                            window_ns: Optional[Tuple[int, int]],
+                            app_pids: Optional[Sequence[int]]) -> Dict[str, Any]:
+    """Keep the operation slices that belong to the app and to the window.
+
+    `events` are dicts with `name`, `ts`, `dur` and `pid` (None when the slice's
+    track has no process).  A slice is an operation of this measurement only when
+
+    * its name is `task:<kind>`,
+    * it lies **entirely** inside the workload window (a slice that started before
+      the load began is not an operation of the load),
+    * its pid is one of the pids the package had while the workload ran.
+
+    The filter is in Python, not only in SQL, so that it is exercised by the tests
+    with the same code that runs against a real trace.
+    """
+    grouped: Dict[str, List[float]] = {}
+    pids = set(int(p) for p in (app_pids or []))
+    rejected = {"outside_window": 0, "other_process": 0, "unknown_process": 0,
+                "not_an_operation": 0}
+    if window_ns is None:
+        return {"kinds": {}, "total_operations": 0, "reason": "no workload window",
+                "rejected": rejected}
+    w0, w1 = window_ns
+    for event in events:
+        name = str(event.get("name", ""))
+        if not name.startswith(TASK_PREFIX):
+            rejected["not_an_operation"] += 1
+            continue
+        ts, dur = event.get("ts"), event.get("dur")
+        if ts is None or dur is None or dur <= 0:
+            rejected["not_an_operation"] += 1
+            continue
+        if not (float(ts) >= w0 and float(ts) + float(dur) <= w1):
+            rejected["outside_window"] += 1
+            continue
+        pid = event.get("pid")
+        if pid is None:
+            rejected["unknown_process"] += 1
+            continue
+        if int(pid) not in pids:
+            rejected["other_process"] += 1
+            continue
+        kind = name[len(TASK_PREFIX):].strip()
+        if not kind:
+            rejected["not_an_operation"] += 1
+            continue
+        grouped.setdefault(kind, []).append(float(dur) / 1e6)
+    return {"kinds": grouped,
+            "total_operations": sum(len(v) for v in grouped.values()),
+            "reason": None if grouped else "no operation slice of this app inside the window",
+            "rejected": rejected}
+
+
 def latency_by_kind(events: Iterable[Sequence[Any]]) -> Dict[str, List[float]]:
     """Per-operation durations in milliseconds, grouped by operation kind.
 
-    `events` are `(slice_name, dur_ns)`.  The protocol fixes the naming: every
-    operation slice is `task:<kind>`, with `kind` in `startup`, `inference`,
-    `decision`, `consolidation`.  A slice with another prefix is not an operation
-    and is ignored; a kind with fewer than `MIN_OPERATIONS` observations does not
-    get percentiles.  Kinds are never pooled: a p99 of start-up and inference
-    mixed measures nothing in particular.
+    Kept for the pure parser tests: `events` are `(slice_name, dur_ns)` with no
+    window or process information, so this function cannot attribute anything.  The
+    real path is `filter_operation_events`.
     """
     grouped: Dict[str, List[float]] = {}
     for name, dur_ns in events:
@@ -261,21 +408,38 @@ def latency_by_kind(events: Iterable[Sequence[Any]]) -> Dict[str, List[float]]:
     return grouped
 
 
-def latency_metrics(grouped: Dict[str, List[float]]) -> Dict[str, Any]:
-    """Percentiles per operation kind, refusing to call fewer than 100 a tail."""
-    out: Dict[str, Any] = {}
+def latency_metrics(grouped: Dict[str, List[float]],
+                    rejected: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
+    """Percentiles per operation kind, refusing to call fewer than 100 a tail.
+
+    Two counts are published, and they are different quantities:
+
+    * `total_operations` -- every operation that really happened in the window for
+      this app, whatever its kind.  It is the denominator of energy per operation;
+      a kind with 60 observations still executed 60 operations.
+    * `operations_with_percentiles` -- the operations whose kind has at least
+      `MIN_OPERATIONS` observations.  Only these support a p50/p95/p99.
+    """
+    kinds: Dict[str, Any] = {}
+    total = 0
+    with_percentiles = 0
     for kind, values in sorted(grouped.items()):
+        total += len(values)
         if len(values) >= MIN_OPERATIONS:
+            with_percentiles += len(values)
             q = percentiles(values, [0.5, 0.95, 0.99])
-            out[kind] = {"n": len(values), "p50_ms": q["p50"], "p95_ms": q["p95"],
-                         "p99_ms": q["p99"], "available": True,
-                         "method": f"trace slices named task:{kind}, one per operation"}
+            kinds[kind] = {"n": len(values), "p50_ms": q["p50"], "p95_ms": q["p95"],
+                           "p99_ms": q["p99"], "available": True,
+                           "method": f"trace slices named task:{kind}, one per operation"}
         else:
-            out[kind] = {"n": len(values), "available": False,
-                         "reason": f"fewer than {MIN_OPERATIONS} operations of this "
-                                   f"kind: no percentile is published",
-                         "median_ms": percentiles(values, [0.5])["p50"]}
-    return out
+            kinds[kind] = {"n": len(values), "available": False,
+                           "reason": f"fewer than {MIN_OPERATIONS} operations of this "
+                                     f"kind: no percentile is published",
+                           "median_ms": percentiles(values, [0.5])["p50"]}
+    return {"kinds": kinds, "total_operations": total,
+            "operations_with_percentiles": with_percentiles,
+            "excluded": rejected or {},
+            "available": bool(kinds)}
 
 
 # ---------------------------------------------------------------------------
@@ -290,12 +454,33 @@ def metrics_from_samples(samples: Sequence[Dict[str, Any]],
     run = run or {}
     trace = trace or {}
     hz = run.get("clock_ticks") or (device or {}).get("clock_ticks")
+    phases = by_phase(samples)
+    work = phases[WORKLOAD]
     metrics: Dict[str, Any] = {}
 
+    metrics["sampling"] = {
+        "total": len(samples),
+        "baseline": len(phases[BASELINE]),
+        "workload": len(work),
+        "post": len(phases[POST]),
+        "unlabeled": len(phases["unlabeled"]),
+        "interval_s": run.get("interval_s"),
+        "work_s": run.get("work_s"),
+        "method": "only `workload` samples enter maxima, medians and deltas; the "
+                  "baseline and post readings are kept as reference",
+        "sufficient_for_memory": bool([s for s in work if s.get("pss_kb") is not None]),
+        "sufficient_for_cpu": len([s for s in work if s.get("proc_stat")]) >= 2,
+        "sufficient_for_temperature": bool([s for s in work if s.get("temp_c") is not None]),
+    }
+    if phases["unlabeled"]:
+        metrics["sampling"]["reason"] = (
+            f"{len(phases['unlabeled'])} sample(s) carry no phase and are excluded from "
+            f"every metric rather than assumed to describe the load")
+
     # --- memory -----------------------------------------------------------
-    pss = [s["pss_kb"] for s in samples if s.get("pss_kb") is not None]
-    rss = [s["rss_kb"] for s in samples if s.get("rss_kb") is not None]
-    missing_rss = sum(1 for s in samples if "rss_kb" not in s) if samples else 0
+    pss = [s["pss_kb"] for s in work if s.get("pss_kb") is not None]
+    rss = [s["rss_kb"] for s in work if s.get("rss_kb") is not None]
+    missing_rss = sum(1 for s in work if "rss_kb" not in s) if work else 0
     metrics["memory"] = {
         "pss_kb": {"max": max(pss) if pss else None,
                    "median": percentiles(pss, [0.5])["p50"] if pss else None},
@@ -304,37 +489,47 @@ def metrics_from_samples(samples: Sequence[Dict[str, Any]],
         "samples": len(pss),
         "rss_samples": len(rss),
         "rss_missing_samples": missing_rss,
-        "method": "dumpsys meminfo <pkg>, sampled while the workload ran",
+        "method": "dumpsys meminfo <pkg>, workload samples only",
         "available": bool(pss),
-        "reason": None if pss else "dumpsys meminfo returned no TOTAL PSS line",
+        "reason": None if pss else (
+            "no workload sample reported a TOTAL PSS line"),
     }
     if pss and not rss:
         metrics["memory"]["rss_reason"] = ("TOTAL RSS is not reported by this "
                                            "device's dumpsys: the value is unknown, "
                                            "not zero")
+    # The baseline is a reference, not part of the load's statistics.
+    baseline_pss = [s["pss_kb"] for s in phases[BASELINE] if s.get("pss_kb") is not None]
+    if baseline_pss:
+        metrics["memory"]["baseline_pss_kb"] = baseline_pss[0]
 
     # --- temperature ------------------------------------------------------
-    temps = [s["temp_c"] for s in samples if s.get("temp_c") is not None]
+    temps = [s["temp_c"] for s in work if s.get("temp_c") is not None]
     if temps:
         metrics["temperature"] = {
             "initial_c": temps[0], "max_c": max(temps), "samples": len(temps),
-            "method": "thermal_zone*/temp, sampled while the workload ran",
+            "method": "thermal_zone*/temp, workload samples only",
             "available": True,
         }
     else:
         metrics["temperature"] = {"available": False,
-                                  "reason": "no readable thermal zone in this device"}
+                                  "reason": "no readable thermal zone in this device "
+                                            "during the workload"}
 
     # --- device CPU -------------------------------------------------------
-    stat_samples = [s["proc_stat"] for s in samples if s.get("proc_stat")]
+    stat_samples = [s["proc_stat"] for s in work if s.get("proc_stat")]
     if len(stat_samples) >= 2 and hz:
         before = parse_proc_stat(stat_samples[0])
         after = parse_proc_stat(stat_samples[-1])
-        cpu = cpu_delta_seconds(before, after, int(hz))
-        cpu["available"] = True
-        cpu["window_s"] = (samples[-1]["ts_mono"] - samples[0]["ts_mono"]
-                           if samples else None)
-        metrics["cpu_device"] = cpu
+        try:
+            cpu = cpu_delta_seconds(before, after, int(hz))
+        except ValueError as exc:
+            metrics["cpu_device"] = {"available": False, "reason": str(exc)}
+        else:
+            cpu["available"] = True
+            cpu["window_s"] = (work[-1]["ts_mono"] - work[0]["ts_mono"]
+                               if len(work) >= 2 else None)
+            metrics["cpu_device"] = cpu
     elif len(stat_samples) >= 2:
         metrics["cpu_device"] = {
             "available": False,
@@ -343,46 +538,33 @@ def metrics_from_samples(samples: Sequence[Dict[str, Any]],
         }
     else:
         metrics["cpu_device"] = {"available": False,
-                                 "reason": "fewer than two /proc/stat samples"}
+                                 "reason": f"{len(stat_samples)} /proc/stat sample(s) "
+                                           f"during the workload: at least two are needed"}
 
     # --- application CPU --------------------------------------------------
-    ticks = [(s.get("proc_cpu_ticks"), s.get("ts_mono")) for s in samples]
-    ticks = [(t, ts) for t, ts in ticks if t is not None]
-    if len(ticks) >= 2 and hz:
-        seconds = process_cpu_seconds(ticks[0][0], ticks[-1][0], int(hz))
-        elapsed = (ticks[-1][1] - ticks[0][1]) if len(ticks) >= 2 else None
-        metrics["cpu_process"] = {
-            "cpu_s": seconds,
-            "window_s": elapsed,
-            "cores": (seconds / elapsed) if seconds is not None and elapsed else None,
-            "method": "/proc/<pid>/stat utime+stime deltas of the package process",
-            "scope": "the application process only",
-            "available": seconds is not None,
-        }
-    else:
-        metrics["cpu_process"] = {
-            "available": False,
-            "reason": ("the package process was not observed while the workload ran"
-                       if not ticks else "CLK_TCK unavailable: ticks cannot be "
-                                         "converted to seconds"),
-        }
+    metrics["cpu_process"] = process_cpu_metrics(work, int(hz) if hz else None)
 
     # --- latency ----------------------------------------------------------
     grouped = trace.get("latency_s") or {}
     if grouped:
-        metrics["latency_operation"] = latency_metrics(grouped)
+        metrics["latency_operation"] = latency_metrics(
+            grouped, trace.get("latency_rejected"))
     else:
         metrics["latency_operation"] = {
-            "available": False,
+            "available": False, "kinds": {}, "total_operations": 0,
+            "operations_with_percentiles": 0,
+            "excluded": trace.get("latency_rejected") or {},
             "reason": trace.get("latency_reason",
-                                "the trace has no slice named task:<kind>"),
+                                "the trace has no slice named task:<kind> of this "
+                                "application inside the workload window"),
         }
 
     # --- energy -----------------------------------------------------------
     energy = trace.get("energy")
-    operations = sum(v["n"] for v in metrics["latency_operation"].values()
-                     if isinstance(v, dict) and v.get("available")) or None
-    if energy and energy.get("available") and energy.get("total_uj") is not None:
+    operations = metrics["latency_operation"].get("total_operations") or 0
+    window_ok = bool((energy or {}).get("windowed"))
+    if (energy and window_ok and energy.get("available")
+            and energy.get("total_uj") is not None):
         total = energy["total_uj"]
         per_op = (total / operations) if operations else None
         metrics["energy_per_operation"] = {
@@ -391,20 +573,23 @@ def metrics_from_samples(samples: Sequence[Dict[str, Any]],
             "rails_uj": energy.get("per_rail_uj"),
             "excluded_rails": energy.get("excluded") or {},
             "operations": operations,
+            "operations_with_percentiles": metrics["latency_operation"].get(
+                "operations_with_percentiles"),
             "window_ns": energy.get("window_ns"),
-            "method": "ODPM rail counters inside the workload window",
+            "windowed": window_ok,
+            "method": "ODPM rail counters clipped to the workload window; energy of "
+                      "the instrumented subsystems, not of the application process",
             "available": per_op is not None,
-            # `is not None`, not truthiness: a measured 0 µJ is a measurement, and
-            # the previous version labelled it "operations unknown".
+            # `is not None`, not truthiness: a measured 0 µJ is a measurement.
             "reason": None if per_op is not None else (
-                "the trace defines no usable operation slices, so there is no "
-                "per-operation energy"),
+                "no operation slice of this application inside the window, so there "
+                "is no per-operation energy"),
         }
     else:
         metrics["energy_per_operation"] = {
-            "value_uj": None, "available": False,
-            "reason": (energy or {}).get("reason",
-                                         "no ODPM power rails exposed by this device"),
+            "value_uj": None, "available": False, "windowed": window_ok,
+            "reason": (energy or {}).get("reason") or (
+                "the rail energy is not windowed to the workload"),
         }
     return metrics
 
@@ -420,8 +605,16 @@ RAILS_SQL = """
     FROM android_power_rails_counters
 """
 
+#: Every task slice with the process it belongs to.  The window and the pid
+#: filters are applied in `filter_operation_events`, so the same code that runs
+#: against a device trace is exercised by the tests.
 SLICES_SQL = """
-    SELECT name, ts, dur FROM slice WHERE dur > 0 AND name GLOB 'task:*'
+    SELECT s.name AS name, s.ts AS ts, s.dur AS dur, p.pid AS pid
+    FROM slice s
+    LEFT JOIN thread_track tt ON s.track_id = tt.id
+    LEFT JOIN thread t ON tt.utid = t.utid
+    LEFT JOIN process p ON t.upid = p.upid
+    WHERE s.dur > 0 AND s.name GLOB 'task:*'
 """
 
 FREQ_SQL = """
@@ -431,55 +624,84 @@ FREQ_SQL = """
     GROUP BY cpu
 """
 
+BOUNDS_SQL = "SELECT start_ts, end_ts FROM trace_bounds"
+
 
 def query_trace(trace_path: str,
-                window_ns: Optional[Tuple[int, int]] = None) -> Dict[str, Any]:
+                window_ns: Optional[Tuple[int, int]] = None,
+                window_reason: Optional[str] = None,
+                app_pids: Optional[Sequence[int]] = None) -> Dict[str, Any]:
     """Energy, operation slices and CPU frequencies from a Perfetto trace.
 
-    Every section reports its own availability.  The SQL uses the stdlib modules
-    (`android.power_rails` and the `slice` / `counter` tables), so a device without
-    rails yields "no rail counters", which is the honest answer, not zero energy.
+    Without a reliable workload window this function does **not** compute energy:
+    the difference of the rail counters over the whole trace describes the whole
+    trace, not the load, and publishing it under the workload's name would be a
+    false measurement.
     """
     try:
         from perfetto.trace_processor import TraceProcessor  # type: ignore
     except Exception as exc:
         return {"available": False,
                 "reason": f"perfetto python package not installed: {exc}",
-                "energy": {"available": False,
+                "energy": {"available": False, "windowed": False,
                            "reason": "trace could not be read without the perfetto package"},
                 "latency_s": {}}
 
     out: Dict[str, Any] = {"available": True}
+    if window_ns is None:
+        out["energy"] = {
+            "available": False, "windowed": False,
+            "reason": window_reason or (
+                "the run has no reliable workload window in trace time: the energy of "
+                "the whole trace is not the energy of the workload"),
+        }
     try:
         with TraceProcessor(trace=trace_path) as tp:
-            rail_rows = []
+            bounds = None
             try:
-                for row in tp.query(RAILS_SQL):
-                    rail_rows.append((row.power_rail_name, row.ts, row.dur,
-                                      row.energy_since_boot,
-                                      row.energy_since_boot_at_end))
-            except Exception as exc:
-                out["energy"] = {"available": False,
-                                 "reason": f"android.power_rails unavailable: {exc}"}
-            else:
-                energy = energy_from_rail_counters(rail_rows, window_ns)
-                out["energy"] = energy or {
-                    "available": False,
-                    "reason": "the trace contains no power rail counters "
-                              "(no ODPM / PowerStats HAL on this device)",
-                }
+                for row in tp.query(BOUNDS_SQL):
+                    bounds = (int(row.start_ts), int(row.end_ts))
+            except Exception:
+                bounds = None
+            if window_ns is not None and bounds is not None:
+                if window_ns[0] >= bounds[1] or window_ns[1] <= bounds[0]:
+                    out["energy"] = {
+                        "available": False, "windowed": False,
+                        "reason": (f"the workload window {list(window_ns)} lies outside "
+                                   f"the trace bounds {list(bounds)}: the clock mapping "
+                                   f"or the trace is wrong"),
+                    }
+                    window_ns = None
+            if window_ns is not None:
+                rail_rows = []
+                try:
+                    for row in tp.query(RAILS_SQL):
+                        rail_rows.append((row.power_rail_name, row.ts, row.dur,
+                                          row.energy_since_boot,
+                                          row.energy_since_boot_at_end))
+                except Exception as exc:
+                    out["energy"] = {"available": False, "windowed": False,
+                                     "reason": f"android.power_rails unavailable: {exc}"}
+                else:
+                    energy = energy_from_rail_counters(rail_rows, window_ns)
+                    out["energy"] = energy or {
+                        "available": False, "windowed": False,
+                        "reason": "the trace contains no power rail counters "
+                                  "(no ODPM / PowerStats HAL on this device)",
+                    }
             events = []
             try:
                 for row in tp.query(SLICES_SQL):
-                    events.append((row.name, row.dur))
+                    events.append({"name": row.name, "ts": row.ts, "dur": row.dur,
+                                   "pid": getattr(row, "pid", None)})
             except Exception as exc:
                 out["latency_reason"] = f"slice table unavailable: {exc}"
             else:
-                out["latency_s"] = latency_by_kind(events)
-                if not out["latency_s"]:
-                    out["latency_reason"] = ("the trace has no slice named "
-                                             "task:<kind>: the workload did not "
-                                             "emit operation markers")
+                filtered = filter_operation_events(events, window_ns, app_pids)
+                out["latency_s"] = filtered["kinds"]
+                out["latency_rejected"] = filtered["rejected"]
+                if not filtered["kinds"]:
+                    out["latency_reason"] = filtered["reason"]
             try:
                 out["cpu_frequency_khz"] = {
                     int(row.cpu): {"min": row.min_khz, "max": row.max_khz,
@@ -489,26 +711,38 @@ def query_trace(trace_path: str,
                 out["cpu_frequency_khz"] = {"available": False, "reason": str(exc)}
     except Exception as exc:
         return {"available": False, "reason": f"trace could not be read: {exc}",
-                "energy": {"available": False, "reason": "the trace could not be read"},
+                "energy": {"available": False, "windowed": False,
+                           "reason": "the trace could not be read"},
                 "latency_s": {}}
     return out
 
 
 def window_from_run(run: Dict[str, Any]) -> Optional[Tuple[int, int]]:
-    """The workload window in trace nanoseconds, from the monotonic run record.
+    """The workload window in trace nanoseconds, or None if it is not reliable.
 
-    Perfetto timestamps on Android are `CLOCK_BOOTTIME` nanoseconds since boot,
-    which is the same time base `time.monotonic()` uses on the host only if the
-    host is the device.  We therefore use the wall-clock anchors recorded next to
-    the monotonic ones and let the caller pass an explicit offset when a trace
-    uses boottime; without an offset the energy is **not** windowed, which the
-    result states.
+    Both endpoints come from `capture.py`, which maps host monotonic time to the
+    device's boot clock with a least-squares fit over pairs taken before and after
+    the run.  The window is returned only when that fit passed its checks; a run
+    without a reliable fit has no window, and the energy section says so instead of
+    falling back to the whole trace.
     """
+    sync = run.get("clock_sync") or {}
+    if not sync.get("reliable"):
+        return None
     start = run.get("work_start_boot_ns")
     end = run.get("work_end_boot_ns")
-    if start is None or end is None:
+    if start is None or end is None or int(end) <= int(start):
         return None
     return int(start), int(end)
+
+
+def window_reason(run: Dict[str, Any]) -> str:
+    """Why `window_from_run` returned None, in the run record's own words."""
+    sync = run.get("clock_sync") or {}
+    if not sync.get("reliable"):
+        return (sync.get("reason") or "the host and device clocks were not "
+                "synchronised, so the trace cannot be windowed")
+    return ("the run does not record both workload endpoints in device time")
 
 
 def read_samples(path: str) -> List[Dict[str, Any]]:
@@ -528,24 +762,27 @@ def read_json(path: str) -> Dict[str, Any]:
         return json.load(fh)
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--run-dir", required=True)
-    parser.add_argument("--out", default=None)
-    args = parser.parse_args(argv)
+def run_analysis(run_dir: str, out: Optional[str] = None,
+                 trace_query: Optional[Callable[..., Dict[str, Any]]] = None) -> Dict[str, Any]:
+    """Read one run directory and write `metrics.json`.
 
-    samples_path = os.path.join(args.run_dir, "samples.jsonl")
+    `trace_query` is injectable so the integration tests can drive the whole
+    pipeline with a trace they control, while the filtering itself stays in this
+    module.
+    """
+    samples_path = os.path.join(run_dir, "samples.jsonl")
     if not os.path.exists(samples_path):
-        print(f"missing samples: {samples_path}", file=sys.stderr)
-        return 2
-    device = read_json(os.path.join(args.run_dir, "device.json"))
-    run = read_json(os.path.join(args.run_dir, "run.json"))
-    trace_path = os.path.join(args.run_dir, "trace.perfetto-trace")
+        raise FileNotFoundError(f"missing samples: {samples_path}")
+    device = read_json(os.path.join(run_dir, "device.json"))
+    run = read_json(os.path.join(run_dir, "run.json"))
+    trace_path = os.path.join(run_dir, "trace.perfetto-trace")
+    window = window_from_run(run)
     if os.path.exists(trace_path):
-        trace = query_trace(trace_path, window_from_run(run))
+        query = trace_query or query_trace
+        trace = query(trace_path, window, window_reason(run), run.get("app_pids"))
     else:
         trace = {"available": False, "reason": "no trace in the run directory",
-                 "energy": {"available": False,
+                 "energy": {"available": False, "windowed": False,
                             "reason": "no trace in the run directory"},
                  "latency_s": {}}
     metrics = metrics_from_samples(read_samples(samples_path), device, run, trace)
@@ -554,13 +791,31 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                           "clock_ticks", "governor", "ram_kb")}
     metrics["run"] = {k: run.get(k) for k in
                       ("label", "work_s", "duration_max_s", "timeout", "rejected",
-                       "warmup", "samples", "sample_span_s", "trace_bytes")}
+                       "warmup", "samples", "samples_total", "sample_span_s",
+                       "trace_bytes")}
     metrics["trace"] = {"available": trace.get("available"),
-                        "reason": trace.get("reason")}
-    out = args.out or os.path.join(args.run_dir, "metrics.json")
-    with open(out, "w", encoding="utf-8") as fh:
+                        "reason": trace.get("reason"),
+                        "window_ns": list(window) if window else None,
+                        "window_reason": None if window else window_reason(run)}
+    path = out or os.path.join(run_dir, "metrics.json")
+    with open(path, "w", encoding="utf-8") as fh:
         json.dump(metrics, fh, indent=2, sort_keys=True)
-    print(f"wrote {out}")
+    return metrics
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--run-dir", required=True)
+    parser.add_argument("--out", default=None)
+    args = parser.parse_args(argv)
+    try:
+        metrics = run_analysis(args.run_dir, args.out)
+    except FileNotFoundError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    print(f"wrote {args.out or os.path.join(args.run_dir, 'metrics.json')}")
+    if metrics.get("run", {}).get("rejected"):
+        print(f"run was rejected: {metrics['run']['rejected']}", file=sys.stderr)
     return 0
 
 
