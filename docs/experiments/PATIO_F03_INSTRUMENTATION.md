@@ -52,3 +52,31 @@ El piloto A/B de seis episodios y dos frames por condición midió una mediana d
 El benchmark existente aún conserva algunos agregados históricos por episodio y necesita una campaña pareada completa Baseline/Candidate sobre los 3,000 frames medidos para satisfacer el criterio G sin usar sólo un frame por episodio. El p95 de campaña debe consolidarse directamente sobre muestras de frames, no como p95 de p95 por episodio. La separación RSS por episodio requeriría procesos independientes o una instrumentación de RSS actual con alcance claramente delimitado.
 
 Por esas limitaciones, este documento no declara validada la percepción, superioridad de Candidate, generalización ni eficiencia final. La siguiente corrección recomendada es completar el benchmark pareado de todos los frames y separar el worker de cada episodio para memoria comparable. No iniciar tracking ni Perception automáticamente.
+
+## Cierre formal F0.3-I.1 — Measurement Integrity & Benchmark Closure
+
+Esta sección añade el cierre sin sobrescribir la historia anterior. La campaña reproducible está en `labs/patio-vision/results/f03-instrumentation-closure/` y se ejecutó offline con `python3 labs/patio-vision/closure_campaign.py --episodes 30 --frames 100 --warmup 10`.
+
+### Implementado y verificado
+
+- La contribución raster final se calcula por píxel con alpha normalizado y producto de opacidades posteriores. Se distinguen `written_pixels`, `visible_pixels`, `final_contribution_pixels` y `contribution_weights`; el agente se incluye como capa opaca posterior. La igualdad PPM normal/instrumentada fue `3000/3000` pares.
+- El ground truth usa la contribución final privada. Las máscaras de componentes Baseline/Candidate son píxeles realmente segmentados desde los bytes, no rectángulos inventados. `bbox_iou` y `mask_iou` permanecen separados; si falta una máscara, `mask_iou` es `null`. Fusión y fragmentación son `null/unknown` sin evidencia de máscaras predichas suficientes.
+- Se conservaron los umbrales `0.50` y `0.75`, los denominadores vacíos y los estados explícitos. No se añadió tracking, percepción ni capacidad cognitiva.
+
+### Medido sobre 3.000 frames
+
+Los percentiles del cierre se calcularon directamente sobre 3.000 muestras individuales de frames. TP/FP/FN globales son: Baseline0 `0.50 = 819/76/7`, `0.75 = 736/159/90`; Candidate experimental `0.50 = 819/79/7`, `0.75 = 733/165/93` (orden TP/FP/FN). No se interpreta esta diferencia como mejora del algoritmo.
+
+La mediana/p95 de render normal fue `0.002900/0.003545 s`; con instrumentación `0.011310/0.015551 s`, con overhead mediano `2.8995` (ratio `3.8995`). El ciclo completo por frame tuvo mediana/p95 `0.027748/0.033047 s`. Estos tiempos incluyen las etapas explicitadas en `stage-metrics.json`; no se activó `tracemalloc` en la campaña normal.
+
+### RSS y aislamiento
+
+Cada episodio se ejecutó en un proceso `spawn` nuevo, con warm-up incluido. `memory-report.json` conserva PID, unidad bytes y `ru_maxrss` del proceso completo. La mediana fue `34,332,672` bytes y p95 `45,617,152` bytes. La serie presenta variación creciente entre workers; por eso se publica por PID y no se presenta como una constante del algoritmo ni como RSS del proceso padre.
+
+### Reconciliación F0.2/F0.3-I
+
+Los resultados históricos permanecen intactos. La discontinuidad con ellos se explica por el cambio de medición: antes se agregaban cajas/visibilidad y percentiles por episodio, mientras el cierre usa contribución raster alfa final, máscaras disponibles, muestras directas de frame y RSS aislado por worker. No es una mejora algorítmica atribuible a Baseline0 o Candidate.
+
+### Veredicto
+
+F0.3-I.1 queda **cerrado en medición e integridad del laboratorio**, con limitación explícita de que Candidate sigue siendo experimental y no se promociona. La memoria observada es atribuible a workers completos, pero su variación entre episodios requiere cautela al comparar escenarios. Se detiene el trabajo aquí; no se inicia F0.4, tracking, Perception ni módulos cognitivos.

@@ -1,0 +1,111 @@
+{
+  "baseline": {
+    "0.50": {
+      "fn": 7,
+      "fp": 76,
+      "tp": 819
+    },
+    "0.75": {
+      "fn": 90,
+      "fp": 159,
+      "tp": 736
+    }
+  },
+  "benchmark": "patio-baseline-0.2",
+  "campaign": "f0.3-instrumentation-closure",
+  "candidate": {
+    "0.50": {
+      "fn": 7,
+      "fp": 79,
+      "tp": 819
+    },
+    "0.75": {
+      "fn": 93,
+      "fp": 165,
+      "tp": 733
+    }
+  },
+  "contract": "patio-vision/0.2",
+  "episodes": 30,
+  "frame_samples": 3000,
+  "frames_per_episode": 100,
+  "historical_results_preserved": true,
+  "paired_comparison": {
+    "algorithms": [
+      "baseline-classical-0.2",
+      "baseline-classical-0.2-color-components"
+    ],
+    "baseline_candidate_same_input_bytes": true,
+    "frames": 3000,
+    "normal_instrumented_mismatches": [],
+    "normal_instrumented_pairs": 3000,
+    "same_observations": true,
+    "same_render_bytes": true
+  },
+  "percentiles_basis": "individual measured frame samples, not episode percentiles",
+  "rss_median_bytes": 34332672.0,
+  "rss_p95_bytes": 45617152.0,
+  "stage_samples": {
+    "baseline": {
+      "mean": 0.003188095202659194,
+      "median": 0.0031297409996113856,
+      "p95": 0.0034450000512151746,
+      "samples": 3000
+    },
+    "candidate": {
+      "mean": 0.0031732414090207993,
+      "median": 0.0031143645005613507,
+      "p95": 0.003429881250667677,
+      "samples": 3000
+    },
+    "evaluate_baseline": {
+      "mean": 0.0001947497559979941,
+      "median": 0.0001483590003772406,
+      "p95": 0.00044619964892262943,
+      "samples": 3000
+    },
+    "evaluate_candidate": {
+      "mean": 0.0001455997483444662,
+      "median": 0.00010735050091170706,
+      "p95": 0.0003635422493971414,
+      "samples": 3000
+    },
+    "frame_wall": {
+      "mean": 0.02819628643900372,
+      "median": 0.027747623499635665,
+      "p95": 0.03304716215002372,
+      "samples": 3000
+    },
+    "hash": {
+      "mean": 1.3598474685447097e-05,
+      "median": 1.321800118603278e-05,
+      "p95": 1.3677049537363928e-05,
+      "samples": 3000
+    },
+    "observe": {
+      "mean": 0.00019525529200806584,
+      "median": 0.0001916940000228351,
+      "p95": 0.00022080845042182773,
+      "samples": 3000
+    },
+    "read": {
+      "mean": 0.0001370675006601232,
+      "median": 0.00013374599984672386,
+      "p95": 0.00015410059968417044,
+      "samples": 3000
+    },
+    "render_instrumented": {
+      "mean": 0.01150036563332075,
+      "median": 0.01131025100039551,
+      "p95": 0.01555145835031907,
+      "samples": 3000
+    },
+    "render_normal": {
+      "mean": 0.002950543910653626,
+      "median": 0.002900459499869612,
+      "p95": 0.0035450222986128208,
+      "samples": 3000
+    }
+  },
+  "warmup_frames": 10
+}

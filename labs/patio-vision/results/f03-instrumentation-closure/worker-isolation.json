@@ -1,0 +1,7 @@
+{
+  "episodes": 30,
+  "process_model": "one fresh multiprocessing worker per episode",
+  "rss_scope": "ru_maxrss of complete per-episode worker including warm-up, rendering, reads, predictions and evaluation",
+  "unique_pids": 30,
+  "warmup_in_worker": true
+}

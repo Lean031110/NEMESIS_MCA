@@ -1,0 +1,20 @@
+{
+  "artifacts": [
+    "README.json",
+    "baseline-paired-comparison.json",
+    "benchmark.json",
+    "frame-metrics.jsonl",
+    "ground-truth-quality.json",
+    "historical-metric-reconciliation.json",
+    "instrumentation-overhead.json",
+    "manifest.json",
+    "memory-report.json",
+    "stage-metrics.json",
+    "worker-isolation.json"
+  ],
+  "campaign": "f0.3-instrumentation-closure",
+  "episodes": 30,
+  "frame_samples": 3000,
+  "frames": 100,
+  "warmup": 10
+}

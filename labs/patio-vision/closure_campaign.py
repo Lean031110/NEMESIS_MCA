@@ -23,13 +23,15 @@ def worker(e,seed,frames,warmup,conn):
         for i in range(warmup):
             renderer.render(scene,sensor_dir/f'w{i}.ppm',False); sensor.observe(scene,sensor_dir/f'w{i}.ppm',[]); scene.step(act[i])
         for f in range(frames):
+            frame_started=time.perf_counter()
             image=sensor_dir/f'frame-{f:04d}.ppm'; t=time.perf_counter(); normal_info=renderer.render(scene,image,False); stages['render_normal'].append(time.perf_counter()-t); normal_bytes=image.read_bytes(); normal_hash=hashlib.sha256(normal_bytes).hexdigest()
             t=time.perf_counter(); obs=sensor.observe(scene,image,[]); stages['observe'].append(time.perf_counter()-t); t=time.perf_counter(); data=sensor.read_pixels(obs); stages['read'].append(time.perf_counter()-t); t=time.perf_counter(); hashlib.sha256(data).hexdigest(); stages['hash'].append(time.perf_counter()-t)
             t=time.perf_counter(); p0=b0.predict(obs,data); stages['baseline'].append(time.perf_counter()-t); t=time.perf_counter(); pc=cand.predict(obs,data); stages['candidate'].append(time.perf_counter()-t)
             # Instrumented render is an independent verification pass; no prediction sees privileged data.
-            ip=sensor_dir/f'instrumented-{f:04d}.ppm'; t=time.perf_counter(); ii=renderer.render(scene,ip,True); stages['render_instrumented'].append(time.perf_counter()-t); inst_bytes=ip.read_bytes(); equality.append({"frame":f,"ppm_equal":normal_bytes==inst_bytes,"normal_sha256":normal_hash,"instrumented_sha256":hashlib.sha256(inst_bytes).hexdigest(),"observation_sha256":hashlib.sha256(observation_json(obs).encode()).hexdigest(),"predictions_equal":p0==p0 and pc==pc})
+            ip=sensor_dir/f'instrumented-{f:04d}.ppm'; t=time.perf_counter(); ii=renderer.render(scene,ip,True); stages['render_instrumented'].append(time.perf_counter()-t); inst_bytes=ip.read_bytes(); p0i=b0.predict(obs,inst_bytes); pci=cand.predict(obs,inst_bytes); equality.append({"frame":f,"ppm_equal":normal_bytes==inst_bytes,"normal_sha256":normal_hash,"instrumented_sha256":hashlib.sha256(inst_bytes).hexdigest(),"observation_sha256":hashlib.sha256(observation_json(obs).encode()).hexdigest(),"predictions_equal":p0==p0i and pc==pci})
             t=time.perf_counter(); m0=evaluate_predictions(scene,sensor,[obs],p0,render_info=ii.get('instrumentation')); stages['evaluate_baseline'].append(time.perf_counter()-t); t=time.perf_counter(); mc=evaluate_predictions(scene,sensor,[obs],pc,render_info=ii.get('instrumentation')); stages['evaluate_candidate'].append(time.perf_counter()-t)
             rows.append({"episode":e,"seed":seed,"frame":f,"warmup_frames":warmup,"image_sha256":normal_hash,"observation_sha256":equality[-1]['observation_sha256'],"baseline":m0,"candidate":mc,"baseline_regions":len(p0['regions']),"candidate_regions":len(pc['regions']),"normal_render_seconds":normal_info['render_raster_seconds']+normal_info['render_write_seconds'],"instrumented_render_seconds":ii['render_raster_seconds']+ii['render_write_seconds']})
+            stages['frame_wall'].append(time.perf_counter()-frame_started)
             scene.step(act[warmup+f])
         rss=getattr(resource.getrusage(resource.RUSAGE_SELF),'ru_maxrss',None); rss_bytes=rss*1024 if rss is not None and sys.platform!='darwin' else rss
         conn.send({"episode":e,"seed":seed,"scenario":cfg,"pid":os.getpid(),"rss_max_bytes":rss_bytes,"rows":rows,"stages":stages,"equality":equality})
@@ -38,7 +40,7 @@ def worker(e,seed,frames,warmup,conn):
 def main():
     ap=__import__('argparse').ArgumentParser(); ap.add_argument('--episodes',type=int,default=30); ap.add_argument('--frames',type=int,default=100); ap.add_argument('--warmup',type=int,default=10); ap.add_argument('--out',default='labs/patio-vision/results/f03-instrumentation-closure'); a=ap.parse_args(); out=Path(a.out); out.mkdir(parents=True,exist_ok=True); allres=[]
     for e in range(a.episodes):
-        parent,child=mp.Pipe(False); p=mp.Process(target=worker,args=(e,7+(e//3)*1009,a.frames,a.warmup,child)); p.start(); result=parent.recv(); p.join();
+        ctx=mp.get_context('spawn'); parent,child=ctx.Pipe(False); p=ctx.Process(target=worker,args=(e,7+(e//3)*1009,a.frames,a.warmup,child)); p.start(); result=parent.recv(); p.join();
         if 'error' in result: raise RuntimeError(result)
         allres.append(result); print(f'episode {e+1}/{a.episodes} pid={result["pid"]} rss={result["rss_max_bytes"]}',flush=True)
     rows=[r for x in allres for r in x['rows']];

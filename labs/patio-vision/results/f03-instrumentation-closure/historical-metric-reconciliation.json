@@ -1,0 +1,6 @@
+{
+  "algorithmic_improvement_claim": false,
+  "discontinuity": "historical aggregates used earlier visibility/bbox attribution and episode-level percentile aggregation; closure uses corrected final-contribution raster, direct frame samples and worker-scoped RSS",
+  "f02_reference": "labs/patio-vision/results/f02/",
+  "f03_instrumentation_reference": "labs/patio-vision/results/f03-instrumentation/"
+}

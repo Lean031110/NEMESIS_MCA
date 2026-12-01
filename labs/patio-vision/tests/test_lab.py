@@ -123,4 +123,15 @@ class PatioLabTests(unittest.TestCase):
         self.assertIsNone(result['precision']); self.assertIsNone(result['recall']); self.assertEqual(result['thresholds']['0.50']['status'],'empty_frame'); self.assertEqual(result['error_diagnostics']['predictions'],[])
         d,r,_,summary=self.run_one(frames=1); self.addCleanup(d.cleanup); self.assertIn('predictions',summary['frame_metrics'][0]['error_diagnostics'])
 
+    def test_f031_alpha_final_contribution_and_agent_coverage(self):
+        transparent=SceneState(1,'alpha',0,3,3,'E',[ObjectState('far','box',4,3,'red',1,1,False,False,128),ObjectState('near','box',4,3,'blue',1,1,False,False,128)])
+        covered=SceneState(1,'agent',0,4,3,'E',[ObjectState('covered','box',4,3,'red',1,1,False,True)])
+        with tempfile.TemporaryDirectory() as d:
+            r=Renderer(Camera(radius=20,fov=360)); info=r.render(transparent,Path(d,'a.ppm'),instrument=True)['instrumentation']['objects']
+            far=next(x for x in info if x['object_id']=='far'); near=next(x for x in info if x['object_id']=='near')
+            self.assertAlmostEqual(next(iter(far['contribution_weights'].values())),(128/255)*(1-128/255),places=8)
+            self.assertAlmostEqual(next(iter(near['contribution_weights'].values())),128/255,places=8)
+            covered_info=r.render(covered,Path(d,'b.ppm'),instrument=True)['instrumentation']['objects'][0]
+            self.assertEqual(covered_info['written_pixels'].__len__(),16); self.assertEqual(covered_info['final_contribution_pixels'],[])
+
 if __name__=='__main__': unittest.main()
