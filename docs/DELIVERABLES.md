@@ -106,3 +106,5 @@ Estos artefactos amplían los entregables de diseño sin sustituirlos:
 - `../labs/patio-vision/` — laboratorio modular CPU-first, separado del producto.
 
 La implementación fue autorizada para este laboratorio aislado por el prompt de misión del propietario. No implementa el núcleo cognitivo ni modifica la integración secuencial de módulos.
+
+- `../docs/experiments/PATIO_MISSION_REPORT.md` — informe técnico final de esta misión.
