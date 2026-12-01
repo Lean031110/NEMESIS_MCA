@@ -52,7 +52,9 @@ def diagnose_errors(scene, sensor, predictions, threshold=0.50):
         if len(cells)<4: reasons.append("small-visible-area")
         cropped=box[0]==0 or box[1]==0 or box[0]+box[2]>=sensor.camera.width or box[1]+box[3]>=sensor.camera.height
         if cropped: reasons.append("camera-crop")
-        rows.append({"object_id":obj.object_id,"category":obj.kind,"visibility":status,"visible_area_px":len(cells),"reference_bbox":box,"prediction_index":pi,"iou":score,"false_negative":not bool(match),"fragmentation":fragmented,"fusion":False,"camera_crop":cropped,"transparency":obj.alpha<255,"size_insufficient":len(cells)<4,"background_confusion":not bool(match),"causes":reasons})
+        fusion=bool(match) and any(bbox_iou(preds[pi]["bbox"],other[2])>=0.10 for other in truth if other[0] is not obj)
+        if fusion: reasons.append("fusion")
+        rows.append({"object_id":obj.object_id,"category":obj.kind,"visibility":status,"visible_area_px":len(cells),"reference_bbox":box,"prediction_index":pi,"iou":score,"false_negative":not bool(match),"fragmentation":fragmented,"fusion":fusion,"camera_crop":cropped,"transparency":obj.alpha<255,"size_insufficient":len(cells)<4,"background_confusion":not bool(match),"causes":reasons})
     return rows
 
 def global_matches(truth, preds, threshold):

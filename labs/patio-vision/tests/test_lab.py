@@ -6,7 +6,7 @@ from patio_lab.world import SceneState, ObjectState
 from patio_lab.renderer import Camera, Renderer
 from patio_lab.sensor import RGBLocalSensor, validate_observation
 from patio_lab.runner import ExperimentRunner
-from patio_lab.baseline import Baseline0, read_ppm
+from patio_lab.baseline import Baseline0, Baseline0Candidate, read_ppm
 from patio_lab.evaluator import global_matches
 
 class PatioLabTests(unittest.TestCase):
@@ -89,5 +89,23 @@ class PatioLabTests(unittest.TestCase):
         a=SceneState.create(7); b=SceneState.create(7); self.assertLess(len({o.color for o in a.objects}),len(a.objects)); b.objects=[ObjectState('swapped-'+str(i),o.kind,o.x,o.y,o.color,o.width,o.height,o.movable,o.opaque,o.alpha) for i,o in enumerate(a.objects)]
         with tempfile.TemporaryDirectory() as d:
             p=Path(d); cam=Camera(); Renderer(cam).render(a,p/'a.ppm'); Renderer(cam).render(b,p/'b.ppm'); self.assertEqual((p/'a.ppm').read_bytes(),(p/'b.ppm').read_bytes())
+
+    def test_f02_compositions_and_parameter_hash_invariants(self):
+        layouts={SceneState.create(101,scenario={'version':'patio-scenario/0.2','composition':c}).layout_hash() for c in range(6)}
+        self.assertEqual(len(layouts),6)
+        self.assertEqual(SceneState.create(101,scenario={'version':'patio-scenario/0.2','composition':2}).layout_hash(),SceneState.create(101,scenario={'version':'patio-scenario/0.2','composition':2}).layout_hash())
+        geometry=SceneState.create(101,scenario={'version':'patio-scenario/0.2','composition':5})
+        color=SceneState.create(101,scenario={'version':'patio-scenario/0.2','composition':5,'color_variant':1})
+        moved=SceneState.create(101,scenario={'version':'patio-scenario/0.2','composition':5,'position_variant':1})
+        self.assertEqual(geometry.layout_hash(),color.layout_hash()); self.assertNotEqual(geometry.layout_hash(),moved.layout_hash())
+        self.assertTrue(SceneState.create(101,scenario={'version':'patio-scenario/0.2','composition':'overlap'}).collisions())
+        with self.assertRaises(ValueError): SceneState(1,'e',0,3,3,'E',[ObjectState('a','box',4,3,'red',1,1,False,True),ObjectState('b','box',4,3,'blue',1,1,False,True)]).validate_layout()
+
+    def test_f02_candidate_and_private_error_diagnostics(self):
+        d,r,_,summary=self.run_one(frames=1); self.addCleanup(d.cleanup)
+        obs=json.loads(Path(d.name,'sensor','observations.jsonl').read_text()); data=r.sensor.read_pixels(obs)
+        candidate=Baseline0Candidate().predict(obs,data); self.assertEqual(candidate['image_sha256'],obs['image_sha256'])
+        self.assertTrue(summary['error_diagnostics']); self.assertIn('coverage_definition',summary['frame_metrics'][0])
+        self.assertNotIn('error_diagnostics',Path(d.name,'sensor','observations.jsonl').read_text())
 
 if __name__=='__main__': unittest.main()

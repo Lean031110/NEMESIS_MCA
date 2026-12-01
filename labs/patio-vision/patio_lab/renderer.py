@@ -61,7 +61,7 @@ class Renderer:
                 elif obj.shape == "key":
                     head=((u-.28)/.22)**2+((v-.30)/.25)**2 <= 1
                     shaft=.38 <= u <= .62 and .25 <= v <= .88
-                    teeth=.52 <= v <= .94 and (u < .72 or u > .52)
+                    teeth=.52 <= v <= .94 and ((.52 <= u <= .70) or (.80 <= u <= .96))
                     keep=head or shaft or teeth
                 elif obj.shape == "irregular":
                     keep=(0.12 < u < 0.88 and v > 0.10 and

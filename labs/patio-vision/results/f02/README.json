@@ -1,0 +1,17 @@
+{
+  "campaign": "f0.2-diversity",
+  "contract": "patio-vision/0.2",
+  "episodes": 30,
+  "frames_per_episode": 100,
+  "note": "Known seeds/configuration; validation corpus, not sealed evaluation.",
+  "seeds": [
+    101,
+    211,
+    307,
+    401,
+    503,
+    601
+  ],
+  "unique_layouts": 24,
+  "warmup_frames": 10
+}
