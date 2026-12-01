@@ -21,6 +21,10 @@ Reglas de lectura:
 | 3 | Re-derivación independiente de las trazas **completas** de mínimos | **cerrado** | ver §3 |
 | 4 | Protocolo de datos reales (pilotaje prospectivo) y de medición en Android | **cerrado** (protocolos y herramientas; los datos siguen bloqueados) | ver §4 |
 | 5 | Revisión integral y preparación de integración | **cerrado** (verificación; sin fusiones) | `fix/omega3-statistical-audit` @ §5 |
+| 6 | Instrumentación Android: captura concurrente, CPU, latencias, energía, pruebas | **cerrado** (instrumento corregido; sin teléfono) | `555a289` |
+| 7 | H2 y Alternativa B: reconstrucción y reproducción independientes | **cerrado** (REF-H2-RULE, REF-H1-ALT-B, REF-H1-MIN-RES) | `aaafb73` |
+| 8 | Validez de la inferencia de la traza y coherencia de shards | **cerrado** | `aaafb73` |
+| 9 | Reconciliación documental y pruebas Android en CI | **cerrado** | `55beedf` |
 
 ---
 
@@ -269,6 +273,10 @@ sus cambios, las dependencias, los workflows y las demás ramas abiertas, sin fu
 | Dependencias | `numpy==2.5.5`, `scipy==1.18.1` fijadas; CPython 3.12.3 fijado en los cuatro workflows; ninguna dependencia fuera de esas. El código de medición Android usa solo la biblioteca estándar y `adb`; `perfetto` es opcional y su ausencia se declara |
 | Workflows | cuatro (`fast`, `full`, `benchmark`, `trace`), todos con `permissions: contents: read`, **sin secretos**, sin runners self-hosted, y las cuatro acciones fijadas por SHA completo con la versión legible en comentario: `checkout` v7 `3d3c42e5…`, `setup-python` v7 `6d4fd22b…`, `upload-artifact` v7 `cf430e03…`, `download-artifact` v8 `9000827c…`. El benchmark es solo `workflow_dispatch`; el de traza es `workflow_dispatch` más push a las dos ramas de auditoría |
 
+> **Actualización 2026-12-01.** La captura de estado de esta sección (cabeza `d0bfda4`, 36 commits,
+  `mergeable: clean`) quedó sustituida por los hitos 6–9, que añadieron trabajo sobre la misma rama; se
+  conserva como registro histórico. La verificación vigente es la de §10.
+
 **Cambios realizados.** Ninguno de producto: este hito es verificación. La revisión se limita a
 constatar el estado y a documentar el orden de integración; no se fusiona, no se hace force-push y no se
 toca `main`.
@@ -286,3 +294,103 @@ propietario debe conocer: (a) falta `LICENSE` y el PR #4 es el que lo propone; (
 
 **Lo que este hito no hace.** No fusiona, no aprueba, no elige licencia y no declara OMEGA-3 cerrado:
 la validación independiente de H2 y de la alternativa B, y todos los datos reales, siguen pendientes.
+
+---
+
+## 6. Hito 6 — instrumentación Android corregida
+
+**Problema.** El capturador ejecutaba la carga con `subprocess.run` y **después** tomaba las muestras: la
+memoria, la temperatura y `/proc/stat` describían un periodo inactivo. El analizador buscaba `op_ms`, un
+campo que el capturador nunca producía, de modo que las latencias no podían existir; la energía se
+calculaba con el mínimo y el máximo de los contadores de **toda** la traza; y un `dumpsys` sin RSS se
+convertía en `0 kB`.
+
+**Cambios.**
+
+| Archivo | Cambio |
+|---|---|
+| `tools/device_measure/capture.py` | carga lanzada sin bloquear con `Popen` y muestreo **mientras** corre; reloj monotónico y anclas de pared; `--duration` como máximo que interrumpe y **rechaza** (`timeout: true`); código de salida ≠ 0 rechaza con motivo; `CLK_TCK` leído del dispositivo; `pidof <pkg>` + `/proc/<pid>/stat` para CPU del proceso; traza iniciada exigiendo que no hubiera otra y detenida con `kill -INT <pid>` (nunca `pkill`); espera a que el archivo deje de crecer, extracción y comprobación de tamaño no vacío/no truncado; calentamiento opcional registrado con su tiempo |
+| `tools/device_measure/analyze.py` | `parse_meminfo_total` devuelve `None` por total ausente (no cero); CPU del dispositivo por núcleo sin sumar la línea agregada y **sin** suponer 100 Hz; `cpu_process` separada y con alcance declarado; latencias por `task:<tipo>` desde la traza, sin mezclar tipos y sin percentiles con < 100 operaciones; energía por raíl **recortada a la ventana** de la carga con raíles excluidos declarados; `is not None` en lugar de truthiness (una energía medida de 0 µJ ya no se etiqueta «operaciones desconocidas») |
+| `tools/device_measure/test_capture.py` | 11 pruebas de flujo completo con `adb` y proceso simulados |
+| `tools/device_measure/test_analyze.py` | casos nuevos: RSS ausente, tick distinto de 100, proceso que desaparece, energía 0, tipos de operación, ventana de energía |
+| `docs/experiments/ANDROID_MEASUREMENT_PROTOCOL.md` | §3 reescrito (orden real, semántica de `--duration`, qué falla en voz alta), §1 y §5 alineados, §6 con `timeout` y ventana de muestras, §6.1 con las pruebas y su límite |
+
+**Pruebas y resultado.** `python -m unittest discover -s tools/device_measure -t tools/device_measure
+-p "test_*.py"` → **51 pruebas OK**, incluidas carga corta, carga que supera el intervalo, tiempo
+agotado, salida distinta de cero, proceso desaparecido, `dumpsys` sin PSS, PSS sin RSS, sin ODPM, varios
+raíles, contador que retrocede, traza vacía, traza truncada, < 100 y > 100 operaciones, tipos distintos,
+energía medida 0 y ausencia de marcadores.
+
+**Limitación.** No se ha medido ningún teléfono: no existe una implementación experimental autorizada.
+Que las pruebas pasen demuestra que el instrumento calcula lo que dice calcular, no que exista una
+medición.
+
+## 7. Hito 7 — H2 y Alternativa B, reconstruidas
+
+**Problema.** La regla de H2 y la comparación A/B de H1 eran afirmaciones documentadas sin
+reconstrucción independiente: nadie había comprobado que B es el mismo contraste con α = 0,025, que la
+unión S1∨S2 necesita α/2, ni que la tabla de potencia publicada fuera aritméticamente correcta.
+
+**Cambios.** `reference_checks/h1_procedures.py` y `reference_checks/h2_rule.py` (generador `random` +
+Box–Muller + Cholesky 2×2, varianza en dos pasadas, cola t integrada desde la densidad; sin
+`numpy.random.Generator`, sin `scipy.stats.t`, sin importar el motor). Nuevas comprobaciones
+`REF-H1-ALT-B`, `REF-H1-MIN-RES`, `REF-H2-RULE` (contrastadas) y `REF-H2-POWER` (pendiente). Evidencia en
+`docs/review/OMEGA3_INDEPENDENT_VALIDATION.md`.
+
+**Resultados.** Las 9 celdas publicadas de potencia se reproducen dentro de 4 errores estándar combinados
+(peor desviación 0,29 de su tolerancia). Los mínimos publicados **no son resolubles a un entero**: en
+todos los casos `n−1` ya está a ~0,79–0,80, así que se declaran rangos de dos tamaños. La unión de rutas
+de H2 da 0,0975 con α por ruta y 0,0494 con α/2; el nivel en el margen queda en 0 (≤ 0,025). La potencia
+de H2 se publica como rejilla de sensibilidad porque la distribución conjunta real no está documentada.
+
+**Limitación.** Todo esto valida aritmética de procedimientos bajo modelos **declarados**. `REF-H2-POWER`
+y `REF-DIST-CR` siguen pendientes por falta de datos del sistema.
+
+## 8. Hito 8 — validez de la traza y coherencia de shards
+
+**Problema doble.** (a) Duplicar réplicas mientras un intervalo Wilson individual contiene el objetivo es
+una regla de precisión, y presentar el cruce resultante como «mínimo global con confianza del 95 %» no es
+una afirmación válida sobre la curva. (b) El workflow aceptaba un número de shards por
+`workflow_dispatch` mientras la matriz estaba fija en ocho: otra cifra producía slices que no teselaban el
+rango.
+
+**Cambios.** `engine_min.minima` separa `point`, `wilson_base` (cota individual al número base de
+réplicas) y `simultaneous` (banda de Bonferroni α/m). `engine_min.merge` valida índices únicos y
+completos, recuento esperado, semilla, réplicas base y máximas, objetivo, regla de comparación, ruta,
+intervalos y pasos idénticos, ausencia de tamaños duplicados y de tamaños declarados ausentes.
+`statistical-audit-trace.yml` fija 8 shards y pasa `--expected-shards 8`.
+
+**Resultados.** Banda simultánea frente a cota individual en la traza comprometida: 36→36, 34→35,
+129→130, 34→35, 128→130. Sin cambios en las cifras de la traza (`0 problem(s)`), regenerado el informe
+desde la traza comprometida. 17 pruebas nuevas de fusión y de semántica de mínimos.
+
+## 9. Hito 9 — reconciliación y CI
+
+**Cambios.** `HYPOTHESIS_MATRIX` §2.4 (estado de la rama de reserva ya no «pendiente») y nueva §2.4.4 con
+la definición única de `n = 41`; `EXPERIMENT_PLAN` §6 (D-23 resuelta; tamaño de campaña); `DECISION_LOG`
+(«D-026» → «D-26, registrada como DEC-024»); recuentos vigentes en `OMEGA3_REPRODUCIBILITY`,
+`OMEGA2_STATISTICAL_VALIDITY` y los dos README; `check_documents.py` declara el documento nuevo fuera de
+alcance con su razón. Los workflows `fast` y `full` ejecutan las pruebas de `tools/device_measure` y
+reaccionan a cambios en esa ruta.
+
+**Pruebas.** 207 internas OK, 60 de referencia OK, 24 comprobaciones (22/0/2), 4 de conformidad, 0
+discrepancias documentales, 0 fallos de manifiesto, 51 de instrumentación OK.
+
+**Lo que sigue pendiente.** `REF-DIST-CR` y `REF-H2-POWER` (datos reales inexistentes), el condicional
+`P(H2 | H1)` de la secuencia, `LICENSE` (decisión legal del propietario) y la medición en un dispositivo.
+
+---
+
+## 10. Verificación vigente (2026-12-01)
+
+| Elemento | Estado verificado |
+|---|---|
+| Rama | `fix/omega3-statistical-audit`, punta **`55beedf`** tras este registro |
+| PR #8 | abierto y **en borrador**; base `audit/design-corrections-01` @ `4f0a9c9b`; sin fusionar |
+| Commits de esta fase | `555a289` (Android), `aaafb73` (H2 / Alternativa B / traza), `55beedf` (documentos y CI) |
+| Suites locales | 207 internas · 60 de referencia · 24 comprobaciones (22/0/2) · 4 de conformidad · 51 de instrumentación |
+| Datos reales | **no existen**; `REF-DIST-CR` y `REF-H2-POWER` siguen pendientes |
+| Licencia | sigue sin `LICENSE` en la raíz; no se elige ni se incorpora |
+
+Esta tabla sustituye a la captura de §5. Los enlaces de Actions de esta fase se registran en el comentario
+del PR #8, no aquí, para no generar una ejecución nueva por cada enlace añadido.
