@@ -47,6 +47,14 @@ class Renderer:
             if blocker is not None and blocker.opaque: return False
         return True
 
+    def _background_cell_visible(self, scene, x, y):
+        if not self.camera.visible_cell(scene,x,y): return False
+        for cx,cy in self._line_cells(scene.agent_x,scene.agent_y,x,y)[1:-1]:
+            if scene.is_wall(cx,cy): return False
+            blocker=scene.object_at(cx,cy)
+            if blocker is not None and blocker.opaque: return False
+        return True
+
     def _shape_mask(self, obj):
         """Return one coherent entity mask in local raster coordinates."""
         w, h, s = obj.width*self.camera.scale, obj.height*self.camera.scale, self.camera.scale
@@ -83,13 +91,14 @@ class Renderer:
         pixels=[[PALETTE["void"] for _ in range(w)] for _ in range(h)]
         for y in range(scene.HEIGHT):
             for x in range(scene.WIDTH):
-                if not self.camera.visible_cell(scene,x,y): continue
+                if not self._background_cell_visible(scene,x,y): continue
                 sx,sy=self.camera.world_to_screen(scene,x,y)
                 for yy in range(sy,sy+self.camera.scale):
                     for xx in range(sx,sx+self.camera.scale):
                         if 0 <= xx < w and 0 <= yy < h: pixels[yy][xx]=self._base(scene,x,y)
-        ordered=sorted(scene.objects, key=lambda o: (math.hypot(o.x-scene.agent_x,o.y-scene.agent_y), o.object_id), reverse=True)
+        ordered=sorted(scene.objects, key=lambda o: (-((o.x-scene.agent_x)**2+(o.y-scene.agent_y)**2),o.object_id))
         records=[]
+        pixel_layers=[[[] for _ in range(w)] for _ in range(h)] if instrument else None
         for obj in ordered:
             origin=self.camera.world_to_screen(scene,obj.x,obj.y)
             mask=set(self._shape_mask(obj))
@@ -106,8 +115,12 @@ class Renderer:
                 if any((blocker:=scene.object_at(cx,cy,exclude=obj)) is not None and blocker.opaque for cx,cy in path_cells): opaque_blocked.append(point); continue
                 if cell not in visible_cells: continue
                 visible.append(point); pixels[yy][xx]=self._blend(pixels[yy][xx],PALETTE[obj.color],obj.alpha)
+                if pixel_layers is not None: pixel_layers[yy][xx].append(obj.object_id)
             if instrument:
-                records.append({"object_id":obj.object_id,"category":obj.kind,"draw_order":len(records),"silhouette_pixels":original,"clipped_pixels":clipped,"fov_or_range_pixels":fov_or_range,"wall_blocked_pixels":wall_blocked,"opaque_blocked_pixels":opaque_blocked,"visible_pixels":visible,"contributed_pixels":visible,"alpha":obj.alpha,"opaque":obj.opaque})
+                records.append({"object_id":obj.object_id,"category":obj.kind,"draw_order":len(records),"silhouette_pixels":original,"clipped_pixels":clipped,"fov_or_range_pixels":fov_or_range,"wall_blocked_pixels":wall_blocked,"opaque_blocked_pixels":opaque_blocked,"visible_pixels":visible,"written_pixels":visible,"alpha":obj.alpha,"opaque":obj.opaque})
+        if instrument:
+            for record in records:
+                oid=record["object_id"]; record["final_contribution_pixels"]=[[x,y] for y in range(h) for x in range(w) if oid in pixel_layers[y][x]]
         ax,ay=self.camera.world_to_screen(scene,scene.agent_x,scene.agent_y)
         for yy in range(ay,ay+self.camera.scale):
             for xx in range(ax,ax+self.camera.scale):
