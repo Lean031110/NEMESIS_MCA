@@ -41,8 +41,12 @@ El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del
 23. docs/21_ASSETS_CONTENT_AND_FUTURE_EXPANSION.md
 24. docs/22_LIVING_BACKLOG_RISK_REGISTER.md
 25. docs/DECISION_LOG.md
-26. docs/research/SOURCES.md
-27. docs/research/EXPANSION_RESEARCH_2026-12-02.md
+26. docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md
+27. docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md
+28. docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md
+29. docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md
+30. docs/research/SOURCES.md
+31. docs/research/EXPANSION_RESEARCH_2026-12-02.md
 
 ## Monedas: distinción obligatoria
 
@@ -77,4 +81,4 @@ Un usuario puede crear una cuenta, escoger provincia de origen, personalizar su 
 
 ## Estado del trabajo
 
-Todo lo anterior es diseño documentado. No existen todavía juego ejecutable, economía activa, pagos NEM, casino, lotería, red social, PWA publicada ni panel de administración implementado.
+Todo lo anterior es diseño documentado. Se han definido auditoría integral, dirección visual, economía CUP/NEM/CUP-R y candidato de motor; no existen todavía juego ejecutable, economía activa, pagos NEM, casino, lotería, red social, PWA publicada ni panel de administración implementado.
