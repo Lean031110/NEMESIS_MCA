@@ -26,7 +26,7 @@
     "same_render_bytes": true
   },
   "provenance": {
-    "artifact_publication_commit": "UNPUBLISHED",
+    "artifact_publication_commit": "facbf8bb4520686883e402a8ecdee85387cff1e3",
     "branch_head": "research/patio-vision-lab",
     "camera": {
       "fov": 90,
