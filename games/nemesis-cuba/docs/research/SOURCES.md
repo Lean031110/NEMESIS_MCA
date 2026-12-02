@@ -131,3 +131,47 @@ Antes de cada fase con impacto legal o técnico, buscar publicaciones posteriore
 ## Protocolo adicional para NEM
 
 Antes de elegir procesador o activar compras, validar por escrito: identidad y jurisdicción real del operador; país, residencia y elegibilidad del comprador; entidad receptora; bancos y rutas de liquidación; servicio digital vendido; políticas del proveedor; sanciones y licencias aplicables; protección del consumidor, impuestos, reembolsos y contracargos. La disponibilidad de un proveedor en una lista general no prueba que admita esta actividad concreta.
+
+
+## Auditoría integral, motor, arte y seguridad — 2026-12-02
+
+27. **Sunnyside World — Daniel Diggle, licencia V1 y contenido del pack.**
+    https://danieldiggle.itch.io/sunnyside
+    Uso: tiles 16×16, edificios, interiores, terrenos, UI, cultivos y animaciones. La página del autor permite uso comercial y modificación; no exige atribución, pero la aprecia. Prohíbe reempaquetar/revender el pack y entrenar IA con sus assets. Revisar la licencia del ZIP que se descargue. Evidencia consultada: ficha oficial del creador, 2026-12-02.
+
+28. **Kenney — Tiny Town.**
+    https://kenney.nl/assets/tiny-town
+    Uso: 130 archivos 16×16, licencia CC0 indicada por el creador. Evidencia consultada: página oficial, 2026-12-02.
+
+29. **Phaser — documentación y releases v4.**
+    https://phaser.io/oss/docs/phaser/getting-started/what-is-phaser
+    https://github.com/phaserjs/phaser/releases
+    https://github.com/phaserjs/phaser/blob/master/changelog/v4/4.0/CHANGELOG-v4.0.0.md
+    Uso: candidato de motor HTML5 con WebGL/Canvas y compatibilidad con TypeScript; v4.0 publicado el 10-04-2026 con nuevo renderer WebGL. Confirmar versión estable vigente al iniciar el benchmark.
+
+30. **Godot — exportación web.**
+    https://docs.godotengine.org/en/latest/tutorials/export/exporting_for_web.html
+    Uso: comparar compatibilidad WebAssembly/WebGL 2, renderer Compatibility, limitaciones de threads/headers y exportación PWA. No se asume que la alternativa web tenga el mismo rendimiento que un cliente nativo.
+
+31. **OWASP — Authorization Cheat Sheet.**
+    https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
+    Uso: permisos server-side en cada solicitud, deny-by-default, control de objetos y pruebas de autorización.
+
+32. **OWASP — Transaction Authorization Cheat Sheet.**
+    https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html
+    Uso: autorización de transacciones en servidor, estados válidos, datos generados/verificados en servidor y protección contra replay/TOCTOU.
+
+33. **OWASP — Bot Management and Anti-Automation.**
+    https://cheatsheetseries.owasp.org/cheatsheets/Bot_Management_and_Anti-Automation_Cheat_Sheet.html
+    Uso: límites por IP, sesión, identidad y endpoint; defensas por capas; revisión de patrones automatizados y privacidad.
+
+34. **INSMET — Instituto de Meteorología de Cuba.**
+    https://www.insmet.cu/
+    Uso previsto: fuente primaria de pronóstico/observación por región. La disponibilidad de API, frecuencia, cobertura por provincia, términos de reutilización y acceso automatizado no se han verificado; no asumir endpoint ni scrapear sin revisar condiciones.
+
+35. **Guía de adaptación al contexto cubano — CITMA/Defensa Civil Cuba/PNUD (2024).**
+    https://adaptecca.es/sites/default/files/documentos/guia_accn3.2_digital_24-12-12_final_1.pdf
+    Uso: documento contextual que identifica al INSMET y enumera servicios de pronóstico público diario y extendido hasta cinco días en el anexo correspondiente. No sustituye confirmar acceso, términos ni API actual.
+
+## Precaución sobre referencias visuales
+Stardew Valley y Sunflower Land son referencias de principios de diseño y loops de juego, no fuentes de assets. No descargar ni copiar contenido protegido. Sunnyside World tiene licencia propia, no CC0; respetar restricciones específicas y no entrenar IA con ese pack.
