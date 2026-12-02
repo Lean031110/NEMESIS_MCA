@@ -76,7 +76,7 @@ La compra/asignación se realiza con una transacción atómica y restricción ú
 
 ## 6. Ciudades e instituciones
 
-Cada cabecera provincial y los centros urbanos principales tendrán un núcleo de servicios: terminal/transporte, agencia bancaria o cajero, mercado, policlínico/hospital según escala, oficina administrativa, policía simulada y zona residencial. Las ciudades más pequeñas pueden tener menos instalaciones y depender de rutas hacia centros mayores.
+Cada ciudad/asentamiento urbano incluido como jugable debe tener como mínimo una zona residencial/parcelas, un punto bancario de Némesis Bank, un centro de salud (policlínico/consultorio) y acceso a una red hospitalaria. En cabeceras municipales y centros regionales el paquete incluye hospital o instalación de mayor capacidad; cuando el tamaño no justifique un hospital propio, el centro de salud enlaza mediante ruta a su hospital de referencia. Cada ciudad dispone además de mercado o punto de abastecimiento, acceso al transporte y trámites básicos. La cobertura se valida por ciudad/municipio, no se deja como edificios meramente decorativos.
 
 La presencia de un edificio en el mapa no debe ser solo decorativa: debe enlazar con una interfaz, capacidad, horarios, coste, inventario, personal o servicio.
 
