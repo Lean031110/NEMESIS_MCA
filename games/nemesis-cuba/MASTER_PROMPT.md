@@ -185,3 +185,6 @@ Al final de cada etapa:
 11. Informe de revisión adversarial en el que intentes refutar tus propias propuestas.
 
 No declares Fase 0 cerrada hasta que cada entregable tenga evidencia y criterios de aceptación. Espera aprobación expresa para comenzar la Fase 1.
+
+## Auditoría ampliada y diseño visual (2026-12-02)
+Lee también `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`, `docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md`, `docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md` y `docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md`. NC-026 a NC-036 actualizan la visión. La tasa NEM→CUP-R no se fija sin simulación; los pagos siguen apagados hasta validación legal/proveedor; el motor debe compararse en móvil; assets deben tener licencia registrada; clima requiere fuente y TTL; NPC nacionales se simulan por niveles. No conviertas una propuesta de auditoría en código de producción sin autorización.
