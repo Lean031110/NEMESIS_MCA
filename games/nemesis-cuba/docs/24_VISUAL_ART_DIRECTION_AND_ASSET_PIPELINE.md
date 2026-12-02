@@ -42,3 +42,18 @@ Sin seams, autotiles correctos, escala coherente, profundidad por pies, UI legib
 
 ## 10. Arte conceptual
 Se generó una lámina original de pueblo caribeño, plaza, edificios, vehículos, personajes e interior como referencia de dirección. Es concept sheet, no atlas de producción: sus elementos no están alineados a grid ni validados como sprites independientes.
+
+## 11. Ajuste de alcance visual — sencillez e inmersión
+
+El propietario confirma que no busca un apartado gráfico potente. El arte debe ser sencillo, ligero y fácil de producir; el juego debe generar inmersión mediante la vida del mundo.
+
+- Mantener 2D pixel art, escala pequeña y cámara 3/4.
+- Priorizar legibilidad, paleta coherente, arquitectura cubana reconocible y animaciones cortas.
+- Evitar 3D, shaders pesados, iluminación dinámica compleja, bloom, blur, partículas abundantes y efectos que consuman memoria o batería.
+- La lluvia puede representarse con capas sencillas; la noche con paleta/overlay ligero y ventanas iluminadas mediante sprites.
+- Crear ambientes sonoros por zona/hora, música contextual opcional y sonidos de interacción.
+- Hacer que NPC tengan horarios y rutinas visibles; los negocios abren/cierran, las calles cambian de actividad y los servicios reaccionan a eventos.
+- Favorecer interiores útiles y pequeños detalles ambientales sobre escenarios enormes vacíos.
+- El benchmark debe usar una escena modesta, no una demo gráfica de exhibición.
+
+La sensación de presencia debe proceder de la coherencia entre el lugar, la hora, el sonido y lo que hacen los habitantes. Los gráficos apoyan esa experiencia; no son el objetivo principal.
