@@ -12,7 +12,7 @@ El objetivo es generar historias emergentes: una persona puede empezar buscando 
 - Género: simulador de vida persistente + economía social + mundo abierto multijugador.
 - Modelo: un mundo nacional compartido, con regiones/provincias lógicas.
 - Plataforma inicial: navegador web, móvil primero; PC también.
-- Cámara/renderizado: propuesta provisional 2D cenital/isométrica o 2.5D. La selección definitiva se hará con benchmark en teléfonos modestos y redes lentas. No bloquear el proyecto en 3D pesado antes de demostrar que funciona.
+- Cámara/renderizado: **2D aprobado por el propietario**. No implementar un mundo 3D. La proyección concreta (cenital u oblicua/isométrica 2D) se comparará con un prototipo y benchmark en teléfonos modestos; esa elección visual no reabre la decisión de usar 2D.
 - Público objetivo: pendiente de validar; edad mínima, moderación y consentimiento deben definirse tras evaluación legal.
 - Monetización: ninguna ventaja competitiva de pago en la economía inicial; no conectar dinero real.
 
@@ -47,7 +47,7 @@ Los contadores se obtienen de telemetría agregada del servidor; no exponer corr
 
 1. El visitante pulsa Jugar.
 2. Puede iniciar sesión o crear cuenta.
-3. Registro propuesto: nombre de usuario único, correo, contraseña; nombre completo y teléfono se mantienen privados y su obligatoriedad queda condicionada a minimización de datos y revisión legal.
+3. Registro obligatorio: nombre de usuario único, correo y contraseña. Nombre completo y teléfono son datos privados opcionales: solo se solicitarán si una finalidad concreta y una revisión de privacidad/legal justifican su necesidad.
 4. Inicio de sesión por nombre de usuario o correo más contraseña.
 5. Verificación de correo y recuperación segura.
 6. Creación del personaje: nombre visible igual al nombre de usuario, provincia de origen seleccionada y aceptación de reglas.
