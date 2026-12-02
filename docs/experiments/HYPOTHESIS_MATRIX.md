@@ -88,6 +88,8 @@ La tabla estadística anterior definía la nula como `Δcapacidad = 0` y añadí
 
 `μ_CR` es la media poblacional del crecimiento relativo por semilla y `μ_VD` la de la ventaja sobre B4 en puntos. Cada semilla aporta un par `(CR_i, VD_i)`; no hay dos experimentos, hay dos condiciones del mismo.
 
+**Reclamación primaria adoptada (D-26).** De las tres formulaciones fijas de `OMEGA2_STATISTICAL_VALIDITY` §8 —F-A (`μ_ΔS > 15 ∧ μ_VD > 10`), F-B (`μ_CR > 0,30 ∧ μ_VD > 10`) y F-C (las tres)— la **primaria es F-B**, que es exactamente la tabla de arriba: el estimando normativo de D-23 con las dos condiciones de H1. La nula es la unión, el IUT es unilateral con α = 0,05 por componente sin repartir α, y la regla de decisión es la de esta sección. **F-A y F-C son análisis secundarios de sensibilidad**: se reportan con su propio nivel IUT y jamás sustituyen a F-B ni rescatan una H1 primaria que no haya satisfecho sus criterios. La elección de F-B no cambia ningún umbral ni el tamaño de la campaña; lo que fija es **qué frase** se somete a contraste.
+
 **El estimando de `μ_CR`, declarado (OMEGA2-REV-001).** «Media poblacional del crecimiento relativo por semilla» significa **`μ_CR = E[(S_i(100) − S_i(0))/S_i(0)]`**: la media de las razones individuales, y **no** la razón de medias `E[ΔS]/E[S(0)]`. Las dos no son la misma cantidad (con `ρ_{S0,CR} = −0,5` difieren en 0,045; bajo un modelo de razones de normales, en 0,055) y la prueba que las contrasta es distinta: una t sobre `CR_i − 0,30`, o un contraste lineal sobre `ΔS_i − 0,30·S(0)_i`. Esta es la definición **vigente** y es la que el motor simula. La razón de medias se documenta como alternativa y **su elección es D-23**, del propietario: cambia el significado de la frase de H1, no su umbral. Consecuencia que hay que declarar: el estimando 1 exige `S(0) > 0` en todas las semillas y sufre la cola de `1/S(0)`, de modo que el suelo de §2.4 (D-18) **no es opcional** bajo esta definición (`docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §3.4).
 
 **Dos lecturas posibles de «IC del 95 %» (resuelto aquí, no por redacción).** La versión anterior decía a la vez «pruebas unilaterales» (§2.3), «α = 0,05 bilateral» (§5.1) y simulaba dos pruebas bilaterales (§5.9). Son tres procedimientos distintos. Se evaluaron las dos alternativas coherentes:
@@ -122,16 +124,18 @@ La tabla estadística anterior definía la nula como `Δcapacidad = 0` y añadí
 
 CR divide por `S(0)`. Si `S(0)` es 0, la razón no existe; si es muy pequeño, la razón explota y la prueba mide ruido de denominador. La regla se congela **antes** de los datos y solo depende de `S(0)`, que se mide antes de cualquier experiencia y es independiente del tratamiento:
 
-1. `S(0)` se mide **cinco veces** por corrida, antes de abrir el primer episodio, y se usa la media; se reporta su desviación y su IC.
-2. **Si `S(0) ≥ 20` en todas las corridas**, el criterio primario es CR con umbral 0,30.
-3. **Si `S(0) < 20` en alguna corrida**, CR no es interpretable y se aplica el criterio de reserva, también pre-registrado: **CR′ `S(100) − S(0) ≥ +15 puntos`**, con el mismo tratamiento estadístico (IC unilateral).
-4. **Si `S(0) = 0`**, CR no está definida y CR′ se aplica por construcción.
-5. El disparador es `S(0)`, nunca el resultado. Elegir entre CR y CR′ después de ver `S(100)` invalidaría el pre-registro; el script de análisis debe seleccionar la rama con el valor de `S(0)` únicamente, y esa selección se registra en el manifiesto.
-6. El 20 y el +15 son decisiones de diseño, no constantes derivadas: se declaran en el pre-registro y el propietario puede cambiarlas **antes** de la campaña, no después.
-7. **La rama es de campaña, no de semilla.** Si una sola de las 41 corridas tiene `S(0) < 20`, **toda** la campaña se analiza con CR′. No se elige rama por semilla ni se reportan las dos y se escoge la favorable.
-8. **Registro reproducible.** El manifiesto guarda `S(0)` de cada corrida, la regla aplicada (`CR` o `CR′`), el hash del pre-registro y el orden de lectura: el selector solo puede leer la columna `S(0)`. Se publica un `branch_decision.json` con la lista de `S(0)`, el mínimo y la rama resultante.
+> **Estado vigente desde D-26 (2026-11-30).** `S(0) ≥ 20` es una **condición de elegibilidad basal**, no una rama que cambia la hipótesis. La reclamación primaria es F-B con `μ_CR` en **toda** la población elegible; una corrida con `S(0) < 20` no se reemplaza por CR′, se **excluye** del análisis confirmatorio, se identifica **antes** de leer `S(100)` y se contabiliza en el informe de selección, cuya tasa de exclusión se publica junto con la conclusión. El contraste CR′ `μ_ΔS > 15` sobrevive como escenario de investigación (§2.4.1, §2.4.2, §5.13) y como análisis secundario declarado, nunca como sustituto de la H1 primaria. Lo que sigue se conserva porque documenta **por qué** el selector no puede gobernar la inferencia; la regla operativa es la de esta lista.
 
-**Las dos ramas, formalizadas.** Son dos contrastes distintos y cada uno tiene su propia nula, su propio margen y su propia potencia. No se hereda la potencia de la otra.
+1. `S(0)` se mide **cinco veces** por corrida, antes de abrir el primer episodio, y se usa la media; se reporta su desviación y su IC.
+2. **`S(0) ≥ 20` es requisito de elegibilidad**: la población confirmatoria es el conjunto de corridas que lo cumplen. El umbral se fija en el pre-registro, antes de la experiencia.
+3. **Una corrida con `S(0) < 20` queda fuera de la población confirmatoria.** No se analiza con otro criterio, no se sustituye y no se reasigna: se registra con su `S(0)`, la causa y la marca temporal de la exclusión, que es anterior a la lectura de `S(100)`.
+4. **`S(0) = 0`** es el caso límite de la misma regla: CR no está definida y la corrida es inelegible por construcción.
+5. El disparador es `S(0)`, nunca el resultado. Elegir criterio después de ver `S(100)` invalidaría el pre-registro; el script de análisis solo puede leer la columna `S(0)` para decidir elegibilidad, y esa lectura se registra en el manifiesto.
+6. El 20 es una decisión de diseño, no una constante derivada: se declara en el pre-registro y el propietario puede cambiarla **antes** de la campaña, no después.
+7. **La elegibilidad es de corrida y su efecto se declara a nivel de campaña.** La conclusión primaria se limita expresamente a la población elegible y se publica con la **tasa de casos excluidos**; si la exclusión es grande, la conclusión es más estrecha, no más favorable. Prohibido presentar la población elegible como si fuera la campaña completa.
+8. **Registro reproducible.** El manifiesto guarda `S(0)` de cada corrida, la elegibilidad (`elegible` / `excluida`), el hash del pre-registro y el orden de lectura. `branch_decision.json` pasa a ser un **registro descriptivo de elegibilidad** (lista de `S(0)`, mínimo, recuento y tasa de exclusión): ya no selecciona una hipótesis.
+
+**Las dos formulaciones, formalizadas.** Se conservan como derivación porque documentan dos contrastes con nulas, márgenes y potencias distintas, y porque la segunda es el análisis secundario que D-26 permite reportar. Bajo D-26 **no** hay rama: la primera es la primaria y la segunda no la sustituye.
 
 | | **Rama CR** (por defecto) | **Rama CR′** (reserva) |
 |---|---|---|
@@ -142,10 +146,10 @@ CR divide por `S(0)`. Si `S(0)` es 0, la razón no existe; si es muy pequeño, l
 | Umbral de éxito | 0,30 | 15 puntos |
 | Regla de rechazo | t pareada unilateral, α = 0,05; cota inferior unilateral del 95 % > 0,30 | ídem, cota > 15 |
 | Potencia (procedimiento) | `δ_CR = (μ_CR − 0,30)/SD_CR`; simulación de la conjunción con VD (§5.9) | `δ_CR′ = (μ_ΔS − 15)/SD_ΔS`; simulación de la conjunción con VD (§5.9) |
-| Potencia a `δ = 0,5`, n = 41, ρ_c = 0,5 | **0,887** | **no derivable de `δ = 0,5`**: con `ΔS = CR·S(0)` sale 0,17–0,56 según el modelo (§2.4.2) |
+| Potencia a `δ = 0,5`, n = 41, ρ_c = 0,5 | **0,8865** | **no derivable de `δ = 0,5`**: con `ΔS = CR·S(0)` sale 0,17–0,56 según el modelo (§2.4.2) |
 | n para 0,80 con `δ = 0,5` | 34 (ρ_c = 0,5) / 35 (ρ_c = 0) | no aplicable sin `SD_ΔS` |
 | n para 0,80 con `δ = 0,35` | 52–56 | no aplicable sin `SD_ΔS` |
-| Estado | aprobable; umbral propuesto pendiente del propietario | **parcial / no verificado** (§2.4.2); umbrales pendientes (D-18) |
+| Estado | **adoptada por D-26 (DEC-024)**: es la reclamación primaria, con la elegibilidad basal de §2.4 | **secundaria declarada (D-26)**: se reporta como sensibilidad; nunca sustituye a la primaria ni la rescata. Sigue sin `SD_ΔS` medida |
 
 **Por qué la potencia de CR′ no se hereda de la de CR.** La versión anterior afirmaba que las dos potencias coinciden «por construcción del modelo estandarizado». Eso solo vale si `δ_CR = δ_CR′ = 0,5` se postula **dos veces, por separado**, y si las dos ramas se aplicaran a datos distintos. Sobre los mismos datos no es así: por definición `ΔS_i = CR_i · S(0)_i`, de modo que
 
@@ -157,7 +161,9 @@ Ninguna de las dos `δ` está medida. Lo que se corrige aquí no es su valor: es
 
 ### 2.4.1 Definición completa de H1 en cada rama
 
-La regla de §2.4 elige **una** rama para toda la campaña, y cada rama es un contraste completo con su nula, su alternativa y su margen. Las definiciones son éstas y no otras:
+> **Estado desde D-26.** Esta subsección se conserva como **derivación histórica** del segundo contraste y como justificación documental de por qué el selector no puede gobernar la inferencia. Bajo el procedimiento vigente **no hay rama**: la primaria es la columna CR sobre la población elegible (§2.3) y la columna CR′ es un análisis secundario declarado. Las dos columnas siguen siendo dos contrastes completos, con nulas, márgenes y potencias distintas, y por eso se documentan por separado.
+
+Cada columna es un contraste completo con su nula, su alternativa y su margen. Las definiciones son éstas y no otras:
 
 | | **Rama CR** (todas las `S(0) ≥ 20`) | **Rama CR′** (alguna `S(0) < 20`) |
 |---|---|---|
@@ -233,18 +239,34 @@ Las dos lecturas son incompatibles y ninguna está escrita. Hay tres salidas, y 
 **Consecuencia de la regla «alguna corrida».** Con 41 semillas independientes y probabilidad por semilla `p` de que `S(0) < 20`, la probabilidad de que la campaña entera caiga en CR′ es `1 − (1 − p)^41`: con `p = 0,02` es 0,56; con `p = 0,05`, 0,88; con `p = 0,10`, 0,99. Es aritmética, no una estimación de `p`. Si el piloto sugiere que `S(0)` ronda el suelo en una fracción no despreciable de semillas, CR′ deja de ser una reserva y se convierte en la rama probable; el propietario debería decidirlo **antes** de la campaña, porque cambia qué margen se está probando. La regla actual se conserva tal como está y no se aprueba aquí.
 
 
+### 2.4.4 Tamaño de la campaña: qué significa exactamente `n = 41`
+
+La ambigüedad anterior permitía tres lecturas del mismo número. Se fija una:
+
+1. **41 es el número de semillas elegibles** que entran en H1. No es el número de intentos, ni el de
+   evaluaciones del banco, ni una garantía de potencia.
+2. **La lista de semillas se genera y se registra antes de la campaña** (semillas, no resultados). Se
+   recluta y se mide hasta obtener 41 semillas elegibles; no se elige ninguna después de ver `S(100)`.
+3. **Las semillas excluidas por `S(0) < 20` no se sustituyen ni se repiten.** Se registran con su `S(0)`,
+   la causa y el instante, y su recuento y tasa se publican con la conclusión.
+4. **Si la campaña termina con menos de 41 elegibles**, se analiza la población elegible disponible y se
+   declara que la potencia es la que corresponde a ese `n`. No se completa el número con exclusiones ni
+   con reemplazos.
+5. **La potencia publicada (0,871–0,910 a n = 41) es del modelo de planificación**, no del sistema real.
+   Con `SD_CR` y `ρ_{CR,VD}` no medidos no hay potencia real que declarar.
+
 ### 2.4.3 Diagnóstico del selector y formulaciones de reclamación fija (OMEGA-2)
 
-> **PROPUESTA OMEGA-2 — PENDIENTE DE APROBACIÓN D-22.** Esta sección **no** sustituye el procedimiento de §2.3–§2.4, que sigue siendo el vigente. Documenta un defecto demostrado y las alternativas, y deja la elección al propietario. Nada de lo que sigue puede citarse como «el procedimiento de H1» mientras D-22 no se resuelva.
+> **HISTÓRICO — DIAGNÓSTICO YA RESUELTO POR D-26.** Esta sección documenta, con fecha 2026-11-29, un defecto demostrado y las alternativas, cuando la elección entre F-A, F-B y F-C seguía abierta. **El 2026-11-30 el propietario adoptó F-B como reclamación primaria (D-26)**, fijó `S(0) ≥ 20` como elegibilidad basal y retiró el selector del procedimiento inferencial; lo vigente es §2.3 más §2.4 (elegibilidad) y §2.4.2 (diagnóstico del selector, conservado como registro). Lo que sigue se lee como historia del diagnóstico, no como propuesta abierta: las cifras se conservan, su estatus ya no está pendiente.
 
 **Las cuatro cosas, separadas (OMEGA2-REV-002).**
 
 | | Qué es | Dónde |
 |---|---|---|
-| 1. **Diseño anterior, diagnosticado** | Rama CR/CR′ elegida por `min S(0)`, dos condiciones, una contrastada. Sigue siendo el procedimiento vigente hasta que el propietario decida | §2.3, §2.4, §2.4.1, §2.4.2 |
+| 1. **Diseño anterior, diagnosticado** | Rama CR/CR′ elegida por `min S(0)`, dos condiciones, una contrastada. Fue el procedimiento vigente hasta D-26 (2026-11-30); hoy es el diseño diagnosticado que la decisión sustituyó | §2.3, §2.4, §2.4.1, §2.4.2 |
 | 2. **Opciones estadísticas alternativas** | A (piloto), B (basal independiente), C (división), D (selector calibrado, inviable), E (reclamación fija: F-A, F-B, F-C) | §5.12 y `OMEGA2` §4 |
-| 3. **Procedimiento normativo vigente** | §2.3: IUT unilateral de `μ_CR > 0,30` y `μ_VD > 10`, con el selector de §2.4 fijando la rama. **No se ha cambiado** | §2.3, §2.4 |
-| 4. **Decisión pendiente del propietario** | **D-22**: qué lectura de H1 se adopta. Y **D-23**: qué estimando define `μ_CR` | `CLOSURE_REPORT` §11.21–22, `OMEGA2` §8 |
+| 3. **Procedimiento normativo vigente** | §2.3: IUT unilateral de `E[CR] > 0,30` y `E[VD] > 10` con **α = 0,05 por componente, sin repartir**; la reclamación es **F-B**, fija; `S(0) ≥ 20` es **elegibilidad basal** (§2.4) y el selector no conmuta la hipótesis. Ratificado por D-26 | §2.3, §2.4, `DECISION_LOG` DEC-024 |
+| 4. **Decisiones del propietario** | **Adoptadas el 2026-11-29**: D-21 (IUT unilateral), D-22 (lectura conjunta y conservadora), D-23 (`E[CR]` normativo), D-25 (`normal_ratio` normativo), D-17 (41 como tamaño de referencia), D-18 (suelo y reserva como reglas operativas). **Adoptada el 2026-11-30**: D-26 — F-B es la reclamación primaria, `S(0) ≥ 20` es elegibilidad basal, F-A/F-C son secundarias, n = 41 sigue como referencia de diseño y `REF-DIST-CR` sigue pendiente | `DECISION_LOG` DEC-021 y DEC-024, `OMEGA2` §8 y §11.7 |
 
 La ronda OMEGA-2 cerró el diagnóstico de §2.4.2. El detalle —recuentos, denominadores e intervalos de Wilson de cada evento— está en `docs/review/OMEGA2_STATISTICAL_VALIDITY.md` §1, y el motor que lo produce en `tools/statistical-audit/`. Aquí quedan sólo las conclusiones del diagnóstico, que son las que no se retiran: el 0,6695 es el rechazo de una componente y no de la conjunción; la tasa condicional no es un nivel; y los umbrales del propietario no se tocan.
 
@@ -264,15 +286,15 @@ La ronda OMEGA-2 cerró el diagnóstico de §2.4.2. El detalle —recuentos, den
 
 | | Reclamación | Contraste | Potencia a n = 41 | n para 0,80 | Coste |
 |---|---|---|---:|---:|---|
-| **F-A** | `μ_ΔS > 15` **y** `μ_VD > 10` | IUT de dos pruebas unilaterales, α = 0,05 cada una | 0,383 | **126–128** | ×3 |
-| **F-B** | `μ_CR > 0,30` **y** `μ_VD > 10` | ídem | **0,887** | **34** | el actual |
-| **F-C** | `μ_CR > 0,30` **y** `μ_ΔS > 15` **y** `μ_VD > 10` | IUT de tres | 0,383 | **126–128** | ×3 |
+| **F-A** | `μ_ΔS > 15` **y** `μ_VD > 10` | IUT de dos pruebas unilaterales, α = 0,05 cada una | 0,3800 | **125 / 129** | ×3 |
+| **F-B** | `μ_CR > 0,30` **y** `μ_VD > 10` | ídem | **0,8865** | **33 / 34** | el actual |
+| **F-C** | `μ_CR > 0,30` **y** `μ_ΔS > 15` **y** `μ_VD > 10` | IUT de tres | 0,3800 | **125 / 129** | ×3 |
 
-Potencia con `μ_CR = 0,45`, `S(0) ∼ N(40; 12²)`, `μ_VD = 20`, `ρ_{CR,VD} = 0,5`, `SD_CR = 0,30`, `SD_VD = 20`, 20.000 réplicas, **estimando media de razones** y **sin** el error de medición de `S(0)`. F-A y F-C coinciden porque la cláusula absoluta los domina.
+Potencia con `μ_CR = 0,45`, `S(0) ∼ N(40; 12²)`, `μ_VD = 20`, `ρ_{CR,VD} = 0,5`, `SD_CR = 0,30`, `SD_VD = 20`, 20.000 réplicas, **estimando media de razones bajo el modelo normativo** `normal_ratio` (D-25) y **sin** el error de medición de `S(0)`. F-A y F-C coinciden porque la cláusula absoluta los domina. El tamaño se busca sobre **todos los enteros** (`step = 1`) con la correlación propagada; los dos n de la tabla son el primero cuya estimación puntual llega a 0,80 y el primero cuya **cota inferior de Wilson** llega a 0,80 (OMEGA3-001).
 
-**Esas potencias son condicionales a cuatro parámetros que no están medidos.** La banda de F-B, con un factor cada vez, va de **0,71** (`SD_VD = 28`) a **0,93** (`SD_CR = 0,20`) y cae a **0,38** en el conjunto pesimista (`SD_VD = 28`, `μ_CR = 0,40`, `μ_VD = 18`, `ρ = 0`); el detalle está en `OMEGA2` §4.7. **0,887 es el mejor de los escenarios plausibles, no el esperado**, y no puede citarse como potencia del sistema real. El error de medición de `S(0)` contribuye un 1,3 % a la varianza de `ΔS` y no explica ninguna de estas cifras.
+**Esas potencias son condicionales a cuatro parámetros que no están medidos.** La banda de F-B, con un factor cada vez, va de **0,70** (`SD_VD = 28`) a **0,94** (`SD_CR = 0,20`) y cae a **0,38** en el conjunto pesimista (`SD_VD = 28`, `μ_CR = 0,40`, `μ_VD = 18`, `ρ = 0`); el detalle está en `OMEGA2` §4.7. **0,887 es el mejor de los escenarios plausibles, no el esperado**, y no puede citarse como potencia del sistema real. El error de medición de `S(0)` contribuye un 1,3 % a la varianza de `ΔS` y no explica ninguna de estas cifras.
 
-**Ninguna se adopta aquí:** elegir entre ellas es la decisión **D-22**, ampliada con la lectura «F-B» (reclamación relativa fija), y la definición de `μ_CR` es **D-23**. Lo que este documento ya no permite es presentar la rama condicional como un procedimiento con garantía.
+**Cuál se adopta lo decidió el propietario el 2026-11-30: F-B (D-26)**, con la lectura conjunta de **D-22** (reclamación relativa fija + VD) y `E[CR]` como estimando según **D-23**; F-A y F-C quedan como análisis secundarios de sensibilidad. Lo que este documento ya no permite es presentar la rama condicional como un procedimiento con garantía.
 
 ---
 
@@ -595,16 +617,16 @@ Los cálculos de planificación de esta matriz se ejecutaron primero **fuera del
 | Semilla maestra | `20261128`; `c` es un entero distinto por celda |
 | Regla por celda | numeración correlativa por sección: 1–4 Holm (ρ = 0), 5–8 (ρ = 0,2), 9–12 (ρ = 0,5), 13–16 (ρ = 0,8), en el orden ninguna / todas / una / dos; 100+ el barrido de n; 200+ la conjunción; 300+ los mínimos; 400+ el adaptativo; 500+ las probabilidades de rama; 600+ las nulas de la rama CR; 700+ las de CR′; 800+ la potencia; 900+ la nula global de §2.4.2 |
 | Distribuciones | normal estándar para factores y errores; t de Student para los estadísticos y los valores críticos (`df = n−1`) |
-| Réplicas | 20.000 por celda en §2.4.2, §5.6 (tabla principal) y §5.9; 8.000 por celda en los barridos de n; 50.000 por n en la determinación de mínimos; 40.000 en la potencia de una prueba única |
+| Réplicas | 20.000 por celda en §2.4.2, §5.6 (tabla principal), §5.9 y en cada n de las búsquedas de mínimo; 8.000 por celda en los barridos de n |
 | Wilson | `p̂_w = (p̂ + z²/2n)/(1 + z²/n)`, semiancho `h = z·sqrt(p̂(1−p̂)/n + z²/(4n²))/(1 + z²/n)`, `z = 1,959964`; sin corrección de continuidad |
-| Mínimos | menor n cuya **estimación puntual** ≥ 0,80; se comprueba además el menor n cuya **cota inferior de Wilson** ≥ 0,80 (35 en lugar de 34, 36 en lugar de 35, etc.) |
+| Mínimos | búsqueda sobre **todos los enteros** (`step = 1`), con la correlación propagada; se publican por separado el menor n cuya **estimación puntual** ≥ 0,80 y el menor n cuya **cota inferior de Wilson** ≥ 0,80. F-B: 33/34 con ρ = 0,5 y 35/36 con ρ = 0 |
 | Clasificación de la evidencia | recalculado independientemente · simulado y documentado por el agente · verificado matemáticamente · no reproducido · pendiente de medición |
 
 **Fórmulas.** (i) t pareada por semilla: `t_j = (d̄_j − m_j)/(s_{d,j}/sqrt(n))`, con `m_CR = 0,30`, `m_ΔS = 15`, `m_VD = 10`, `df = n−1`; rechazo si `t_j > t_{0,95;n−1}` (A) o `t_j > t_{0,975;n−1}` (B). (ii) Holm: `p_(k) ≤ α/(m−k+1)` de forma escalonada, `p = 2(1 − F_t(|t|; n−1))`. (iii) Dependencia de la familia: `D_ij = δ_j + sqrt(ρ)·F_i + sqrt(1−ρ)·E_ij`, con `F_i` compartido por las cuatro hipótesis de la misma semilla. (iv) Conjunción: `X_ij = δ_j + sqrt(ρ_{CR,VD})·Z_i + sqrt(1−ρ_{CR,VD})·ε_ij`. (v) Adaptativo: `S(0)_i ∼ N(μ0, σ0²)`, mediciones `S(0)_i + N(0; 3²)`, `CR_i = μ_CR + ρ_{S0,CR}·SD_CR·Z_i + sqrt(1−ρ²_{S0,CR})·SD_CR·W1_i`, `VD_i` análogo con `ρ_{S0,VD}` y `ρ_{CR,VD}`, `ΔS_i = CR_i·S(0)_i`; rama `CR′` si `min_i S(0)_i < 20`. **(vi)** El estimando de la rama relativa es `E[CR_i] > 0,30` —**media de razones**, §2.3—, no `E[ΔS]/E[S(0)]`; la alternativa de razón de medias se contrasta con `E[ΔS_i − 0,30·S(0)_i] > 0` y su elección es D-23 (`OMEGA2` §3.4). **(vii)** El error de medición de `S(0)` (cinco mediciones, SD 3) entra sólo en `ΔS`: aporta `3²/5` de varianza y su efecto medido sobre la potencia es < 0,002 (`OMEGA2` §4.5).
 
 **Conteos y denominadores.** Están en cada celda de §2.4.2, §5.6 y §5.9: recuento de rechazos, denominador (réplicas, o réplicas × 4 en la potencia marginal) y denominador efectivo cuando la celda es condicional a una rama.
 
-**Comandos.** El código se conserva en `tools/statistical-audit/` (aislado de la aplicación; instalación y alcance en su `README.md`): `python3 -m venv .venv`, `pip install -r requirements.txt`, `python omega_sim.py --sections all` (≈1 min 40 s; escribe `results/omega2_results.json`), `python check_documents.py` (contrasta 9 filas publicadas con una ejecución nueva y falla ante discrepancia) y `python -m unittest discover -s tests` (27 pruebas). Semilla maestra 20261128; una corriente PCG64 por celda; cada celda guarda `k`, `n`, estimación e intervalo.
+**Comandos.** El código se conserva en `tools/statistical-audit/` (aislado de la aplicación; instalación y alcance en su `README.md`): `python3 -m venv .venv`, `pip install -r requirements.txt`, `python omega_sim.py --sections all` (4 min 26 s en una CPU; escribe `results/omega2_results.json` con `script_sha256` y `results_body_sha256`), `python make_manifest.py` (escribe `results/omega2_manifest.json` con hashes, versiones, semillas, corrientes, recuentos y denominadores), `python check_documents.py` (contrasta **31 filas / 68 valores** publicados con una ejecución nueva y falla ante discrepancia), `python compare_runs.py` (compara dos ejecuciones: cada recuento exacto, cada flotante dentro de una tolerancia escalada de 1e-9), `python verify_manifest.py` (integridad del manifiesto y del inventario de celdas) y `python -m unittest discover -s tests` (**151 pruebas** internas; otras **21** en `reference_checks/`). Semilla maestra 20261128; una corriente PCG64 por celda; cada celda guarda `k`, `n`, estimación, intervalo y la procedencia (`model`, `rho`, `measure_sd`). El JSON registra `script_sha256` y `results_body_sha256` para que una edición del motor o del registro sea detectable.
 
 **Qué se reprodujo y qué no.**
 
@@ -616,7 +638,7 @@ Los cálculos de planificación de esta matriz se ejecutaron primero **fuera del
 | **No reproducido** | Las cifras de la fase 3 y de la fase 4 cuyo generador y semilla no se conservaron. Están marcadas como superadas donde aparecen y **no** deben citarse como vigentes |
 | **Pendiente de medición** | `SD_CR`, `SD_VD`, `SD_ΔS`, `ρ_{S0,CR}`, `ρ_{S0,VD}`, `ρ_{CR,VD}`, `ρ_{ΔS,VD}`, la distribución de `S(0)`, y toda cifra de NÉMESIS |
 
-**Estado de la reproducibilidad (OMEGA2-AUD-005).** La limitación anterior —«el programa era temporal y no se conserva»— queda retirada. El motor se conserva en `tools/statistical-audit/`, con dependencias fijadas y gratuitas, semilla maestra, corriente por celda y un verificador que contrasta 9 filas publicadas (22 valores) con una ejecución nueva: **0 discrepancias** dentro de Monte Carlo. Lo que sí hay que decir con precisión: el programa nuevo es una **reimplementación** del modelo declarado, no el programa original de la ronda OMEGA, que se perdió; reproduce sus valores, y eso es lo que se afirma. Las cifras de las fases 3 y 4, cuyo generador no se conservó, siguen marcadas como superadas y no deben citarse.
+**Estado de la reproducibilidad (OMEGA2-AUD-005).** La limitación anterior —«el programa era temporal y no se conserva»— queda retirada. El motor se conserva en `tools/statistical-audit/`, con dependencias fijadas y gratuitas, semilla maestra, corriente por celda y un verificador que contrasta **31 filas publicadas (68 valores)** con una ejecución nueva —**0 discrepancias** dentro de Monte Carlo— y un manifiesto con hashes, versiones, semillas y recuentos. En la ronda OMEGA-2 eran 16 filas y 40 valores. Lo que sí hay que decir con precisión: el programa nuevo es una **reimplementación** del modelo declarado, no el programa original de la ronda OMEGA, que se perdió; reproduce sus valores, y eso es lo que se afirma. Las cifras de las fases 3 y 4, cuyo generador no se conservó, siguen marcadas como superadas y no deben citarse.
 
 
 ### 5.12 Alternativas al selector (OMEGA-2)
@@ -627,8 +649,8 @@ El diagnóstico de §2.4.3 obliga a comparar salidas, no a elegir una. El detall
 |---|---|---|---|---|---|
 | ¿α ≤ 0,05 para la **reclamación completa**? | **no** | **no** | **no** | **no** en los escenarios estudiados | **sí** (IUT) |
 | α de su propia nula | sí | sí | sí | sí, por construcción | sí |
-| Potencia a n = 41 | 0,69–0,78 | ≈ 0,89 | 0,84 / 0,77 / 0,69 (k = 5/10/15) | ≈ 0,89, pero a un α inservible | **0,887** (F-B) / 0,383 (F-A, F-C) |
-| Semillas para 0,80 | 41 + n_p | 41 | 41 (−k) | — | **34** (F-B) / **126–128** (F-A, F-C) |
+| Potencia a n = 41 | 0,69–0,78 | ≈ 0,89 | 0,84 / 0,77 / 0,69 (k = 5/10/15) | ≈ 0,89, pero a un α inservible | **0,8865** (F-B) / 0,3800 (F-A, F-C) |
+| Semillas para 0,80 | 41 + n_p | 41 | 41 (−k) | — | **33–34** (F-B) / **125–129** (F-A, F-C) |
 | Coste extra | piloto | 41 baterías basales | potencia | ninguno | ninguno / ×3 |
 | Riesgo residual | discrepancia de rama **0,71** (5) / **0,58** (10); sigue afirmando la cláusula falsa en 0,40 / 0,31 | discrepancia ≈ 0,23 (aritmética) | discrepancia + menos potencia | potencia legítima ≈ 0 | alcance de la reclamación |
 
@@ -638,7 +660,22 @@ El diagnóstico de §2.4.3 obliga a comparar salidas, no a elegir una. El detall
 - **A y B no cumplen el objetivo obligatorio** porque la rama sigue eligiendo qué se contrasta. A añade un problema propio: la regla es un **mínimo sobre n**, y un piloto de 5 semillas estima `P(min_{5} S(0) ≥ 20)` (0,78), no `P(min_{41} S(0) ≥ 20)` (0,13). Se arreglaría con una regla sobre la **proporción** de semillas bajo el suelo, no sobre el mínimo.
 - **C** es el reparto honesto si se insiste en adaptar, y es el que más potencia cuesta por unidad de información.
 
-**Conclusión, en términos de propuesta.** Sólo la familia E alcanza el objetivo obligatorio **bajo los supuestos declarados**, y dentro de ella la elección entre F-A, F-B y F-C es de coste y de alcance, no de validez: F-B conserva el plan de 41 semillas y renuncia a la cláusula **absoluta** como confirmatoria; F-A y F-C la conservan y piden ≈126. **La decisión es D-22 y no se toma aquí.** Nada de §5.12 está en vigor: el procedimiento vigente sigue siendo §2.3–§2.4.
+**Conclusión, con la decisión ya tomada (D-26).** Sólo la familia E alcanza el objetivo obligatorio **bajo los supuestos declarados**, y dentro de ella la elección entre F-A, F-B y F-C es de coste y de alcance, no de validez: F-B conserva el plan de 41 semillas y renuncia a la cláusula **absoluta** como confirmatoria; F-A y F-C la conservan y piden ≈126. El propietario **adoptó F-B** en D-26: es la reclamación primaria y es la tabla de §2.3. F-A y F-C quedan como análisis secundarios de sensibilidad con su propio nivel IUT, sin capacidad de sustituir a F-B ni de rescatar una H1 que no haya cumplido sus criterios. La consecuencia de haber elegido F-B —y no F-A o F-C— es que la cláusula absoluta `μ_ΔS > 15` **no** es confirmatoria; sigue siendo un análisis secundario declarado, y su potencia a n = 41 (0,3800) se publica para que nadie la lea como confirmatoria.
+
+### 5.13 Los cuatro escenarios, separados (D-25, ronda OMEGA-3)
+
+Las cifras de esta matriz pertenecen a **uno** de estos cuatro escenarios y no se mezclan entre ellos:
+
+| # | Escenario | Estatus | Qué aporta | Qué no se le puede pedir |
+|---|---|---|---|---|
+| 1 | `normal_ratio` (`CR` normal, `ΔS = CR·S(0)`) | **Modelo normativo** | Potencia, nivel, estimandos y dimensionamiento principales | Nada fuera del modelo declarado |
+| 2 | `ratio_of_normals` (`ΔS` y `S(0)` normales, `CR = ΔS/S(0)`) | **Diagnóstico** | Colas, inestabilidad, sensibilidad, correlaciones generadas | Momentos poblacionales (no existen: `φ_{S(0)}(0) > 0`) ni potencia válida de una media inexistente |
+| 3 | `S(0) ≥ 20` truncado | **Alternativa exploratoria** | Consecuencias de restringir de verdad el soporte del denominador | Ser el procedimiento vigente o equivaler al suelo operativo |
+| 4 | Procedimiento adaptativo de §2.4 | **Escenario operativo independiente; fuera del procedimiento inferencial desde D-26** | Sus dos contrastes, su regla de selección y su estimando propios, y la demostración de que la unión de sus nulas no controla el error | Confundirse con el escenario 3 (seleccionar semillas según `S(0)` **no** trunca la distribución); gobernar la hipótesis primaria (D-26 lo prohíbe: el selector es elegibilidad) |
+
+En el escenario 4, `rho_cr_vd` es la correlación **total** `corr(CR, VD)` y el generador invierte analíticamente el residual que exige el factor de línea base compartido; las combinaciones no alcanzables se rechazan en lugar de generar una muestra con otra correlación (OMEGA3-012). Las filas de §2.4.2 con correlaciones de línea base no nulas se regeneraron y siguen siendo las publicadas.
+
+El modelo normativo no se cambia sin una nueva decisión expresa del propietario. El detalle de la justificación y las limitaciones está en `OMEGA2` §11.7; las decisiones, en `DECISION_LOG` DEC-021.
 
 ---
 

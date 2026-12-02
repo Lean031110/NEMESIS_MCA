@@ -323,7 +323,7 @@ Revisión solicitada por el propietario sobre la entrega `dbe9cd5`. Objeto: que 
 | **OMEGA2-REV-003** | **Alta** | `OMEGA2` §3.4/§6; `HYPOTHESIS_MATRIX` §2.3 | «IUT» se usaba como si bastara; la validez de los p marginales no se condicionaba a nada | Condiciones explícitas de la t (i.i.d. entre semillas, media finita, normalidad aproximada a n = 41); nivel medido en las dos fronteras (0,0502 / 0,0496); asimetría medida de `CR` bajo un modelo de razones de normales (**−359**) y `P(S(0) ≤ 0)` = 0,04 %; tabla garantía / p válidos / aproximación / Monte Carlo / límites | **PASS** (condiciones) / **UNVERIFIED** (la normalidad de `CR` a n = 41 en el sistema real) |
 | **OMEGA2-REV-004** | Media | `omega_sim.py` §calibrado; `OMEGA2` §4.4 | `calibrated_selector` aplicaba `α_c` sólo a la componente y `α = 0,05` a VD, mientras `calibrated_legit` aplicaba `α` a **todas**: no era el mismo procedimiento; y la conclusión se extrapolaba a `10⁻⁸` | Una sola regla (`calibrated_selector`) para las dos columnas; configuración legítima con ambas cláusulas verdaderas; curva **medida** hasta `10⁻⁸`: cláusula falsa 0,0257 y potencia legítima **0,0001**. Conclusión limitada a los escenarios estudiados | **PASS** |
 | **OMEGA2-REV-005** | Media | `formulation_cell`; `OMEGA2` §4.5 | `measure_sd` valía 0 por omisión y ninguna llamada lo cambiaba, aunque la especificación usa cinco mediciones con SD 3 | Escenarios con y sin error de medición, separados y comparados: `SD_ΔS` 13,63 → 13,67; F-A 0,3796 → 0,3806; F-B 0,8853 → 0,8833; frontera absoluta 0,0391 → 0,0408. Contribución del 1,3 % a la varianza: **no explica la falta de potencia** | **PASS** |
-| **OMEGA2-REV-006** | Media | `OMEGA2` §4.5/§4.7; `HYPOTHESIS_MATRIX` §2.4.3/§5.12 | El 0,887 se publicaba como un valor del procedimiento sin banda | Barrido de `ρ_{CR,VD}`, `SD_CR`, `SD_VD`, `μ_CR`, `μ_VD` y dos conjuntos pesimistas, con IC de Wilson: **0,38–0,93**; mínimo de F-B 34/34 también con ρ = 0. Se declara que 0,887 es el mejor caso plausible, no el esperado | **PASS** / **UNVERIFIED** (los cuatro parámetros no están medidos) |
+| **OMEGA2-REV-006** | Media | `OMEGA2` §4.5/§4.7; `HYPOTHESIS_MATRIX` §2.4.3/§5.12 | El 0,887 se publicaba como un valor del procedimiento sin banda | Barrido de `ρ_{CR,VD}`, `SD_CR`, `SD_VD`, `μ_CR`, `μ_VD` y dos conjuntos pesimistas, con IC de Wilson: **0,38–0,94**. Se declara que 0,887 es el mejor caso plausible, no el esperado. **Corregido en la ronda OMEGA-3**: el «mínimo de F-B 34/34 también con ρ = 0» era falso —salía de una búsqueda que no propagaba la correlación y sólo recorría pares—; los mínimos son **33/34 con ρ = 0,5** y **35/36 con ρ = 0** (§14) | **PASS** / **UNVERIFIED** (los cuatro parámetros no están medidos) |
 | **OMEGA2-REV-007** | Media | `tests/test_statistics.py`; `check_documents.py` | `test_prefix_stability` ejecutaba dos veces `reps=2000`: no probaba prefijo. El verificador asignaba el número más cercano de la línea a cada comprobación, de modo que un mismo número podía satisfacer varias, y no declaraba lo que quedaba fuera | El test comprueba el **flujo del generador** (`rng` 2000 vs 4000) y se renombra; el verificador hace asignación **uno a uno** y declara las 9 filas / 22 valores y todo lo que queda fuera; 27 pruebas en total | **PASS** |
 | **OMEGA2-REV-008** | Media | `OMEGA2` §4.5/§6; `HYPOTHESIS_MATRIX` §5.12 | Con 1.046/20.000 = 0,0523 [0,0493; 0,0555] se afirmaba que el resultado era «≤ 0,05» | Se escribe lo correcto: **compatible con 0,05 dentro de la incertidumbre Monte Carlo**, sin demostrar el control; la garantía teórica queda como propiedad **condicional** a la validez de los p marginales | **PASS** |
 | **OMEGA2-REV-009** | Media | `EXPERIMENT_PLAN` §1/§10; `README.md`; alcance | `EXPERIMENT_PLAN` §1 decía que CR′ se activa **y** que el selector se elimina; el README afirmaba que no existe código ni simulación; los siete archivos de `tools/` se presentaban como autorizados | Contradicción resuelta con la distinción **vigente / propuesta**; README distingue «sin implementación de NÉMESIS» de «instrumentación de auditoría aislada»; la ampliación se registra como **no autorizada expresamente** y pendiente de ratificación. No se añade ningún archivo nuevo | **PASS** (documentos) / **PARTIAL** (ampliación de alcance pendiente del propietario) |
@@ -339,3 +339,47 @@ Revisión solicitada por el propietario sobre la entrega `dbe9cd5`. Objeto: que 
 - Diff de la pasada: **12 archivos modificados** (8 documentos, entre ellos el `README.md` del motor, y 4 del motor, incluido el JSON de resultados), **ninguno nuevo**. `main` intacto, PR en borrador, sin merge ni force-push.
 
 **Lo que la ronda OMEGA-2 no hizo.** No adoptó ninguna de las 22 decisiones del propietario (D-22 queda con **cuatro** lecturas y la cuarta —reclamación fija relativa— es la única que alcanza el objetivo con n = 41). No cambió ningún umbral: el suelo 20, la reserva +15, el 30 %, n = 41 y el comparador de H2 siguen como estaban. No tocó `main`, no fusionó el PR, no reescribió historia y no sacó el PR de borrador. No ejecutó ningún experimento de NÉMESIS ni escribió código del producto: `tools/statistical-audit/` es instrumentación de auditoría, aislada, que el propietario pidió expresamente.
+
+---
+
+## 14. Tercera auditoría — registro OMEGA3-001 a 011 (rama `fix/omega3-statistical-audit`)
+
+Revisión solicitada por el propietario sobre `85a28ca`. Objeto: verificar de forma independiente los defectos que alteran conclusiones estadísticas, potencias, tamaños de muestra o decisiones de diseño, **sin** confiar en los informes anteriores. El propietario aceptó OMEGA3-001 a 010, exigió resolver o reclasificar OMEGA3-011 y **autorizó una ronda correctiva limitada** a `tools/statistical-audit/` y a los documentos afectados, con las decisiones D-17 a D-25 adoptadas (`DECISION_LOG` DEC-021).
+
+| ID | Defecto | Corrección | Estado |
+|---|---|---|---|
+| **OMEGA3-001** | `min_n_formulation` no propagaba `rho_cr_vd`, recorría sólo pares y no registraba parámetros | Correlación, modelo, estimando y error propagados; `step = 1`; `params` completo; procedencia en cada celda. F-B: **33/34** (ρ = 0,5) y **35/36** (ρ = 0) | **CORREGIDO** |
+| **OMEGA3-002** | `ratio_of_normals` generaba dependencia perfecta `dS`–`VD` (`corr = 1,0000`) | Correlación declarada `rho_ds_vd` generada como tal (**0,4993** para 0,5) | **CORREGIDO** |
+| **OMEGA3-003** | `rho_cr_vd` nombraba en ese modelo una magnitud que no controla | `rho_ds_vd` explícito; el modelo rechaza el otro nombre con `ValueError` y prueba | **CORREGIDO** |
+| **OMEGA3-004** | Se publicaban estadísticos muestrales como momentos poblacionales de `CR` | Inexistencia demostrada analíticamente (`φ_{S(0)}(0) = 1,2852·10⁻⁴`); salidas `sample_*`; modelo reclasificado como diagnóstico (D-25) | **CORREGIDO** |
+| **OMEGA3-005** | La prueba de asimetría afirmaba una propiedad de un modelo sin tercer momento | Prueba retirada; sustituida por correlación declarada y etiquetado de momentos | **CORREGIDO** |
+| **OMEGA3-006** | El error de medición no estaba pareado (el ruido desplazaba la muestra base) | Corrientes `base` y `meas` independientes; prueba de identidad sobre los arrays: la cláusula relativa y la de VD son idénticas | **CORREGIDO** |
+| **OMEGA3-007** | `infer_sd0` sembraba con el valor candidato | Números aleatorios comunes fijos; documentado como inversión, no como recuperación independiente | **CORREGIDO** |
+| **OMEGA3-008** | Los tests de IUT aceptaban una cota unilateral (una implementación que siempre devuelve 0 pasaba) | Criterio bilateral: el IC de Wilson de la tasa debe **contener 0,05**, en tres fronteras con las otras cláusulas con potencia ≈ 1 | **CORREGIDO** |
+| **OMEGA3-009** | Convención de varianza cero implícita y distinta entre funciones | Convención explícita común (unilateral: por encima del margen 0, en o por debajo 1; bilateral: distinto de cero 0, exactamente cero 1) con pruebas en las tres funciones | **CORREGIDO** |
+| **OMEGA3-010** | El verificador no cubría ninguna cifra de F-B ni de los mínimos | **16 filas / 40 valores** en esa ronda, hoy **31 filas / 68 valores**, con las tablas nuevas y cobertura declarada en la salida | **CORREGIDO** |
+| **OMEGA3-011** | Los cuatro escenarios se mezclaban en tablas de potencia | Separados en `OMEGA2` §11.7 y `HYPOTHESIS_MATRIX` §5.13; ninguna tabla los combina | **CORREGIDO** |
+| **OMEGA3-012** | `adaptive_cell` usaba el `rho_cr_vd` declarado como correlación **residual**; con `rho_s0_*` no nulos la correlación total generada no era la declarada | Inversión analítica del residual, rechazo de combinaciones no alcanzables, matriz teórica con autovalor mínimo, matrices empírica y teórica en cada celda y cinco pruebas de regresión | **CORREGIDO** |
+
+### 14.1 Comprobaciones de esta pasada
+
+- `python omega_sim.py --sections all` — **3 min 40 s**, 20.000 réplicas por celda y por n en las búsquedas de mínimo; `script_sha256 = 6277941…` y `results_body_sha256 = da4675a…` en `_meta`.
+- `python make_manifest.py` — escribe `results/omega2_manifest.json` con hashes, versiones, semillas, corrientes, recuentos por celda y denominadores.
+- `python check_documents.py` — **31 filas / 68 valores, 0 discrepancias**.
+- `python -m unittest discover -s tests` — **111 pruebas, OK** (47 estadísticas, 38 del comparador, 26 del manifiesto).
+- `python -m unittest discover -s reference_checks -t . -p "test_*.py"` — **13 pruebas, OK**; `reference_checks/checks.py` — 17 comprobaciones superadas y 2 pendientes.
+
+> **Estado posterior (ronda de cierre OMEGA-3, 2026-11-30).** Las cifras anteriores son el registro de
+> aquella sesión y se conservan como tales. Tras la ronda de cierre: código probado
+> `7fab14f7106f2e9d86848f0f92255294586c22ef`; `script_sha256 = 949592f6…`, `results_body_sha256 =
+> 0e559279…`; **151 pruebas internas** (54 estadísticas, 59 del comparador, 38 del manifiesto), **21
+> pruebas de referencia** y **20 comprobaciones: 18 superadas, 0 fallidas, 2 pendientes**
+> (`REF-ENGINE-MIN`, `REF-DIST-CR`); `verify_manifest.py` 9/9 sobre 878 celdas y 16 bloques; las dos
+> celdas de denominador cero se conservan con `p = null` y estado explícito. Detalle en
+> `docs/review/OMEGA3_REPRODUCIBILITY.md` §A.2, §E y §F.
+- `python verify_manifest.py` — **6/6 comprobaciones OK** (hash del motor, del fichero, del cuerpo, de los bloques, parámetros y trazas de las búsquedas de mínimo, y denominadores/Wilson de las 818 celdas).
+- Diff: ver el acta de entrega del PR; `main` intacto, PR en borrador, sin merge ni force-push.
+
+### 14.2 Lo que esta ronda no hace
+
+No elige entre F-A, F-B y F-C; no retira el selector del procedimiento vigente; no declara validado NÉMESIS; no convierte el modelo de razones en fuente de potencia; no presenta el suelo de D-18 como truncación; y no es una validación independiente, porque la misma implementación genera y comprueba sus resultados.
