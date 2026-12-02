@@ -114,3 +114,27 @@ Catálogo con licencias variadas; revisar licencia, atribución y condiciones de
 - No se aprobó edad mínima, clasificación por edades ni lanzamiento del casino.
 - No se realizó auditoría de código, pentest ni benchmark real de PWA en los dispositivos objetivo.
 - Los assets concretos deberán revisarse individualmente al elegir estilo y motor.
+
+
+## 7. Disponibilidad de pagos para operaciones relacionadas con Cuba
+
+### OFAC — FAQ 756, actualizada el 29 de septiembre de 2026
+https://ofac.treasury.gov/faqs/756
+
+OFAC señala que una persona sujeta a jurisdicción estadounidense puede utilizar plataformas de pago online para facilitar o procesar transacciones relacionadas con Cuba **cuando la transacción subyacente está autorizada**, sujeta a excepciones. La FAQ identifica, entre otras, restricciones relativas a entidades de la Cuba Restricted List y remite al alcance de 31 CFR § 515.421.
+
+**Aplicación:** no asumir que todos los pagos con Cuba están autorizados ni que todos están prohibidos. La autorización depende de la actividad, partes, proveedor, bancos, entidad receptora y excepciones aplicables. El juego no debe procesar recargas hasta que un asesor competente revise el flujo completo y el proveedor confirme su elegibilidad.
+
+### Stripe — Prohibited and Restricted Businesses
+https://stripe.com/legal/restricted-businesses
+
+La política de Stripe indica que sus servicios no pueden utilizarse para operaciones directas o indirectas con personas ubicadas en, residentes en o ciudadanas de jurisdicciones que enumera como prohibidas, incluyendo Cuba.
+
+**Aplicación:** no diseñar NEM alrededor de Stripe para una operación/persona dentro de las restricciones publicadas por Stripe. No intentar eludir los controles mediante direcciones, entidades, residencia, ciudadanía o documentación falsa. La disponibilidad debe evaluarse por el proveedor de manera transparente.
+
+## 8. Decisiones técnicas y legales derivadas adicionales
+
+- Proveedor de NEM aún no seleccionado; esta investigación no recomienda un procesador concreto.
+- No asumir que una cuenta de proveedor abierta en otro país permite procesar compras de personas en Cuba o transferir fondos al operador.
+- Diferenciar la jurisdicción del operador, la localización/residencia del comprador, la entidad que recibe los fondos, bancos intermediarios y los territorios donde se distribuye el juego.
+- La viabilidad de monetización debe resolverse antes de prometer recargas a jugadores o desarrollar una tienda que dependa de ellas.
