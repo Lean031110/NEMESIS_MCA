@@ -156,8 +156,10 @@ el proceso local de `adb` de la carga y se cierra cuando se observa su salida, y
 a tiempo de arranque del dispositivo con el ajuste. Se publica con:
 
 - `source: "instrument_envelope"`;
-- `uncertainty_ms`: residuo máximo del ajuste + mitad de la latencia máxima de un par + 10 ms de
-  cuantización de `/proc/uptime` (cota superior, declarada);
+- `uncertainty_budget_ms`: residuo máximo **observado** del ajuste + mitad de la latencia máxima de un par
+  + 10 ms de cuantización de `/proc/uptime`; con `uncertainty_kind: "empirical_budget"` y sus hipótesis en
+  `uncertainty_assumptions`. No es una cota superior demostrada: el residuo se mide en los pares y el error
+  entre ellos se supone, no se acota;
 - `includes`: latencia de lanzamiento y de cierre del arnés;
 - `not_claimed`: **no es el tiempo de ejecución de la aplicación**. Para eso hacen falta las marcas de la
   primera alternativa, que requieren la implementación experimental autorizada.
@@ -290,7 +292,7 @@ Una medida se **acepta** si y solo si:
 4b. `CLK_TCK` se leyó del dispositivo, hay al menos **dos muestras `workload`** y `sample_span_s` no
    supera `work_s` por más de un intervalo.
 4c. `run.json.clock_sync.reliable` es `true` con residuo máximo ≤ 250 ms y al menos un par de reloj
-   posterior a la carga, `measurement_window` declara su `source` y su `uncertainty_ms`, y la ventana
+   posterior a la carga, `measurement_window` declara su `source` y su `uncertainty_budget_ms`, y la ventana
    está **contenida** en `trace_bounds`; si no, la energía no se publica y la medida no cumple este
    criterio. La ventana es la envolvente del instrumento: no se cita como tiempo de ejecución de la
    aplicación.

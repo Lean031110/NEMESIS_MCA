@@ -388,7 +388,7 @@ discrepancias documentales, 0 fallos de manifiesto, 51 de instrumentación OK.
 | Rama | `fix/omega3-statistical-audit`; punta verificada **`299ceb8`** (OMEGA-3.2; este registro se añade después, en un commit solo de documentación: el SHA de este archivo no se cita a sí mismo) |
 | PR #8 | abierto y **en borrador**; base `audit/design-corrections-01` @ `4f0a9c9b`; sin fusionar, sin cambiar de rama base |
 | Commits de esta fase | `555a289` (Android), `aaafb73` (H2 / Alternativa B / traza), `55beedf` (documentos y CI), `584d79c` (medición Android de extremo a extremo), `79e5344` (validación de entradas de H2), `b0c0655` (documentación de OMEGA-3.1), `5fc77a6` (envolvente y limpieza), `b18d801` (ventana, cobertura e identidad), `51385f6` (contrato de H2), `ae33d61` (dos casos límite) y un commit posterior solo de documentos (OMEGA-3.2) |
-| Suites locales | 207 internas · 86 de referencia · 24 comprobaciones (22/0/2) · 4 de conformidad · 137 de instrumentación (OMEGA-3.2, §12) |
+| Suites locales | 207 internas · 88 de referencia · 24 comprobaciones (22/0/2) · 4 de conformidad · 146 de instrumentación (OMEGA-3.2 y su revisión 2, §12) |
 | Datos reales | **no existen**; `REF-DIST-CR` y `REF-H2-POWER` siguen pendientes |
 | Licencia | sigue sin `LICENSE` en la raíz; no se elige ni se incorpora |
 
@@ -510,16 +510,24 @@ Perfetto; **cinco eran defectos reales** y el sexto era una prueba sin contenido
   `metrics_from_samples` no publica energía por operación con identidad no fiable y expone la ventana
   (`window`, `window_validated`, `window_bounds_ns`).
 - `capture.py`: la ventana son los instantes de host mapeados por el ajuste, publicados como
-  `measurement_window` con `source`, `uncertainty_ms`, `includes` y `not_claimed`; sin par posterior a la
+  `measurement_window` con `source`, `uncertainty_budget_ms`, `uncertainty_kind`, hipótesis, `includes` y
+  `not_claimed`; sin par posterior a la
   carga el ajuste no es fiable; la limpieza se ejecuta por pasos independientes con `_Steps`, acumula
   `teardown_errors`, no devuelve éxito y relanza el error original encadenado; `remote_process_alive()`
   ya no convierte un fallo de transporte en «terminado»; si la carga no arrancó, no se hace `force-stop`.
 - `h2_rule.py`: `normalise_arm()` devuelve tuplas inmutables ya convertidas y es lo que se calcula;
   `provenance="campaign"` exige semillas únicas y alineadas, `synthetic` puede omitirlas y un conjunto sin
   procedencia nunca se informa como campaña validada; se validan los niveles de significación;
-  `union_at_margin()` sustituye la comprobación tautológica por un Monte Carlo de frontera con los
-  contrastes t reales, y la aritmética de Bonferroni queda etiquetada como aritmética.
-- Pruebas: **39 nuevas** de instrumentación (98 → 137) y **15 nuevas** de referencia (71 → 86), cada una
+  la unión de H2 se separa en teorema (Bonferroni sobre dos IUT, sin independencia) y simulación local
+  (`boundary_campaign()`: una campaña por réplica con las dos rutas sobre ella); la aritmética de
+  independencia queda etiquetada como aritmética y no como cota.
+- Revisión 2 (erratum): `type_one_at_margin()` se **retiró** porque dibujaba una muestra para S1 y otra para
+  S2 y las unía con `a or b`; `uncertainty_ms` pasó a `uncertainty_budget_ms` con
+  `uncertainty_kind: "empirical_budget"`; la energía de un intervalo parcial se separa en observada y
+  prorrateada; los valores `NaN`/`±inf` invalidan el raíl; `clock()` al cierre, `fit_clock()` y
+  `measurement_window()` son pasos independientes de la limpieza; y la espera de salida del grabador tiene
+  presupuesto distinto del de estabilización del archivo.
+- Pruebas: **48 nuevas** de instrumentación (98 → 146) y **17 nuevas** de referencia (71 → 88), cada una
   sobre el resultado final o la condición de fallo: ventanas parciales, cobertura incompleta, pid
   reutilizado, excepciones en cada paso de la limpieza, incertidumbre de reloj, tipos incompatibles en H2
   y campañas sin procedencia. Ninguna usa datos que pretendan ser reales.
@@ -528,8 +536,8 @@ Perfetto; **cinco eran defectos reales** y el sexto era una prueba sin contenido
 
 | Suite | Resultado |
 |---|---|
-| `python -m unittest discover -s tools/device_measure` | **137 pruebas, OK** |
-| `python -m unittest discover -s reference_checks` | **86 pruebas, OK** |
+| `python -m unittest discover -s tools/device_measure` | **146 pruebas, OK** |
+| `python -m unittest discover -s reference_checks` | **88 pruebas, OK** |
 | `reference_checks/checks.py` | 24 comprobaciones: 22 superadas, 0 fallidas, 2 pendientes |
 | `reference_checks/conformance.py` | 4 OK, 0 fallidas |
 | `check_documents.py` | 0 discrepancias |
@@ -537,8 +545,9 @@ Perfetto; **cinco eran defectos reales** y el sexto era una prueba sin contenido
 | `tests/` | 207 pruebas, OK |
 
 **Commits.** `5fc77a6` (ventana envolvente y limpieza), `b18d801` (ventana contenida, cobertura de
-raíles, identidad de procesos), `51385f6` (contrato de entradas de H2); la documentación de esta ronda va
-en un commit posterior solo de documentos. Los enlaces de los workflows sobre la punta están en el
+raíles, identidad de procesos), `51385f6` (contrato de entradas de H2), `ae33d61` y `299ceb8`
+(documentación); la revisión 2 va en los commits de esta corrección (unión de H2, prorrateo, presupuesto
+de reloj y limpieza), con la punta exacta en §10. Los enlaces de los workflows sobre la punta están en el
 comentario de evidencia del PR #8, no aquí, para no generar ejecuciones nuevas por cada enlace.
 
 **Revisión.** Esta ronda **no tuvo revisión independiente**: no había segundo revisor ni segundo agente.

@@ -346,7 +346,9 @@ class Pipeline(unittest.TestCase):
         m = self.analyse()
         window = m["trace"]["window"]
         self.assertEqual(window["source"], "instrument_envelope")
-        self.assertIsNotNone(window["uncertainty_ms"])
+        self.assertIsNotNone(window["uncertainty_budget_ms"])
+        self.assertEqual(window["uncertainty_kind"], "empirical_budget")
+        self.assertIn("not a demonstrated upper bound", window["uncertainty_definition"])
         self.assertIn("not the application's execution time", window["not_claimed"])
         self.assertTrue(m["trace"]["window_validated"])
 

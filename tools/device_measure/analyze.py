@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -315,6 +316,25 @@ RAIL_METHOD = ("android_power_rails_counters (counter_leading_intervals over "
 RAIL_SCOPE = ("energy of the instrumented subsystems (ODPM rails); not the energy "
               "attributable to the application process")
 
+#: What the share of an interval that only partly overlaps the window means.
+#: `energy_since_boot` is a counter integrated between two samples, so the energy
+#: of a sub-interval is not in the trace: it is apportioned linearly to its length.
+PRORATING = {
+    "method": "linear proration of a counter interval onto its overlap with the window",
+    "assumption": ("mean power is uniform inside the interval; the energy read is an "
+                   "integral between two counter samples, and its pro rata share is "
+                   "assigned to the part of the interval inside the window"),
+    "not_claimed": ("an exact reading of the energy consumed during that fraction of "
+                    "time: if the power varies within the interval, the pro rated "
+                    "share is an estimate, not a measurement"),
+    "terms": {
+        "observed_uj": "intervals entirely inside the window (no proration)",
+        "prorated_uj": "the linear share of intervals that only partly overlap it",
+        "unavailable": ("no figure at all: invalid rail, uncovered window or "
+                        "non-finite data.  Never zero-filled"),
+    },
+}
+
 
 def _rail_series(rail: str, intervals: List[Tuple[float, float, float, float]],
                  window_ns: Optional[Tuple[int, int]]) -> Dict[str, Any]:
@@ -327,14 +347,28 @@ def _rail_series(rail: str, intervals: List[Tuple[float, float, float, float]],
     """
     out: Dict[str, Any] = {"rail": rail, "intervals": len(intervals),
                            "valid": False, "reason": None, "energy_uj": None,
+                           "energy_observed_uj": None, "energy_prorated_uj": None,
                            "covered_ns": 0, "uncovered_ns": None,
                            "coverage": None}
-    for ts, dur, start_uj, end_uj in intervals:
+    ordered: List[Tuple[float, float, float, float]] = []
+    for i, (ts, dur, start_uj, end_uj) in enumerate(intervals):
         if start_uj is None or end_uj is None or dur is None or ts is None:
             out["reason"] = "rail row without counter values"
             return out
-    ordered = sorted((float(ts), float(dur), float(start_uj), float(end_uj))
-                     for ts, dur, start_uj, end_uj in intervals)
+        try:
+            values = tuple(float(v) for v in (ts, dur, start_uj, end_uj))
+        except (TypeError, ValueError):
+            out["reason"] = f"interval {i} carries a value that is not a number"
+            return out
+        if not all(math.isfinite(v) for v in values):
+            # NaN compares false with everything, so it would slip through every
+            # ordering and range check below and end up as a published energy.
+            out["reason"] = (f"interval {i} carries a non-finite value (ts={ts!r}, "
+                             f"dur={dur!r}, start={start_uj!r}, end={end_uj!r}): NaN "
+                             f"or inf is not a measurement and is not published")
+            return out
+        ordered.append(values)
+    ordered.sort()
     for i, (ts, dur, start_uj, end_uj) in enumerate(ordered):
         if dur <= 0.0:
             out["reason"] = (f"interval {i} has duration {dur:g} ns: two counter "
@@ -355,18 +389,26 @@ def _rail_series(rail: str, intervals: List[Tuple[float, float, float, float]],
                 return out
     out["valid"] = True
     if window_ns is None:
-        out["energy_uj"] = sum(end - start for _ts, _d, start, end in ordered)
-        out["uncovered_ns"] = 0
-        out["coverage"] = 1.0
+        whole = sum(end - start for _ts, _d, start, end in ordered)
+        out.update({"energy_uj": whole, "energy_observed_uj": whole,
+                    "energy_prorated_uj": 0.0, "uncovered_ns": 0,
+                    "coverage": 1.0})
         return out
-    w0, w1 = window_ns
+    w0, w1 = float(window_ns[0]), float(window_ns[1])
     energy = 0.0
+    observed = 0.0
+    prorated = 0.0
     spans: List[Tuple[float, float]] = []
     for ts, dur, start_uj, end_uj in ordered:
-        lo, hi = max(ts, float(w0)), min(ts + dur, float(w1))
+        lo, hi = max(ts, w0), min(ts + dur, w1)
         if hi <= lo:
             continue
-        energy += (end_uj - start_uj) * (hi - lo) / dur
+        share = (end_uj - start_uj) * (hi - lo) / dur
+        energy += share
+        if lo == ts and hi == ts + dur:
+            observed += share        # the whole interval lies inside the window
+        else:
+            prorated += share        # linear prorating, see PRORATING
         spans.append((lo, hi))
     covered = 0.0
     cursor: Optional[float] = None
@@ -378,6 +420,8 @@ def _rail_series(rail: str, intervals: List[Tuple[float, float, float, float]],
     length = float(w1) - float(w0)
     out.update({
         "energy_uj": energy,
+        "energy_observed_uj": observed,
+        "energy_prorated_uj": prorated,
         "covered_ns": covered,
         "uncovered_ns": max(0.0, length - covered),
         "coverage": (covered / length) if length else 0.0,
@@ -408,6 +452,23 @@ def energy_from_rail_counters(rows: Iterable[Sequence[Any]],
         by_rail.setdefault(str(row[0]), []).append((row[1], row[2], row[3], row[4]))
     if not by_rail:
         return None
+    w0: Optional[float] = None
+    w1: Optional[float] = None
+    if window_ns is not None:
+        try:
+            w0, w1 = float(window_ns[0]), float(window_ns[1])
+        except (TypeError, ValueError, IndexError):
+            w0 = w1 = None
+        if w0 is None or w1 is None or not (math.isfinite(w0) and math.isfinite(w1)) \
+                or w1 <= w0:
+            return {"method": RAIL_METHOD, "scope": RAIL_SCOPE, "rails": {},
+                    "per_rail_uj": {}, "excluded": {}, "available": False,
+                    "windowed": True, "window_ns": None, "prorating": PRORATING,
+                    "coverage": {"complete": False, "rails": 0, "rails_valid": 0,
+                                 "window_ns": None, "uncovered_ns": {},
+                                 "coverage": {}},
+                    "reason": (f"the workload window {window_ns!r} is not a finite, "
+                               f"positive interval: no energy is windowed against it")}
     rails = {rail: _rail_series(rail, intervals, window_ns)
              for rail, intervals in sorted(by_rail.items())}
     excluded = {rail: detail["reason"] for rail, detail in rails.items()
@@ -421,6 +482,7 @@ def energy_from_rail_counters(rows: Iterable[Sequence[Any]],
     result: Dict[str, Any] = {
         "method": RAIL_METHOD,
         "scope": RAIL_SCOPE,
+        "prorating": PRORATING,
         "rails": rails,
         "per_rail_uj": per_rail,
         "excluded": excluded,
@@ -451,6 +513,10 @@ def energy_from_rail_counters(rows: Iterable[Sequence[Any]],
         return result
     result["available"] = True
     result["total_uj"] = sum(per_rail.values())
+    result["total_observed_uj"] = sum(
+        detail["energy_observed_uj"] or 0.0 for detail in usable.values())
+    result["total_prorated_uj"] = sum(
+        detail["energy_prorated_uj"] or 0.0 for detail in usable.values())
     return result
 
 
@@ -1039,7 +1105,10 @@ def window_details(run: Dict[str, Any]) -> Dict[str, Any]:
         "source": measured.get("source", "instrument_envelope"
                                if measured else None),
         "definition": measured.get("definition"),
-        "uncertainty_ms": measured.get("uncertainty_ms"),
+        "uncertainty_budget_ms": measured.get("uncertainty_budget_ms"),
+        "uncertainty_kind": measured.get("uncertainty_kind"),
+        "uncertainty_definition": measured.get("uncertainty_definition"),
+        "uncertainty_assumptions": measured.get("uncertainty_assumptions"),
         "includes": measured.get("includes"),
         "not_claimed": measured.get("not_claimed"),
     }

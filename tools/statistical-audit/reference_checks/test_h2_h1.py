@@ -123,18 +123,65 @@ class H2Rule(unittest.TestCase):
 
     def test_the_boundary_monte_carlo_keeps_the_level(self):
         """Both routes on their margin, real one-sided t-tests, not Bernoulli coins."""
-        got = h2.union_at_margin(41, 800, 17)
+        got = h2.union_at_margin(41, 1200, 17)
         for route in ("s1", "s2"):
             detail = got["per_route"][route]
             self.assertLessEqual(detail["rate"], h2.ALPHA_ROUTE + 3 * detail["se"])
-        self.assertLessEqual(got["either"]["rate"], h2.ALPHA)
+            self.assertGreater(detail["k"], 0,
+                               "a zero count would make the level check vacuous")
+            self.assertLessEqual(got["either"][route]["rate"],
+                                 h2.ALPHA + 3 * got["either"][route]["se"])
         self.assertAlmostEqual(got["bonferroni_bound"], h2.ALPHA, places=12)
         self.assertIn("real one-sided t-tests", got["method"])
+        self.assertIn("real one-sided t-tests", got["at_boundary"]["s1"]["method"])
 
-    def test_type_one_at_the_margin_is_below_the_route_alpha(self):
-        got = h2.type_one_at_margin(41, 1500, 5)
-        self.assertLessEqual(got["s1"]["rate"], h2.ALPHA_ROUTE + 3 * got["s1"]["se"])
-        self.assertLessEqual(got["s2"]["rate"], h2.ALPHA_ROUTE + 3 * got["s2"]["se"])
+    def test_both_routes_share_one_campaign_per_replicate(self):
+        """The defect: S1 and S2 used to be drawn from two different samples.
+
+        Counting the calls to `simulate_arm` is the structural witness: the rule
+        evaluates both routes on one campaign, so a replicate must draw once.
+        """
+        calls = []
+        real = h2.simulate_arm
+
+        def counting(n, rng, scenario, effect):
+            arm = real(n, rng, scenario, effect)
+            calls.append(arm)
+            return arm
+
+        h2.simulate_arm = counting
+        try:
+            got = h2.boundary_campaign(41, 40, 3, "s1")
+        finally:
+            h2.simulate_arm = real
+        self.assertEqual(len(calls), 40, "two campaigns per replicate is the defect")
+        self.assertEqual(got["arms_per_replicate"], 1)
+        self.assertTrue(got["arms_shared_by_routes"])
+        # `both` cannot exist in a union of two independent draws: it is only
+        # possible because the same campaign feeds both routes.
+        self.assertIn("both", got["routes"])
+        for key in ("s1", "s2", "either", "both"):
+            self.assertEqual(got["routes"][key]["reps"], 40)
+        self.assertEqual(len(got["routes"]["s1"]["wilson_95"]), 2)
+
+    def test_the_bound_is_declared_a_theorem_and_the_simulation_local(self):
+        got = h2.union_at_margin(41, 400, 5)
+        self.assertTrue(got["bound_is_a_theorem"])
+        self.assertTrue(got["independent_union_is_not_a_bound"])
+        self.assertIn("dependence", got["dependence_between_routes"])
+        self.assertIn("supremum", got["not_measured"])
+        self.assertEqual(len(got["measured_at"]), 2)
+        # The two route boundaries are disjoint points of the mean, so no campaign
+        # can sit on both; the record must not claim a single joint boundary.
+        s1 = h2.ROUTE_BOUNDARY["s1"]
+        s2 = h2.ROUTE_BOUNDARY["s2"]
+        self.assertNotEqual(s1, s2)
+        self.assertGreater(s1["capacity_gain"], s2["capacity_gain"])
+
+    def test_an_unknown_boundary_is_refused(self):
+        with self.assertRaises(h2.InputError) as ctx:
+            h2.boundary_campaign(41, 10, 1, "s3")
+        self.assertIn("boundary must be", str(ctx.exception))
 
     def test_under_a_null_of_no_difference_no_route_can_pass(self):
         """A vacuous null, kept as a test: it is *why* the margin probe exists."""

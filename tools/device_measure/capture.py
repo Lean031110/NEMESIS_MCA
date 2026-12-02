@@ -342,7 +342,22 @@ def measurement_window(clock_fit: Dict[str, Any], start_mono: Optional[float],
         "end_host_mono": end_mono,
         "start_boot_read_ns": boot_start_read,
         "end_boot_read_ns": boot_end_read,
-        "uncertainty_ms": uncertainty,
+        "uncertainty_budget_ms": uncertainty,
+        "uncertainty_kind": "empirical_budget",
+        "uncertainty_definition": (
+            "empirical budget of the clock mapping: the largest residual observed on "
+            "the fitted pairs, plus half the largest pairing latency, plus one "
+            "uptime quantum.  It is not a demonstrated upper bound on the mapping "
+            "error: the residual is measured only at the pairs, and the error "
+            "between them (and beyond the last pair) is assumed, not bounded."),
+        "uncertainty_assumptions": [
+            "the boot clock and the host monotonic clock run at a constant relative "
+            "rate across the mapped span",
+            "the residual observed at the pairs is representative of the error "
+            "between them",
+            "one /proc/uptime quantum bounds the quantisation of each reading",
+            "the mapping is only used between the first and the last pair; nothing "
+            "is extrapolated beyond them"],
         "uncertainty_terms": {
             "clock_fit_max_residual_ms": clock_fit.get("max_residual_ms"),
             "half_max_clock_pair_latency_ms": (
@@ -426,14 +441,21 @@ def _remote_size(shell, remote: str) -> Optional[int]:
 
 
 def stop_trace(transport: "Transport", started: Dict[str, Any], out_dir: str,
-               timeout_s: float = 60.0) -> Dict[str, Any]:
+               timeout_s: float = 60.0,
+               settle_timeout_s: Optional[float] = None) -> Dict[str, Any]:
     """Stop the recorder **we started**, wait for it, pull the file and check it.
 
     Sending `kill -INT` is a request, not a completion.  The function requires the
     pid to disappear, the file to stop growing and the pulled copy to be non-empty
     and not shorter than the last size the device reported.  If any of those does
-    not happen within `timeout_s`, it escalates to `kill -9` on the same pid and
+    not happen within its budget, it escalates to `kill -9` on the same pid and
     raises: an unfinished trace is an error, not a smaller measurement.
+
+    The two waits have **independent** budgets.  They used to share one deadline,
+    so a recorder that took almost the whole budget to exit left no time to watch
+    the file settle, and a perfectly good trace was reported as "did not stop
+    growing".  `settle_timeout_s` defaults to `timeout_s` and starts when the exit
+    wait ends.
 
     `kill -INT <pid>` targets one process.  A broad `pkill perfetto` could stop a
     trace that belonged to another session on the same device.
@@ -443,6 +465,7 @@ def stop_trace(transport: "Transport", started: Dict[str, Any], out_dir: str,
     errors: List[str] = []
     shell(f"kill -INT {pid}", check=False)
 
+    settle_budget = timeout_s if settle_timeout_s is None else settle_timeout_s
     deadline = time.monotonic() + timeout_s
     exited = False
     while time.monotonic() < deadline:
@@ -465,7 +488,8 @@ def stop_trace(transport: "Transport", started: Dict[str, Any], out_dir: str,
     last_size: Optional[int] = None
     stable = 0
     zeros = 0
-    while time.monotonic() < deadline:
+    settle_deadline = time.monotonic() + settle_budget
+    while time.monotonic() < settle_deadline:
         size = _remote_size(shell, started["remote"])
         if size is not None and size == last_size:
             if size > 0:
@@ -482,7 +506,8 @@ def stop_trace(transport: "Transport", started: Dict[str, Any], out_dir: str,
         last_size = size
         time.sleep(0.2)
     if stable < 2:
-        errors.append(f"the trace file did not stop growing within {timeout_s:.0f} s")
+        errors.append(f"the trace file did not stop growing within "
+                      f"{settle_budget:g} s")
 
     local = os.path.join(out_dir, "trace.perfetto-trace")
     transport.pull(started["remote"], local)
@@ -633,6 +658,16 @@ def _monotonic_now() -> float:
     return time.monotonic()
 
 
+def _clock_stamps(clock) -> Tuple[float, float]:
+    """The host monotonic and wall instants, read once and together.
+
+    Wrapped in a step by the caller: a host clock that raises must be recorded as
+    a failed teardown step, not abort the rest of the teardown before the recorder
+    is stopped.
+    """
+    return clock(), time.time()
+
+
 def _terminate(workload) -> None:
     workload.terminate()
     try:
@@ -682,7 +717,10 @@ def capture(args: argparse.Namespace, transport: Optional[Transport] = None,
         remote = st["remote"]
         if remote is not None and remote.poll() is None:
             steps.run("terminating the local workload process", _terminate, remote)
-        st["end_mono"], st["end_wall"] = clock(), time.time()
+        _ok, stamps = steps.run("reading the host clock at the end of the run",
+                                _clock_stamps, clock)
+        if stamps is not None:
+            st["end_mono"], st["end_wall"] = stamps
         _ok, st["post"] = steps.run("taking the post sample", sample_once, shell,
                                     args.package, clock, POST)
         for _ in range(2):
@@ -690,10 +728,19 @@ def capture(args: argparse.Namespace, transport: Optional[Transport] = None,
                                    shell, clock)
             if point:
                 st["sync"].append(point)
-        st["clock_fit"] = fit_clock([*sync_before, *st["sync"]])
+        _ok, fitted = steps.run("fitting the host/device clock mapping",
+                                fit_clock, [*sync_before, *st["sync"]])
+        if _ok and isinstance(fitted, dict):
+            st["clock_fit"] = fitted
+        else:
+            st["clock_fit"] = {
+                "reliable": False, "points": [],
+                "reason": ("the clock fit failed: no mapping is published for this "
+                           "run (see teardown_errors)")}
         if not st["sync"]:
             # A fit on pre-load pairs alone extrapolates over the load without
             # ever checking it across that span; that is not a reliable mapping.
+            # This reason dominates any earlier one, so it is kept as the message.
             st["clock_fit"].update({
                 "reliable": False,
                 "reason": ("no clock pair was read after the load: the mapping is "
@@ -764,8 +811,20 @@ def capture(args: argparse.Namespace, transport: Optional[Transport] = None,
     remote: Optional[subprocess.Popen] = st["remote"]
     clock_fit: Dict[str, Any] = st["clock_fit"]
     start_mono, end_mono = st["start_mono"], st["end_mono"]
-    window = measurement_window(clock_fit, start_mono, end_mono,
-                                st["boot_start_read"], st["boot_end_read"])
+    _ok, window = steps.run("deriving the measurement window", measurement_window,
+                            clock_fit, start_mono, end_mono,
+                            st["boot_start_read"], st["boot_end_read"])
+    if not _ok or not isinstance(window, dict):
+        # The recorder is already stopped at this point; a failure here must not
+        # cost the run its record either, so the window is published as absent.
+        window = {"source": "unavailable", "definition": None,
+                  "start_boot_ns": None, "end_boot_ns": None,
+                  "start_host_mono": start_mono, "end_host_mono": end_mono,
+                  "start_boot_read_ns": st["boot_start_read"],
+                  "end_boot_read_ns": st["boot_end_read"],
+                  "uncertainty_budget_ms": None, "uncertainty_terms": {},
+                  "includes": [], "excludes": [],
+                  "not_claimed": "no window could be derived for this run"}
 
     _ok, _written = steps.run("writing samples.jsonl", _write_samples, out_dir,
                               [row for row in (baseline, *samples, st["post"])

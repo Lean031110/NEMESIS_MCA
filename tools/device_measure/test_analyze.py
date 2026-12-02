@@ -497,6 +497,56 @@ class RailCoverage(unittest.TestCase):
         self.assertEqual(got["coverage"]["uncovered_ns"]["CPU_LITTLE"], 1_000.0)
         self.assertNotIn("total_uj", got)
 
+    def test_non_finite_counters_are_never_published(self):
+        """NaN compares false everywhere, so it used to pass every range check."""
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(bad=bad):
+                got = analyze.energy_from_rail_counters(
+                    [("CPU_BIG", 1_000, 4_000, 0, bad)], self.WINDOW)
+                self.assertFalse(got["available"])
+                self.assertNotIn("total_uj", got)
+                self.assertIn("non-finite", got["excluded"]["CPU_BIG"])
+                self.assertIsNone(got["per_rail_uj"].get("CPU_BIG"))
+
+    def test_non_finite_timestamps_and_durations_are_refused(self):
+        for row in (("CPU_BIG", float("nan"), 4_000, 0, 100),
+                    ("CPU_BIG", 1_000, float("inf"), 0, 100),
+                    ("CPU_BIG", 1_000, 4_000, float("nan"), 100)):
+            with self.subTest(row=row):
+                got = analyze.energy_from_rail_counters([row], self.WINDOW)
+                self.assertFalse(got["available"])
+                self.assertIn("non-finite", got["excluded"]["CPU_BIG"])
+
+    def test_a_non_finite_or_inverted_window_publishes_nothing(self):
+        for window in ((float("nan"), 5_000), (1_000, float("inf")), (5_000, 1_000)):
+            with self.subTest(window=window):
+                got = analyze.energy_from_rail_counters(
+                    [("CPU_BIG", 1_000, 4_000, 0, 400)], window)
+                self.assertFalse(got["available"])
+                self.assertNotIn("total_uj", got)
+                self.assertIn("finite, positive interval", got["reason"])
+
+    def test_energy_inside_the_window_is_separated_from_prorated_energy(self):
+        rows = [("CPU_BIG", 0, 2_000, 0, 200),        # 1000..2000 is prorated: 100 uJ
+                ("CPU_BIG", 2_000, 3_000, 200, 500)]  # inside the window: 300 uJ
+        got = analyze.energy_from_rail_counters(rows, self.WINDOW)
+        detail = got["rails"]["CPU_BIG"]
+        self.assertEqual(detail["energy_observed_uj"], 300.0)
+        self.assertEqual(detail["energy_prorated_uj"], 100.0)
+        self.assertEqual(detail["energy_uj"], 400.0)
+        self.assertTrue(got["available"])
+        self.assertEqual(got["total_observed_uj"], 300.0)
+        self.assertEqual(got["total_prorated_uj"], 100.0)
+
+    def test_the_prorating_assumption_is_declared(self):
+        got = analyze.energy_from_rail_counters(
+            [("CPU_BIG", 1_000, 4_000, 0, 400)], self.WINDOW)
+        prorating = got["prorating"]
+        self.assertIn("uniform", prorating["assumption"])
+        self.assertIn("estimate, not a measurement", prorating["not_claimed"])
+        self.assertEqual(set(prorating["terms"]),
+                         {"observed_uj", "prorated_uj", "unavailable"})
+
     def test_a_missing_rail_value_excludes_that_rail(self):
         got = analyze.energy_from_rail_counters(
             [("CPU_BIG", 0, 5_000, 0, 500), ("CPU_LITTLE", 1_000, 4_000, None, 200)],

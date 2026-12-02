@@ -7,6 +7,12 @@ ni implementación experimental autorizada**.
 
 Punta de partida de la ronda: `fe05a3363fb3e3fcdf76212145e355bf3e472ed0`.
 
+**Revisión 2 (erratum, 2026-12-02).** Esta versión corrige dos afirmaciones de la primera entrega de la
+ronda: (i) la simulación de la unión de H2 no representaba la regla —evaluaba S1 y S2 sobre muestras
+**distintas** y las combinaba con `a or b`—, y (ii) la incertidumbre del reloj se presentaba como cota
+cuando es un **presupuesto empírico**. Añade además la validación de valores no finitos en la energía, el
+prorrateo explícito y tres fallos de limpieza confirmados en esta revisión. Lo retirado se enumera en §2.7.
+
 ---
 
 ## 1. Qué se investigó y qué se encontró
@@ -57,9 +63,21 @@ válidos y cubren la ventana completa; en cualquier otro caso `available` es `fa
 `scope` mantiene la diferencia entre energía de los subsistemas instrumentados y energía atribuible al
 proceso.
 
+Dentro de la ventana, la energía de un intervalo que solo se solapa en parte **no está en la traza**: el
+contador integra entre dos muestras, y el instrumento asigna a la fracción temporal su parte proporcional
+(`(end_uj - start_uj) · (hi - lo) / dur`). El registro separa `energy_observed_uj` (intervalos contenidos
+por completo en la ventana) de `energy_prorated_uj` (prorrateo lineal), y declara la hipótesis:
+**potencia media uniforme dentro del intervalo**. Es una estimación, no una lectura exacta del consumo de
+esa fracción de tiempo; si la potencia varía dentro del intervalo, la parte prorrateada es una
+aproximación. Además, timestamps, duraciones y contadores no finitos (`NaN`, `±inf)` invalidan el raíl:
+`NaN` compara falso con todo y antes se colaba por todas las comprobaciones de rango hasta publicarse como
+energía. Una ventana no finita o invertida no publica nada.
+
 Pruebas (`RailCoverage` y `test_rail_counters_that_miss_part_of_the_window_publish_no_total`): hueco
 temporal, timestamps duplicados, intervalos solapados, duración cero o negativa, valor ausente en un raíl,
-coberturas distintas entre raíles, contador que retrocede y el caso completo que sí publica total.
+coberturas distintas entre raíles, contador que retrocede, valores `NaN`/`±inf` en contadores, timestamps y
+duraciones, ventana no finita, separación entre energía observada y prorrateada, y el caso completo que sí
+publica total.
 
 ### 2.3 Límites reales de la carga
 
@@ -69,14 +87,21 @@ disponible sin una implementación experimental es la cuarta, mapeada con la ter
 
 La corrección concreta es que los extremos ya **no** son las lecturas de `/proc/uptime` (que llegan un
 ida y vuelta de `adb` más tarde y recortaban el principio de la carga) sino los instantes de host del
-proceso `adb` mapeados por el ajuste. `measurement_window` declara `source`, `uncertainty_ms` (residuo
-máximo + mitad de la latencia máxima de un par + 10 ms de cuantización de `/proc/uptime`), qué incluye y,
+proceso `adb` mapeados por el ajuste. `measurement_window` declara `source`, `uncertainty_budget_ms` (residuo
+máximo observado + mitad de la latencia máxima de un par + 10 ms de cuantización de `/proc/uptime`),
+`uncertainty_kind: "empirical_budget"`, sus hipótesis (`uncertainty_assumptions`), qué incluye y,
 explícitamente, que **no es el tiempo de ejecución de la aplicación**. Un ajuste hecho solo con pares
 previos a la carga ya no se considera fiable: extrapola sobre la carga sin haberlo comprobado.
 
+Ese número **no es una cota superior demostrada**. El residuo se mide en los pares; el error entre ellos y
+más allá del último par es una hipótesis (deriva relativa constante, residuo representativo, un cuanto por
+lectura), no una garantía. Por eso se publica como presupuesto empírico: demostrar una cota exigiría
+caracterizar el error de sincronización en todo el intervalo, y este laboratorio no lo tiene. El ajuste solo
+se usa entre el primer y el último par; no se extrapola fuera de ellos.
+
 Pruebas (`EnvelopeWindow`, `test_a_failing_clock_pair_invalidates_the_window_but_stops_the_recorder`):
-la ventana declara su origen y su incertidumbre; el inicio mapeado no es posterior a la lectura del
-dispositivo; sin par posterior no hay ventana.
+la ventana declara su origen, su presupuesto y sus hipótesis; el inicio mapeado no es posterior a la
+lectura del dispositivo; sin par posterior no hay ventana.
 
 ### 2.4 Identidad de procesos
 
@@ -102,9 +127,21 @@ relanza encadenada (`raise ... from`). Un `pidof` que no responde ya no se inter
 corre»: se registra como fallo de limpieza. Si la carga nunca arrancó, no se envía `am force-stop` a un
 proceso que esta captura no inició.
 
-Pruebas (`GuaranteedCleanup`, 8 casos): fallo de `dumpsys`, de `/proc/stat`, de la captura térmica, de
-`/proc/uptime`, de los pares de reloj, de la extracción, de la comprobación remota y del arranque de la
-carga con la limpieza también fallando (se registran ambos errores y el original queda como `__cause__`).
+Esta revisión encontró tres huecos más en esa misma ruta, todos confirmados y corregidos: (i) la lectura
+del reloj de host al cerrar la ventana se hacía **fuera** del mecanismo de pasos, así que un `clock()` que
+fallase abortaba la limpieza antes de parar el grabador; (ii) `fit_clock()` se llamaba sin protección
+dentro de la limpieza, con el mismo efecto; (iii) un fallo al derivar la ventana (`measurement_window`)
+dejaba la captura sin `run.json`. Ahora cada uno es un paso independiente, y la ventana se publica como
+`source: "unavailable"` si no se puede derivar. Además, la espera de salida del proceso y la de
+estabilización del archivo compartían un **único** plazo: un grabador que tardaba casi todo el presupuesto
+en salir dejaba sin tiempo la comprobación del archivo, y una traza buena se informaba como «did not stop
+growing». Ahora son dos presupuestos independientes (`timeout_s` y `settle_timeout_s`).
+
+Pruebas (`GuaranteedCleanup`, 11 casos; `RecorderShutdown`, 3): fallo de `dumpsys`, de `/proc/stat`, de la
+captura térmica, de `/proc/uptime`, de los pares de reloj, de la extracción, de la comprobación remota,
+del arranque de la carga con la limpieza también fallando (se registran ambos errores y el original queda
+como `__cause__`), del reloj de host durante la limpieza, del ajuste de relojes y de la derivación de la
+ventana; y el presupuesto de estabilización del archivo independiente del de salida del proceso.
 
 ### 2.6 Contrato de entradas de H2
 
@@ -120,29 +157,57 @@ externa; un conjunto sin procedencia se acepta para calcular pero **nunca** se i
 validada (`validation.campaign_validated` es `false`).
 
 La prueba tautológica `at_least(...) or True` se sustituyó por la comprobación real de que las dos colas
-no son intercambiables, y la comprobación de la unión se separó en dos cosas distintas: la **aritmética**
-de Bonferroni (`2 · alpha_route = alpha`), que es de donde sale el reparto, y un **Monte Carlo de frontera**
-(`union_at_margin`) que dibuja brazos con ambas rutas sobre su margen y evalúa los contrastes t reales.
+no son intercambiables. La comprobación de la unión se separa ahora en **demostración** y **simulación**:
+
+- *Demostración.* S1 y S2 son pruebas de intersección-unión (IUT): cada ruta rechaza solo si sus dos
+  contrastes unilaterales a `alpha/2` rechazan, así que `P(S_k) <= alpha/2` en todo punto de su nulo;
+  `rechazar` implica `S1 o S2` y las compuertas solo eliminan rechazos. Por tanto
+  `P(rechazar) <= alpha` en todo el nulo, **sin necesidad de independencia**.
+- *Simulación.* `boundary_campaign()` dibuja **una** campaña por réplica y evalúa **las dos** rutas sobre
+  ella, con los contrastes t reales; `union_at_margin()` lo hace en cada frontera de ruta e informa
+  recuentos, réplicas, error estándar e intervalo de Wilson. Es evidencia local en dos puntos del nulo, no
+  del supremo: las dos fronteras (capacidad +10 / CPU +5 % y capacidad −5 / CPU −25 %) son puntos
+  disjuntos de la media, de modo que ninguna campaña puede estar en ambas.
 
 Pruebas nuevas en `reference_checks/test_h2_h1.py`: entrada que solo se puede convertir una vez (el defecto
 original), serie de texto, `dict`/`set`, generador, booleano, semillas no enteras, campaña sin semillas,
 campaña validada, conjunto sin procedencia, brazo sintético, procedencia desconocida, niveles inválidos y
 el Monte Carlo de frontera. La regla científica, sus márgenes y DEC-024 **no** cambian.
 
+### 2.7 Lo que esta revisión retira o reformula (erratum)
+
+| Afirmación de la primera entrega | Estado | Sustituto |
+|---|---|---|
+| «`type_one_at_margin()` valida empíricamente la unión completa de H2» | **retirada**: dibujaba una muestra para S1 y otra distinta para S2 y las unía con `a or b`, que no es la regla | teorema de Bonferroni sobre dos IUT + `boundary_campaign()` con una campaña compartida por réplica |
+| «la unión con `alpha` por ruta vale `1 − (1 − alpha)²`» | **reformulada**: es aritmética bajo independencia, no una cota ni el nivel de la regla | se publica como referencia (`independent_union_is_not_a_bound: true`); la cota es `bonferroni_bound` |
+| «`uncertainty_ms` es el peor caso del mapeo» | **retirada**: el residuo se mide en los pares y el error entre ellos no está acotado | `uncertainty_budget_ms` con `uncertainty_kind: "empirical_budget"`, hipótesis explícitas y `not_claimed` |
+| «la energía de la fracción de intervalo es una lectura» | **reformulada**: es prorrateo con potencia media uniforme | `energy_observed_uj` separada de `energy_prorated_uj` y bloque `prorating` con la hipótesis |
+| «la limpieza garantizada cubre todos los caminos» | **incompleta**: `clock()`, `fit_clock()` y `measurement_window()` quedaban fuera del mecanismo de pasos | los tres son pasos registrados; la ventana se publica como `unavailable` si falla |
+
+Ningún cambio de esta revisión toca la regla científica de H2, sus márgenes ni DEC-024. No se ha inventado
+ninguna observación: los únicos datos que aparecen en las simulaciones son escenarios declarados.
+
 ## 3. Verificación ejecutada en esta ronda
 
 | Suite | Comando | Resultado |
 |---|---|---|
-| Instrumentación Android | `python -m unittest discover -s tools/device_measure -t tools/device_measure -p "test_*.py"` | **137 pruebas, OK** (antes 98) |
-| Referencia | `python -m unittest discover -s reference_checks -t . -p "test_*.py"` | **86 pruebas, OK** (antes 71) |
+| Instrumentación Android | `python -m unittest discover -s tools/device_measure -t tools/device_measure -p "test_*.py"` | **146 pruebas, OK** (137 en la primera entrega) |
+| Referencia | `python -m unittest discover -s reference_checks -t . -p "test_*.py"` | **88 pruebas, OK** (86 en la primera entrega) |
 | Internas | `python -m unittest discover -s tests` | **207 pruebas, OK** |
 | Comprobaciones | `python reference_checks/checks.py` | 24: **22 superadas, 0 fallidas, 2 pendientes** |
 | Conformidad | `python reference_checks/conformance.py` | **4 OK, 0 fallidas** |
 | Documentos | `python check_documents.py --json results/omega2_results.json` | **0 discrepancias** |
 | Manifiesto | `python verify_manifest.py ...` | **0 fallos** |
 
-Las ejecuciones de CI sobre la punta de esta ronda se registran, con su SHA y su URL, en el comentario de
-evidencia del PR #8: no se reutiliza ninguna ejecución de un SHA anterior.
+Las cifras de esta tabla son las de la revisión 2, medidas sobre el árbol final de código. Las ejecuciones de
+CI sobre la punta se registran, con su SHA y su URL, en el comentario de evidencia del PR #8: no se
+reutiliza ninguna ejecución de un SHA anterior.
+
+En la frontera de S1 (n = 41, 2 000 réplicas) la ruta S1 rechazó 1 vez y «S1 o S2» 1 vez; en la de S2, S2
+rechazó 1 vez y la unión 1 vez; las compuertas pasaron el 100 % de las réplicas, de modo que la sonda llega
+realmente a las rutas y no es vacua. El nivel observado es del orden de `alpha_route²/4`, muy por debajo de
+`alpha`, consistente con un IUT de dos colas; la garantía sobre todo el nulo es el argumento de Bonferroni,
+no esa cifra.
 
 ## 4. Revisión de esta ronda
 
@@ -168,7 +233,10 @@ el registro de trabajo:
   de transporte no se convierte en «terminado».
 - **Validez de las inferencias H2.** La regla, los márgenes y el reparto de α no cambian. Lo que cambia es
   que se calcula sobre lo validado, que una campaña exige semillas, y que la comprobación de la unión
-  distingue aritmética de Monte Carlo.
+  distingue el teorema (Bonferroni sobre dos IUT) de la simulación local en dos fronteras.
+- **Corrección de la revisión anterior.** La sonda de unión de la primera entrega evaluaba las rutas sobre
+  muestras distintas; se retiró y se sustituyó por una simulación conjunta con una campaña por réplica
+  (§2.7). Este documento no conserva la afirmación retirada.
 
 **Hallazgo de esta inspección que no cubre ninguna prueba.** La transformación de intervalos de Perfetto
 rellena los huecos de muestreo con el último valor: que un raíl «cubra» la ventana es una condición

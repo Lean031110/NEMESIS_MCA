@@ -18,14 +18,18 @@ Four things this module does, and separates:
 
 1. **Reconstruction** (`decide`): the rule exactly as written, evaluated on one
    campaign's per-seed pairs.
-2. **Level of the union** (`route_union_type_one`): S1 and S2 are two *success*
-   routes, so the union needs alpha/2 per route; with alpha per route and
-   independent routes the union error is `1 - (1-alpha)^2`, which is arithmetic,
-   not a simulation finding.
-3. **Type I of the whole decision** (`type_one`): simulated under an explicitly
-   declared null where C equals B in mean, with the noise model named in
-   `SCENARIO`.  Under that null the gates pass in the limit, so the decision's
-   error is the route level -- which is the property that matters.
+2. **Level of the whole rule, proved and then probed in two separate parts.**
+   The bound is a theorem, not a simulation: each route is an intersection-union
+   test whose two one-sided components run at alpha/2, so `P(S_k) <= alpha/2` at
+   every point of its null, and `reject` implies `S1 or S2`; hence
+   `P(reject) <= alpha` at every point of H0 whatever the dependence between the
+   routes (Bonferroni).  `boundary_campaign` then measures both routes on the
+   **same** campaign at each route's own boundary -- the only boundary points the
+   rule can occupy, because the two boundaries are disjoint in the mean.  The
+   supremum over the whole null surface is not simulated.
+3. **A vacuous null, kept as a negative control** (`type_one`): with C equal to B
+   in mean neither route can pass, so its zero rejection rate is not evidence of
+   level control.  It is kept because it is the reason the boundary probe exists.
 4. **Power** (`power_over`): simulated under declared effect scenarios.  The joint
    distribution of capacity, CPU, latency and RSS of the real system is **not
    documented**, so every number here is a scenario, never a property of NÉMESIS.
@@ -402,33 +406,90 @@ def power(n: int, reps: int, seed: int, effect: Dict[str, float],
             "se": math.sqrt(max(p * (1 - p), 0.0) / reps), "effect": effect}
 
 
-def type_one_at_margin(n: int, reps: int, seed: int,
-                       scenario: Dict[str, float] = SCENARIO) -> Dict[str, Any]:
-    """Level of each route when its own margin is exactly true.
+#: The point of the mean at which each route sits exactly on its own boundary.
+#: The two sets of values are disjoint (capacity +10 vs -5, CPU +5 % vs -25 %), so
+#: no single campaign can put both routes on their boundary simultaneously.
+ROUTE_BOUNDARY = {
+    "s1": {"capacity_gain": ROUTE["s1_capacity"],
+           "cpu_relative": ROUTE["s1_cpu_relative"]},
+    "s2": {"capacity_gain": -ROUTE["s2_capacity_loss"],
+           "cpu_relative": ROUTE["s2_cpu_relative"]},
+}
 
-    This is the only non-vacuous type-I probe: under "C equals B" no route can
-    pass at all, so a rejection rate of zero says nothing.  At the margin, S1's two
-    components are exactly on their thresholds (`capacity_gain = 10`,
-    `cpu_relative = 0.05`) and a correct one-sided IUT rejects with probability at
-    most `alpha_route` -- in fact about `alpha_route^2` for independent components.
+
+def _wilson(k: int, n: int, z: float = 1.959964) -> Tuple[float, float]:
+    """Wilson score interval, so a count near zero still has a usable upper limit."""
+    if n <= 0:
+        return 0.0, 1.0
+    p = k / n
+    denominator = 1.0 + z * z / n
+    centre = (p + z * z / (2.0 * n)) / denominator
+    half = z * math.sqrt(p * (1.0 - p) / n + z * z / (4.0 * n * n)) / denominator
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def _rate(k: int, n: int) -> Dict[str, Any]:
+    p = (k / n) if n else 0.0
+    low, high = _wilson(k, n)
+    return {"k": k, "reps": n, "rate": p,
+            "se": math.sqrt(max(p * (1.0 - p), 0.0) / n) if n else 0.0,
+            "wilson_95": [low, high]}
+
+
+def boundary_campaign(n: int, reps: int, seed: int, boundary: str,
+                      scenario: Dict[str, float] = SCENARIO) -> Dict[str, Any]:
+    """Both routes evaluated on **one** campaign per replicate, at one boundary.
+
+    The defect this replaces: the previous `type_one_at_margin` drew one arm for
+    S1 and a *different* arm for S2 and then counted `a or b`.  That is not the H2
+    rule.  The rule evaluates both routes on the same campaign, so the two route
+    outcomes are dependent -- they share the capacity and CPU series -- and a union
+    of two independent draws is neither the level of the rule nor a conservative
+    substitute for it.
+
+    `arms_per_replicate` and `arms_shared_by_routes` are structural witnesses, and
+    a test pins them by counting calls to `simulate_arm`.
+
+    A boundary point places one route exactly on its margin and leaves the other
+    deep in its null.  That is deliberate: the two boundaries are disjoint in the
+    mean, so no campaign can be on both, and the level of the union is not attained
+    at a single point.  What is measured here is the per-route level and the union
+    *at that point*; the guarantee over the whole null is the Bonferroni theorem
+    recorded by `union_at_margin`.
     """
+    if boundary not in ROUTE_BOUNDARY:
+        raise InputError(f"boundary must be one of {tuple(ROUTE_BOUNDARY)}, "
+                         f"got {boundary!r}")
+    effect = dict(ROUTE_BOUNDARY[boundary])
     rng = random.Random(seed)
-    counts = {"s1": 0, "s2": 0, "either": 0}
+    counts = {"s1": 0, "s2": 0, "either": 0, "both": 0, "gates": 0, "decision": 0}
     for _ in range(reps):
-        s1_arm = simulate_arm(n, rng, scenario,
-                              {"capacity_gain": ROUTE["s1_capacity"],
-                               "cpu_relative": ROUTE["s1_cpu_relative"]})
-        s2_arm = simulate_arm(n, rng, scenario,
-                              {"capacity_gain": -ROUTE["s2_capacity_loss"],
-                               "cpu_relative": ROUTE["s2_cpu_relative"]})
-        a = routes(s1_arm)["s1"]
-        b = routes(s2_arm)["s2"]
-        counts["s1"] += int(a)
-        counts["s2"] += int(b)
-        counts["either"] += int(a or b)
-    return {key: {"k": v, "reps": reps, "rate": v / reps,
-                  "se": math.sqrt(max((v / reps) * (1 - v / reps), 0.0) / reps)}
-            for key, v in counts.items()} | {"alpha_route": ALPHA_ROUTE}
+        arm = simulate_arm(n, rng, scenario, effect)
+        arm["provenance"] = "synthetic"
+        normalised = normalise_arm(arm)
+        ok_gates, _detail = _gates(normalised, ALPHA)
+        decided = _routes(normalised, ALPHA_ROUTE)
+        s1, s2 = decided["s1"], decided["s2"]
+        counts["gates"] += int(ok_gates)
+        counts["s1"] += int(s1)
+        counts["s2"] += int(s2)
+        counts["either"] += int(s1 or s2)
+        counts["both"] += int(s1 and s2)
+        counts["decision"] += int(ok_gates and (s1 or s2))
+    return {
+        "boundary": boundary,
+        "boundary_effect": effect,
+        "n": n,
+        "alpha": ALPHA,
+        "alpha_route": ALPHA_ROUTE,
+        "arms_per_replicate": 1,
+        "arms_shared_by_routes": True,
+        "routes": {key: _rate(counts[key], reps) for key in ("s1", "s2", "either", "both")},
+        "gates": _rate(counts["gates"], reps),
+        "decision": _rate(counts["decision"], reps),
+        "method": ("one campaign per replicate, both routes evaluated on it with the "
+                   "real one-sided t-tests and the declared SCENARIO noise"),
+    }
 
 
 def smallest_n_for(target: float, reps: int, seed: int, effect: Dict[str, float],
@@ -467,11 +528,12 @@ def route_union_type_one(alpha_per_route: float, reps: int, seed: int,
     This is deliberately **not** evidence about the H2 rule.  It draws two
     independent coins with probability `alpha_per_route` and counts the union, so
     it reproduces `1 - (1 - a)^2` (or `a` when the routes are perfectly dependent)
-    by construction.  It is kept because the bound is what the split of alpha rests
-    on, and because a reader should be able to see that the number is arithmetic
-    and not a simulation finding.  The non-vacuous type-I check, which draws arms
-    and evaluates the real one-sided tests, is `type_one_at_margin` and
-    `union_at_margin`.
+    by construction.  It is kept because the split of alpha is often justified with
+    this number, and because a reader should be able to see that the number is
+    arithmetic and not a simulation finding.  The bound the rule actually relies on
+    is Bonferroni, which needs no independence; the non-vacuous Monte Carlo is
+    `boundary_campaign` / `union_at_margin`, which draw one campaign per replicate
+    and evaluate the real one-sided tests on it.
     """
     rng = random.Random(seed)
     k = 0
@@ -491,30 +553,59 @@ def route_union_type_one(alpha_per_route: float, reps: int, seed: int,
 
 def union_at_margin(n: int, reps: int, seed: int,
                     scenario: Dict[str, float] = SCENARIO) -> Dict[str, Any]:
-    """Monte Carlo of `S1 OR S2` with both routes exactly on their own margins.
+    """Level of the full rule: a theorem, plus a joint Monte Carlo at two points.
 
-    Each replicate draws a fresh arm for each route at that route's boundary
-    (`capacity_gain = 10`, `cpu_relative = 0.05` for S1; `capacity_gain = -5`,
-    `cpu_relative = -0.25` for S2) and evaluates the **real** one-sided t-tests, so
-    the reported rates are a property of the rule and of the declared noise model
-    rather than of the arithmetic above.
+    What is proved, and needs no simulation:
 
-    Two different levels are reported, because they answer two questions:
+    * S1 and S2 are intersection-union tests.  Each rejects only when **both** of
+      its one-sided components reject, and each component runs at `alpha_route`,
+      so `P(S_k) <= alpha_route` at every point of that route's null.
+    * `reject` implies `S1 or S2`, and the gates only remove rejections.
+    * Therefore `P(reject) <= P(S1) + P(S2) <= 2 * alpha_route = alpha` at every
+      point of H0, for any dependence between the routes.  Dependence changes the
+      value of the union, not the validity of the bound.
 
-    * `per_route` -- the level of each route at its own boundary, which must not
-      exceed `alpha_route`;
-    * `either` -- the union at that boundary, which must not exceed `alpha`, and in
-      practice sits far below it because an IUT of two one-sided tests rejects with
-      roughly `alpha_route^2` at the boundary.
+    What is simulated, and is local evidence rather than a guarantee: one campaign
+    per replicate at each route's own boundary, with both routes evaluated on that
+    same campaign (`boundary_campaign`).  Those are the only null points the rule
+    can sit on, because the two route boundaries are disjoint in the mean.  The
+    supremum over the whole null surface is **not** simulated.
+
+    `independent_union_if_each_level_is_attained` is reported for reference only:
+    it is the arithmetic value of `1 - (1 - alpha_route)^2` under independence, not
+    an upper bound and not the rule's level.  The bound is `bonferroni_bound`.
     """
-    got = type_one_at_margin(n, reps, seed, scenario)
-    return {"n": n, "reps": reps, "alpha": ALPHA, "alpha_route": ALPHA_ROUTE,
-            "per_route": {"s1": got["s1"], "s2": got["s2"]},
-            "either": got["either"],
-            "bonferroni_bound": 2.0 * ALPHA_ROUTE,
-            "independent_union_if_each_level_is_attained": 1.0 - (1.0 - ALPHA_ROUTE) ** 2,
-            "method": ("paired seeds drawn from the declared SCENARIO, both routes on "
-                       "their boundary, real one-sided t-tests")}
+    at_s1 = boundary_campaign(n, reps, seed, "s1", scenario)
+    at_s2 = boundary_campaign(n, reps, seed + 1, "s2", scenario)
+    return {
+        "n": n, "reps": reps, "alpha": ALPHA, "alpha_route": ALPHA_ROUTE,
+        "at_boundary": {"s1": at_s1, "s2": at_s2},
+        # Kept under their old names so a reader of the audit record finds them.
+        "per_route": {"s1": at_s1["routes"]["s1"], "s2": at_s2["routes"]["s2"]},
+        "either": {"s1": at_s1["routes"]["either"],
+                   "s2": at_s2["routes"]["either"]},
+        "bonferroni_bound": 2.0 * ALPHA_ROUTE,
+        "bound_is_a_theorem": True,
+        "bound_assumptions": ["each route component is a one-sided test at alpha_route",
+                              "S1 and S2 are intersection-union tests, so their level "
+                              "is bounded by the level of a component at any point "
+                              "where that component is null",
+                              "reject implies S1 or S2; the gates can only remove "
+                              "rejections"],
+        "dependence_between_routes": ("kept: both routes share the capacity and CPU "
+                                      "series of the same campaign; the bound does not "
+                                      "need independence"),
+        "independent_union_if_each_level_is_attained":
+            1.0 - (1.0 - ALPHA_ROUTE) ** 2,
+        "independent_union_is_not_a_bound": True,
+        "measured_at": ["S1 boundary (capacity +10, CPU +5 %)",
+                        "S2 boundary (capacity -5, CPU -25 %)"],
+        "not_measured": ("the supremum over the whole null surface; no campaign attains "
+                         "both boundaries at once, and the guarantee there is the "
+                         "Bonferroni theorem, not a simulation result"),
+        "method": ("joint Monte Carlo: one campaign per replicate, both routes on the "
+                   "same observations, real one-sided t-tests"),
+    }
 
 
 SCENARIOS = {
@@ -552,18 +643,21 @@ def audit(reps: int) -> Dict[str, Any]:
         "union_alpha_over_2_per_route": split,
         "union_perfectly_dependent": dependent,
         "type_one_null_n41": t1,
-        "type_one_at_margin_n41": type_one_at_margin(41, max(reps // 2, 200), 13),
         "union_at_margin_n41": union_at_margin(41, max(reps // 2, 200), 13),
         "capacity_sensitivity": capacity_sensitivity(max(reps // 4, 150)),
         "power": scenario_sensitivity(41, max(reps // 4, 200)),
         "h1_sequence": h1_sequence(0.876),
         "status": {
             "rule_reconstruction": "derived from HYPOTHESIS_MATRIX §2 and ARCHITECTURE §5.8",
-            "type_one_of_union": "Bonferroni arithmetic (2*alpha_route = alpha) plus "
-                                 "a boundary Monte Carlo of the real route tests",
+            "type_one_of_union": "Bonferroni theorem (2*alpha_route = alpha, no "
+                                 "independence needed) plus a joint boundary Monte Carlo "
+                                 "of the real route tests on one campaign per replicate",
             "union_arithmetic_is_not_evidence": ("route_union_type_one draws Bernoulli "
                                                  "variables and reproduces its own "
                                                  "analytic value by construction"),
+            "boundary_simulation_is_local": ("the two route boundaries are disjoint in "
+                                             "the mean, so the simulation is evidence at "
+                                             "two null points, not of the supremum"),
             "power": "SCENARIO ONLY: the joint distribution of capacity, CPU, latency "
                      "and RSS is not documented and was not measured",
             "real_system": "pending: no H2 campaign exists",

@@ -40,9 +40,11 @@ latencias se publican como `available: false` con la razón, nunca como cero.
   en ese tramo.
 - **La ventana es una envolvente, y lo dice.** Los extremos son los instantes de host del proceso `adb`
   de la carga mapeados por el ajuste, no las lecturas de `/proc/uptime` (que llegan un ida y vuelta más
-  tarde y recortarían el principio). `measurement_window` publica `source`, `uncertainty_ms` (residuo +
-  mitad de la latencia de un par + 10 ms de cuantización), qué incluye y qué **no** afirma: no es el tiempo
-  de ejecución de la aplicación. Las alternativas (marcas `trace_marker`, eventos instrumentados, reloj de
+  tarde y recortarían el principio). `measurement_window` publica `source`, `uncertainty_budget_ms`
+  (residuo máximo observado + mitad de la latencia máxima de un par + 10 ms de cuantización),
+  `uncertainty_kind: "empirical_budget"`, sus hipótesis (`uncertainty_assumptions`), qué incluye y qué
+  **no** afirma: no es el tiempo de ejecución de la aplicación. Tampoco es una cota superior demostrada:
+  el residuo se mide en los pares y el error entre ellos es una hipótesis, no una garantía. Las alternativas (marcas `trace_marker`, eventos instrumentados, reloj de
   Perfetto) están comparadas en el protocolo §3.2.
 - **La ventana debe estar contenida en la traza.** Se exige
   `trace_start <= workload_start < workload_end <= trace_end`. Un solapamiento parcial, una ventana vacía o
@@ -64,20 +66,30 @@ latencias se publican como `available: false` con la razón, nunca como cero.
   retrocesos. Cada raíl declara si su serie es válida y cuánto de la ventana cubre; **el total solo se
   publica si todos los raíles son válidos y cubren la ventana entera**. Si falta uno, si empieza tarde o si
   su contador retrocede, lo publicado es una cota inferior declarada como tal, sin `total_uj` y sin rellenar
-  huecos con cero.
+  huecos con cero. Un valor `NaN` o `±inf` en un timestamp, una duración o un contador invalida el raíl: no
+  se publica.
+- **La energía de un intervalo parcial es un prorrateo, y lo dice.** Un intervalo que solo se solapa en
+  parte con la ventana se reparte proporcionalmente a su duración, suponiendo **potencia media uniforme**
+  dentro del intervalo. `energy_observed_uj` (intervalos completos) y `energy_prorated_uj` (parte
+  proporcional) se publican por separado, y el bloque `prorating` declara la hipótesis y que la parte
+  prorrateada es una estimación, no una lectura exacta de esa fracción de tiempo.
 - **Dos recuentos distintos.** `total_operations` cuenta todas las operaciones reales (y es el denominador
   de la energía por operación); `operations_with_percentiles` solo las de tipos con ≥ 100 observaciones.
   Un tipo con 60 operaciones no publica percentiles, pero sus 60 operaciones sí cuentan.
 - **El grabador se cierra de verdad.** `kill -INT` al pid propio, espera a que el proceso desaparezca, a que
-  el archivo deje de crecer, y comprobación de que la copia extraída no está vacía ni truncada. Si algo no
-  ocurre dentro del límite, escala a `kill -9` y **falla**; no extrae una traza inacabada. Si la carga no
-  llega a arrancar, el grabador ya iniciado se limpia.
+  el archivo deje de crecer, y comprobación de que la copia extraída no está vacía ni truncada. La espera de
+  salida y la de estabilización del archivo tienen **presupuestos independientes**: un grabador lento no
+  consume el tiempo reservado para comprobar el archivo. Si algo no ocurre dentro de su límite, escala a
+  `kill -9` y **falla**; no extrae una traza inacabada. Si la carga no llega a arrancar, el grabador ya
+  iniciado se limpia.
 - **La limpieza no depende del orden ni oculta el error.** Muestra posterior, pares de reloj, ajuste,
   cierre del grabador y comprobación del proceso remoto se intentan **cada uno por separado**: un fallo en
   el primero no salta el último. Los fallos se acumulan en `run.json.teardown_errors` y en `rejected`, la
   captura **no devuelve éxito**, y la excepción original se vuelve a lanzar encadenada al informe de
   limpieza (`raise ... from`). Un `pidof` que no responde no se interpreta como «el paquete ya no corre».
   Si la carga nunca llegó a arrancar, no se envía `am force-stop` a un proceso que esta captura no inició.
+  La lectura del reloj de host, el ajuste de relojes y la derivación de la ventana también son pasos: si
+  fallan, el grabador se cierra igual y la ventana se publica como `source: "unavailable"`.
 - **El proceso remoto no se da por muerto.** Tras terminar la carga se comprueba con `pidof` que el paquete
   ya no corre; si sigue vivo, se envía `am force-stop` y se vuelve a comprobar. Un proceso local de `adb`
   que termina no prueba que el dispositivo esté inactivo.

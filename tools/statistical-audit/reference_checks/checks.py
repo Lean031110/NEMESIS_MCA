@@ -469,16 +469,30 @@ def check_h2_rule() -> Tuple[Optional[bool], str]:
     """The H2 decision rule, its multiplicity and its level at the margin."""
     union = h2r.route_union_type_one(0.05, 20000, 17, independent=True)
     split = h2r.route_union_type_one(0.025, 20000, 17, independent=True)
-    margin = h2r.type_one_at_margin(41, 1200, 19)
+    margin = h2r.union_at_margin(41, 1200, 19)
+    s1, s2 = margin["per_route"]["s1"], margin["per_route"]["s2"]
+    either = margin["either"]
+    gates = {b: margin["at_boundary"][b]["gates"] for b in ("s1", "s2")}
     ok = (abs(union["analytic"] - 0.0975) <= 1e-9
           and abs(split["analytic"] - 0.049375) <= 1e-9
           and abs(union["rate"] - 0.0975) <= 4 * union["se"]
-          and margin["s1"]["rate"] <= h2r.ALPHA_ROUTE + 3 * margin["s1"]["se"]
-          and margin["s2"]["rate"] <= h2r.ALPHA_ROUTE + 3 * margin["s2"]["se"])
-    return ok, (f"union with alpha per route {union['rate']:.4f} (analytic 0.0975); "
-                f"with alpha/2 {split['rate']:.4f} (analytic 0.0494); level at the "
-                f"margin S1 {margin['s1']['rate']:.4f}, S2 {margin['s2']['rate']:.4f} "
-                f"(<= {h2r.ALPHA_ROUTE})")
+          and margin["bonferroni_bound"] <= h2r.ALPHA
+          and margin["bound_is_a_theorem"]
+          and s1["rate"] <= h2r.ALPHA_ROUTE + 3 * s1["se"]
+          and s2["rate"] <= h2r.ALPHA_ROUTE + 3 * s2["se"]
+          and either["s1"]["rate"] <= h2r.ALPHA + 3 * either["s1"]["se"]
+          and either["s2"]["rate"] <= h2r.ALPHA + 3 * either["s2"]["se"]
+          # The probe is only non-vacuous if the campaigns actually reach the
+          # routes: at the boundary the gates must pass almost always.
+          and gates["s1"]["rate"] >= 0.99 and gates["s2"]["rate"] >= 0.99)
+    return ok, (f"union with alpha per route {union['rate']:.4f} (analytic 0.0975, "
+                f"not a bound); with alpha/2 {split['rate']:.4f}; Bonferroni bound "
+                f"{margin['bonferroni_bound']:.4f} stated as a theorem; joint level at "
+                f"the boundary S1 {s1['k']}/{s1['reps']} = {s1['rate']:.4f}, "
+                f"S2 {s2['k']}/{s2['reps']} = {s2['rate']:.4f} (<= {h2r.ALPHA_ROUTE}); "
+                f"union at that point S1 {either['s1']['k']}/{either['s1']['reps']}, "
+                f"S2 {either['s2']['k']}/{either['s2']['reps']} (<= {h2r.ALPHA}); "
+                f"gates pass {gates['s1']['rate']:.3f}/{gates['s2']['rate']:.3f}")
 
 
 def check_h2_power_pending() -> Tuple[Optional[bool], str]:

@@ -451,6 +451,40 @@ class RecorderShutdown(unittest.TestCase):
                                tempfile.mkdtemp(), timeout_s=0.4)
         self.assertIn("did not stop growing", str(ctx.exception))
 
+    class SlowExitTransport:
+        """Exits only on SIGKILL, then its file is already stable."""
+
+        def __init__(self):
+            self.running = True
+            self.commands = []
+
+        def shell(self, command, check=True, timeout=None):
+            self.commands.append(command)
+            if command == "pidof perfetto":
+                return "4242\n" if self.running else ""
+            if command.startswith("kill -9"):
+                self.running = False
+                return ""
+            if command.startswith("stat -c %s"):
+                return "100\n"
+            return ""
+
+        def pull(self, remote, local):
+            with open(local, "wb") as fh:
+                fh.write(b"x" * 100)
+
+    def test_the_settling_wait_has_its_own_budget(self):
+        """A slow exit must not consume the time reserved for the file to settle."""
+        transport = self.SlowExitTransport()
+        with self.assertRaises(RuntimeError) as ctx:
+            capture.stop_trace(transport, {"pid": 4242, "remote": "/tmp/t"},
+                               tempfile.mkdtemp(), timeout_s=0.4,
+                               settle_timeout_s=3.0)
+        message = str(ctx.exception)
+        self.assertIn("did not exit", message)
+        self.assertNotIn("did not stop growing", message)
+        self.assertTrue(any(c.startswith("kill -9") for c in transport.commands))
+
 
 def fail_when(device: FakeDevice, prefix: str, predicate, error: str = "adb: device offline") -> None:
     """Make a device command raise, once `predicate(device)` is true."""
@@ -483,8 +517,11 @@ class EnvelopeWindow(unittest.TestCase):
             run = json.load(fh)
         window = run["measurement_window"]
         self.assertEqual(window["source"], "instrument_envelope")
-        self.assertIsNotNone(window["uncertainty_ms"])
-        self.assertGreater(window["uncertainty_ms"], 0)
+        self.assertIsNotNone(window["uncertainty_budget_ms"])
+        self.assertGreater(window["uncertainty_budget_ms"], 0)
+        self.assertEqual(window["uncertainty_kind"], "empirical_budget")
+        self.assertIn("not a demonstrated upper bound", window["uncertainty_definition"])
+        self.assertTrue(window["uncertainty_assumptions"])
         self.assertIn("not the application's execution time", window["not_claimed"])
         self.assertIn("adb launch latency", " ".join(window["includes"]))
 
@@ -596,6 +633,67 @@ class GuaranteedCleanup(unittest.TestCase):
         fail_when(device, "dumpsys meminfo", workload_finished)
         with self.assertRaises(RuntimeError):
             self.run_capture(device)   # would have returned 0: the run itself was fine
+
+    def test_a_host_clock_that_fails_during_teardown_still_stops_the_recorder(self):
+        """The clock was read outside the step machinery, so its failure skipped
+        the recorder shutdown."""
+        device = FakeDevice(self.clock, workload_s=3.0)
+
+        def flaky_clock():
+            if device.workload is not None and device.workload.poll() is not None:
+                raise RuntimeError("host clock unavailable")
+            return self.clock.now()
+
+        with self.assertRaises(RuntimeError) as ctx:
+            capture.capture(make_args(self.tmp), transport=device, clock=flaky_clock,
+                            sleep=self.clock.sleep)
+        self.assertIn("host clock at the end of the run", str(ctx.exception))
+        self.assertEqual(device.shell_calls("kill -INT"), ["kill -INT 4242"])
+        run = self.record("run.json")
+        self.assertGreater(run["trace_bytes"], 0)
+        self.assertIsNone(run["work_s"])
+        self.assertIsNone(run["measurement_window"]["end_boot_ns"])
+
+    def test_a_clock_fit_failure_does_not_skip_the_recorder_shutdown(self):
+        """`fit_clock` was called unguarded inside the teardown."""
+        device = FakeDevice(self.clock, workload_s=3.0)
+        real = capture.fit_clock
+
+        def exploding_fit(points):
+            raise RuntimeError("fit exploded")
+
+        capture.fit_clock = exploding_fit
+        try:
+            with self.assertRaises(RuntimeError) as ctx:
+                self.run_capture(device)
+        finally:
+            capture.fit_clock = real
+        self.assertIn("clock mapping", str(ctx.exception))
+        self.assertEqual(device.shell_calls("kill -INT"), ["kill -INT 4242"])
+        run = self.record("run.json")
+        self.assertFalse(run["clock_sync"]["reliable"])
+        self.assertIn("clock fit failed", run["clock_sync"]["reason"])
+        self.assertGreater(run["trace_bytes"], 0)
+
+    def test_a_failing_window_derivation_does_not_cost_the_run_its_record(self):
+        device = FakeDevice(self.clock, workload_s=3.0)
+        real = capture.measurement_window
+
+        def exploding_window(*args, **kwargs):
+            raise RuntimeError("window exploded")
+
+        capture.measurement_window = exploding_window
+        try:
+            with self.assertRaises(RuntimeError) as ctx:
+                self.run_capture(device)
+        finally:
+            capture.measurement_window = real
+        self.assertIn("deriving the measurement window", str(ctx.exception))
+        self.assertEqual(device.shell_calls("kill -INT"), ["kill -INT 4242"])
+        run = self.record("run.json")
+        self.assertEqual(run["measurement_window"]["source"], "unavailable")
+        self.assertIsNone(run["work_start_boot_ns"])
+        self.assertGreater(run["trace_bytes"], 0)
 
 
 class Drivers(unittest.TestCase):
