@@ -1,0 +1,79 @@
+# 35 — Auditoría integrada de documentación y puertas de publicación
+
+**Fecha:** 2026-12-02  
+**Estado:** auditoría documental ampliada. No es una auditoría de código, pentest, benchmark ni aprobación de lanzamiento.
+
+## 1. Resultado de la revisión cruzada
+
+La documentación previa ya definía mundo persistente, monedas, seguridad, mercados, IA estatal, NPC, clima, transporte, móvil y panel administrativo. La ampliación incorpora los requisitos que no tenían una especificación canónica suficiente: portada y catálogo de apps; misiones y ciclos de contenido; elecciones; vivienda compartida; energía doméstica; remesas y bodega; distinción formal/informal de mercados; Dashboard de errores; compra manual de NEM; donaciones y manuales.
+
+## 2. Matriz de documentos canónicos
+
+| Dominio | Fuente principal vigente | Documentos relacionados | Regla de precedencia |
+|---|---|---|---|
+| Producto y portada | 28 | 01, 02, 13, 18 | 28 define experiencia y navegación |
+| Misiones y contenido vivo | 29 | 02, 07, 18, 22 | 29 define catálogo y ventanas |
+| Vivienda e interiores | 30 | 12, 14, 05 | 30 define fachada compartida y unidades |
+| Electricidad y hogar | 30 | 07, 12, 19, 21 | 30 define el modelo jugable |
+| Mercados y cadenas | 31 | 04, 12, 13, 25 | 31 define Revolico vs compra estatal |
+| Remesas y bodega | 31 | 07, 12, 18 | 31 define calendario, cupo y expiración |
+| Servidor, IA y NPC | 32 | 03, 04, 26, 27 | 32 define reparto de carga |
+| Dashboard y soporte | 33 | 06, 11, 18, 19 | 33 define alertas y flujos administrativos |
+| NEM manual/donaciones | 33 | 15, 25, 10 | 33 describe UX; legal y proveedor son gates |
+| Manuales | 34 | 01–33 | 34 define plantilla mínima de ayuda |
+| Decisiones | DECISION_LOG | todos | DECISION_LOG prevalece y conserva historial |
+| Fuentes externas | research/SOURCES | 10, 21, 27, 33 | fuentes primarias verificadas prevalecen |
+
+## 3. Contradicciones históricas que deben quedar claramente marcadas
+
+1. NC-016/documento 15 prohibía toda conversión NEM; NC-026 y documento 25 la sustituyeron por conversión unidireccional NEM→CUP-R. El documento 15 debe leerse como antecedente histórico y nunca como regla vigente.
+2. NC-029 situaba Phaser primero; NC-037 lo sustituyó por Godot provisional primero, Phaser segundo y Defold tercero. No hay decisión final hasta benchmark.
+3. NC-013 ya aprobó 2D; NC-028 aprobó cámara oblicua 3/4; NC-038 confirmó arte ligero. Los párrafos anteriores que dejan cámara/proyección abierta deben marcarse como supersedidos.
+4. NEM no es solo cosmética absoluta en la documentación histórica; el modelo actual permite conversión limitada a CUP-R bajo reglas de categoría y tasa. Esto sigue siendo un área de riesgo pay-to-win y requiere pruebas económicas y aprobación legal/proveedor antes de pagos.
+5. Las reglas de negocio TCP/MiPyME son progresión ficticia del videojuego, no afirmaciones de legislación vigente.
+6. Los impuestos, tarifas eléctricas, alquileres, remesas y mandados son parámetros de juego; no deben copiarse de la ley o tarifas reales sin verificación y revisión.
+
+## 4. Auditoría de economía y causalidad
+
+Para cada fuente CUP se exige cuenta emisora, motivo, presupuesto o contrapartida, límite y asiento. Para cada sumidero se exige cuenta receptora y regla de cálculo. NEM y CUP-R se registran separadamente. Tesorería estatal, Banco Central simulado, banco comercial, negocios y hogares no se mezclan.
+
+Revolico solo publica anuncios; la operación P2P usa reserva/escrow. Mercado Estatal compra cantidades finitas con precio fijo y presupuesto. Las compraventas de inmuebles cobran impuesto solo en cierre exitoso. Bodega y remesas tienen IDs de periodo y claves idempotentes. Los NPC y Estado no compran stock infinito ni crean CUP sin respaldo.
+
+## 5. Auditoría de experiencia y equilibrio
+
+El jugador puede progresar sin pagar NEM ni entrar cada pocas horas. Misiones diarias son opcionales; historias, carrera, vivienda, negocios y legado persisten. Notificaciones de caducidad no deben convertirse en presión injusta; la remesa de 30 minutos es una actividad puntual y limitada, no una fuente dominante de riqueza. Ausencias no deben provocar pérdida de casa, hambre extrema, enfermedad irreversible ni cierre permanente de negocio.
+
+Los sistemas energéticos deben tener incertidumbre explicable, alternativas y respaldo. No convertir las interrupciones en una obligación de pagar. Las elecciones no confieren poder para tocar saldos o sanciones. El contenido de IA se valida antes de publicarse.
+
+## 6. Aspectos que siguen abiertos
+
+- Motor definitivo: benchmark real Godot/Phaser/Defold en Android y navegador.
+- Licencia/repo independiente del juego antes de código de producción.
+- Tasas y límites de CUP-R; aún no hay simulación de riesgo de conversión.
+- Proveedor y ruta jurídicamente admisible para compra NEM/donaciones; no existe confirmación de autorización universal.
+- Requisitos contractuales y API/condiciones de Transfermóvil; la operación manual está descrita, no conectada.
+- Tasas de impuestos de propiedad, electricidad, alquiler, precios de mandados y monto de remesa; deben balancearse con simulador.
+- Mandato electoral, elegibilidad, quórum, umbrales y mapa oficial de barrios; probar con población real del juego.
+- Duraciones exactas de sueño, cooldowns y energía; el máximo de tres descansos completos/día y la siesta corta quedan definidos como reglas de diseño, pero sus cifras operativas se calibrarán.
+- Fuentes geográficas, datos INSMET y permisos de redistribución actualizados.
+- Capacidad del servidor, SLO, concurrencia y presupuesto mensual; requieren carga y soak tests.
+- Moderación de contenido, edad mínima y menores; no lanzar funciones sensibles antes del gate.
+- Manuales completos: los documentos 34 y las fichas de contenido son plantilla y mapa; deben redactarse conforme cada función se implemente.
+
+## 7. Orden recomendado de trabajo
+
+1. Cerrar decisiones legales, licencias, economía base y criterios del MVP.
+2. Benchmark de motor y escena 2D ligera.
+3. Prototipo de un distrito con fachadas compartidas, interiores instanciados, NPC cercano y teléfono.
+4. Backend autoritativo, identidad, scheduler, telemetría y panel mínimo.
+5. Ledger CUP, empleo, necesidades, vivienda inicial y compras NPC.
+6. Revolico, Mercado Estatal, proveedor, inventario y cadena de suministro de un distrito.
+7. Energía doméstica y apagón de circuito con batería/solar.
+8. Bodega, correos/remesa y misiones con pruebas de inflación.
+9. Eventos, encuestas, elecciones y moderación.
+10. Donaciones/NEM solo después de viabilidad legal y técnica.
+11. Expandir localidades, transporte, fábricas y servicios nacionales por lotes.
+
+## 8. Veredicto
+
+La especificación queda mucho más completa y se han definido reglas de diseño coherentes para las nuevas funciones. **No se debe declarar el proyecto listo para producción ni fusionar el PR a main**: faltan pruebas ejecutables, benchmark, licencias del repositorio del juego, revisión jurídica de los pagos y parámetros económicos. Mantener el PR en Draft es la decisión responsable hasta que los gates estén satisfechos.
