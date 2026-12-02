@@ -36,7 +36,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 2. Edad mínima, política de menores y clasificación por edades.
 3. Nombre institucional final del banco.
 4. Si habrá más de un personaje por cuenta.
-5. Proveedor, territorios, método de pago, topes y política de devolución para recargas NEM.
+5. Proveedor, territorios, método de pago, topes y política de devolución para recargas NEM; revisar restricciones específicas de proveedores como Stripe y normativa aplicable. No usar datos de ubicación/entidad falsos para sortearlas.
 6. Confirmar que la tienda NEM se mantendrá solo cosmética/no productiva.
 7. Si casino/lotería se mantienen como apuestas CUP ficticias, se convierten en juegos sin apuesta o se excluyen tras revisión legal.
 8. Presupuesto y fórmula de recompensas CUP para creadores.
