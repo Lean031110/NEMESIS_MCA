@@ -6,7 +6,9 @@
 
 ## 1. Dictamen ejecutivo
 
-**Recomendación provisional: Godot 4 como motor principal candidato. Phaser 4 permanece como competidor obligatorio para el cliente web. Defold queda como tercer candidato de control para medir tamaño y rendimiento móvil.**
+**Recomendación provisional: Godot 4 como motor principal candidato para un juego 2D sencillo y atmosférico. Phaser 4 permanece como competidor obligatorio para el cliente web. Defold queda como tercer candidato de control para medir tamaño y rendimiento móvil.**
+
+**Ajuste de alcance visual confirmado por el propietario:** no se busca potencia gráfica alta ni realismo. El objetivo es pixel art 2D sencillo, legible, ligero y con personalidad; la inmersión debe venir principalmente de la simulación, el sonido, la música, los ciclos horarios, el clima, las animaciones pequeñas, las rutinas de NPC, los interiores y las interacciones. No invertir en shaders pesados, iluminación dinámica costosa, partículas abundantes ni grandes efectos 3D si no aportan juego.
 
 No se recomienda escribir un motor gráfico propio. NÉMESIS CUBA sí tendrá su propio núcleo de simulación, reglas, economía y mundo persistente, independiente del motor visual.
 
@@ -43,9 +45,9 @@ Ponderación propuesta para el caso concreto (no pretende ser una clasificación
 
 | Criterio | Peso | Qué significa para el proyecto |
 |---|---:|---|
-| Android de gama baja y rendimiento 2D | 20% | FPS estables, memoria, carga, calor, controles táctiles |
+| Android de gama baja y rendimiento 2D | 25% | FPS estables, memoria, carga, calor, controles táctiles; evitar efectos caros |
 | Navegador/PWA | 20% | carga, compatibilidad móvil, integración web y distribución |
-| Herramientas 2D y productividad | 15% | editor, tilemaps, escenas, animación, UI, depuración |
+| Herramientas 2D y productividad | 15% | editor, tilemaps, escenas, animación, UI, depuración para arte sencillo |
 | Licencia y autonomía | 15% | uso comercial, sin royalties, posibilidad de fork y modificación |
 | Complejidad de desarrollo/mantenimiento | 10% | cuánto código base debemos construir y mantener |
 | Integración TypeScript/web/backend | 10% | contratos API, WebSocket, herramientas web y ecosistema |
@@ -387,3 +389,42 @@ Si ninguno supera los criterios, revisar el alcance del cliente, no iniciar un m
 ## Fuentes principales
 
 Se priorizaron páginas oficiales de licencia, documentación y repositorios de los motores. Las páginas comparativas de terceros solo sirvieron para descubrir candidatos, no para decidir condiciones legales.
+
+
+## 11. Perfil gráfico y de inmersión aprobado por el propietario
+
+El propietario confirma que no desea gráficos de alta potencia. El objetivo es **sencillez visual con inmersión**, no fidelidad gráfica ni efectos espectaculares.
+
+### Objetivos visuales
+- 2D pixel art de baja resolución lógica, cámara top-down oblicua 3/4.
+- Escenarios limpios, reconocibles y con identidad cubana; pocos colores bien elegidos.
+- Personajes pequeños, expresivos y animaciones cortas reutilizables.
+- Tilemaps, atlas, chunks y oclusión simple; escalado nítido.
+- Interiores funcionales, no renderizados complejos.
+- Efectos modestos: lluvia sencilla, charcos opcionales, sombras falsas/sprites, luces estáticas o muy limitadas.
+- No usar 3D, ray tracing, postprocesado pesado, blur global ni simulación física compleja como requisitos.
+
+### La inmersión vendrá del mundo
+- Ambiente sonoro por zona y hora: calles, parque, cafetería, lluvia, interiores y transporte.
+- Música contextual opcional y controles de volumen.
+- Ciclo día/noche legible y cambios de ambiente.
+- Rutinas NPC: abrir negocios, ir al trabajo, conversar, comprar, viajar y regresar a casa.
+- Mundo reactivo: inventarios agotados, eventos, clima, transporte y precios que cambian.
+- Interacciones útiles y feedback rápido: puertas, objetos, conversaciones, trabajos y actividades.
+- UI coherente del teléfono virtual, animaciones de estado y notificaciones.
+- Detalles pequeños que refuercen presencia: ventiladores, luces de ventanas, banderas, árboles, carteles y sonidos locales.
+
+### Consecuencia para la elección del motor
+Este objetivo reduce la importancia de la potencia del renderer y aumenta la importancia de herramientas 2D, facilidad de producir contenido, compatibilidad web/móvil y bajo coste de mantenimiento. Refuerza a Godot como candidato equilibrado, pero no elimina la ventaja de Phaser en navegador. Defold conserva interés si el benchmark muestra menor consumo. No asignar una ventaja a un motor por soportar gráficos 3D avanzados.
+
+### Benchmark visual reducido
+La escena de comparación no debe ser una demo espectacular. Debe incluir:
+1. Un distrito pequeño con plaza, una calle, una tienda, una vivienda y un interior.
+2. Personaje con cuatro direcciones y 3–5 animaciones básicas.
+3. 20–30 NPC visibles como prueba inicial, con rutina sencilla; prueba de estrés posterior a 50.
+4. Ciclo día/noche, lluvia ligera y audio ambiental.
+5. UI del teléfono y una interacción de negocio.
+6. Prueba de 30 minutos en Android modesto y navegador móvil.
+7. Medir FPS/frame time, memoria, tamaño, carga, temperatura, batería y coste de desarrollo.
+
+La meta es que se sienta vivo y responda con fluidez, no impresionar con efectos. Los criterios cuantitativos de rendimiento del documento siguen vigentes, pero no deben forzar efectos visuales innecesarios.
