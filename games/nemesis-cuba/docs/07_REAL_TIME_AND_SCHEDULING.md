@@ -19,7 +19,7 @@ Regla propuesta:
 - El descanso completo puede ser una acción prolongada/estado offline cuya recuperación se calcula por tiempo real transcurrido, o una mecánica comprimida personal que no adelanta el mundo.
 - Cualquier aceleración global debe ser un modo de prueba separado y nunca mezclarse con producción.
 
-El propietario debe aprobar qué sensación de descanso quiere; la arquitectura debe preservar 1:1 por defecto.
+**Decisión aprobada por el propietario:** la siesta dura 30 segundos reales y recupera energía parcialmente. No adelanta ni pausa el reloj mundial. La recuperación exacta, el enfriamiento y los límites de uso quedan pendientes de balanceo con pruebas; no deben inventarse como valores definitivos durante la implementación.
 
 ## 3. Trabajo y economía por tiempo
 
