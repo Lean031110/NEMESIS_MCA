@@ -58,6 +58,14 @@ Modelo gradual y comprensible:
 
 No conviertas necesidades en castigos que obliguen a estar conectado continuamente. Debe existir un margen de tolerancia, notificaciones configurables y recuperación razonable offline.
 
+### Siesta aprobada por el propietario
+
+- Una siesta dura **30 segundos reales**.
+- Al completarse recupera una cantidad **parcial** de energía/fatiga; no equivale a una noche completa ni repone automáticamente todas las necesidades.
+- La acción es individual: no modifica, pausa ni acelera el reloj mundial, los turnos de otros jugadores, los viajes ni los cierres económicos.
+- La cantidad recuperada, el enfriamiento, el número de usos y las condiciones de interrupción se definirán mediante pruebas de balanceo y controles antiabuso antes de implementarse.
+- Si el jugador se desconecta durante la siesta, el servidor resolverá el estado de forma consistente e idempotente; el cliente no podrá conceder energía por su cuenta.
+
 ## 4. Vivienda y parcelas
 
 - Cada parcela tiene un identificador, región, geometría, zonificación y disponibilidad.
