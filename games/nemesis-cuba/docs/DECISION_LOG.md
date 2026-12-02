@@ -19,7 +19,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-013 | 2026-12-02 | La presentación del mundo será 2D; la proyección/cámara concreta se decidirá mediante prototipo y benchmark | Aprobada | No desarrollar renderizado 3D |
 | NC-014 | 2026-12-02 | La siesta dura 30 segundos reales, recupera energía parcialmente y no adelanta el reloj mundial | Aprobada | Definir magnitud, enfriamiento y límites mediante balanceo |
 | NC-015 | 2026-12-02 | Username y correo son obligatorios; nombre completo y teléfono son privados y solo se recopilan si existe necesidad justificada | Aprobada | Minimización, finalidad y acceso restringido |
-| NC-016 | 2026-12-02 | CUP es la moneda principal ficticia del mundo; NEM es premium y se prevé recargarla mediante compra real, con ledger separado y usos no productivos | Requisito de diseño aprobado; pagos bloqueados | NEM no se convierte en CUP, no se transfiere ni se apuesta. Falta validar proveedor, territorios, edad, términos y distribución |
+| NC-016 | 2026-12-02 | CUP es la moneda principal ficticia; NEM premium con usos inicialmente no productivos | **Supersedida por NC-026** | Se conserva el historial; el nuevo modelo de tres saldos se define en NC-026 y documento 25 |
 | NC-017 | 2026-12-02 | El personaje tendrá salud, energía, alimentación, ánimo, reputación y estatus social diferenciados | Requisito de diseño aprobado | Definir escalas y balance sin castigar desconexión ni convertir estatus en compra |
 | NC-018 | 2026-12-02 | Movimiento por mapa táctil, visitas y transporte interurbano con guagua, carro propio y particular | Requisito de diseño aprobado | Validar presencia en servidor, tiempos por distancia, combustible, mantenimiento y coste |
 | NC-019 | 2026-12-02 | Comercio entre provincias con precios regionales influenciados por origen, demanda y logística | Requisito de diseño aprobado | Evitar arbitraje fácil con costes, stock, carga, tiempo y trazabilidad |
@@ -50,3 +50,32 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 16. Parámetros de siesta: recuperación exacta, enfriamiento y límites.
 
 Las decisiones NC-016 a NC-025 autorizan especificar y planificar; no autorizan implementación, cobros, despliegue o lanzamiento de funciones bloqueadas.
+
+| NC-026 | 2026-12-02 | Rediseñar economía en CUP libre, NEM premium y CUP-R restringido; permitir conversión unidireccional NEM→CUP-R en CADECA virtual | Requisito de diseño aprobado; pagos apagados | CUP-R no se transfiere ni retira y solo compra categorías permitidas; no hay CUP→NEM ni CUP-R→CUP |
+| NC-027 | 2026-12-02 | Tasa NEM→CUP-R variable, con modo automático o manual auditado | Diseño aprobado; fórmula pendiente de simulación | Índice de cesta y poder adquisitivo, promedio móvil, límites, spread, doble aprobación manual y sin retroactividad |
+| NC-028 | 2026-12-02 | Estilo Costumbrismo Pixel Caribeño y cámara top-down oblicua 3/4 para prototipo | Dirección aprobada para benchmark | Tile lógico 16×16, personajes 16×32 aproximados, pixel-perfect; arte original sin copiar juegos de referencia |
+| NC-029 | 2026-12-02 | Phaser 4 + TypeScript como candidato principal web; Godot 4 como comparador | Provisional | Benchmark obligatorio en Android real antes de fijar motor |
+| NC-030 | 2026-12-02 | NPC nacionales simulados por niveles y motor de IA estatal determinista/event-driven | Principio aprobado | NPC cercanos detallados, ciudad por eventos y población nacional agregada; políticas versionadas y auditables |
+| NC-031 | 2026-12-02 | Clima por provincia con fuente oficial, simulación o override manual | Requisito de diseño aprobado | INSMET como fuente primaria a validar; TTL, fallback y no presentar datos obsoletos como actuales |
+| NC-032 | 2026-12-02 | Progresión empresarial ficticia: TCP comienza con hasta 3 negocios; ampliar exige hitos y cambio de categoría MiPyME | Requisito de diseño aprobado | Regla lúdica, no afirmación legal; títulos/responsable cualificado para actividades técnicas |
+| NC-033 | 2026-12-02 | Clasificados tipo Revolico, mercado P2P con escrow, compra estatal finita y alquiler de activos | Requisito de diseño aprobado | Listing único, stock reservado, contratos y ledger; evitar estafa y doble venta |
+| NC-034 | 2026-12-02 | Edad inicial 18–25, relaciones consentidas, familia NPC y sucesión de personaje | Diseño aprobado; parámetros pendientes | Un año por dos días es hipótesis de prototipo; la cuenta persiste tras muerte del personaje |
+| NC-035 | 2026-12-02 | Ruleta gratuita, recompensas diarias, referidos por hitos, encuestas/eventos y reportes de emergencia | Requisito de diseño aprobado | Premios CUP presupuestados, sin compra de giros premium, controles anti-farming y revisión de reportes |
+| NC-036 | 2026-12-02 | Robos ficticios entre jugadores limitados a CUP libre en posesión, con máximo 30% por incidente y cooldown | Diseño conceptual aprobado; balance pendiente | No afecta banco/NEM/CUP-R; protección de novatos, zonas seguras, evidencia, denuncia, apelación y anti-acoso |
+
+## Decisiones aún pendientes del propietario o de evidencia
+
+1. Confirmar la fórmula de tasa, límites y categorías CUP-R permitidas tras simulación económica.
+2. Decidir si casas/coches premium pueden tener diferencias funcionales pequeñas; recomendación: no dar ventajas económicas o competitivas.
+3. Proveedor, territorios, método de pago, edad, topes y política de devolución para NEM; revisar restricciones y no usar datos falsos.
+4. Edad mínima y política de menores; romance solo entre personajes adultos.
+5. Motor definitivo tras benchmark Phaser 4 vs Godot 4 en móviles objetivo.
+6. Ritmo de envejecimiento y sucesión; dos días por año es hipótesis de prueba.
+7. Catálogo CUP-R, presupuesto de recompensas, límites de ruleta y referidos.
+8. Fórmula de robo, cooldown, probabilidad de detección, zonas seguras y sanciones.
+9. Disponibilidad, licencia y método de ingestión de datos INSMET.
+10. Provincias/ciudades y densidad de interiores del primer vertical slice.
+11. Presupuesto mensual y concurrencia objetivo.
+12. Licencia del nuevo repositorio y política de contribuciones.
+
+NC-016 a NC-025 siguen como historial/requisitos previos. NC-026 a NC-036 autorizan especificación y prototipos de validación, no pagos, despliegue ni activación de funciones bloqueadas.
