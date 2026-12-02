@@ -49,6 +49,14 @@ Estas decisiones son vinculantes para el diseño y no deben volver a presentarse
 
 Los detalles y sus identificadores NC-013 a NC-015 están en `docs/DECISION_LOG.md`. Si un requisito técnico parece contradecirlos, documenta la incompatibilidad y solicita aprobación; no cambies silenciosamente estas decisiones.
 
+### Ampliación del propietario (NC-016 a NC-025)
+
+Las ampliaciones aprobadas para diseño están registradas en `docs/DECISION_LOG.md` y desarrolladas en los documentos 13–22. Son vinculantes como requisitos de diseño: CUP ficticio como moneda principal; NEM premium de pago separada y no productiva; vida, ánimo, salud, reputación y estatus; movimiento físico y viajes con ubicación validada; logística y precios regionales; red social textual y recompensas CUP presupuestadas; La Calle y ocio; PWA con caché temporal; teléfono personalizable con widgets; notificaciones ordinarias de 24 horas; panel administrativo; anuncios y novedades; avatar, vivienda, decoración y familia.
+
+**Importante:** aprobación para diseñar no es autorización para cobrar, desplegar ni implementar. NEM permanece apagada hasta que exista una ruta de pago jurídicamente admisible, permitida por el proveedor y por cada canal de distribución. Casino/lotería con apuestas permanecen apagados hasta la revisión legal, de edad y de plataforma. No se elude ninguna restricción de proveedor mediante datos falsos. Si hay conflicto entre una idea y una regla de seguridad/economía, se registra y se propone alternativa; nunca se degrada silenciosamente la protección.
+
+El documento `docs/22_LIVING_BACKLOG_RISK_REGISTER.md` es el backlog de riesgos y mejoras futuras. Debe revisarse al cierre de cada fase y antes de ampliar alcance.
+
 ## 5. Reglas de investigación
 
 - Investiga fuentes actuales, con prioridad a Gaceta Oficial, ministerios, Banco Central de Cuba, ONEI, gobiernos provinciales, documentación oficial y proyectos originales.
