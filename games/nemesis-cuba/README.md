@@ -39,9 +39,10 @@ El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del
 21. docs/19_ADMIN_SECURITY_ANTICHEAT_ANALYTICS.md
 22. docs/20_LA_CALLE_CASINO_LOTTERY_DOMINO.md
 23. docs/21_ASSETS_CONTENT_AND_FUTURE_EXPANSION.md
-24. docs/DECISION_LOG.md
-25. docs/research/SOURCES.md
-26. docs/research/EXPANSION_RESEARCH_2026-12-02.md
+24. docs/22_LIVING_BACKLOG_RISK_REGISTER.md
+25. docs/DECISION_LOG.md
+26. docs/research/SOURCES.md
+27. docs/research/EXPANSION_RESEARCH_2026-12-02.md
 
 ## Monedas: distinción obligatoria
 
