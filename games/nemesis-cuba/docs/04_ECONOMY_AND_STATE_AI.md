@@ -56,14 +56,7 @@ Cada fuente/sumidero debe tener propietario, regla, límite, frecuencia y cuenta
 
 ## 4. Estado algorítmico sin LLM
 
-Nombre de sistema propuesto: **Núcleo de Gestión Estatal (NGE)**. No es un chatbot ni una mente consciente. Es un controlador económico compuesto por:
-1. Sensores: precios, inventarios, oferta, demanda, salarios, desempleo, producción, recaudación, gasto, deuda, liquidez y desigualdad.
-2. Estimador: calcula indicadores y detecta anomalías, con intervalos de confianza cuando el dato sea incierto.
-3. Simulador de escenarios: prueba cambios en un entorno sombra antes de proponerlos.
-4. Motor de reglas: verifica límites legales/de juego, umbrales, prioridades y cooldowns.
-5. Optimizador/controlador: busca estabilidad, cobertura de servicios y sostenibilidad presupuestaria bajo restricciones.
-6. Ejecutor: aplica políticas aprobadas y versionadas.
-7. Auditor: registra inputs, decisión, versión, resultado esperado y resultado observado.
+Nombre de sistema propuesto: **Núcleo de Gestión Estatal (NGE)**. No es un chatbot ni una mente consciente. Es un controlador económico compuesto por sensores, estimador, simulador de escenarios, motor de reglas, optimizador/controlador, ejecutor y auditor.
 
 Técnicas a comparar: reglas deterministas, control de realimentación, optimización lineal/entera o heurística bajo restricciones y simulación multiagente. Elegir lo más simple que funcione. No introducir redes neuronales porque “suena a IA”.
 
@@ -99,7 +92,7 @@ No existe una única función objetivo perfecta. Documenta trade-offs y bandas; 
 
 No se debe prometer que el saldo bancario de la Tesorería siempre superará el dinero de cualquier jugador. Esa comparación confunde caja líquida con patrimonio total: el Estado también posee infraestructura, suelo, reservas, empresas y obligaciones. Un jugador puede tener más efectivo que la caja disponible de una institución sin que el Estado sea “más pobre” en términos patrimoniales.
 
-Solución de diseño:
+Solución:
 - Publicar patrimonio neto del sector público, caja, deuda, ingresos y gastos por separado.
 - Controlar monopolios, concentración, riesgo sistémico y evasión con reglas generales y procesos de apelación.
 - Evitar límites arbitrarios de riqueza y confiscaciones automáticas.
@@ -108,30 +101,36 @@ Solución de diseño:
 
 ## 8. Multas e impuestos
 
-Cada impuesto debe declarar hecho imponible, base, fórmula, tasa, periodo, exenciones, cuenta receptora, fecha de vigencia, notificación y apelación. Cada multa debe declarar infracción, prueba, agente que la registra, fórmula/intervalo, fecha, vencimiento y proceso de impugnación.
+Cada impuesto declara hecho imponible, base, fórmula, tasa, periodo, exenciones, cuenta receptora, vigencia, notificación y apelación. Cada multa declara infracción, prueba, agente que la registra, fórmula/intervalo, fecha, vencimiento y proceso de impugnación.
 
 La legislación cubana real es inspiración y fuente de investigación, pero el juego necesita reglas internas comprensibles y revisables. Nunca etiquetar una tasa ficticia como tasa legal cubana vigente.
 
 ## 9. Inversiones y mercado
 
-Primera etapa: productos ficticios sencillos y transparentes, no dinero real:
-- Depósitos/ahorro con interés claramente calculado.
-- Bonos públicos simulados con plazo, cupón, riesgo de incumplimiento y reglas de pago.
-- Acciones de empresas del juego cuando exista valoración contable suficiente.
-- Divisas internas y mercado de bienes.
+Primera etapa: productos ficticios sencillos y transparentes, no dinero real: depósitos/ahorro con interés claramente calculado; bonos públicos simulados; acciones de empresas del juego cuando exista valoración contable suficiente; divisas internas y mercado de bienes.
 
-El motor de negociación debe especificar tipos de órdenes, prioridad precio-tiempo, spread, liquidez, límites, comisiones, suspensiones, mercado cerrado, circuit breakers, errores y reversos. Precio no equivale a valor garantizado; mostrar escenarios y riesgos. No copiar datos de bolsa real ni usar marcas reales sin licencia.
+El motor de negociación especifica tipos de órdenes, prioridad precio-tiempo, spread, liquidez, límites, comisiones, suspensiones, mercado cerrado, circuit breakers, errores y reversos. Precio no equivale a valor garantizado; mostrar escenarios y riesgos. No copiar datos de bolsa real ni usar marcas reales sin licencia.
 
 ## 10. Pruebas económicas previas
 
-Simular meses/años virtuales con:
-- Población baja, media y alta.
-- Entrada y salida masiva de jugadores.
-- Aumento de precios de insumos, escasez y choques de transporte.
-- Concentración de riqueza, monopolios y evasión.
-- Quiebra de empleadores y bancos.
-- Pérdida de liquidez de Tesorería.
-- Diferentes tasas, impuestos y subsidios.
-- Bots, arbitraje, duplicación de órdenes y abuso de reembolsos.
+Simular meses/años virtuales con población baja/media/alta; entrada y salida masiva; aumento de insumos, escasez y choques de transporte; concentración de riqueza, monopolios y evasión; quiebra de empleadores y bancos; pérdida de liquidez de Tesorería; tasas/impuestos/subsidios distintos; bots, arbitraje, duplicación y abuso de reembolsos.
 
-No lanzar economía si los tests no muestran estabilidad bajo perturbaciones razonables y conciliación contable exacta.
+No lanzar economía si los tests no muestran estabilidad bajo perturbaciones razonables y conciliación exacta.
+
+## 11. Separación obligatoria CUP/NEM (ampliación NC-016)
+
+La moneda principal del mundo es **CUP ficticio**. No es moneda cubana real ni puede salir del juego. Es la unidad que usa el ledger económico para empleos, negocios, bienes, vivienda, transporte, impuestos y mercado.
+
+**NEM** es una segunda moneda premium, semejante a diamantes, recargable mediante compra real solo cuando se aprueben proveedor, territorios, ley, términos y distribución. La recarga no constituye inversión ni depósito y no promete rendimiento.
+
+NEM usa un ledger separado del CUP. Se acredita exclusivamente después de verificar el recibo del proveedor desde servidor. Sus usos se limitan a estética y contenido no productivo: skins, stickers, marcos, ropa, accesorios, temas, plantillas y decoración sin rendimiento. No se convierte en CUP, no se transfiere, no se vende, no se retira, no genera ingresos ni compra ventajas económicas. No se permite recargar CUP. NEM nunca se utiliza en apuestas, boletos, fichas ni premios.
+
+La tienda queda desactivada hasta validar proveedor, territorios admitidos, edad mínima, política de reembolso/contracargo, límites de gasto y normas de la plataforma. Los objetos NEM no pueden revenderse por CUP ni reducir costes productivos indirectamente.
+
+El detalle normativo y funcional está en 15_CURRENCY_CUP_NEM_GAMBLING.md. Los juegos de azar requieren revisión separada y permanecen apagados por defecto.
+
+## 12. Recompensas sociales y empleo publicado por jugadores
+
+Cualquier recompensa a creadores se paga en CUP desde un presupuesto de comunidad/marketing aprobado, con límites por periodo y detección de interacción inválida. No se paga por seguidor bruto ni por likes autogenerados. La promoción de negocios usa presupuestos CUP del negocio; nunca NEM. Las ofertas de empleo de jugadores requieren negocio activo, plaza, requisitos y nómina respaldada.
+
+Ver 17_SOCIAL_NETWORK_TEXTUAL_CREATOR_ECONOMY.md y 19_ADMIN_SECURITY_ANTICHEAT_ANALYTICS.md.
