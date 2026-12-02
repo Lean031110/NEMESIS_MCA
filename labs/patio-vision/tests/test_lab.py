@@ -1,4 +1,4 @@
-import hashlib, json, tempfile, unittest
+import hashlib, json, tempfile, unittest, subprocess
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).parents[1]))
@@ -133,5 +133,38 @@ class PatioLabTests(unittest.TestCase):
             self.assertAlmostEqual(next(iter(near['contribution_weights'].values())),128/255,places=8)
             covered_info=r.render(covered,Path(d,'b.ppm'),instrument=True)['instrumentation']['objects'][0]
             self.assertEqual(covered_info['written_pixels'].__len__(),16); self.assertEqual(covered_info['final_contribution_pixels'],[])
+
+    def test_f032_exact_opaque_partial_transparent_tie_and_raster_equality(self):
+        cam=Camera(radius=20,fov=360)
+        cases=[
+            SceneState(1,'opaque',0,3,3,'E',[ObjectState('far','box',4,3,'red',1,1,False,True),ObjectState('near','box',4,3,'blue',1,1,False,True)]),
+            SceneState(1,'partial',0,3,3,'E',[ObjectState('left','box',4,4,'red',2,1,False,True),ObjectState('right','box',5,4,'blue',1,1,False,True)]),
+            SceneState(1,'transparent',0,3,3,'E',[ObjectState('far','box',4,3,'red',1,1,False,False,128),ObjectState('near','box',4,3,'blue',1,1,False,False,128)]),
+            SceneState(1,'agent',0,4,3,'E',[ObjectState('covered','box',4,3,'red',1,1,False,True)]),
+            SceneState(1,'tie',0,3,3,'E',[ObjectState('a','box',4,3,'red',1,1,False,True),ObjectState('b','box',4,3,'blue',1,1,False,True)])]
+        with tempfile.TemporaryDirectory() as d:
+            r=Renderer(cam)
+            for i,scene in enumerate(cases):
+                plain=Path(d,f'{i}-plain.ppm'); inst=Path(d,f'{i}-inst.ppm'); a=r.render(scene,plain); b=r.render(scene,inst,True)
+                self.assertEqual(plain.read_bytes(),inst.read_bytes())
+                records={x['object_id']:x for x in b['instrumentation']['objects']}
+                if scene.episode_id=='opaque': self.assertEqual(records['far']['final_contribution_pixels'],[])
+                if scene.episode_id=='partial':
+                    self.assertGreater(len(records['left']['final_contribution_pixels']),0); self.assertGreater(len(records['right']['final_contribution_pixels']),0)
+                if scene.episode_id=='transparent':
+                    self.assertAlmostEqual(next(iter(records['far']['contribution_weights'].values())),(128/255)*(1-128/255),places=8)
+                if scene.episode_id=='agent': self.assertEqual(records['covered']['final_contribution_pixels'],[])
+                if scene.episode_id=='tie':
+                    c=r.render(scene,Path(d,'tie-repeat.ppm'),True); self.assertEqual(b['instrumentation']['draw_order'],c['instrumentation']['draw_order'])
+
+    def test_f032_percentile_and_pilot_artifact_reconstruction(self):
+        from patio_lab.runner import percentile
+        self.assertEqual(percentile([1.0,2.0,3.0,4.0,5.0],.95),4.8)
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run([sys.executable,str(Path(__file__).parents[1]/'closure_campaign.py'),'--pilot','--episodes','1','--frames','2','--warmup','1','--out',d],check=True,capture_output=True,text=True)
+            rows=[json.loads(x) for x in Path(d,'frame-metrics.jsonl').read_text().splitlines()]
+            stage=json.loads(Path(d,'stage-metrics.json').read_text())['stages']['baseline_pipeline_seconds']
+            self.assertEqual(stage['samples'],2); self.assertAlmostEqual(stage['p95'],percentile([r['baseline_pipeline_seconds'] for r in rows],.95))
+            self.assertEqual(json.loads(Path(d,'baseline-paired-comparison.json').read_text())['frames'],2)
 
 if __name__=='__main__': unittest.main()

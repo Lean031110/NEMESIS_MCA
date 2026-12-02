@@ -48,7 +48,7 @@ class RGBLocalSensor:
             {"width":self.camera.width,"height":self.camera.height,"orientation":scene.orientation,"radius":self.camera.radius,"fov":self.camera.fov},
             ref,hashlib.sha256(data).hexdigest(),events or [],{"sensor":"rgb-local","renderer":"pixel-v1","encoding":"ppm-p6-rgb"})
         validate_observation(obs.to_dict()); return obs
-    def read_pixels(self, observation):
+    def read_pixels(self, observation, validate_hash=True):
         payload=observation.to_dict() if hasattr(observation,"to_dict") else observation
         validate_observation(payload)
         ref=payload["image_ref"]
@@ -58,7 +58,7 @@ class RGBLocalSensor:
         path=(self.out_dir/candidate).resolve()
         if path.parent != self.out_dir: raise ValueError("image outside sensor directory")
         data=path.read_bytes()
-        if hashlib.sha256(data).hexdigest() != payload["image_sha256"]: raise ValueError("image hash mismatch")
+        if validate_hash and hashlib.sha256(data).hexdigest() != payload["image_sha256"]: raise ValueError("image hash mismatch")
         return data
 
 def validate_observation(payload):
