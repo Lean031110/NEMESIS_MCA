@@ -1,5 +1,8 @@
 # 15 — CUP, NEM, monetización y juegos de azar
 
+> **Aviso de precedencia (2026-12-02): documento histórico parcialmente supersedido.** Las secciones antiguas que afirman que NEM no se convierte en ningún otro saldo ya no describen la regla vigente. NC-026 y el documento 25 establecen CUP libre, NEM y conversión unidireccional NEM→CUP-R mediante CADECA. El documento 31 desarrolla mercados; el 33, la solicitud manual de compra. Este documento se conserva para el historial de diseño, límites premium y revisión de apuestas. Ante cualquier conflicto prevalecen NC-026/NC-027, documentos 25, 31 y 33, y DECISION_LOG.
+
+
 **Estado:** especificación conceptual para seguir diseñando. No autoriza procesar pagos ni lanzar apuestas.  
 **Regla principal:** CUP y NEM son saldos distintos con funciones distintas.
 

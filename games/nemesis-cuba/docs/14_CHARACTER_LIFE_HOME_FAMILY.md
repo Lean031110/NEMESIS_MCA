@@ -103,3 +103,14 @@ La implementación de menores, crianza o simulación de hijos queda bloqueada ha
 Desde el mapa el jugador puede tocar una vivienda o avatar para consultar acciones permitidas: llamar, visitar, enviar invitación o ver una ficha pública. La entrada depende del propietario/ocupante y de reglas de zonas comunes. No se permite entrar en casas privadas sin permiso mediante una manipulación de coordenadas.
 
 Cada usuario puede configurar visibilidad de ubicación, visitas, perfil, relaciones y actividad. Los datos de vida privada no se convierten automáticamente en rankings públicos.
+
+
+## 9. Vivienda compartida y descanso ampliado
+
+La ciudad utiliza fachadas y edificios exteriores únicos compartidos por todos. Cada bloque contiene unidades finitas de vivienda; un jugador compra o alquila una unidad y al entrar se carga su interior privado instanciado. No se crea una casa visible nueva por usuario. La decoración se guarda como datos de colocación y los invitados necesitan permiso. El detalle canónico está en el documento 30.
+
+El jugador nuevo puede acceder a una habitación o apartamento estatal básico con alquiler módico en CUP ficticio y disponibilidad reservada para altas nuevas. La progresión a vivienda mayor depende de ingresos y disponibilidad, no de NEM.
+
+La cama permite recuperar energía al 100% hasta tres veces por día de juego. La duración concreta de la interacción y los enfriamientos se calibrarán. La siesta de 30 segundos reales mantiene NC-014; tras tres usos diarios la recuperación disminuye. El sofá otorga pequeñas cantidades por tiempo real sentado y es ilimitado sin ser explotable por clics. Café y energizantes son consumibles CUP con recuperación limitada y cooldown. Ningún descanso adelanta el reloj mundial.
+
+La compraventa de toda vivienda paga impuesto de transmisión al completar el cierre, con tasa configurable, recibo, escrow y asiento a Tesorería. No se cobra impuesto por una operación cancelada.

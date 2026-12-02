@@ -100,3 +100,8 @@ Cada app tendrá un centro “Qué es / Para qué sirve / Cómo funciona / Requi
 - El usuario puede restaurar una plantilla de teléfono tras reorganizarlo.
 - Los anuncios globales respetan frecuencia, público, caducidad y opción de cierre.
 - Las novedades muestran diferencias reales entre versiones y permanecen consultables.
+
+
+## 9. Catálogo ampliado
+
+La lista canónica de apps y su propósito está en el documento 28. Deben añadirse, cuando cada módulo exista: Revolico, Mercado Estatal, Bodega, Oficina de Correos, Energía del Hogar, Encuestas, Elecciones, Eventos, Academia/Ayuda, Soporte, Donaciones y Tienda NEM con solicitud manual pendiente de aprobación. El Dashboard administrativo es una aplicación separada para roles privilegiados y no aparece en el teléfono ordinario.

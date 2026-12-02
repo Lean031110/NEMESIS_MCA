@@ -60,3 +60,16 @@ Este es un mapa conceptual, no un esquema SQL aprobado. Normalización, índices
 - Libro contable inmutable, con reversos.
 - Datos geográficos con sistema de referencia y atribución de origen.
 - PII separada de datos públicos del personaje.
+
+
+## 9. Entidades añadidas por especificaciones 28–35
+
+- Vivienda: BuildingShell, HousingUnit, Household, Tenancy, PropertyTransfer, PropertyTransferTax, InteriorInstance, FurniturePlacement, GuestPermission.
+- Energía: GridRegion, GeneratorUnit, Substation, FeederCircuit, ServiceIncident, HouseholdMeter, Appliance, EnergySchedule, Battery, SolarArray, EnergyBill.
+- Mercados y suministro: ClassifiedListing, StatePurchaseCall, StatePurchaseOffer, Escrow, Delivery, Dispute, SupplyContract, ProductLot, Warehouse, ProcurementBudget.
+- Bodega/remesas: RationEntitlement, RationPickup, RemittanceCycle, RemittanceEnvelope, RemittanceClaim.
+- Contenido: MissionTemplate, MissionInstance, EventTemplate, EventInstance, Survey, SurveyResponse, Election, Candidate, Ballot, Tally.
+- Administración: ClientErrorEvent, ErrorFingerprint, Incident, ModerationCase, PlayerRestriction, ManualPaymentRequest, DonationRecord, AdSlot, AdCampaign, NewsRevision.
+- Ayuda: HelpArticle, HelpVersion, TutorialProgress.
+
+Cada entidad define propietario, datos mínimos, retención, permisos, transacciones y eventos. Los votos individuales tienen privacidad reforzada; los errores de cliente se guardan saneados y separados del ledger.

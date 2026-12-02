@@ -99,3 +99,10 @@ Cada amenaza tendrá probabilidad, impacto, controles, evidencia, dueño y prueb
 Antes de beta: threat model revisado por alguien distinto al autor; pruebas de API directa, WebSocket y cliente modificado; simulaciones de doble gasto y transferencias concurrentes; pruebas de fraude de recargas y webhooks duplicados; red team de cuentas alternas y farming; pruebas de privacidad/roles y revisión de logs; recuperación desde backup; ejercicio de incidentes.
 
 La documentación debe decir “controles y pruebas ejecutadas”; nunca “imposible de hackear”.
+
+
+## 9. Telemetría de fallos del cliente y solicitudes manuales
+
+El flujo canónico de incidentes técnicos está en el documento 33: el cliente envía código, versión, pantalla, dispositivo aproximado, correlación y stack saneado; el backend elimina secretos, agrupa errores y genera una alerta al Dashboard por prioridad y recurrencia. Nunca registrar credenciales, tokens, datos de pago, contenido privado ni datos personales innecesarios. Un error no equivale a una infracción.
+
+Las solicitudes de recarga NEM y donación también se gestionan desde el Dashboard, pero en colas y libros separados. El operador verifica el movimiento por el canal bancario autorizado y aprueba una sola vez mediante operación idempotente. No existe integración automática de Transfermóvil en esta fase.
