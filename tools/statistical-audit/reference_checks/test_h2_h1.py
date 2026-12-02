@@ -170,13 +170,88 @@ class H2Rule(unittest.TestCase):
         self.assertTrue(got["independent_union_is_not_a_bound"])
         self.assertIn("dependence", got["dependence_between_routes"])
         self.assertIn("supremum", got["not_measured"])
-        self.assertEqual(len(got["measured_at"]), 2)
-        # The two route boundaries are disjoint points of the mean, so no campaign
-        # can sit on both; the record must not claim a single joint boundary.
+        self.assertEqual(len(got["measured_at"]), 3)
+        # The three points are distinct mean configurations; the record must not
+        # claim a single joint boundary.
         s1 = h2.ROUTE_BOUNDARY["s1"]
         s2 = h2.ROUTE_BOUNDARY["s2"]
         self.assertNotEqual(s1, s2)
         self.assertGreater(s1["capacity_gain"], s2["capacity_gain"])
+        self.assertNotIn(h2.CROSS_BOUNDARY, (s1, s2))
+        self.assertTrue(got["bound_is_conditional_on_marginal_validity"])
+        self.assertTrue(got["t_test_assumptions"])
+        self.assertIn("nominal level wrong", got["t_test_is_not_a_universal_guarantee"])
+        self.assertIn("central-limit", got["t_test_is_not_a_universal_guarantee"])
+        self.assertIn("REF-H2-POWER", got["t_test_is_not_a_universal_guarantee"])
+
+    def test_the_crossed_point_sits_in_the_null_of_both_routes(self):
+        """+10 is S1's capacity margin and -25 % is S2's CPU margin at once.
+
+        At that single mean configuration each route is null through a different
+        component, which is why the two single-route boundaries cannot show how
+        close the union gets to the Bonferroni bound.
+        """
+        cross = h2.CROSS_BOUNDARY
+        self.assertEqual(cross["capacity_gain"], h2.ROUTE["s1_capacity"])
+        self.assertEqual(cross["cpu_relative"], h2.ROUTE["s2_cpu_relative"])
+        # Capacity +10 lies inside S2's capacity null {<= -5}?  No: it is far in its
+        # *alternative*, which is the asymmetry the point exploits.
+        self.assertGreater(cross["capacity_gain"], -h2.ROUTE["s2_capacity_loss"])
+        self.assertLessEqual(cross["cpu_relative"], h2.ROUTE["s1_cpu_relative"])
+        self.assertEqual(h2.BOUNDARIES["cross"], cross)
+        # The global null is a union, and the crossed point belongs to both route
+        # nulls; the record must say so instead of listing only two points.
+        self.assertEqual(h2.NULL_STRUCTURE["crossed_point"], cross)
+        self.assertEqual(len(h2.NULL_STRUCTURE["frontier_components"]), 4)
+        self.assertIn("crossed null", " ".join(h2.union_at_margin(41, 40, 1)["measured_at"]))
+
+    def test_the_crossed_point_shares_one_campaign_per_replicate(self):
+        """The structural witness applies to the crossed point too."""
+        calls = []
+        real = h2.simulate_arm
+
+        def counting(n, rng, scenario, effect):
+            arm = real(n, rng, scenario, effect)
+            calls.append(arm)
+            return arm
+
+        h2.simulate_arm = counting
+        try:
+            got = h2.boundary_campaign(41, 25, 3, "cross")
+        finally:
+            h2.simulate_arm = real
+        self.assertEqual(len(calls), 25, "one campaign per replicate, both routes on it")
+        self.assertEqual(got["arms_per_replicate"], 1)
+        self.assertEqual(got["boundary_effect"], h2.CROSS_BOUNDARY)
+        self.assertIn("both routes", got["boundary_description"])
+        self.assertIn("both", got["routes"])
+
+    def test_the_crossed_point_is_where_the_union_approaches_the_bound(self):
+        """Reporting only the single-route boundaries understated the observed level.
+
+        There, the other route is null far from its margins and its rejection
+        probability is near zero; here each route sits on one margin and can reach
+        its own `alpha_route`, so the union approaches `2 * alpha_route`.
+        """
+        got = h2.union_at_margin(41, 800, 23)
+        cross = got["either"]["cross"]
+        at_s1 = got["either"]["s1"]
+        for route in ("s1", "s2"):
+            detail = got["per_route"]["cross"][route]
+            self.assertLessEqual(detail["rate"], h2.ALPHA_ROUTE + 3 * detail["se"])
+            self.assertGreater(detail["k"], 0)
+        self.assertLessEqual(cross["rate"], h2.ALPHA + 3 * cross["se"])
+        self.assertGreater(cross["k"], at_s1["k"] + 10,
+                           "the crossed point must show the union the single "
+                           "boundaries cannot")
+        self.assertGreater(cross["rate"], h2.ALPHA_ROUTE)
+        self.assertEqual(got["worst_observed_point"]["boundary"], "cross")
+        # The point is designed to sit close to the bound; a sample estimate may land
+        # just above alpha without contradicting the theorem, so the check is on the
+        # interval, not on the raw comparison.
+        self.assertGreater(cross["rate"], h2.ALPHA - 4 * cross["se"])
+        self.assertIsNotNone(got["crossed_point"]["distance_to_bound_in_se"])
+        self.assertNotIn("exceeds_alpha", got["crossed_point"])
 
     def test_an_unknown_boundary_is_refused(self):
         with self.assertRaises(h2.InputError) as ctx:

@@ -696,6 +696,109 @@ class GuaranteedCleanup(unittest.TestCase):
         self.assertGreater(run["trace_bytes"], 0)
 
 
+class FlakyWorkload(FakeWorkload):
+    """A process whose state cannot be read again once it has been seen to exit.
+
+    The run loop polls until it sees the exit (first non-None answer); the next
+    non-None answer is the one `_teardown` asks for, and it raises.  Later answers
+    work again, so the remote-package check that follows can still run.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.exits_seen = 0
+
+    def poll(self):
+        code = super().poll()
+        if code is None:
+            return None
+        self.exits_seen += 1
+        if self.exits_seen == 2:
+            raise OSError("process state unavailable: transport closed")
+        return code
+
+
+class PollThatRaises(unittest.TestCase):
+    """`poll()` used to run outside the step machinery, so its failure skipped the
+    recorder shutdown entirely: `_teardown` raised before reaching it."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="device-measure-")
+        self.clock = Clock()
+
+    def flaky_device(self) -> FakeDevice:
+        device = FakeDevice(self.clock, workload_s=3.0)
+
+        def popping_popen(command, stdout_path, stderr_path):
+            device.commands.append(f"workload {command}")
+            device.workload = FlakyWorkload(self.clock, device.workload_s,
+                                            device.exit_code)
+            return device.workload
+
+        device.popen_shell = popping_popen
+        return device
+
+    def run_capture(self, device: FakeDevice) -> int:
+        return capture.capture(make_args(self.tmp), transport=device,
+                               clock=self.clock.now, sleep=self.clock.sleep)
+
+    def record(self, name: str):
+        with open(os.path.join(self.tmp, "run", name), encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def test_a_poll_that_raises_does_not_skip_the_recorder_shutdown(self):
+        device = self.flaky_device()
+        with self.assertRaises(RuntimeError) as ctx:
+            self.run_capture(device)
+        message = str(ctx.exception)
+        self.assertIn("checking whether the local workload is still running", message)
+        # The recorder this capture started was stopped anyway.
+        self.assertEqual(device.shell_calls("kill -INT"), ["kill -INT 4242"])
+        # The local process is one this capture started, so an unknown state still
+        # leads to a terminate attempt.
+        self.assertTrue(device.workload.terminated)
+        # The remote package was still checked, and is not reported as stopped by
+        # accident: `pidof` returned nothing because the workload had exited.
+        run = self.record("run.json")
+        self.assertFalse(run["remote_workload"]["alive_after_local_exit"])
+        self.assertFalse(run["remote_workload"]["alive_after_force_stop"])
+        self.assertTrue(any("checking whether the local workload" in e
+                            for e in run["teardown_errors"]))
+        self.assertIn("teardown did not complete", run["rejected"])
+        self.assertGreater(run["trace_bytes"], 0)
+
+    def test_a_poll_that_raises_keeps_the_original_error(self):
+        """The poll failure is reported, and it is not what the caller is told first.
+
+        Here the state check fails inside the load loop as well, so a primary error
+        exists: the teardown must add its own failure without hiding that one, and
+        the original exception must remain the cause.
+        """
+        device = self.flaky_device()
+
+        class BrokenFromTheStart(FlakyWorkload):
+            def poll(self):
+                raise OSError("process state unavailable: transport closed")
+
+        def broken_popen(command, stdout_path, stderr_path):
+            device.commands.append(f"workload {command}")
+            device.workload = BrokenFromTheStart(self.clock, device.workload_s,
+                                                 device.exit_code)
+            return device.workload
+
+        device.popen_shell = broken_popen
+        with self.assertRaises(RuntimeError) as ctx:
+            self.run_capture(device)
+        message = str(ctx.exception)
+        self.assertIn("capture failed: process state unavailable", message)
+        self.assertIn("teardown also failed", message)
+        self.assertIn("checking whether the local workload is still running", message)
+        self.assertIsInstance(ctx.exception.__cause__, OSError)
+        self.assertIn("transport closed", str(ctx.exception.__cause__))
+        self.assertEqual(device.shell_calls("kill -INT"), ["kill -INT 4242"])
+        self.assertTrue(device.workload.terminated)
+
+
 class Drivers(unittest.TestCase):
     def test_parser_defaults_are_the_documented_ones(self):
         parser = capture.build_parser()

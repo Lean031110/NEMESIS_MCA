@@ -388,7 +388,7 @@ discrepancias documentales, 0 fallos de manifiesto, 51 de instrumentación OK.
 | Rama | `fix/omega3-statistical-audit`; punta verificada **`299ceb8`** (OMEGA-3.2) y **`1c7c968`** (revisión 2 de OMEGA-3.2: unión de H2, prorrateo, presupuesto de reloj y limpieza; este registro se añade después, en un commit solo de documentación: el SHA de este archivo no se cita a sí mismo) |
 | PR #8 | abierto y **en borrador**; base `audit/design-corrections-01` @ `4f0a9c9b`; sin fusionar, sin cambiar de rama base |
 | Commits de esta fase | `555a289` (Android), `aaafb73` (H2 / Alternativa B / traza), `55beedf` (documentos y CI), `584d79c` (medición Android de extremo a extremo), `79e5344` (validación de entradas de H2), `b0c0655` (documentación de OMEGA-3.1), `5fc77a6` (envolvente y limpieza), `b18d801` (ventana, cobertura e identidad), `51385f6` (contrato de H2), `ae33d61` (dos casos límite) y un commit posterior solo de documentos (OMEGA-3.2) |
-| Suites locales | 207 internas · 88 de referencia · 24 comprobaciones (22/0/2) · 4 de conformidad · 146 de instrumentación (OMEGA-3.2 y su revisión 2, §12) |
+| Suites locales | 207 internas · 91 de referencia · 24 comprobaciones (22/0/2) · 4 de conformidad · 148 de instrumentación (OMEGA-3.2, revisiones 2 y 3, §12) |
 | Datos reales | **no existen**; `REF-DIST-CR` y `REF-H2-POWER` siguen pendientes |
 | Licencia | sigue sin `LICENSE` en la raíz; no se elige ni se incorpora |
 
@@ -537,7 +537,7 @@ Perfetto; **cinco eran defectos reales** y el sexto era una prueba sin contenido
 | Suite | Resultado |
 |---|---|
 | `python -m unittest discover -s tools/device_measure` | **146 pruebas, OK** |
-| `python -m unittest discover -s reference_checks` | **88 pruebas, OK** |
+| `python -m unittest discover -s reference_checks` | **91 pruebas, OK** |
 | `reference_checks/checks.py` | 24 comprobaciones: 22 superadas, 0 fallidas, 2 pendientes |
 | `reference_checks/conformance.py` | 4 OK, 0 fallidas |
 | `check_documents.py` | 0 discrepancias |
@@ -547,7 +547,22 @@ Perfetto; **cinco eran defectos reales** y el sexto era una prueba sin contenido
 **Commits.** `5fc77a6` (ventana envolvente y limpieza), `b18d801` (ventana contenida, cobertura de
 raíles, identidad de procesos), `51385f6` (contrato de entradas de H2), `ae33d61` y `299ceb8`
 (documentación); la revisión 2 va en los commits de esta corrección (unión de H2, prorrateo, presupuesto
-de reloj y limpieza), con la punta exacta en §10. Los enlaces de los workflows sobre la punta están en el
+de reloj y limpieza) y la revisión 3 en el commit del punto cruzado y el estado del proceso, con la punta
+exacta en §10.
+
+**Revisión 3.** El nulo de la regla es `¬(G1 ∧ G2) ∪ (¬S1 ∧ ¬S2)`, y sus componentes de frontera son los
+cuatro márgenes. La sonda de la revisión 2 solo visitaba las dos configuraciones en que una ruta tiene sus
+dos componentes en el margen; allí la otra ruta rechaza con probabilidad ≈ 0, de modo que la unión medida
+salía de orden `alpha_route²/4`. Esa cifra describía los puntos elegidos y queda retirada. Se añade el punto
+**cruzado** (`capacity_gain = +10`, `cpu_relative = −0,25`), donde S1 es nula por capacidad y S2 por CPU a
+la vez. Medición (n = 41, 2 000 réplicas, semilla 13, una campaña por réplica, ambas rutas sobre ella): S1
+57/2000 = 0,0285, S2 45/2000 = 0,0225, unión **96/2000 = 0,0480**, compuertas 2000/2000. El intervalo de
+Wilson de la unión es [0,0395; 0,0583]: la simulación **no** demuestra que el nivel baje de 0,05, lo
+demuestra el teorema de Bonferroni, condicionado a que cada contraste t sea válido en su margen
+(`t_test_assumptions`, `t_test_is_not_a_universal_guarantee`). Y sigue sin ser el supremo: tres puntos no
+son un máximo sobre el nulo. En la captura Android, `remote.poll()` se llamaba fuera de `steps.run()`: una
+excepción ahí escapaba de la limpieza y saltaba el cierre del grabador. Ahora es un paso registrado y hay
+dos pruebas nuevas (`PollThatRaises`). Los enlaces de los workflows sobre la punta están en el
 comentario de evidencia del PR #8, no aquí, para no generar ejecuciones nuevas por cada enlace.
 
 **Revisión.** Esta ronda **no tuvo revisión independiente**: no había segundo revisor ni segundo agente.

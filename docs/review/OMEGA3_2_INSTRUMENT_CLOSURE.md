@@ -13,6 +13,11 @@ ronda: (i) la simulación de la unión de H2 no representaba la regla —evaluab
 cuando es un **presupuesto empírico**. Añade además la validación de valores no finitos en la energía, el
 prorrateo explícito y tres fallos de limpieza confirmados en esta revisión. Lo retirado se enumera en §2.7.
 
+**Revisión 3 (2026-12-02).** Añade el **punto cruzado del nulo** de H2 —capacidad +10 con CPU −25 %, donde
+cada ruta es nula por una componente distinta— y con él retira la cifra de nivel de la revisión 2, que
+describía las dos fronteras simples y no la regla. Protege además `remote.poll()` dentro de la limpieza de
+captura. Detalle en §2.8; lo retirado, en §2.7.
+
 ---
 
 ## 1. Qué se investigó y qué se encontró
@@ -164,10 +169,9 @@ no son intercambiables. La comprobación de la unión se separa ahora en **demos
   `rechazar` implica `S1 o S2` y las compuertas solo eliminan rechazos. Por tanto
   `P(rechazar) <= alpha` en todo el nulo, **sin necesidad de independencia**.
 - *Simulación.* `boundary_campaign()` dibuja **una** campaña por réplica y evalúa **las dos** rutas sobre
-  ella, con los contrastes t reales; `union_at_margin()` lo hace en cada frontera de ruta e informa
-  recuentos, réplicas, error estándar e intervalo de Wilson. Es evidencia local en dos puntos del nulo, no
-  del supremo: las dos fronteras (capacidad +10 / CPU +5 % y capacidad −5 / CPU −25 %) son puntos
-  disjuntos de la media, de modo que ninguna campaña puede estar en ambas.
+  ella, con los contrastes t reales; `union_at_margin()` lo hace en **tres** puntos del nulo (frontera de
+  S1, frontera de S2 y punto cruzado) e informa recuentos, réplicas, error estándar e intervalo de Wilson.
+  Es evidencia local en tres puntos, no del supremo: la garantía en todo el nulo es el teorema.
 
 Pruebas nuevas en `reference_checks/test_h2_h1.py`: entrada que solo se puede convertir una vez (el defecto
 original), serie de texto, `dict`/`set`, generador, booleano, semillas no enteras, campaña sin semillas,
@@ -183,31 +187,93 @@ el Monte Carlo de frontera. La regla científica, sus márgenes y DEC-024 **no**
 | «`uncertainty_ms` es el peor caso del mapeo» | **retirada**: el residuo se mide en los pares y el error entre ellos no está acotado | `uncertainty_budget_ms` con `uncertainty_kind: "empirical_budget"`, hipótesis explícitas y `not_claimed` |
 | «la energía de la fracción de intervalo es una lectura» | **reformulada**: es prorrateo con potencia media uniforme | `energy_observed_uj` separada de `energy_prorated_uj` y bloque `prorating` con la hipótesis |
 | «la limpieza garantizada cubre todos los caminos» | **incompleta**: `clock()`, `fit_clock()` y `measurement_window()` quedaban fuera del mecanismo de pasos | los tres son pasos registrados; la ventana se publica como `unavailable` si falla |
+| «el nivel observado de la unión es del orden de `alpha_route²/4`» | **retirada (revisión 3)**: era una propiedad de sondear solo las dos fronteras de ruta, donde la otra ruta rechaza con probabilidad ≈ 0, no del nivel de la regla | tercer punto del nulo (cruzado), donde la unión observada sube a 0,048; la garantía sigue siendo el teorema |
+| «la limpieza ya no puede saltarse el cierre del grabador» | **incompleta (revisión 3)**: `remote.poll()` se llamaba fuera de `steps.run()` | el estado del proceso es un paso; si falla, se intenta terminar, se registra y el grabador se cierra igual |
 
 Ningún cambio de esta revisión toca la regla científica de H2, sus márgenes ni DEC-024. No se ha inventado
 ninguna observación: los únicos datos que aparecen en las simulaciones son escenarios declarados.
+
+### 2.8 Revisión 3: el punto cruzado del nulo y el estado del proceso
+
+**Qué configuración del nulo controla el error de tipo I.** El nulo de la regla no es el de una ruta:
+
+```
+H0 = ¬(G1 ∧ G2) ∪ (¬S1 ∧ ¬S2)
+¬S1 = {μ_cap < +10} ∪ {μ_cpu > +5 %}
+¬S2 = {μ_cpu > −25 %} ∪ {μ_cap < −5}
+```
+
+Las componentes de frontera son los cuatro márgenes (+10 puntos, +5 %, −25 %, −5 puntos). La cota
+`P(rechazar) ≤ 2·α_ruta = α` es **puntual**: se cumple en todo el nulo y no necesita identificar cuál
+frontera es «la peor». Lo que la revisión 2 hacía mal era la **sonda**, no la cota: al visitar solo las dos
+configuraciones en que una ruta tiene sus dos componentes en el margen, la otra ruta queda nula lejos de
+sus márgenes y rechaza con probabilidad ≈ 0, así que la unión observada salía de orden `α_ruta²/4`. Eso
+describía los puntos elegidos, no el nivel de la regla, y por eso la afirmación se retira.
+
+**El punto cruzado.** Con `capacity_gain = +10` y `cpu_relative = −0,25` cada ruta es nula por una
+componente **distinta**: S1 por capacidad (+10 es su margen) con su condición de CPU en la alternativa
+(−25 % ≤ +5 %), y S2 por CPU (−25 % es su margen) con su condición de capacidad en la alternativa
+(+10 ≥ −5). Ambas rutas pueden alcanzar su nivel marginal `α/2` sobre la **misma** campaña, que es
+exactamente la configuración en la que `S1 ∪ S2` se acerca a `2·α/2`.
+
+Medición (n = 41, 2 000 réplicas, semilla 13, **una** campaña por réplica, ambas rutas sobre ella, γ
+declarada entre capacidad y CPU de −0,3):
+
+| Punto del nulo | S1 | S2 | S1 ∪ S2 | Compuertas | IC 95 % (Wilson) de la unión |
+|---|---|---|---|---|---|
+| frontera S1 (+10, +5 %) | 1/2000 = 0,0005 | 0 | 1/2000 = 0,0005 | 2000/2000 | [0,00009; 0,00283] |
+| frontera S2 (−5, −25 %) | 0 | 1/2000 = 0,0005 | 1/2000 = 0,0005 | 2000/2000 | [0,00009; 0,00283] |
+| **cruzado (+10, −25 %)** | 57/2000 = 0,0285 [0,0221; 0,0368] | 45/2000 = 0,0225 [0,0169; 0,0300] | **96/2000 = 0,0480** | 2000/2000 | [0,0395; 0,0583] |
+
+Lectura, en el orden en que debe leerse:
+
+1. En el punto cruzado cada ruta mantiene su nivel marginal: 0,0285 y 0,0225 frente a `α/2 = 0,025`.
+2. La unión sube a 0,048 —unas 96 veces la de las fronteras simples— y queda a 0,42 errores estándar de
+   la cota 0,05.
+3. El límite superior del intervalo (0,0583) **está por encima** de `α`: la simulación no demuestra que
+   el nivel sea menor que 0,05. Lo demuestra el teorema, y solo bajo la validez marginal de cada
+   componente.
+4. Sigue sin ser el supremo: tres puntos no son un máximo sobre la superficie del nulo. La cota en todo
+   el nulo es el argumento de Bonferroni, no el recuento.
+
+**Condicionalidad y supuestos de la t.** La cota de Bonferroni acota el error de **combinar** dos pruebas;
+no acota el error de la aproximación t dentro de cada una. Los supuestos se publican en
+`t_test_assumptions` (diferencias emparejadas por semilla, independencia entre semillas, normalidad
+aproximada de la media con n = 41, varianza estimada) y `t_test_is_not_a_universal_guarantee` declara que
+una distribución sesgada, de colas pesadas o dependiente puede invalidar el nivel nominal. No hay datos
+reales para comprobarlo: `REF-H2-POWER` y `REF-DIST-CR` siguen bloqueadas.
+
+**Estado del proceso durante la limpieza.** `remote.poll()` se llamaba directamente en `_teardown()`, fuera
+de `steps.run()`. Una excepción ahí —un transporte cerrado— escapaba de la limpieza y saltaba el cierre del
+grabador: el mismo patrón que ya se había corregido para el reloj, el ajuste y la ventana. Ahora es un paso
+registrado; si el estado queda desconocido, se intenta terminar el proceso local (que esta captura inició)
+y se registra, el grabador se detiene igual, la comprobación remota se hace igual, la captura **no devuelve
+éxito** y la excepción original se conserva como causa. Las pruebas `PollThatRaises` fijan los dos casos:
+sin error previo y con error previo en la carga.
 
 ## 3. Verificación ejecutada en esta ronda
 
 | Suite | Comando | Resultado |
 |---|---|---|
-| Instrumentación Android | `python -m unittest discover -s tools/device_measure -t tools/device_measure -p "test_*.py"` | **146 pruebas, OK** (137 en la primera entrega) |
-| Referencia | `python -m unittest discover -s reference_checks -t . -p "test_*.py"` | **88 pruebas, OK** (86 en la primera entrega) |
+| Instrumentación Android | `python -m unittest discover -s tools/device_measure -t tools/device_measure -p "test_*.py"` | **148 pruebas, OK** (146 en la revisión 2) |
+| Referencia | `python -m unittest discover -s reference_checks -t . -p "test_*.py"` | **91 pruebas, OK** (88 en la revisión 2) |
 | Internas | `python -m unittest discover -s tests` | **207 pruebas, OK** |
 | Comprobaciones | `python reference_checks/checks.py` | 24: **22 superadas, 0 fallidas, 2 pendientes** |
 | Conformidad | `python reference_checks/conformance.py` | **4 OK, 0 fallidas** |
 | Documentos | `python check_documents.py --json results/omega2_results.json` | **0 discrepancias** |
 | Manifiesto | `python verify_manifest.py ...` | **0 fallos** |
 
-Las cifras de esta tabla son las de la revisión 2, medidas sobre el árbol final de código. Las ejecuciones de
+Las cifras de esta tabla son las de la revisión 3, medidas sobre el árbol final de código. Las ejecuciones de
 CI sobre la punta se registran, con su SHA y su URL, en el comentario de evidencia del PR #8: no se
 reutiliza ninguna ejecución de un SHA anterior.
 
 En la frontera de S1 (n = 41, 2 000 réplicas) la ruta S1 rechazó 1 vez y «S1 o S2» 1 vez; en la de S2, S2
-rechazó 1 vez y la unión 1 vez; las compuertas pasaron el 100 % de las réplicas, de modo que la sonda llega
-realmente a las rutas y no es vacua. El nivel observado es del orden de `alpha_route²/4`, muy por debajo de
-`alpha`, consistente con un IUT de dos colas; la garantía sobre todo el nulo es el argumento de Bonferroni,
-no esa cifra.
+rechazó 1 vez y la unión 1 vez; las compuertas pasaron el 100 % de las réplicas en los tres puntos, de modo
+que la sonda llega realmente a las rutas y no es vacua. En el punto cruzado, la unión observada es 96/2000 =
+0,048, con S1 en 0,0285 y S2 en 0,0225 (ambas dentro de `α/2`): el nivel de la regla se acerca a la cota y
+no al orden de `alpha_route²/4` que sugerían las dos fronteras simples. Esa cifra describe tres puntos, no
+el supremo; la garantía sobre todo el nulo es el argumento de Bonferroni, condicionado a la validez marginal
+de cada contraste.
 
 ## 4. Revisión de esta ronda
 
@@ -229,11 +295,16 @@ el registro de trabajo:
   cobertura se deriva de eso y no de una intuición sobre el hardware.
 - **Identidad de procesos.** La atribución exige instancia única; los casos de reutilización y reinicio se
   declaran en lugar de promediarse.
-- **Limpieza de ADB.** El cierre del grabador y la comprobación remota son pasos independientes; un fallo
-  de transporte no se convierte en «terminado».
+- **Limpieza de ADB.** El cierre del grabador, la comprobación del estado del proceso local y la
+  comprobación remota son pasos independientes; un fallo de transporte no se convierte en «terminado» ni
+  puede saltarse los demás pasos.
 - **Validez de las inferencias H2.** La regla, los márgenes y el reparto de α no cambian. Lo que cambia es
   que se calcula sobre lo validado, que una campaña exige semillas, y que la comprobación de la unión
-  distingue el teorema (Bonferroni sobre dos IUT) de la simulación local en dos fronteras.
+  distingue el teorema (Bonferroni sobre dos IUT, condicionado a la validez marginal) de la simulación local
+  en tres puntos del nulo.
+- **El nulo de la unión es una unión de nulos.** La sonda de la revisión 2 confundía «nivel de la regla» con
+  «nivel en un punto donde solo una ruta puede rechazar». El punto cruzado (§2.8) muestra la diferencia: la
+  unión pasa de 0,0005 a 0,048 sin que cambie ni un margen ni una prueba.
 - **Corrección de la revisión anterior.** La sonda de unión de la primera entrega evaluaba las rutas sobre
   muestras distintas; se retiró y se sustituyó por una simulación conjunta con una campaña por réplica
   (§2.7). Este documento no conserva la afirmación retirada.

@@ -18,15 +18,22 @@ Four things this module does, and separates:
 
 1. **Reconstruction** (`decide`): the rule exactly as written, evaluated on one
    campaign's per-seed pairs.
-2. **Level of the whole rule, proved and then probed in two separate parts.**
+2. **Level of the whole rule, proved and then probed at three null points.**
    The bound is a theorem, not a simulation: each route is an intersection-union
    test whose two one-sided components run at alpha/2, so `P(S_k) <= alpha/2` at
    every point of its null, and `reject` implies `S1 or S2`; hence
    `P(reject) <= alpha` at every point of H0 whatever the dependence between the
-   routes (Bonferroni).  `boundary_campaign` then measures both routes on the
-   **same** campaign at each route's own boundary -- the only boundary points the
-   rule can occupy, because the two boundaries are disjoint in the mean.  The
-   supremum over the whole null surface is not simulated.
+   routes (Bonferroni).  The theorem is only as good as its inputs: it bounds the
+   error *given* that each marginal component test is valid at `alpha_route`,
+   which is a statement about the t approximation, not a universal guarantee.
+
+   `boundary_campaign` then measures both routes on the **same** campaign at three
+   mean configurations: S1's own boundary, S2's own boundary, and the **crossed**
+   point (`capacity_gain = +10`, `cpu_relative = -0.25`) where S1 is null through
+   capacity and S2 is null through CPU at the same time.  That third point is the
+   one where the union can approach the Bonferroni bound, so omitting it -- as the
+   first version did -- made the observed level look far smaller than the bound.
+   The supremum over the whole null surface is still not simulated.
 3. **A vacuous null, kept as a negative control** (`type_one`): with C equal to B
    in mean neither route can pass, so its zero rejection rate is not evidence of
    level control.  It is kept because it is the reason the boundary probe exists.
@@ -416,6 +423,67 @@ ROUTE_BOUNDARY = {
            "cpu_relative": ROUTE["s2_cpu_relative"]},
 }
 
+#: The **crossed** null point.  `capacity_gain = +10` is S1's capacity margin, and at
+#: the same time it is far inside S2's capacity alternative (+10 >= -5).
+#: `cpu_relative = -0.25` is S2's CPU margin, and at the same time far inside S1's CPU
+#: alternative (-25 % <= +5 %).  So at this single mean configuration each route is
+#: null through a *different* component:
+#:
+#:     mu in N1 = {mu_cap <= +10}  U  {mu_cpu >= +5 %}      (S1's null)
+#:     mu in N2 = {mu_cpu >= -25 %} U  {mu_cap <= -5}        (S2's null)
+#:
+#: and the point lies in N1 through capacity and in N2 through CPU.  Both routes can
+#: therefore reject at their own marginal level on the same campaign (each still needs
+#: its other component to reject, which it does with power near one), which is exactly
+#: what makes `P(S1 or S2)` approach `alpha_route + alpha_route`.  The two single-route
+#: boundaries cannot show this: there the other route is null through a component far
+#: from its margin, so its rejection probability is near zero.
+CROSS_BOUNDARY = {"capacity_gain": ROUTE["s1_capacity"],
+                  "cpu_relative": ROUTE["s2_cpu_relative"]}
+
+#: Every null point the Monte Carlo evaluates.  `cross` is a mean configuration, not a
+#: third hypothesis and not a change to the rule.
+BOUNDARIES = {**ROUTE_BOUNDARY, "cross": CROSS_BOUNDARY}
+
+#: What each point's components are doing, kept next to the numbers so the record
+#: cannot describe a point as something it is not.
+BOUNDARY_DESCRIPTION = {
+    "s1": ("S1 at both of its margins (capacity +10, CPU +5 %); S2 is null through "
+           "its capacity component (+10 >= -5) far from its margin, so S2 ~ 0"),
+    "s2": ("S2 at both of its margins (CPU -25 %, capacity -5); S1 is null through "
+           "its capacity component (-5 <= +10) far from its margin, so S1 ~ 0"),
+    "cross": ("S1 null through capacity (+10) with its CPU claim in its alternative, "
+              "S2 null through CPU (-25 %) with its capacity claim in its alternative: "
+              "both routes can reject at their marginal level on the same campaign"),
+}
+
+#: The global null of the rule, written out, because the union bound is a statement
+#: about it and not about a single route:
+#:
+#:     H0 = not(G1 and G2)  U  (not S1 and not S2)
+#:     not S1 = {mu_cap <  +10} U {mu_cpu >  +5 %}
+#:     not S2 = {mu_cpu >  -25 %} U {mu_cap <  -5}
+#:
+#: The components that can control the type I error are the four one-sided margins
+#: (`+10`, `+5 %`, `-25 %`, `-5`), each of which is a boundary of its own component
+#: test, plus the crossed configurations where one margin from each route is attained.
+NULL_STRUCTURE = {
+    "rule": "G1 AND G2 AND (S1 OR S2)",
+    "global_null": "not(G1 and G2) OR (not S1 AND not S2)",
+    "route_nulls": {
+        "s1": [f"capacity_C - capacity_B <= {ROUTE['s1_capacity']}",
+               f"CPU_C/CPU_B - 1 >= {ROUTE['s1_cpu_relative']}"],
+        "s2": [f"CPU_C/CPU_B - 1 >= {ROUTE['s2_cpu_relative']}",
+               f"capacity_C - capacity_B <= {-ROUTE['s2_capacity_loss']}"],
+    },
+    "frontier_components": [ROUTE["s1_capacity"], ROUTE["s1_cpu_relative"],
+                            ROUTE["s2_cpu_relative"], -ROUTE["s2_capacity_loss"]],
+    "crossed_point": CROSS_BOUNDARY,
+    "note": ("the bound P(reject) <= 2 * alpha_route is pointwise and needs no "
+             "identification of which boundary is worst; the crossed point is where "
+             "it is approached, because there each route sits on one margin"),
+}
+
 
 def _wilson(k: int, n: int, z: float = 1.959964) -> Tuple[float, float]:
     """Wilson score interval, so a count near zero still has a usable upper limit."""
@@ -438,7 +506,7 @@ def _rate(k: int, n: int) -> Dict[str, Any]:
 
 def boundary_campaign(n: int, reps: int, seed: int, boundary: str,
                       scenario: Dict[str, float] = SCENARIO) -> Dict[str, Any]:
-    """Both routes evaluated on **one** campaign per replicate, at one boundary.
+    """Both routes evaluated on **one** campaign per replicate, at one null point.
 
     The defect this replaces: the previous `type_one_at_margin` drew one arm for
     S1 and a *different* arm for S2 and then counted `a or b`.  That is not the H2
@@ -450,17 +518,19 @@ def boundary_campaign(n: int, reps: int, seed: int, boundary: str,
     `arms_per_replicate` and `arms_shared_by_routes` are structural witnesses, and
     a test pins them by counting calls to `simulate_arm`.
 
-    A boundary point places one route exactly on its margin and leaves the other
-    deep in its null.  That is deliberate: the two boundaries are disjoint in the
-    mean, so no campaign can be on both, and the level of the union is not attained
-    at a single point.  What is measured here is the per-route level and the union
-    *at that point*; the guarantee over the whole null is the Bonferroni theorem
-    recorded by `union_at_margin`.
+    `s1` and `s2` place one route on both of its margins and leave the other route
+    null far from its margins, so that route's rejection probability is near zero and
+    the union there is essentially the single route's level.  `cross` places each
+    route on one of its margins and the other component in its alternative, so both
+    routes can reject at their own marginal level on the same campaign: that is where
+    the union approaches `2 * alpha_route`.  What is measured here is the per-route
+    level and the union *at that point*; the guarantee over the whole null is the
+    Bonferroni theorem recorded by `union_at_margin`.
     """
-    if boundary not in ROUTE_BOUNDARY:
-        raise InputError(f"boundary must be one of {tuple(ROUTE_BOUNDARY)}, "
+    if boundary not in BOUNDARIES:
+        raise InputError(f"boundary must be one of {tuple(BOUNDARIES)}, "
                          f"got {boundary!r}")
-    effect = dict(ROUTE_BOUNDARY[boundary])
+    effect = dict(BOUNDARIES[boundary])
     rng = random.Random(seed)
     counts = {"s1": 0, "s2": 0, "either": 0, "both": 0, "gates": 0, "decision": 0}
     for _ in range(reps):
@@ -479,6 +549,7 @@ def boundary_campaign(n: int, reps: int, seed: int, boundary: str,
     return {
         "boundary": boundary,
         "boundary_effect": effect,
+        "boundary_description": BOUNDARY_DESCRIPTION[boundary],
         "n": n,
         "alpha": ALPHA,
         "alpha_route": ALPHA_ROUTE,
@@ -553,7 +624,7 @@ def route_union_type_one(alpha_per_route: float, reps: int, seed: int,
 
 def union_at_margin(n: int, reps: int, seed: int,
                     scenario: Dict[str, float] = SCENARIO) -> Dict[str, Any]:
-    """Level of the full rule: a theorem, plus a joint Monte Carlo at two points.
+    """Level of the full rule: a theorem, plus a joint Monte Carlo at three points.
 
     What is proved, and needs no simulation:
 
@@ -565,11 +636,19 @@ def union_at_margin(n: int, reps: int, seed: int,
       point of H0, for any dependence between the routes.  Dependence changes the
       value of the union, not the validity of the bound.
 
+    That argument is **conditional on the marginal validity of each component test**:
+    it bounds the error of combining them, not the error of the t approximation
+    inside them.  `t_test_assumptions` states what the approximation needs, and
+    `t_test_is_not_a_universal_guarantee` says what it does not cover.
+
     What is simulated, and is local evidence rather than a guarantee: one campaign
-    per replicate at each route's own boundary, with both routes evaluated on that
-    same campaign (`boundary_campaign`).  Those are the only null points the rule
-    can sit on, because the two route boundaries are disjoint in the mean.  The
-    supremum over the whole null surface is **not** simulated.
+    per replicate at three mean configurations -- S1's boundary, S2's boundary and
+    the crossed point -- with both routes evaluated on that same campaign
+    (`boundary_campaign`).  The crossed point is in the null of both routes through
+    different components, and it is where the union approaches `2 * alpha_route`; a
+    probe that only visits the two single-route boundaries reports a level near
+    `alpha_route**2` and understates the bound's tightness.  The supremum over the
+    whole null surface is **not** simulated.
 
     `independent_union_if_each_level_is_attained` is reported for reference only:
     it is the arithmetic value of `1 - (1 - alpha_route)^2` under independence, not
@@ -577,21 +656,60 @@ def union_at_margin(n: int, reps: int, seed: int,
     """
     at_s1 = boundary_campaign(n, reps, seed, "s1", scenario)
     at_s2 = boundary_campaign(n, reps, seed + 1, "s2", scenario)
+    at_cross = boundary_campaign(n, reps, seed + 2, "cross", scenario)
+    points = {"s1": at_s1, "s2": at_s2, "cross": at_cross}
+    worst = max(points, key=lambda key: points[key]["routes"]["either"]["rate"])
     return {
         "n": n, "reps": reps, "alpha": ALPHA, "alpha_route": ALPHA_ROUTE,
-        "at_boundary": {"s1": at_s1, "s2": at_s2},
+        "at_boundary": points,
         # Kept under their old names so a reader of the audit record finds them.
-        "per_route": {"s1": at_s1["routes"]["s1"], "s2": at_s2["routes"]["s2"]},
+        "per_route": {"s1": at_s1["routes"]["s1"], "s2": at_s2["routes"]["s2"],
+                      "cross": {"s1": at_cross["routes"]["s1"],
+                                "s2": at_cross["routes"]["s2"]}},
         "either": {"s1": at_s1["routes"]["either"],
-                   "s2": at_s2["routes"]["either"]},
+                   "s2": at_s2["routes"]["either"],
+                   "cross": at_cross["routes"]["either"]},
+        "null_structure": NULL_STRUCTURE,
+        "crossed_point": {
+            "effect": CROSS_BOUNDARY,
+            "why": BOUNDARY_DESCRIPTION["cross"],
+            "union": at_cross["routes"]["either"],
+            "both_routes": at_cross["routes"]["both"],
+            # A point estimate can land a little above alpha by sampling noise alone;
+            # the bound is a theorem, so what is reported is the estimate with its
+            # interval and its distance to the bound in standard errors, not a flag
+            # that would read as "the level was exceeded".
+            "distance_to_bound_in_se": (
+                ((ALPHA - at_cross["routes"]["either"]["rate"])
+                 / at_cross["routes"]["either"]["se"])
+                if at_cross["routes"]["either"]["se"] else None),
+        },
+        "worst_observed_point": {"boundary": worst,
+                                 **points[worst]["routes"]["either"]},
         "bonferroni_bound": 2.0 * ALPHA_ROUTE,
         "bound_is_a_theorem": True,
+        "bound_is_conditional_on_marginal_validity": True,
         "bound_assumptions": ["each route component is a one-sided test at alpha_route",
+                              "each component test is *valid* at alpha_route, i.e. the t "
+                              "approximation holds for that component's null",
                               "S1 and S2 are intersection-union tests, so their level "
                               "is bounded by the level of a component at any point "
                               "where that component is null",
                               "reject implies S1 or S2; the gates can only remove "
                               "rejections"],
+        "t_test_assumptions": [
+            "paired per-seed differences (capacity_C - capacity_B, CPU_C/CPU_B - 1)",
+            "independent seeds within an arm",
+            "the mean of the differences is approximately normal; n = 41 makes this a "
+            "central-limit approximation, not an identity",
+            "the variance is estimated from the same sample (t, not z): exact only "
+            "under normality",
+        ],
+        "t_test_is_not_a_universal_guarantee": (
+            "a skewed, heavy-tailed or dependent distribution can make the nominal "
+            "level wrong: the t distribution is exact under normality and is a "
+            "central-limit approximation otherwise, and no real H2 data exist to check "
+            "it, so REF-H2-POWER and REF-DIST-CR stay blocked"),
         "dependence_between_routes": ("kept: both routes share the capacity and CPU "
                                       "series of the same campaign; the bound does not "
                                       "need independence"),
@@ -599,12 +717,14 @@ def union_at_margin(n: int, reps: int, seed: int,
             1.0 - (1.0 - ALPHA_ROUTE) ** 2,
         "independent_union_is_not_a_bound": True,
         "measured_at": ["S1 boundary (capacity +10, CPU +5 %)",
-                        "S2 boundary (capacity -5, CPU -25 %)"],
-        "not_measured": ("the supremum over the whole null surface; no campaign attains "
-                         "both boundaries at once, and the guarantee there is the "
-                         "Bonferroni theorem, not a simulation result"),
+                        "S2 boundary (capacity -5, CPU -25 %)",
+                        "crossed null (capacity +10, CPU -25 %)"],
+        "not_measured": ("the supremum over the whole null surface; three points, one of "
+                         "which approaches the bound, are not a maximum over the null, "
+                         "and the guarantee everywhere is the Bonferroni theorem, not a "
+                         "simulation result"),
         "method": ("joint Monte Carlo: one campaign per replicate, both routes on the "
-                   "same observations, real one-sided t-tests"),
+                   "same observations, real one-sided t-tests, three null points"),
     }
 
 
@@ -655,9 +775,10 @@ def audit(reps: int) -> Dict[str, Any]:
             "union_arithmetic_is_not_evidence": ("route_union_type_one draws Bernoulli "
                                                  "variables and reproduces its own "
                                                  "analytic value by construction"),
-            "boundary_simulation_is_local": ("the two route boundaries are disjoint in "
-                                             "the mean, so the simulation is evidence at "
-                                             "two null points, not of the supremum"),
+            "boundary_simulation_is_local": ("three null points are visited, including "
+                                             "the crossed point where the union "
+                                             "approaches the bound; that is not a "
+                                             "maximum over the null"),
             "power": "SCENARIO ONLY: the joint distribution of capacity, CPU, latency "
                      "and RSS is not documented and was not measured",
             "real_system": "pending: no H2 campaign exists",

@@ -315,7 +315,7 @@ y si el pid cambió, no se pudo leer el contador o el paquete tiene varios proce
 ## 6.1 Pruebas de la instrumentación (sin teléfono)
 
 `python -m unittest discover -s tools/device_measure -t tools/device_measure -p "test_*.py"` ejecuta
-**137 pruebas** en tres bloques: los analizadores (funciones puras sobre texto de `adb` y sobre filas de
+**148 pruebas** en tres bloques: los analizadores (funciones puras sobre texto de `adb` y sobre filas de
 traza), el flujo de captura con transporte y proceso simulados (fases, `--duration`, rechazo por carga
 corta, salida distinta de cero, cierre estricto del grabador, archivo que no deja de crecer, grabador que
 no termina, fallo al lanzar la carga con limpieza del grabador, carga remota que sobrevive a su proceso
@@ -332,8 +332,9 @@ que termina después, completamente fuera, vacía o invertida, y límites ilegib
 huecos, duplicados, solapamientos, duración nula o negativa, contador que retrocede y raíles con cobertura
 distinta; identidad con proceso normal, que desaparece, reinicio, pid nuevo, pid reutilizado, evento de otro
 proceso en la misma ventana y evento sin identidad determinable; y excepciones en cada paso de la limpieza
-(`/proc/uptime`, `dumpsys`, `/proc/stat`, térmicas, sincronización, extracción, proceso remoto). Ninguno de
-estos casos usa datos que pretendan ser reales.
+(`/proc/uptime`, `dumpsys`, `/proc/stat`, térmicas, sincronización, extracción, proceso remoto) **y en la
+consulta del estado del proceso local**: un `poll()` que lanza no impide cerrar el grabador, no oculta la
+excepción original y no se informa como éxito. Ninguno de estos casos usa datos que pretendan ser reales.
 
 Estas pruebas corren en CI (workflows `statistical-audit-fast` y `-full`) y **no** miden ningún teléfono:
 que pasen no demuestra que exista una medición real. La medición real sigue pendiente de un dispositivo

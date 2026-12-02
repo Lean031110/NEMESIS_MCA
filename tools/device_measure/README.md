@@ -82,9 +82,11 @@ latencias se publican como `available: false` con la razón, nunca como cero.
   consume el tiempo reservado para comprobar el archivo. Si algo no ocurre dentro de su límite, escala a
   `kill -9` y **falla**; no extrae una traza inacabada. Si la carga no llega a arrancar, el grabador ya
   iniciado se limpia.
-- **La limpieza no depende del orden ni oculta el error.** Muestra posterior, pares de reloj, ajuste,
-  cierre del grabador y comprobación del proceso remoto se intentan **cada uno por separado**: un fallo en
-  el primero no salta el último. Los fallos se acumulan en `run.json.teardown_errors` y en `rejected`, la
+- **La limpieza no depende del orden ni oculta el error.** Estado del proceso local, muestra posterior,
+  pares de reloj, ajuste, cierre del grabador y comprobación del proceso remoto se intentan **cada uno por
+  separado**: un fallo en el primero no salta el último. `remote.poll()` también es un paso: si consultar
+  el estado lanza una excepción, se registra, se intenta terminar el proceso (que esta captura inició), el
+  grabador se cierra igual y la captura no declara éxito. Los fallos se acumulan en `run.json.teardown_errors` y en `rejected`, la
   captura **no devuelve éxito**, y la excepción original se vuelve a lanzar encadenada al informe de
   limpieza (`raise ... from`). Un `pidof` que no responde no se interpreta como «el paquete ya no corre».
   Si la carga nunca llegó a arrancar, no se envía `am force-stop` a un proceso que esta captura no inició.

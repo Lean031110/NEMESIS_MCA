@@ -668,6 +668,18 @@ def _clock_stamps(clock) -> Tuple[float, float]:
     return clock(), time.time()
 
 
+def _still_running(workload) -> bool:
+    """Ask the local workload process for its state, behind the step machinery.
+
+    `Popen.poll()` can raise -- a closed pipe, a transport that died between the
+    load and the teardown -- and it used to be called directly inside `_teardown`,
+    outside `steps.run`.  An exception there escaped the teardown, so the recorder
+    was never stopped.  The answer is the same; what changes is where the failure
+    is reported.
+    """
+    return workload.poll() is None
+
+
 def _terminate(workload) -> None:
     workload.terminate()
     try:
@@ -715,8 +727,19 @@ def capture(args: argparse.Namespace, transport: Optional[Transport] = None,
     def _teardown() -> None:
         """Release everything this capture started, whatever else failed."""
         remote = st["remote"]
-        if remote is not None and remote.poll() is None:
-            steps.run("terminating the local workload process", _terminate, remote)
+        if remote is not None:
+            # The state check is a step like any other: if `poll()` raises, the
+            # recorder below must still be stopped.  An unknown state is not
+            # treated as "exited" -- the process is one this capture started, so a
+            # terminate attempt is safe and is recorded rather than skipped.
+            _checked, running = steps.run(
+                "checking whether the local workload is still running",
+                _still_running, remote)
+            if _checked and running:
+                steps.run("terminating the local workload process", _terminate, remote)
+            elif not _checked:
+                steps.run("terminating the local workload process (state unknown)",
+                          _terminate, remote)
         _ok, stamps = steps.run("reading the host clock at the end of the run",
                                 _clock_stamps, clock)
         if stamps is not None:
