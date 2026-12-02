@@ -140,6 +140,7 @@ class PatioLabTests(unittest.TestCase):
             SceneState(1,'opaque',0,3,3,'E',[ObjectState('far','box',4,3,'red',1,1,False,True),ObjectState('near','box',4,3,'blue',1,1,False,True)]),
             SceneState(1,'partial',0,3,3,'E',[ObjectState('left','box',4,4,'red',2,1,False,True),ObjectState('right','box',5,4,'blue',1,1,False,True)]),
             SceneState(1,'transparent',0,3,3,'E',[ObjectState('far','box',4,3,'red',1,1,False,False,128),ObjectState('near','box',4,3,'blue',1,1,False,False,128)]),
+            SceneState(1,'transparent-covered',0,3,3,'E',[ObjectState('transparent','box',5,3,'red',2,2,False,False,128),ObjectState('opaque','box',4,3,'blue',2,2,False,True)]),
             SceneState(1,'agent',0,4,3,'E',[ObjectState('covered','box',4,3,'red',1,1,False,True)]),
             SceneState(1,'tie',0,3,3,'E',[ObjectState('a','box',4,3,'red',1,1,False,True),ObjectState('b','box',4,3,'blue',1,1,False,True)])]
         with tempfile.TemporaryDirectory() as d:
@@ -150,9 +151,16 @@ class PatioLabTests(unittest.TestCase):
                 records={x['object_id']:x for x in b['instrumentation']['objects']}
                 if scene.episode_id=='opaque': self.assertEqual(records['far']['final_contribution_pixels'],[])
                 if scene.episode_id=='partial':
-                    self.assertGreater(len(records['left']['final_contribution_pixels']),0); self.assertGreater(len(records['right']['final_contribution_pixels']),0)
+                    expected_left={(x,y) for y in range(36,40) for x in range(52,60)}
+                    expected_right={(x,y) for y in range(40,44) for x in range(52,56)}
+                    self.assertEqual(set(map(tuple,records['left']['final_contribution_pixels'])),expected_left)
+                    self.assertEqual(set(map(tuple,records['right']['final_contribution_pixels'])),expected_right)
                 if scene.episode_id=='transparent':
                     self.assertAlmostEqual(next(iter(records['far']['contribution_weights'].values())),(128/255)*(1-128/255),places=8)
+                if scene.episode_id=='transparent-covered':
+                    self.assertEqual(records['transparent']['written_pixels'],[])
+                    self.assertEqual(records['transparent']['final_contribution_pixels'],[])
+                    self.assertEqual(len(records['opaque']['final_contribution_pixels']),64)
                 if scene.episode_id=='agent': self.assertEqual(records['covered']['final_contribution_pixels'],[])
                 if scene.episode_id=='tie':
                     c=r.render(scene,Path(d,'tie-repeat.ppm'),True); self.assertEqual(b['instrumentation']['draw_order'],c['instrumentation']['draw_order'])
