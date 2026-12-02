@@ -4,6 +4,9 @@
 **Rama:** `docs/f0-gate-audit` (documento solo; no implementa nada)
 **Fuente normativa:** `docs/planning/SEQUENTIAL_MODULE_ROADMAP.md` §3 (PR #9) y los 15 requisitos de la
 misión de auditoría.
+**Punta auditada del PR #10:** `10458af475c47692ecd37410eec3dd4fe2fb7e9a` (incluye F0.3-I.3). El PR #10
+está recibiendo commits de otro frente mientras se escribe esto: las cifras de este documento están
+ancladas a ese SHA y no pretenden describir una punta móvil.
 **Veredicto:** **F0 NO superada.** Siete requisitos están cubiertos por el laboratorio de Patio, cuatro
 están incompletos y cuatro no tienen ninguna evidencia en el repositorio.
 
@@ -18,8 +21,8 @@ Se auditó el árbol real de las ramas `docs/modular-architecture-and-agent-work
 `research/patio-vision-lab` (PR #10), no sus descripciones. Para cada requisito se ejecutó o se leyó la
 prueba que lo sostiene:
 
-- suite del laboratorio ejecutada en esta sesión:
-  `python3 -m unittest discover -s labs/patio-vision/tests` → **24 pruebas, OK** (0,78 s);
+- suite del laboratorio ejecutada en esta sesión sobre `10458af`:
+  `python3 -m unittest discover -s labs/patio-vision/tests` → **38 pruebas, OK** (29,4 s);
 - artefactos de campaña leídos de `labs/patio-vision/results/*` (manifiestos, `README.json`,
   `worker-isolation.json`, `memory-report.json`, `stage-metrics.json`, `frame-metrics.jsonl`);
 - código leído: `world.py`, `renderer.py`, `sensor.py`, `baseline.py`, `evaluator.py`, `runner.py`,
@@ -38,12 +41,12 @@ repositorio).
 |---|---|---|---|---|---|
 | 1 | Protocolo versionado Mundo ↔ Host ↔ módulo | **FAIL** | `sensor.py:65` valida `patio-vision/0.2`; `validate_observation` comprueba contrato, cámara, tipos y hash. Solo existe el canal **mundo → agente** | No hay Host, ni sobre de acción (`ActionProposal` con `idempotency_key`), ni resultado aceptada/rechazada con motivo, ni versión negociada en ambos sentidos. Las acciones son `dict` directos a `SceneState.step` (`runner.py:34`) | Percepción se ajustaría contra un canal que cambiará al aparecer el Host; los rechazos de acción no quedan registrados |
 | 2 | Event queue mínimo | **NOT EVIDENCED** | `runner.py:28` pasa `events=[]`; el mundo devuelve un evento por frame y se escribe `events.jsonl` | No hay cola, bus, orden garantizado, prioridad, backpressure ni cancelación; no hay consumidor | La activación selectiva (DEC-003) no se puede probar; el orden de eventos no es un contrato |
-| 3 | Mundo headless pequeño | **PASS** | `runner.py` escribe PPM a disco sin display; campañas de 30 episodios × 100 frames; 24 pruebas en 0,78 s | Nada esencial para F0 | — |
+| 3 | Mundo headless pequeño | **PASS** | `runner.py` escribe PPM a disco sin display; campañas de 30 episodios × 100 frames; 38 pruebas en 29,4 s | Nada esencial para F0 | — |
 | 4 | Fixtures sintéticos | **PASS** | `SceneState.create(seed)` determinista; `patio-scenario/0.1` versiona variantes; `validate_layout()` sobre 120 combinaciones; `test_visibility_reference_scenes_are_exact` fija escenas de referencia | Falta un conjunto de fixtures **congelado** con nombre y versión para comparaciones entre módulos | Comparaciones futuras podrían usar escenas distintas sin declararlo |
 | 5 | Registro JSONL | **PASS (alcance laboratorio)** | `events.jsonl`, `observations.jsonl`, `frame_records.jsonl` y `frame-metrics.jsonl` en `private/` y en `results/` | No hay log único append-only con `event_id`/correlación entre componentes (lo que el Observer necesita) | Reconstruir «por qué se tomó una acción» requerirá unir ficheros por posición, no por identificador |
 | 6 | Replay determinista | **FAIL** | `test_replay_images_observations_hashes_are_stable` compara bytes PPM y `observations.jsonl` de dos corridas con la misma semilla | No existe **ejecutor de replay**: no se re-aplica una traza de acciones grabada. `replay_sha256` (`runner.py:43`) es el hash del texto de eventos, no una reproducción verificada | Se llama «replay» a un hash; un cambio de código podría alterar la traza lógica sin que nada lo detecte |
 | 7 | Medición de CPU | **PASS** | `time.process_time()` por etapa en `runner.py:25,30`; `cpu_render_seconds`, `cpu_perception_seconds`; `stage-metrics.json` | Nada esencial | — |
-| 8 | Medición de RSS/RAM | **PASS (con reserva)** | `resource.ru_maxrss` en `runner.py:45`; `worker-isolation.json`: 30 workers, 30 pids únicos, `warmup_in_worker: true`; `memory-report.json` con mediana y p95 | `ru_maxrss` es máximo de vida del proceso; la reserva está declarada, pero la conversión de unidades depende de plataforma | Comparar RSS entre plataformas sin la reserva declarada daría cifras incomparables |
+| 8 | Medición de RSS/RAM | **PASS (con reserva)** | `resource.ru_maxrss` en `runner.py:45`; `worker-isolation.json`: 30 workers, 30 pids únicos, `warmup_in_worker: true`; `memory-report.json` con mediana y p95; F0.3-I.3 convierte KiB→bytes en Linux, deja bytes en macOS y devuelve `null` si falta `resource` (`test_rss_*`) | `ru_maxrss` es máximo de vida del proceso, no del episodio aislado: la reserva sigue declarada | Comparar RSS entre plataformas sin la reserva declarada daría cifras incomparables |
 | 9 | Latencia | **PASS** | p50/p95 de render y percepción por episodio y agregados; `percentiles_basis` declarado; `stage-metrics.json` con 10 etapas | Nada esencial | — |
 | 10 | IO y almacenamiento | **FAIL** | Solo se mide `observation_bytes` (`runner.py:49`) y el tamaño de los artefactos | No hay bytes leídos/escritos, ni latencia de IO, ni tamaño de almacén persistente. `grep` de `bytes_written`/`read_bytes` en `results/` no devuelve nada | La jerarquía de memoria de DEC-005 (NVMe vs RAM) no se puede evaluar; un módulo futuro podría «ahorrar RAM» a costa de IO no medido |
 | 11 | Pruebas de aislamiento | **FAIL** | Un worker nuevo por episodio (`worker-isolation.json`), 30 pids únicos | El aislamiento es de **medición**, no de módulos. `PATIO_VISION_LAB_PROTOCOL.md` declara que la separación `sensor/`–`private/` **no** es sandbox, y no hay prueba adversaria de que el agente no pueda abrir `private/` | Presentar la separación de directorios como aislamiento sería una afirmación de seguridad falsa |
@@ -94,12 +97,13 @@ el laboratorio aislado, no el Host.
 
 | Aspecto | Hallazgo verificado |
 |---|---|
-| Fases ejecutadas | F0.1 (geometría, cámara, renderer, sensor, oclusión, Baseline 0, evaluador), F0.2 (composición y análisis de error), F0.3-I (instrumentación por etapas), F0.3-I.1 (cierre de medición), F0.3-I.2 (endurecimiento de benchmark y portabilidad de workers) |
-| Pruebas | 24 pruebas, ejecutadas en esta sesión: **OK** en 0,78 s |
+| Fases ejecutadas | F0.1 (geometría, cámara, renderer, sensor, oclusión, Baseline 0, evaluador), F0.2 (composición y análisis de error), F0.3-I (instrumentación por etapas), F0.3-I.1 (cierre de medición), F0.3-I.2 (endurecimiento de benchmark y portabilidad de workers), F0.3-I.3 (campaña de cobertura de calidad, métricas micro y RSS portable) |
+| Pruebas | 38 pruebas sobre `10458af`, ejecutadas en esta sesión: **OK** en 29,4 s |
 | Campañas | `f0.1-diverse` y `f0.2-diversity`: 30 episodios × 100 frames, semillas 101/211/307/401/503/601, warm-up 10. `f03-instrumentation*`: 30 episodios con workers nuevos. **Todas son corpus de validación con semillas conocidas, no evaluación sellada** (`note` de cada `README.json`) |
 | Artefactos y procedencia | `manifest.json` con `git_head`, `source_sha256` de los módulos, cámara, semillas históricas y `artifact_files`; `frame-metrics.jsonl` por frame; `worker-isolation.json`; `memory-report.json`; `instrumentation-overhead.json` |
-| Qué es piloto | Los resultados de etapa y de sobrecarga se declaran piloto salvo marca explícita; el piloto 3×5 se conserva como piloto |
-| Limitaciones abiertas | Baseline 0 no clasifica semánticamente, puede fusionar regiones del mismo color, no hace tracking ni ID switches; boxes por celdas aproximadas; `ru_maxrss` dependiente de plataforma; la separación de directorios no es sandbox |
+| Qué es piloto | Los resultados de etapa y de sobrecarga se declaran piloto salvo marca explícita; el piloto 3×5 se conserva como piloto. F0.3-I.3 es una campaña de cobertura de calidad, no una evaluación sellada |
+| Limitaciones abiertas | Baseline 0 no clasifica semánticamente, puede fusionar regiones del mismo color, no hace tracking ni ID switches; boxes por celdas aproximadas; `ru_maxrss` dependiente de plataforma (mitigado por la conversión portable, no eliminado); la separación de directorios no es sandbox |
+| Nota de coordinación | El PR #10 recibió `10458af` (F0.3-I.3) mientras se ejecutaba esta auditoría. Se auditó esa punta y se re-ejecutó la suite completa; ningún commit de ese PR se modificó desde aquí |
 | Partes que no deben entrar en el producto | `labs/patio-vision/` completo, `.research/`, `results/`; nada de esto es núcleo cognitivo ni formato `.nca` |
 
 ### 4.1 Autorización
