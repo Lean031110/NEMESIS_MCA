@@ -116,3 +116,18 @@
 ## Protocolo de actualización
 
 Antes de cada fase con impacto legal o técnico, buscar publicaciones posteriores a la fecha de corte, registrar fecha de consulta y reemplazar referencias obsoletas. Si la fuente primaria no puede consultarse, dejar el requisito pendiente; nunca presentar una interpretación no verificada como ley vigente.
+
+
+## Pagos y restricciones territoriales — investigación añadida el 2026-12-02
+
+25. **OFAC — Cuba FAQ 756 (actualizada 29-09-2026).**
+    https://ofac.treasury.gov/faqs/756
+    Uso: aclara que plataformas online pueden facilitar determinadas transacciones autorizadas relacionadas con Cuba, sujetas a excepciones y restricciones, incluidas las referencias a Cuba Restricted List y 31 CFR § 515.421. No representa autorización universal.
+
+26. **Stripe — Prohibited and Restricted Businesses.**
+    https://stripe.com/legal/restricted-businesses
+    Uso: Stripe declara prohibidas operaciones directas o indirectas con personas ubicadas, residentes o ciudadanas de jurisdicciones enumeradas, incluyendo Cuba. No recomendar eludir la restricción con entidades o datos ficticios.
+
+## Protocolo adicional para NEM
+
+Antes de elegir procesador o activar compras, validar por escrito: identidad y jurisdicción real del operador; país, residencia y elegibilidad del comprador; entidad receptora; bancos y rutas de liquidación; servicio digital vendido; políticas del proveedor; sanciones y licencias aplicables; protección del consumidor, impuestos, reembolsos y contracargos. La disponibilidad de un proveedor en una lista general no prueba que admita esta actividad concreta.
