@@ -10,7 +10,7 @@ El teléfono virtual es el centro de gestión, no un sustituto del mundo físico
 
 ## 2. Principios que ordenan todas las funciones
 
-1. **Dos monedas separadas:** CUP es la moneda principal ficticia que circula dentro del mundo. NEM es una moneda premium recargable mediante una compra real, sujeta a revisión legal y de plataforma. No hay conversión NEM a CUP, retiros ni ganancias económicas por comprar NEM.
+1. **Tres saldos separados:** CUP libre es la moneda principal ficticia; NEM es premium comprada con dinero real solo cuando sea legal y admisible; CUP-R es saldo denominado en CUP, restringido y originado por conversión NEM→CUP-R en CADECA. No hay conversión inversa ni retiro. La regla anterior NC-016 queda supersedida por NC-026; ver documento 25.
 2. **El servidor manda:** posición, tiempo, saldos, inventario, propiedad, resultados de juegos, viajes, recompensas y contratos se validan en backend.
 3. **La riqueza se gana jugando:** CUP nace de trabajo, producción, ventas, contratos y recompensas presupuestadas. No nace de recargar NEM, de tener seguidores, de abrir una app o de repetir una misión sin límite.
 4. **Ubicación con significado:** empleo, negocio, mercado, transporte y servicios declaran si requieren presencia física, una provincia concreta o permiten trabajo remoto.
@@ -82,8 +82,8 @@ No debe existir una mecánica importante que el jugador no pueda entender. Las f
 
 ## 7. Reglas transversales y prohibiciones
 
-- No vender CUP ni convertir NEM en CUP.
-- No permitir que NEM compre influencia social, seguidores, alcance, salario, propiedades que produzcan renta, ventajas de combate, acciones de mercado ni probabilidades de casino.
+- No vender CUP libre; la conversión NEM→CUP-R es unidireccional, restringida y nunca retirable.
+- No permitir que NEM compre influencia social, seguidores, alcance, salario, propiedades que produzcan renta, ventajas de combate, acciones de mercado ni probabilidades de casino. Las casas/coches premium no generan renta, carga ni ventaja competitiva sustancial; buffs solo cosméticos o comodidad.
 - No permitir apuestas con NEM, premios reales ni retiros.
 - No permitir que likes, comentarios, visualizaciones o seguidores se generen desde el propio cliente como prueba de pago.
 - No liquidar una nómina, venta o recompensa por una simple notificación visual.
@@ -97,3 +97,10 @@ No debe existir una mecánica importante que el jugador no pueda entender. Las f
 Los parámetros numéricos y decisiones de producto se mantienen como pendientes: topes de recarga NEM; proveedor y países admitidos; edad mínima; límites de gasto; duración de viajes; tasas de consumo de combustible; escalas de energía/ánimo; límite de anuncios; reglas de lotería; porcentaje y presupuesto de recompensas sociales; tipos y precios de vivienda/vehículos; y duración de restricciones de cuentas nuevas.
 
 No rellenar esos huecos con cifras arbitrarias. Diseñar parámetros versionados, después medir prototipos y simular abuso antes de aprobarlos.
+
+
+## 9. Auditoría integral y dirección visual
+
+La auditoría consolidada está en `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`. La dirección visual provisional está en `docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md`: Costumbrismo Pixel Caribeño, cámara 2D top-down oblicua 3/4, cuadrícula 16×16 y assets cubanos originales. La economía revisada está en `docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md`; motor, IA, NPC y clima en `docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md`.
+
+El candidato principal para benchmark web es Phaser 4 + TypeScript; Godot 4 queda como alternativa. Ningún motor se declara ganador antes de medir en móvil. Los NPC se simulan jerárquicamente y el clima oficial se integra mediante adaptador INSMET con TTL y fallback. La IA estatal sigue siendo determinista, versionada y auditable.
