@@ -57,6 +57,8 @@ Las ampliaciones aprobadas para diseño están registradas en `docs/DECISION_LOG
 
 El documento `docs/22_LIVING_BACKLOG_RISK_REGISTER.md` es el backlog de riesgos y mejoras futuras. Debe revisarse al cierre de cada fase y antes de ampliar alcance.
 
+La auditoría 2026-12-02 añadió NC-026 a NC-036 y documentos 23–26. La nueva economía CUP/NEM/CUP-R supersede la prohibición anterior de conversión, pero no habilita pagos. La cámara 3/4 es provisional hasta benchmark. Phaser 4 es candidato, no decisión final. Los nuevos documentos deben leerse antes de diseñar o implementar economía, motor, arte, NPC, clima o mercados.
+
 ## 5. Reglas de investigación
 
 - Investiga fuentes actuales, con prioridad a Gaceta Oficial, ministerios, Banco Central de Cuba, ONEI, gobiernos provinciales, documentación oficial y proyectos originales.
