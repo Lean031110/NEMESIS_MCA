@@ -87,7 +87,13 @@ Reglas obligatorias:
 
 La presencia de CUP no convierte automáticamente el casino en algo libre de regulación o de clasificación por edad. Las reglas de Apple distinguen apuestas simuladas y reales; sus directrices someten juegos de azar y loterías a revisión legal y condiciones específicas. Google Play también establece límites para apuestas con artículos comprados y premios de valor real. La distribución PWA no elimina la necesidad de verificar las leyes de los territorios donde se ofrezca el juego. Consultar las fuentes actuales antes de habilitar cualquier apuesta.
 
-## 7. Decisiones pendientes
+## 7. Disponibilidad de pagos y restricciones por territorio
+
+La selección de proveedor no es una decisión puramente técnica. A fecha 2026-12-02, Stripe publica que prohíbe el uso de sus servicios para operaciones directas o indirectas con personas ubicadas, residentes o ciudadanas de Cuba. No debe proponerse Stripe como proveedor para usuarios/operaciones que entren en esa restricción ni intentar sortearla mediante país, entidad, domicilio o identidad falsos. La OFAC de EE. UU. aclara que ciertas operaciones de plataformas de pago relacionadas con Cuba pueden estar permitidas cuando son incidentales a una transacción autorizada, con excepciones y restricciones específicas; esto no equivale a una autorización general. Cada combinación de operador, comprador, banco, proveedor, territorio y transacción requiere revisión propia. Véase `research/EXPANSION_RESEARCH_2026-12-02.md` y `research/SOURCES.md`.
+
+Hasta que no haya una vía de pago jurídicamente admisible y aceptada por el proveedor, las recargas NEM permanecen apagadas. No crear una entidad ficticia ni ocultar la ubicación del operador o comprador para intentar habilitarlas.
+
+## 8. Decisiones pendientes
 
 - Proveedor de pagos, territorios y moneda de cobro.
 - Si las recargas NEM se habilitan en el MVP o solo tras la beta.
