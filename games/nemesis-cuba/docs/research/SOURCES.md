@@ -113,65 +113,97 @@
     https://opengameart.org/  
     Uso: catálogo de licencias variadas; verificar cada activo individualmente.
 
+## Pagos y restricciones territoriales — investigación añadida el 2026-12-02
+
+25. **OFAC — Cuba FAQ 756 (actualizada 29-09-2026).**  
+    https://ofac.treasury.gov/faqs/756  
+    Uso: aclara que plataformas online pueden facilitar determinadas transacciones autorizadas relacionadas con Cuba, sujetas a excepciones y restricciones, incluidas las referencias a Cuba Restricted List y 31 CFR § 515.421. No representa autorización universal.
+
+26. **Stripe — Prohibited and Restricted Businesses.**  
+    https://stripe.com/legal/restricted-businesses  
+    Uso: Stripe declara prohibidas operaciones directas o indirectas con personas ubicadas, residentes o ciudadanas de jurisdicciones enumeradas, incluyendo Cuba. No recomendar eludir la restricción con entidades o datos ficticios.
+
+## Auditoría integral, motor, arte y seguridad — 2026-12-02
+
+27. **Sunnyside World — Daniel Diggle, licencia V1 y contenido del pack.**  
+    https://danieldiggle.itch.io/sunnyside  
+    Uso: tiles 16×16, edificios, interiores, terrenos, UI, cultivos y animaciones. La página del autor permite uso comercial y modificación; no exige atribución, pero la aprecia. Prohíbe reempaquetar/revender el pack y entrenar IA con sus assets. Revisar la licencia del ZIP que se descargue. Evidencia consultada: ficha oficial del creador, 2026-12-02.
+
+28. **Kenney — Tiny Town.**  
+    https://kenney.nl/assets/tiny-town  
+    Uso: 130 archivos 16×16, licencia CC0 indicada por el creador. Evidencia consultada: página oficial, 2026-12-02.
+
+29. **Phaser — documentación, licencia y releases v4.**  
+    https://phaser.io/oss/docs/phaser/getting-started/what-is-phaser  
+    https://phaser.io/download/license  
+    https://github.com/phaserjs/phaser/releases  
+    Uso: framework HTML5, WebGL/Canvas, TypeScript y MIT. Candidato web-first; comprobar versión y compatibilidad de plugins al iniciar benchmark.
+
+30. **Godot — licencia MIT, exportación Android y exportación web.**  
+    https://godotengine.org/license/  
+    https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html  
+    https://docs.godotengine.org/en/latest/tutorials/export/exporting_for_web.html  
+    https://docs.godotengine.org/en/stable/about/complying_with_licenses.html  
+    Uso: motor abierto y modificable; exportación Android nativa; web con WebAssembly/WebGL 2 y renderer Compatibility, con diferencias de rendimiento móvil frente al nativo.
+
+31. **Defold — licencia, características y distribución.**  
+    https://defold.com/license/  
+    https://defold.com/about/  
+    https://defold.com/  
+    Uso: motor/editor gratuito y source-available; licencia propia derivada de Apache 2.0, con restricciones específicas sobre comercializar el motor/editor como producto.
+
+32. **GDevelop — código abierto, licencia y planes.**  
+    https://gdevelop.io/  
+    https://gdevelop.io/pricing  
+    https://gdevelop.io/page/gdevelop-for-game-studios-indies-and-education  
+    Uso: editor y motor MIT/open source, sistema visual de eventos y JavaScript; distinguir software abierto de límites/planes de servicios de nube y publicación.
+
+33. **libGDX — características, licencia y repositorio.**  
+    https://libgdx.com/features/  
+    https://libgdx.com/funding/  
+    https://github.com/libgdx/libgdx  
+    Uso: framework Java Apache 2.0 con Android, desktop, iOS y HTML5; APIs 2D, tilemaps y UI; flujo code-first.
+
+34. **Cocos Creator / Cocos Engine — runtime y condiciones del editor.**  
+    https://github.com/cocos/cocos-engine  
+    https://github.com/cocos/cocos-engine/blob/v3.8.9/licenses/EDITOR_license_and_terms_en.txt  
+    https://github.com/cocos/cocos-engine/blob/v3.8.9/package.json  
+    Uso: runtime C++/TypeScript, package declara MIT; acuerdo del editor distingue componentes abiertos y cerrados. Revisar los términos completos antes de adoptar.
+
+35. **Bevy — motor ECS Rust.**  
+    https://bevy.org/  
+    https://github.com/bevyengine/bevy  
+    Uso: candidato experimental data-oriented; revisar madurez de editor, versión y targets Android/WebAssembly antes de producción.
+
+36. **MonoGame — licencia y plataformas.**  
+    https://monogame.net/  
+    https://docs.monogame.net/articles/getting_started/platforms.html  
+    Uso: framework C# open source, Microsoft Public License y avisos de componentes; Android sí, Web figura como “coming soon” en la tabla consultada.
+
+37. **LÖVE (Love2D).**  
+    https://love2d.org/  
+    Uso: framework 2D Lua ligero; Android/web requieren rutas y herramientas adicionales.
+
+38. **raylib.**  
+    https://www.raylib.com/  
+    Uso: biblioteca C ligera, no editor/motor completo; zlib.
+
+39. **Unity Personal.**  
+    https://unity.com/products  
+    Uso: plan gratuito sujeto a términos y elegibilidad; software propietario, no equivalente a motor MIT/open source. Revisar condiciones vigentes antes de publicar.
+
+40. **Unreal Engine.**  
+    https://www.unrealengine.com/  
+    Uso: motor general de alta fidelidad; se evaluó como desajustado para el alcance 2D pixel-art mobile-first y el objetivo de autonomía/licencia.
+
 ## Protocolo de actualización
 
 Antes de cada fase con impacto legal o técnico, buscar publicaciones posteriores a la fecha de corte, registrar fecha de consulta y reemplazar referencias obsoletas. Si la fuente primaria no puede consultarse, dejar el requisito pendiente; nunca presentar una interpretación no verificada como ley vigente.
-
-
-## Pagos y restricciones territoriales — investigación añadida el 2026-12-02
-
-25. **OFAC — Cuba FAQ 756 (actualizada 29-09-2026).**
-    https://ofac.treasury.gov/faqs/756
-    Uso: aclara que plataformas online pueden facilitar determinadas transacciones autorizadas relacionadas con Cuba, sujetas a excepciones y restricciones, incluidas las referencias a Cuba Restricted List y 31 CFR § 515.421. No representa autorización universal.
-
-26. **Stripe — Prohibited and Restricted Businesses.**
-    https://stripe.com/legal/restricted-businesses
-    Uso: Stripe declara prohibidas operaciones directas o indirectas con personas ubicadas, residentes o ciudadanas de jurisdicciones enumeradas, incluyendo Cuba. No recomendar eludir la restricción con entidades o datos ficticios.
 
 ## Protocolo adicional para NEM
 
 Antes de elegir procesador o activar compras, validar por escrito: identidad y jurisdicción real del operador; país, residencia y elegibilidad del comprador; entidad receptora; bancos y rutas de liquidación; servicio digital vendido; políticas del proveedor; sanciones y licencias aplicables; protección del consumidor, impuestos, reembolsos y contracargos. La disponibilidad de un proveedor en una lista general no prueba que admita esta actividad concreta.
 
-
-## Auditoría integral, motor, arte y seguridad — 2026-12-02
-
-27. **Sunnyside World — Daniel Diggle, licencia V1 y contenido del pack.**
-    https://danieldiggle.itch.io/sunnyside
-    Uso: tiles 16×16, edificios, interiores, terrenos, UI, cultivos y animaciones. La página del autor permite uso comercial y modificación; no exige atribución, pero la aprecia. Prohíbe reempaquetar/revender el pack y entrenar IA con sus assets. Revisar la licencia del ZIP que se descargue. Evidencia consultada: ficha oficial del creador, 2026-12-02.
-
-28. **Kenney — Tiny Town.**
-    https://kenney.nl/assets/tiny-town
-    Uso: 130 archivos 16×16, licencia CC0 indicada por el creador. Evidencia consultada: página oficial, 2026-12-02.
-
-29. **Phaser — documentación y releases v4.**
-    https://phaser.io/oss/docs/phaser/getting-started/what-is-phaser
-    https://github.com/phaserjs/phaser/releases
-    https://github.com/phaserjs/phaser/blob/master/changelog/v4/4.0/CHANGELOG-v4.0.0.md
-    Uso: candidato de motor HTML5 con WebGL/Canvas y compatibilidad con TypeScript; v4.0 publicado el 10-04-2026 con nuevo renderer WebGL. Confirmar versión estable vigente al iniciar el benchmark.
-
-30. **Godot — exportación web.**
-    https://docs.godotengine.org/en/latest/tutorials/export/exporting_for_web.html
-    Uso: comparar compatibilidad WebAssembly/WebGL 2, renderer Compatibility, limitaciones de threads/headers y exportación PWA. No se asume que la alternativa web tenga el mismo rendimiento que un cliente nativo.
-
-31. **OWASP — Authorization Cheat Sheet.**
-    https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
-    Uso: permisos server-side en cada solicitud, deny-by-default, control de objetos y pruebas de autorización.
-
-32. **OWASP — Transaction Authorization Cheat Sheet.**
-    https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html
-    Uso: autorización de transacciones en servidor, estados válidos, datos generados/verificados en servidor y protección contra replay/TOCTOU.
-
-33. **OWASP — Bot Management and Anti-Automation.**
-    https://cheatsheetseries.owasp.org/cheatsheets/Bot_Management_and_Anti-Automation_Cheat_Sheet.html
-    Uso: límites por IP, sesión, identidad y endpoint; defensas por capas; revisión de patrones automatizados y privacidad.
-
-34. **INSMET — Instituto de Meteorología de Cuba.**
-    https://www.insmet.cu/
-    Uso previsto: fuente primaria de pronóstico/observación por región. La disponibilidad de API, frecuencia, cobertura por provincia, términos de reutilización y acceso automatizado no se han verificado; no asumir endpoint ni scrapear sin revisar condiciones.
-
-35. **Guía de adaptación al contexto cubano — CITMA/Defensa Civil Cuba/PNUD (2024).**
-    https://adaptecca.es/sites/default/files/documentos/guia_accn3.2_digital_24-12-12_final_1.pdf
-    Uso: documento contextual que identifica al INSMET y enumera servicios de pronóstico público diario y extendido hasta cinco días en el anexo correspondiente. No sustituye confirmar acceso, términos ni API actual.
-
 ## Precaución sobre referencias visuales
-Stardew Valley y Sunflower Land son referencias de principios de diseño y loops de juego, no fuentes de assets. No descargar ni copiar contenido protegido. Sunnyside World tiene licencia propia, no CC0; respetar restricciones específicas y no entrenar IA con ese pack.
+
+Stardew Valley y Sunflower Land son referencias de principios de diseño y loops de juego, no fuentes de assets. No descargar ni copiar contenido protegido. Sunnyside World y Kenney deben utilizarse respetando las licencias individuales documentadas.
