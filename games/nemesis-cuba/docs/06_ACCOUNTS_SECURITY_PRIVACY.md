@@ -10,11 +10,11 @@
 - Personaje: entidad separada de la cuenta; nombre visible inicial igual al username.
 - Provincia de origen: selección del jugador al crear el personaje; ubicación actual se actualiza por viajes.
 
-La idea original incluye nombre completo y teléfono como datos de registro. Antes de convertirlos en obligatorios, el equipo debe justificar por qué son necesarios. La Ley cubana 149/2022 de Protección de Datos Personales exige tratar con cuidado la obtención y uso de datos; aplica minimización, finalidad, transparencia y seguridad. Un nombre completo y un teléfono no deben recopilarse “por si acaso”.
+**Decisión aprobada por el propietario:** username, correo y contraseña son obligatorios. Nombre completo y teléfono son privados y no forman parte del registro obligatorio; solo podrán solicitarse si una finalidad concreta los hace necesarios y se documenta la justificación, la base aplicable, el plazo de conservación y quién puede acceder. La Ley cubana 149/2022 de Protección de Datos Personales exige tratar con cuidado la obtención y uso de datos; aplica minimización, finalidad, transparencia y seguridad. No recopilar nombre completo ni teléfono “por si acaso”.
 
 ## 2. Flujo
 
-1. Formulario de alta con username, correo y contraseña; los campos adicionales quedan sujetos a decisión documentada de privacidad.
+1. Formulario de alta con username único, correo y contraseña obligatorios. Nombre completo y teléfono no se solicitan por defecto; solo se habilitan como campos privados opcionales cuando exista necesidad justificada y revisión de privacidad.
 2. Validación de formato, normalización y unicidad.
 3. Hash de contraseña con algoritmo moderno como Argon2id, parámetros revisados en hardware real.
 4. Verificación de correo y, si se aprueba, del teléfono.
