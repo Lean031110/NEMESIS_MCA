@@ -7,8 +7,9 @@ misión de auditoría.
 **Punta auditada del PR #10:** `10458af475c47692ecd37410eec3dd4fe2fb7e9a` (incluye F0.3-I.3). El PR #10
 está recibiendo commits de otro frente mientras se escribe esto: las cifras de este documento están
 ancladas a ese SHA y no pretenden describir una punta móvil.
-**Veredicto:** **F0 NO superada.** Siete requisitos están cubiertos por el laboratorio de Patio, cuatro
-están incompletos y cuatro no tienen ninguna evidencia en el repositorio.
+**Veredicto:** **F0 NO superada.** Seis requisitos están cubiertos por el laboratorio de Patio, cuatro
+están incompletos, dos lo están solo en parte y tres no tienen ninguna evidencia en el repositorio. En
+total: **9 de 15 requisitos sin cubrir**.
 
 Este documento no declara validado NÉMESIS ni Percepción. No sustituye la revisión del propietario. No
 modifica PR #9 ni PR #10, y no fusiona nada.
@@ -50,13 +51,20 @@ repositorio).
 | 9 | Latencia | **PASS** | p50/p95 de render y percepción por episodio y agregados; `percentiles_basis` declarado; `stage-metrics.json` con 10 etapas | Nada esencial | — |
 | 10 | IO y almacenamiento | **FAIL** | Solo se mide `observation_bytes` (`runner.py:49`) y el tamaño de los artefactos | No hay bytes leídos/escritos, ni latencia de IO, ni tamaño de almacén persistente. `grep` de `bytes_written`/`read_bytes` en `results/` no devuelve nada | La jerarquía de memoria de DEC-005 (NVMe vs RAM) no se puede evaluar; un módulo futuro podría «ahorrar RAM» a costa de IO no medido |
 | 11 | Pruebas de aislamiento | **FAIL** | Un worker nuevo por episodio (`worker-isolation.json`), 30 pids únicos | El aislamiento es de **medición**, no de módulos. `PATIO_VISION_LAB_PROTOCOL.md` declara que la separación `sensor/`–`private/` **no** es sandbox, y no hay prueba adversaria de que el agente no pueda abrir `private/` | Presentar la separación de directorios como aislamiento sería una afirmación de seguridad falsa |
-| 12 | Pruebas de fuga de información | **PASS** | `test_contract_has_pixels_but_no_privileged_data` prohíbe `seed`, `truth_hash`, `objects`, `object_id`, `global_x`, `global_y`; `test_sensor_rejects_absolute_and_traversal_references`; validación de hash y contrato | No cubre fugas por canal lateral (tiempo, orden de eventos, tamaño) | Una fuga de temporización pasaría las pruebas actuales |
+| 12 | Pruebas de fuga de información | **FAIL (parcial)** | Evidencia existente: `test_contract_has_pixels_but_no_privileged_data` prohíbe `seed`, `truth_hash`, `objects`, `object_id`, `global_x`, `global_y` en el contrato; `test_sensor_rejects_absolute_and_traversal_references` rechaza rutas absolutas y `..`; se validan hash y contrato | **No demostrado:** que el proceso del agente no pueda **abrir** `private/`, leer archivos, usar memoria compartida o inferir por canal lateral. Una prueba de schema no es una prueba de sandbox. Tampoco hay modelo de amenaza, permisos de sistema de archivos ni prueba adversaria desde el lado del agente | Presentar el contrato como aislamiento convertiría una garantía de interfaz en una afirmación de seguridad falsa; una fuga por ruta, tiempo, tamaño u orden pasaría las pruebas actuales |
 | 13 | Contrato del artefacto `.nca` | **NOT EVIDENCED** | Solo DEC-004 (`docs/DECISION_LOG.md`) y §9 de `MODULAR_COGNITIVE_ARCHITECTURE.md`, ambos de diseño | No hay esquema, versión de contenedor, campos obligatorios, hashes ni prueba de carga | Sin contrato no se puede congelar la interfaz del primer módulo; el formato se definiría después de implementarlo |
 | 14 | Almacén de persistencia externo y versionado | **NOT EVIDENCED** | Descripción conceptual en DEC-005 | No hay esquema, migraciones, integridad ni prueba de reapertura | La memoria episódica (módulo 3) no tendría dónde persistir con garantías |
 | 15 | Integración verificable entre componentes de F0 | **FAIL (parcial)** | `runner.py` integra world → renderer → sensor → baseline → evaluator y publica manifiesto con `git_head`, `source_sha256`, hashes de configuración y artefactos (`manifest.json`, `f03-instrumentation-closure/`) | La integración existe **dentro del laboratorio**. No hay integración mundo ↔ host ↔ módulo ↔ almacén, ni verificador que recorra el manifiesto y falle si un hash no cuadra | Un manifiesto que se escribe pero nadie verifica no es procedencia verificable |
 
-**Recuento:** 7 `PASS` · 4 `FAIL` (1, 6, 10, 11) · 1 `FAIL (parcial)` (15) · 3 `NOT EVIDENCED` (2, 13, 14).
-Los 15 requisitos incluyen el parcial en el debe: **9 de 15 no están cubiertos**.
+**Recuento:** 6 `PASS` (3, 4, 5, 7, 8, 9) · 4 `FAIL` (1, 6, 10, 11) · 2 `FAIL (parcial)` (12, 15) ·
+3 `NOT EVIDENCED` (2, 13, 14). Los parciales cuentan en el debe: **9 de 15 no están cubiertos**, y la
+categoría «sin cubrir» no es lo mismo que «sin ninguna evidencia»: tres requisitos no tienen evidencia
+alguna y dos tienen evidencia parcial que no alcanza el criterio.
+
+El requisito 11 (aislamiento) y el 12 (fuga) tienen criterios distintos a propósito: el 11 evalúa que la
+ejecución esté separada y que un módulo no pueda afectar a otro; el 12 evalúa que el canal sensorial no
+entregue información privilegiada **y** que el proceso no pueda obtenerla por otra vía. El laboratorio
+satisface la primera mitad del 12 y ninguna del 11, y por eso no pueden compartir estado.
 
 ### 2.1 La puerta de cuatro frases del roadmap, evaluada aparte
 
@@ -65,8 +73,8 @@ Los 15 requisitos incluyen el parcial en el debe: **9 de 15 no están cubiertos*
 | Condición del roadmap | Estado | Motivo |
 |---|---|---|
 | Dos ejecuciones con la misma semilla y configuración producen la misma traza lógica | **FAIL** | Se demuestra igualdad de bytes del raster y de las observaciones en dos corridas, no la re-ejecución de una traza lógica grabada (requisito 6) |
-| Las pruebas de schema pasan | **PASS** | `validate_observation` y las 24 pruebas |
-| El agente de prueba no puede leer estado oculto | **PASS** | Requisito 12, con la limitación de canal lateral |
+| Las pruebas de schema pasan | **PASS** | `validate_observation` y las 38 pruebas de la suite del laboratorio, ejecutadas sobre `10458af` |
+| El agente de prueba no puede leer estado oculto | **FAIL (parcial)** | El contrato no entrega campos privilegiados y rechaza rutas absolutas y traversal, pero no está demostrado que el proceso no pueda leer `private/` directamente, ni que no haya fuga por temporización, tamaño u orden (requisito 12) |
 | Los medidores generan un informe verificable | **PASS (parcial)** | Manifiesto con hashes y procedencia; falta el verificador que recorra el manifiesto y el IO (requisitos 10 y 15) |
 
 Por tanto la puerta F0 **no se declara superada** ni por la lista de 15 entregables ni por su propia
@@ -74,24 +82,79 @@ formulación de cuatro condiciones. Lo que el laboratorio de Patio sí demuestra
 mundo determinista, renderer, sensor con frontera de información, oclusión, evaluador y presupuesto de
 render/percepción.
 
-## 3. Unidad mínima de trabajo que falta (F0.4)
+## 3. Unidad mínima de trabajo que falta (F0.4, en tres subunidades)
 
-La unidad que desbloquea el resto es pequeña y no es cognitiva: **bucle Host + cola de eventos + verificador
-de replay**, sobre el mundo de Patio que ya existe.
+La unidad que desbloquea el resto sigue siendo pequeña y no es cognitiva, pero **no cabe en una sola
+entrega**: F0 exige además el contrato `.nca` y el almacén persistente versionado, que la versión anterior
+de este plan omitía. Se divide en tres subunidades secuenciales. La dependencia es real y no una
+preferencia de estilo: A define el sobre y el log que B tiene que persistir; B define el artefacto y su
+verificación de integridad, que C tiene que probar bajo aislamiento; C no puede demostrar nada sobre
+formatos que no existen todavía.
 
-| Elemento | Contrato mínimo propuesto | Prueba que lo aceptaría |
-|---|---|---|
-| Sobre bidireccional versionado | `world-host/0.1`: `Observation` (ya existe como `patio-vision/0.2`) + `ActionProposal{action_id, tick, kind, args, idempotency_key, contract}` + `ActionResult{action_id, status: accepted/rejected/pending, reason, postconditions}` | Un `ActionProposal` con contrato incompatible, `tick` atrasado o `idempotency_key` repetida se rechaza con motivo; el rechazo queda en el log |
-| Cola de eventos | FIFO determinista, orden total por `(tick, seq)`, tamaño máximo y política al desbordar declarada | Dos corridas con la misma semilla producen la misma secuencia `(tick, seq, kind)`; desbordar falla en vez de descartar en silencio |
-| Log append-only correlacionado | JSONL con `event_id`, `tick`, `source`, `causation_id` | Todo `ActionResult` se puede rastrear hasta su `ActionProposal` y su observación de origen |
-| Verificador de replay | `replay <run_dir>` re-aplica la traza de acciones y compara: traza lógica, hashes de raster y `observations_sha256` | Una mutación deliberada de una acción produce un fallo de replay; una corrida intacta reproduce byte a byte |
-| Contadores de IO | bytes leídos/escritos y latencia por operación, por etapa | El informe distingue IO de mundo, de observación y de artefactos; sin lectura disponible se declara ausente, no cero |
-| Aislamiento y fuga adversarios | prueba que intenta abrir `private/` desde el lado del agente y prueba de temporización básica | La prueba falla si el agente consigue el dato; la fuga por tiempo se mide y se declara |
+### 3.1 F0.4-A — Host, protocolo y eventos
 
-**Criterio de cierre de F0.4:** los 15 requisitos en `PASS` o `NOT APPLICABLE` justificado, con los
-artefactos de una corrida de referencia (manifiesto, hashes, replay verificado, informe de IO) y revisión
-del propietario. Nada de esto se implementa en esta misión: la autorización vigente cubre documentación y
-el laboratorio aislado, no el Host.
+| Elemento | Contrato mínimo propuesto | Prueba que lo aceptaría | Requisito |
+|---|---|---|---|
+| Sobre bidireccional versionado | `world-host/0.1`: `Observation` (ya existe como `patio-vision/0.2`) + `ActionProposal{action_id, tick, kind, args, idempotency_key, contract}` + `ActionResult{action_id, status: accepted/rejected/pending, reason, postconditions}`; versión negociada en ambos sentidos | Contrato incompatible, `tick` atrasado o `idempotency_key` repetida se rechazan **con motivo**, y el rechazo queda en el log | 1 |
+| Validación e idempotencia de acciones | Toda acción se valida antes de tocar el mundo; una repetición de `idempotency_key` devuelve el resultado anterior, no lo ejecuta dos veces | Reenviar una acción aceptada no cambia el estado; reenviarla tras un rechazo devuelve el mismo rechazo | 1 |
+| Cola de eventos determinista | FIFO con orden total por `(tick, seq)`, tamaño máximo y política de desbordamiento declarada | Dos corridas con la misma semilla producen la misma secuencia `(tick, seq, kind)`; desbordar **falla**, no descarta en silencio | 2 |
+| Log append-only correlacionado | JSONL con `event_id`, `tick`, `source`, `causation_id` | Todo `ActionResult` se puede rastrear hasta su `ActionProposal` y su observación de origen | 5 |
+| Verificador de replay | `replay <run_dir>` re-aplica la traza de acciones grabada y compara traza lógica, hashes de raster y `observations_sha256` | Una mutación deliberada de una acción produce fallo de replay; una corrida intacta reproduce byte a byte | 6 |
+
+### 3.2 F0.4-B — Persistencia y artefacto `.nca`
+
+| Elemento | Contrato mínimo propuesto | Prueba que lo aceptaría | Requisito |
+|---|---|---|---|
+| Esquema mínimo `.nca` versionado | Cabecera con `nca_version`, `created_at`, `git_head`, `source_sha256`, tipo de contenido y longitud; cuerpo con pesos/configuración **separados** de la memoria persistente | Un archivo sin campo obligatorio, con versión desconocida o con hash que no cuadra se rechaza al abrir | 13 |
+| Separación pesos/configuración ↔ memoria persistente | Dos secciones con contrato propio; la memoria no se reescribe al cargar pesos | Cargar pesos no altera el contenido de la sección de memoria (hash antes/después) | 13 |
+| Almacén externo versionado | Formato mínimo del almacén (registro + índice), versión de esquema y migración declarada | Reabrir un almacén de la versión anterior lo migra o lo rechaza con motivo, nunca lo corrompe | 14 |
+| Integridad y recuperación | Hash por registro y por sección; reapertura que verifica y falla cerrado | Truncar o alterar un byte produce error de integridad explícito, no una lectura parcial silenciosa | 13, 14 |
+| Compatibilidad | Pruebas con un artefacto y un almacén de la versión anterior y congelados como fixtures | La suite falla si el formato cambia sin subir la versión | 13, 14 |
+
+### 3.3 F0.4-C — Aislamiento y evidencia
+
+| Elemento | Contrato mínimo propuesto | Prueba que lo aceptaría | Requisito |
+|---|---|---|---|
+| Modelo de amenaza | Declaración explícita de qué amenaza se bloquea (lectura directa de `private/`, ejecución de código del agente con permisos del host, canal lateral trivial) y qué **no** se cubre (canal lateral fino, ataques al kernel, agente malicioso con acceso al sistema de archivos) | El documento y las pruebas usan la misma lista; una amenaza fuera de alcance se declara, no se omite | 11, 12 |
+| Separación de procesos | Mundo, Host y agente en procesos distintos con contrato IPC exacto (mensajes, tamaños, timeout, cierre) | Una prueba adversaria intenta abrir `private/` desde el proceso del agente y **falla**; otra intenta inyectar un mensaje fuera de contrato y se rechaza | 11, 12 |
+| Permisos del sistema de archivos | Directorios y permisos declarados por proceso; el agente no tiene lectura sobre `private/` | La prueba comprueba el permiso efectivo, no la intención declarada | 11, 12 |
+| Contadores de IO reales | Bytes leídos/escritos y latencia por operación y por etapa | El informe distingue IO de mundo, observación, artefacto y almacén; sin lectura disponible se declara ausente, no cero | 10 |
+| Presupuesto de recursos | CPU, RAM, IO y latencia con umbrales por unidad | El informe compara contra el presupuesto y falla si lo excede, con la medición adjunta | 7, 8, 9, 10 |
+| Manifiesto verificable | Verificador que recorre el manifiesto y falla si un hash no cuadra | Mutar un artefacto y verificar produce fallo | 15 |
+| Reproducibilidad de referencia | Corrida de referencia congelada: replay verificado, hashes, informe de IO y de recursos | Repetir la corrida reproduce los mismos hashes y el mismo veredicto de replay | 6, 15 |
+
+**Sobre el aislamiento, sin adornos.** Directorios separados **no** son aislamiento de seguridad: separan
+la *medición* y evitan que el agente reciba el estado oculto por el contrato, que es exactamente lo que ya
+demuestra el requisito 12 en su mitad de interfaz. Lo que no demuestran es que el proceso del agente no
+pueda abrir `private/`, leer memoria compartida o inferir por temporización, tamaño u orden. Eso requiere
+un modelo de amenaza, procesos separados, permisos comprobados y pruebas adversarias; F0.4-C es la unidad
+que lo aporta, y hasta que exista el requisito 11 sigue en `FAIL` y el 12 en `FAIL (parcial)`.
+
+### 3.4 Criterios de cierre de F0 (completos)
+
+F0 no se cierra por pasar Host, cola y replay. El cierre exige, para **cada** requisito original, evidencia
+verificable o un `NOT APPLICABLE` formal:
+
+1. protocolo bidireccional versionado, con validación, idempotencia y rechazo con motivo;
+2. cola de eventos determinista, con orden total y política de desbordamiento;
+3. replay de una traza **grabada**, no solo igualdad de bytes entre dos corridas;
+4. integridad y verificación del manifiesto por un verificador que falla si algo no cuadra;
+5. IO real medido (bytes y latencia por etapa), o ausencia declarada;
+6. aislamiento definido en un modelo de amenaza y probado de forma adversaria;
+7. contrato `.nca` con esquema, versión, campos obligatorios e integridad;
+8. almacén persistente externo con esquema versionado;
+9. reapertura y recuperación probadas (incluido el caso de archivo corrupto);
+10. reproducibilidad de una corrida de referencia (replay + hashes);
+11. evaluación de recursos contra presupuesto (CPU, RAM, IO, latencia);
+12. revisión y aprobación del propietario sobre la evidencia anterior.
+
+Un `NOT APPLICABLE` no se decide unilateralmente: se propone con justificación y queda pendiente de la
+aprobación del propietario. Eliminar un requisito para que F0 «parezca» superada sería exactamente el
+fallo que esta auditoría existe para impedir.
+
+**Estado de estas unidades en esta misión:** diseño y criterios de aceptación, **sin implementación**. La
+autorización vigente cubre documentación y el laboratorio aislado; el Host, la cola ejecutable, el almacén,
+el runtime y el artefacto `.nca` funcional requieren autorización expresa del propietario.
 
 ## 4. Evaluación del laboratorio de Patio (PR #10)
 
@@ -121,6 +184,18 @@ de misión cita «prompts del propietario» que no están registrados en el repo
 - no se ejecutó ni se amplió nada de ese alcance en esta misión; se reporta como hueco de trazabilidad,
   no como falta de calidad del trabajo.
 
+**Qué se conserva y qué se pide.** No se escribe ninguna modificación retroactiva que haga parecer que
+F0.2/F0.3 estaban autorizadas desde el principio: eso falsificararía el registro. La evidencia disponible
+se deja tal cual y la decisión es del propietario. Los elementos que podrían probar el alcance autorizado
+son, por este orden: (i) los prompts del propietario, que **no están en el repositorio** y por tanto no son
+verificables desde aquí; (ii) `AGENTS.md` de la rama del PR #10 (excepción F0.1 y DEC-010/DEC-013);
+(iii) el registro de decisiones `DECISION_LOG.md`. Si el propietario aporta los prompts, se adjuntan al
+registro; si no, el hueco queda declarado.
+
+**Esta misión no autoriza F0.4.** Se preparan contrato, tablas, criterios de aceptación y plan; no se crea
+el Host, ni la cola ejecutable, ni el almacén, ni el runtime, ni un artefacto `.nca` funcional. Tampoco se
+modifica `AGENTS.md` para ampliar permisos propios.
+
 ## 5. Preparación de Percepción (condicionada a F0)
 
 No se propone implementar Percepción: la puerta no está superada. Lo que ya está determinado y lo que falta
@@ -149,6 +224,28 @@ si una carencia medida lo justifica (DEC-009).
 
 ## 6. Consecuencia operativa
 
-- La siguiente unidad autorizable es **F0.4**, no Percepción.
+- La siguiente unidad autorizable es **F0.4**, en el orden A → B → C, y no Percepción.
 - El laboratorio de Patio no debe presentarse como F0 completa: cubre la mitad visual y de medición.
-- Ningún módulo cognitivo entra en implementación hasta que F0.4 cierre y el propietario lo apruebe.
+- Ningún módulo cognitivo entra en implementación hasta que F0 cierre con los doce criterios de §3.4 y el
+  propietario lo apruebe.
+- Este documento **no** implementa F0.4, no crea el Host, la cola, el almacén, el runtime ni el artefacto
+  `.nca`, y no modifica `AGENTS.md` para ampliar autorizaciones.
+
+## 7. Matriz de preparación para la decisión del propietario
+
+| Unidad | Diseño | Implementación | Pruebas | Autorización |
+|---|---|---|---|---|
+| F0.4-A — Host, protocolo y eventos | Contrato de sobre, validación, idempotencia, cola y replay definidos en §3.1 | **Pendiente** | Criterios de aceptación definidos, sin escribir | **Pendiente** |
+| F0.4-B — Persistencia y artefacto `.nca` | Esquema, separación pesos/memoria, almacén versionado y recuperación definidos en §3.2 | **Pendiente** | Criterios de aceptación definidos, sin escribir | **Pendiente** |
+| F0.4-C — Aislamiento y evidencia | Modelo de amenaza, separación de procesos, permisos, IO, manifiesto y presupuesto definidos en §3.3 | **Pendiente** | Criterios de aceptación definidos, sin escribir | **Pendiente** |
+| Percepción | Contrato de entrada parcialmente fijado (§5); atributos observables y modelo interno pendientes | **Bloqueada** por F0 | No procede todavía | **Pendiente** |
+
+**Qué está listo para autorizarse:** F0.4-A tiene contrato y criterios suficientes para una autorización de
+implementación acotada; F0.4-B y F0.4-C están diseñadas pero dependen de A (B) y de A y B (C), de modo que
+conviene autorizarlas en secuencia, no en bloque.
+
+**Qué requiere investigación antes de autorizarse:** qué es «observable» sin ground truth para Percepción,
+el modelo de canal lateral que se va a medir y las cifras reales de IO del mundo actual, que nadie ha
+medido todavía.
+
+Ninguna de estas unidades está implementada. Este documento no adelanta Percepción ni abre OMEGA-3.3.
