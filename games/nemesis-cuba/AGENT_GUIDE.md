@@ -57,7 +57,7 @@ Las ampliaciones aprobadas para diseño están registradas en `docs/DECISION_LOG
 
 El documento `docs/22_LIVING_BACKLOG_RISK_REGISTER.md` es el backlog de riesgos y mejoras futuras. Debe revisarse al cierre de cada fase y antes de ampliar alcance.
 
-La auditoría 2026-12-02 añadió NC-026 a NC-036 y documentos 23–26. La nueva economía CUP/NEM/CUP-R supersede la prohibición anterior de conversión, pero no habilita pagos. La cámara 3/4 es provisional hasta benchmark. Phaser 4 es candidato, no decisión final. Los nuevos documentos deben leerse antes de diseñar o implementar economía, motor, arte, NPC, clima o mercados.
+La auditoría 2026-12-02 añadió NC-026 a NC-036 y documentos 23–26. La nueva economía CUP/NEM/CUP-R supersede la prohibición anterior de conversión, pero no habilita pagos. La dirección de cámara 2D oblicua 3/4 y el estilo Costumbrismo Pixel Caribeño están aprobados; el benchmark valida rendimiento, escala y legibilidad, no reabre la decisión de pasar a 3D. Godot 4 es candidato preferido provisional; el motor final depende de pruebas Android/web. Los nuevos documentos deben leerse antes de diseñar o implementar economía, motor, arte, NPC, clima o mercados.
 
 ## 5. Reglas de investigación
 

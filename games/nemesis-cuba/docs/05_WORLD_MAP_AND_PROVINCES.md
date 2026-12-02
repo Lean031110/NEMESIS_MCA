@@ -101,3 +101,12 @@ No publicar tiempos o disponibilidad como “reales” si son valores ficticios 
 - Cada parcela tiene ID y no permite doble asignación.
 - Las geometrías se validan: sin autointersecciones críticas, coordenadas invertidas ni ubicaciones imposibles.
 - Atribución/licencia del mapa visible y registrada.
+
+
+## 9. Armonización con vivienda y servicios urbanos
+
+La asignación de parcelas del apartado 5 se interpreta junto con NC-039 y el documento 30: la parcela identifica un edificio o terreno exterior único, no una casa nueva por jugador. Los bloques residenciales comparten una sola fachada y contienen unidades de apartamento/habitación independientes, cada una con propiedad/contrato e interior privado instanciado. Las casas individuales utilizan parcelas fijas y limitadas. Nunca se clona una fachada al crear una cuenta.
+
+Los establecimientos mínimos por localidad, municipio y capital provincial se especifican en el documento 28. Cada nodo municipal tendrá servicios esenciales representados; los asentamientos pequeños pueden usar edificios compactos o agencias, mientras los hospitales de referencia, universidades y aeropuertos se concentran por escala. La generación eléctrica es regional y las ciudades tienen distribución/subestación y servicio, no una central térmica completa obligatoria en cada una.
+
+El inventario de nombres municipales, límites, geometrías, barrios y puntos de servicio aún debe verificarse con datos oficiales y licencia geográfica antes de cargar el mapa productivo. Que un municipio aparezca como nodo no significa que todas sus calles o edificios estén modelados.
