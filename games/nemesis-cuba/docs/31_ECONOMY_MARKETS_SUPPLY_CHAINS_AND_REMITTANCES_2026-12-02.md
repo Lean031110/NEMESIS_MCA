@@ -68,12 +68,12 @@ La Bodega puede tener inventario adicional para compra normal. El mandado semana
 
 ## 8. Remesa virtual cada tres horas
 
-El ciclo de remesa se programa cada tres horas reales de forma durable. Los personajes habilitados reciben un aviso en el teléfono y deben recoger el sobre en la Oficina de Correos dentro de una ventana de treinta minutos desde que el aviso queda sincronizado/entregado a una sesión conectada.
+El ciclo de remesa se programa cada tres horas reales de forma durable. Todos los personajes válidos con cuenta activa reciben un aviso en el teléfono y pueden recoger el sobre en la Oficina de Correos durante los treinta minutos siguientes a la hora oficial de emisión del ciclo.
 
 Reglas:
 - Un sobre máximo por jugador y ciclo; no se acumulan sobres.
-- Si la sesión está desconectada, no se crea una pila de sobres. Al volver, el jugador puede recibir como máximo el sobre vigente con una ventana completa de recogida.
-- Si la ventana expira después de la entrega, el sobre caduca y se espera al siguiente ciclo.
+- La caducidad es absoluta: expires_at = issued_at + 30 minutos, aunque el jugador esté desconectado o no abra la notificación. Al reconectar no se reinicia el temporizador ni se entrega una remesa vencida.
+- Si la ventana expira, el sobre se pierde y el jugador espera al siguiente ciclo. No se acumulan sobres anteriores.
 - La cantidad se configura por política de economía, con límites y presupuesto por ciclo.
 - La remesa se contabiliza contra una cuenta de flujo externo/remesas simuladas y su correspondiente fuente de fondos. Nunca se acredita saldo sin asiento.
 - La elegibilidad, los límites por periodo y el impacto sobre la oferta monetaria deben mostrarse en el balance del mundo.

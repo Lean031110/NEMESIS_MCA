@@ -207,3 +207,44 @@ Antes de elegir procesador o activar compras, validar por escrito: identidad y j
 ## Precaución sobre referencias visuales
 
 Stardew Valley y Sunflower Land son referencias de principios de diseño y loops de juego, no fuentes de assets. No descargar ni copiar contenido protegido. Sunnyside World y Kenney deben utilizarse respetando las licencias individuales documentadas.
+
+
+## Fuentes añadidas para Transfermóvil, electricidad y versión del motor — 2026-12-02
+
+41. **Banco Central de Cuba, publicación que reproduce información de Transfermóvil Oficial sobre Pago en Línea mediante código QR.**  
+    https://t.me/s/bancocentral_1997/3560  
+    Uso: contratación del QR de pago en línea; la publicación enumera línea SIM, correo nacional .cu, NIT y cuenta fiscal o corriente, y ofrece gestión desde transfermovil.etecsa.cu/Joven Club. Estos requisitos son del servicio comercial QR descrito; no deben extrapolarse automáticamente a una transferencia personal entre cuentas. No demuestra por sí sola disponibilidad de API para integrar el videojuego.
+
+42. **Transfermóvil Oficial, guía de autogestión de contrato y creación de comercio difundida por Banco Central de Cuba.**  
+    https://t.me/s/bancocentral_1997?after=3648  
+    Uso: el flujo documentado requiere registro, correo verificado, creación de contrato/comercio y confirmación. No asumir API pública, autorización para cualquier operador ni conexión automática; verificarlo por escrito con ETECSA/bancos.
+
+43. **Empresa Eléctrica de Camagüey, información sobre microsistemas y circuitos vitales.**  
+    https://t.me/s/empresa_electrica/35227  
+    Uso: fuente institucional provincial sobre microsistemas, circuitos que alimentan hospitales y bombeo de agua, y limitaciones de estabilidad. Se utiliza como inspiración para modelar prioridades y generación distribuida ficticias; no como feed del estado eléctrico real del juego.
+
+44. **Canal Caribe / cobertura de la desconexión parcial del SEN, 14 de mayo de 2026.**  
+    https://www.youtube.com/watch?v=FnmdRHSBCUs  
+    Uso: referencia contextual de recuperación por regiones y afectaciones en el centro/oriente; contrastar afirmaciones concretas con partes de UNE/empresa provincial.
+
+45. **Godot Engine — archivo oficial de versiones.**  
+    https://godotengine.org/download/archive/  
+    Uso: al corte 2026-12-02 muestra Godot 4.7.2 estable (18-08-2026) y Godot 4.8 RC1 (27-11-2026). Para un benchmark reproducible se fija provisionalmente 4.7.2 stable; RC1 solo en prueba exploratoria. Verificar versión nuevamente antes de implementar.
+
+46. **Godot Engine — mantenimiento 4.7.2.**  
+    https://godotengine.org/article/maintenance-release-godot-4-7-2/  
+    Uso: fecha y naturaleza de la versión estable 4.7.2, publicada 18-08-2026.
+
+47. **Godot Engine — Release Candidate 4.8 RC1.**  
+    https://godotengine.org/article/release-candidate-godot-4-8-rc-1/  
+    Uso: acredita que 4.8 RC1 es pre-release del 27-11-2026, no una versión estable al corte.
+
+48. **Kenney — Tiny City.**  
+    https://kenney.nl/assets/tiny-city  
+    Uso: candidato de assets 2D ligeros; verificar tamaño, licencia del paquete descargado y compatibilidad visual antes de integrar.
+
+49. **Kenney — Tiny Town.**  
+    https://kenney.nl/assets/tiny-town  
+    Uso: ficha oficial consultada: 130 assets de 16×16 bajo Creative Commons CC0. No sustituye trabajo de identidad cubana; conservar registro de procedencia y copia de licencia.
+
+**Nota de Transfermóvil:** no se verificó una API pública apta para integración automatizada del juego. Por ahora solo se diseña verificación manual, condicionada a que el beneficiario y la operación sean admisibles. No pedir PIN ni credenciales bancarias a jugadores, ni automatizar lectura de cuentas.

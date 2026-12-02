@@ -85,3 +85,12 @@ La interfaz de producto debe reservar campos equivalentes a región de origen, r
 - La misma unidad de producto no puede venderse en dos provincias a la vez.
 - La diferencia regional de precio puede reconstruirse desde producción, stock y logística.
 - Un viaje continúa correctamente tras desconectar, reiniciar o cambiar de instancia.
+
+
+## 9. Presentación de viajes y límite de espera
+
+La experiencia de viaje debe mostrar antes de confirmar: origen y destino, provincias/municipios atravesados, terminales y paradas, línea de ruta y progreso, medio de transporte, hora de salida/llegada estimada, coste, combustible si aplica, transbordos, incidencias y promociones disponibles. La pantalla puede mostrar publicidad del servidor, avisos de servicio público o campañas pagadas claramente etiquetadas; los anuncios no alteran el precio del billete ni bloquean controles.
+
+**Límite de experiencia:** ningún trayecto debe mantener al jugador esperando más de tres minutos reales. Si una ruta geográfica excedería ese límite, se comprime el tiempo de viaje del juego mediante una escala de viaje publicada y consistente; no se cambia el reloj global ni se teletransporta al personaje. El servidor mantiene el estado «en viaje» y valida ruta, progreso y llegada. La estimación mostrada es una duración de juego, no una promesa de tiempo real de carretera.
+
+En trayectos que superen el umbral configurable, se ofrece un minijuego opcional sencillo de bloques/piezas o puzzle original. El minijuego corre en el cliente, puede cerrarse en cualquier momento y no genera CUP, inventario, experiencia laboral ni ventaja competitiva. El servidor sigue controlando el reloj del viaje y la llegada; jugar o cerrar el minijuego no adelanta el viaje.

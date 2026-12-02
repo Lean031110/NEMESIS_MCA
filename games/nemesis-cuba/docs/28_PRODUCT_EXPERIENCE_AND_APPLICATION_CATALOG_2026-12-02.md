@@ -79,11 +79,11 @@ La cobertura debe ser funcional, no decorativa. Se aplican niveles para no coloc
 
 ### Nivel A — localidad y barrio
 
-Viviendas y apartamentos, bodega o punto de abastecimiento, parada de autobús, restaurante/comedor, consultorio o punto de salud, área verde/parque pequeño, buzón o punto de recogida cuando la localidad sea demasiado pequeña para una oficina completa. Debe haber acceso a banco mediante agente, cajero o terminal de servicio.
+Viviendas y apartamentos, bodega, oficina de correos o agencia permanente de recogida, parada de autobús, restaurante/comedor, consultorio o punto de salud, área verde/parque pequeño, punto de servicio eléctrico y circuito/subestación de distribución. Debe haber presencia bancaria mediante sucursal, agencia, cajero o terminal atendido. En asentamientos pequeños pueden ser instalaciones compactas, pero los servicios básicos deben existir.
 
 ### Nivel B — ciudad o cabecera municipal
 
-Incluye el nivel A y, como mínimo, oficina o agencia bancaria, bodega, oficina de correos, oficina de servicios eléctricos, subestación o nodo de distribución, restaurante, terminal o parada principal, policlínico, farmacia, escuela, estación de policía, mercado, parque, oficina municipal de trámites y viviendas de varios tipos.
+Incluye el nivel A y, como mínimo, una agencia bancaria funcional, bodega, oficina de correos, oficina de servicios eléctricos, subestación o nodo de distribución, restaurante, terminal o parada principal, policlínico, farmacia, escuela, estación de policía, mercado, parque, oficina municipal de trámites y viviendas de varios tipos.
 
 ### Nivel C — capital provincial
 
