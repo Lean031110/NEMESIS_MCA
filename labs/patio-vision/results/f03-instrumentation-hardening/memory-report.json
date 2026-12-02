@@ -1,0 +1,159 @@
+{
+  "median_bytes": 38117376.0,
+  "p95_bytes": 52515635.199999996,
+  "scope": "complete fresh spawn worker including warmup",
+  "source": "resource.ru_maxrss KiB converted to bytes on Linux",
+  "unit": "bytes",
+  "workers": [
+    {
+      "episode": 0,
+      "pid": 12808,
+      "rss_max_bytes": 22499328
+    },
+    {
+      "episode": 1,
+      "pid": 12810,
+      "rss_max_bytes": 22765568
+    },
+    {
+      "episode": 2,
+      "pid": 12817,
+      "rss_max_bytes": 23961600
+    },
+    {
+      "episode": 3,
+      "pid": 12818,
+      "rss_max_bytes": 25403392
+    },
+    {
+      "episode": 4,
+      "pid": 12819,
+      "rss_max_bytes": 26451968
+    },
+    {
+      "episode": 5,
+      "pid": 12877,
+      "rss_max_bytes": 27500544
+    },
+    {
+      "episode": 6,
+      "pid": 12887,
+      "rss_max_bytes": 28549120
+    },
+    {
+      "episode": 7,
+      "pid": 12889,
+      "rss_max_bytes": 29335552
+    },
+    {
+      "episode": 8,
+      "pid": 12890,
+      "rss_max_bytes": 30253056
+    },
+    {
+      "episode": 9,
+      "pid": 12897,
+      "rss_max_bytes": 31956992
+    },
+    {
+      "episode": 10,
+      "pid": 12898,
+      "rss_max_bytes": 32874496
+    },
+    {
+      "episode": 11,
+      "pid": 12899,
+      "rss_max_bytes": 34316288
+    },
+    {
+      "episode": 12,
+      "pid": 12906,
+      "rss_max_bytes": 35233792
+    },
+    {
+      "episode": 13,
+      "pid": 12907,
+      "rss_max_bytes": 36675584
+    },
+    {
+      "episode": 14,
+      "pid": 12908,
+      "rss_max_bytes": 37593088
+    },
+    {
+      "episode": 15,
+      "pid": 12915,
+      "rss_max_bytes": 38641664
+    },
+    {
+      "episode": 16,
+      "pid": 12916,
+      "rss_max_bytes": 39559168
+    },
+    {
+      "episode": 17,
+      "pid": 12917,
+      "rss_max_bytes": 40607744
+    },
+    {
+      "episode": 18,
+      "pid": 12918,
+      "rss_max_bytes": 41656320
+    },
+    {
+      "episode": 19,
+      "pid": 12925,
+      "rss_max_bytes": 42704896
+    },
+    {
+      "episode": 20,
+      "pid": 12926,
+      "rss_max_bytes": 43753472
+    },
+    {
+      "episode": 21,
+      "pid": 12927,
+      "rss_max_bytes": 44802048
+    },
+    {
+      "episode": 22,
+      "pid": 12934,
+      "rss_max_bytes": 45719552
+    },
+    {
+      "episode": 23,
+      "pid": 12935,
+      "rss_max_bytes": 46768128
+    },
+    {
+      "episode": 24,
+      "pid": 12938,
+      "rss_max_bytes": 48078848
+    },
+    {
+      "episode": 25,
+      "pid": 12945,
+      "rss_max_bytes": 49127424
+    },
+    {
+      "episode": 26,
+      "pid": 12946,
+      "rss_max_bytes": 50438144
+    },
+    {
+      "episode": 27,
+      "pid": 12947,
+      "rss_max_bytes": 52011008
+    },
+    {
+      "episode": 28,
+      "pid": 12948,
+      "rss_max_bytes": 52928512
+    },
+    {
+      "episode": 29,
+      "pid": 12955,
+      "rss_max_bytes": 53977088
+    }
+  ]
+}

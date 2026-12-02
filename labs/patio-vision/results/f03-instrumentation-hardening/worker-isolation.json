@@ -1,0 +1,7 @@
+{
+  "process_model": "fresh multiprocessing spawn worker per episode",
+  "temp_directory": "TemporaryDirectory cleaned in worker finally",
+  "unique_pids": 30,
+  "warmup_in_worker": true,
+  "worker_timeout_seconds": 120
+}

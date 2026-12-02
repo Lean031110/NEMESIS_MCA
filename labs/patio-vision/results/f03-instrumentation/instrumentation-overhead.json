@@ -1,0 +1,54 @@
+{
+  "conditions": "same seed/scenario/camera/actions; normal vs instrumented",
+  "episodes": 6,
+  "rows": [
+    {
+      "episode": 0,
+      "instrumented_peak_python": 570393,
+      "instrumented_wall": 0.146069596,
+      "normal_peak_python": 655260,
+      "normal_wall": 0.118382616,
+      "same_image_hash": true
+    },
+    {
+      "episode": 1,
+      "instrumented_peak_python": 603409,
+      "instrumented_wall": 0.179594752,
+      "normal_peak_python": 125033,
+      "normal_wall": 0.118343684,
+      "same_image_hash": true
+    },
+    {
+      "episode": 2,
+      "instrumented_peak_python": 579361,
+      "instrumented_wall": 0.148765836,
+      "normal_peak_python": 121649,
+      "normal_wall": 0.094052999,
+      "same_image_hash": true
+    },
+    {
+      "episode": 3,
+      "instrumented_peak_python": 568209,
+      "instrumented_wall": 0.140464195,
+      "normal_peak_python": 120337,
+      "normal_wall": 0.091426157,
+      "same_image_hash": true
+    },
+    {
+      "episode": 4,
+      "instrumented_peak_python": 568497,
+      "instrumented_wall": 0.159584757,
+      "normal_peak_python": 120569,
+      "normal_wall": 0.106418823,
+      "same_image_hash": true
+    },
+    {
+      "episode": 5,
+      "instrumented_peak_python": 618185,
+      "instrumented_wall": 0.184814958,
+      "normal_peak_python": 130689,
+      "normal_wall": 0.110149751,
+      "same_image_hash": true
+    }
+  ]
+}

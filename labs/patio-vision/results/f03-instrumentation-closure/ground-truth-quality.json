@@ -1,0 +1,8 @@
+{
+  "agent_coverage": "included as posterior opaque layer",
+  "contribution": "alpha-weighted final contribution after posterior layers and opaque agent",
+  "fusion_fragmentation": "unknown unless supported by real predicted masks",
+  "mask_iou": "computed only when prediction component pixels are available",
+  "raster": "P6 RGB",
+  "source": "private renderer instrumentation"
+}

@@ -1,0 +1,151 @@
+{
+  "baseline": {
+    "0.50": {
+      "fn": 7,
+      "fp": 76,
+      "tp": 819
+    },
+    "0.75": {
+      "fn": 90,
+      "fp": 159,
+      "tp": 736
+    }
+  },
+  "benchmark": "patio-baseline-0.2",
+  "campaign": "f0.3-instrumentation-closure",
+  "candidate": {
+    "0.50": {
+      "fn": 7,
+      "fp": 79,
+      "tp": 819
+    },
+    "0.75": {
+      "fn": 93,
+      "fp": 165,
+      "tp": 733
+    }
+  },
+  "episodes": 30,
+  "frame_samples": 3000,
+  "frames_per_episode": 100,
+  "paired_comparison": {
+    "algorithms": [
+      "baseline-classical-0.2",
+      "baseline-classical-0.2-color-components"
+    ],
+    "baseline_candidate_same_input_bytes": true,
+    "frames": 3000,
+    "normal_instrumented_mismatches": [],
+    "normal_instrumented_pairs": 3000,
+    "predictions_same_on_normal_instrumented_bytes": true,
+    "same_observations": true,
+    "same_render_bytes": true
+  },
+  "percentiles_basis": "individual measured frame samples, not episode percentiles",
+  "provenance": {
+    "camera": {
+      "fov": 90,
+      "height": 64,
+      "radius": 6,
+      "scale": 4,
+      "width": 96
+    },
+    "git_head": "d6d01712992ef571a43f778eb6953e910fc5759b",
+    "historical_seeds": [
+      101,
+      211,
+      307,
+      401,
+      503,
+      601
+    ],
+    "platform": "linux",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "source_sha256": {
+      "labs/patio-vision/closure_campaign.py": "862223b2381aac797eb18a4f7a9cee1da909d1a3a291892aa86332484f014a5b",
+      "labs/patio-vision/patio_lab/baseline.py": "885b9d7be43edba9212b6f3ebde2b46e8900e990a37628738e1d7db1953f18d4",
+      "labs/patio-vision/patio_lab/evaluator.py": "385df86f0bd75f72fc06c04b9f37cefdf06b6433a20acdb251486f5ef3f85f68",
+      "labs/patio-vision/patio_lab/renderer.py": "aebe7b092fa0b4e75a652973ef180b39712a94a845d7e0be8e3e6229f4b12d11"
+    }
+  },
+  "stage_samples": {
+    "action": {
+      "mean": 4.603704980884989e-06,
+      "median": 3.630500032159034e-06,
+      "p95": 8.583349699620155e-06,
+      "samples": 3000,
+      "total": 0.013811114942654967
+    },
+    "baseline": {
+      "mean": 0.003196308701345212,
+      "median": 0.003153600999212358,
+      "p95": 0.0034373606010376532,
+      "samples": 3000,
+      "total": 9.588926104035636
+    },
+    "candidate": {
+      "mean": 0.003182319814666092,
+      "median": 0.0031393939989357023,
+      "p95": 0.003436144300394517,
+      "samples": 3000,
+      "total": 9.546959443998276
+    },
+    "evaluate_baseline": {
+      "mean": 0.0001918400436770753,
+      "median": 0.00014724749962624628,
+      "p95": 0.00043544039945118127,
+      "samples": 3000,
+      "total": 0.5755201310312259
+    },
+    "evaluate_candidate": {
+      "mean": 0.00014601129868121158,
+      "median": 0.00010891000056290068,
+      "p95": 0.0003594434492697468,
+      "samples": 3000,
+      "total": 0.43803389604363474
+    },
+    "hash": {
+      "mean": 1.3682290986253065e-05,
+      "median": 1.3217999367043376e-05,
+      "p95": 1.4074000318942116e-05,
+      "samples": 3000,
+      "total": 0.041046872958759195
+    },
+    "normal_pipeline_wall": {
+      "mean": 0.010008014094356137,
+      "median": 0.009786316499230452,
+      "p95": 0.011617672049578686,
+      "samples": 3000,
+      "total": 30.02404228306841
+    },
+    "observe": {
+      "mean": 0.00019201624300694674,
+      "median": 0.0001888015012809774,
+      "p95": 0.00022058564927647238,
+      "samples": 3000,
+      "total": 0.5760487290208403
+    },
+    "read": {
+      "mean": 0.00013804529400173729,
+      "median": 0.000134636000439059,
+      "p95": 0.00015598639929521597,
+      "samples": 3000,
+      "total": 0.4141358820052119
+    },
+    "render_instrumented": {
+      "mean": 0.011491775796332149,
+      "median": 0.011303646000669687,
+      "p95": 0.01545923100038634,
+      "samples": 3000,
+      "total": 34.47532738899645
+    },
+    "render_normal": {
+      "mean": 0.0029431867030107243,
+      "median": 0.0028916424998897128,
+      "p95": 0.003519139999843901,
+      "samples": 3000,
+      "total": 8.829560109032172
+    }
+  },
+  "warmup_frames": 10
+}

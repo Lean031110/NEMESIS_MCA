@@ -126,3 +126,12 @@ The research documents 1–7 remain useful background. Direction and planning do
     └── pull_request_template.md
 ```
 
+The cognitive implementation structure will be created only after the design is reviewed and explicitly authorized. The isolated F0 Patio Vision Lab is the limited exception described above.
+
+## Laboratorio visual independiente
+
+La rama de investigación `research/patio-vision-lab` contiene [NÉMESIS Visual Research Lab — Patio](labs/patio-vision/). Es un laboratorio CPU-first, local y sin dependencias externas obligatorias para estudiar percepción visual antes de integrar cualquier módulo cognitivo. Su especificación está en [Patio-Lab 0](docs/world/PATIO_LAB_0_SPEC.md), el contrato en [VISUAL_PERCEPTION_CONTRACT.md](docs/design/VISUAL_PERCEPTION_CONTRACT.md) y el protocolo en [PATIO_VISION_LAB_PROTOCOL.md](docs/experiments/PATIO_VISION_LAB_PROTOCOL.md).
+
+F0.1 corrige la geometría de oclusión, usa máscaras completas por entidad, valida hashes y referencias del canal sensorial, y hace que Baseline 0 procese bytes recuperados por `RGBLocalSensor`. Los artefactos se separan físicamente durante una corrida: `sensor/` contiene raster y observaciones; `private/` contiene manifiesto, eventos, predicciones y resumen. Esta separación de filesystem organiza el experimento, pero no es un sandbox de seguridad contra código arbitrario.
+
+El smoke test y la campaña histórica piloto se mantienen como evidencia de desarrollo. La campaña F0.1 reproducible se ejecuta con `python3 labs/patio-vision/benchmark.py --campaign f01 --seeds 101,211,307,401,503,601 --out /tmp/patio-f01-diverse`; exige al menos 30 episodios, 100 frames medidos por episodio y warm-up separado. Sus resultados no validan percepción general ni autorizan el núcleo cognitivo.

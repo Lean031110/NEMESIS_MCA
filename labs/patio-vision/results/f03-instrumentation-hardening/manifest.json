@@ -1,0 +1,65 @@
+{
+  "artifact_files": [
+    "README.json",
+    "aggregate-metrics.json",
+    "baseline-paired-comparison.json",
+    "benchmark.json",
+    "frame-metrics.jsonl",
+    "ground-truth-quality.json",
+    "historical-metric-reconciliation.json",
+    "instrumentation-overhead.json",
+    "manifest.json",
+    "memory-report.json",
+    "stage-metrics.json",
+    "worker-isolation.json"
+  ],
+  "campaign": "f0.3-instrumentation-hardening",
+  "episodes": 30,
+  "frame_samples": 3000,
+  "frames_per_episode": 100,
+  "paired_comparison": {
+    "baseline_candidate_same_input_bytes": true,
+    "frames": 3000,
+    "mismatches": [],
+    "predictions_same_on_normal_instrumented_bytes": true,
+    "same_observations": true,
+    "same_render_bytes": true
+  },
+  "provenance": {
+    "artifact_publication_commit": "facbf8bb4520686883e402a8ecdee85387cff1e3",
+    "branch_head": "research/patio-vision-lab",
+    "camera": {
+      "fov": 90,
+      "height": 64,
+      "radius": 6,
+      "scale": 4,
+      "width": 96
+    },
+    "execution_code_commit": "d5810ae4d0dcdce478e56731034e0c422ff41bef",
+    "f03_i1_artifact_publication_commit": "d8cdaa90acb5969625ce8a7734759c93a7643248",
+    "f03_i1_execution_code_commit": "d6d01712992ef571a43f778eb6953e910fc5759b",
+    "frames_per_episode": 100,
+    "historical_f02_execution_commit": "0ccb48238dac95781d86f23dacc4f91208f7ced5",
+    "historical_seeds": [
+      101,
+      211,
+      307,
+      401,
+      503,
+      601
+    ],
+    "platform": "Linux-6.18.38+-aarch64-with-glibc2.39",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "source_sha256": {
+      "labs/patio-vision/closure_campaign.py": "f64f0765e29d2f9174e89ffc74f52a9f73eaf1c6df00220a3ab0fce6c0f2eaaf",
+      "labs/patio-vision/patio_lab/baseline.py": "885b9d7be43edba9212b6f3ebde2b46e8900e990a37628738e1d7db1953f18d4",
+      "labs/patio-vision/patio_lab/evaluator.py": "385df86f0bd75f72fc06c04b9f37cefdf06b6433a20acdb251486f5ef3f85f68",
+      "labs/patio-vision/patio_lab/renderer.py": "aebe7b092fa0b4e75a652973ef180b39712a94a845d7e0be8e3e6229f4b12d11",
+      "labs/patio-vision/patio_lab/sensor.py": "f3f0e2a1fbabd73ae8cd7fecb7dfe7d2b0e397646b67d5e8a100ad80a78ef0ad",
+      "labs/patio-vision/patio_lab/world.py": "61dbd7d1c272f1b3dc2d01e045e4f8d230d8e14493ef11627bd3a3fd7a23cac3"
+    },
+    "warmup_policy": "warmup actions occur in measured scene for hardening campaign; reconciliation uses these exact new frames, not historical F0.2 trajectories",
+    "workers": 30
+  },
+  "warmup_frames": 10
+}

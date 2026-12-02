@@ -1,0 +1,122 @@
+{
+  "benchmark": "patio-baseline-0.2",
+  "campaign": "f0.3-instrumentation-hardening",
+  "episodes": 30,
+  "evaluation_overhead": {
+    "baseline": {
+      "max": 0.000773357,
+      "mean": 0.00019764760566666665,
+      "median": 0.00015043499999999998,
+      "min": 0.000114985,
+      "p90": 0.00036235489999999993,
+      "p95": 0.00045692544999999994,
+      "samples": 3000,
+      "total": 0.592942817
+    },
+    "candidate": {
+      "max": 0.000664846,
+      "mean": 0.00014492104133333333,
+      "median": 0.0001060745,
+      "min": 7.7111e-05,
+      "p90": 0.0002836964,
+      "p95": 0.00036586834999999984,
+      "samples": 3000,
+      "total": 0.434763124
+    }
+  },
+  "frame_samples": 3000,
+  "frames_per_episode": 100,
+  "global": {
+    "baseline": {
+      "0.50": {
+        "fn": 7,
+        "fp": 76,
+        "precision": 0.9150837988826815,
+        "recall": 0.9915254237288136,
+        "tp": 819
+      },
+      "0.75": {
+        "fn": 90,
+        "fp": 159,
+        "precision": 0.8223463687150838,
+        "recall": 0.8910411622276029,
+        "tp": 736
+      }
+    },
+    "candidate": {
+      "0.50": {
+        "fn": 7,
+        "fp": 79,
+        "precision": 0.9120267260579065,
+        "recall": 0.9915254237288136,
+        "tp": 819
+      },
+      "0.75": {
+        "fn": 93,
+        "fp": 165,
+        "precision": 0.8162583518930958,
+        "recall": 0.887409200968523,
+        "tp": 733
+      }
+    }
+  },
+  "pipelines": {
+    "baseline": {
+      "max": 0.021107800000000003,
+      "mean": 0.0065040752883333336,
+      "median": 0.0063896305,
+      "min": 0.005834509999999999,
+      "p90": 0.0071977378,
+      "p95": 0.007414418549999999,
+      "samples": 3000,
+      "total": 19.512225865
+    },
+    "candidate": {
+      "max": 0.020993119,
+      "mean": 0.006505745155333333,
+      "median": 0.0063880475,
+      "min": 0.005850413,
+      "p90": 0.0072078114999999995,
+      "p95": 0.007470750099999999,
+      "samples": 3000,
+      "total": 19.517235466
+    }
+  },
+  "provenance": {
+    "artifact_publication_commit": "facbf8bb4520686883e402a8ecdee85387cff1e3",
+    "branch_head": "research/patio-vision-lab",
+    "camera": {
+      "fov": 90,
+      "height": 64,
+      "radius": 6,
+      "scale": 4,
+      "width": 96
+    },
+    "execution_code_commit": "d5810ae4d0dcdce478e56731034e0c422ff41bef",
+    "f03_i1_artifact_publication_commit": "d8cdaa90acb5969625ce8a7734759c93a7643248",
+    "f03_i1_execution_code_commit": "d6d01712992ef571a43f778eb6953e910fc5759b",
+    "frames_per_episode": 100,
+    "historical_f02_execution_commit": "0ccb48238dac95781d86f23dacc4f91208f7ced5",
+    "historical_seeds": [
+      101,
+      211,
+      307,
+      401,
+      503,
+      601
+    ],
+    "platform": "Linux-6.18.38+-aarch64-with-glibc2.39",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "source_sha256": {
+      "labs/patio-vision/closure_campaign.py": "f64f0765e29d2f9174e89ffc74f52a9f73eaf1c6df00220a3ab0fce6c0f2eaaf",
+      "labs/patio-vision/patio_lab/baseline.py": "885b9d7be43edba9212b6f3ebde2b46e8900e990a37628738e1d7db1953f18d4",
+      "labs/patio-vision/patio_lab/evaluator.py": "385df86f0bd75f72fc06c04b9f37cefdf06b6433a20acdb251486f5ef3f85f68",
+      "labs/patio-vision/patio_lab/renderer.py": "aebe7b092fa0b4e75a652973ef180b39712a94a845d7e0be8e3e6229f4b12d11",
+      "labs/patio-vision/patio_lab/sensor.py": "f3f0e2a1fbabd73ae8cd7fecb7dfe7d2b0e397646b67d5e8a100ad80a78ef0ad",
+      "labs/patio-vision/patio_lab/world.py": "61dbd7d1c272f1b3dc2d01e045e4f8d230d8e14493ef11627bd3a3fd7a23cac3"
+    },
+    "warmup_policy": "warmup actions occur in measured scene for hardening campaign; reconciliation uses these exact new frames, not historical F0.2 trajectories",
+    "workers": 30
+  },
+  "warmup_frames": 10
+}

@@ -17,6 +17,10 @@ The current authorized phase is **research, analysis, and architecture design**.
 
 The owner has asked for the architecture, planning, agent boundaries, world design, Observer design and resource/CI policy to be documented. This is not authorization to implement the cognitive engine or world.
 
+### Explicit limited exception — F0.1
+
+The owner explicitly authorized on 2026-12-01 the isolated F0.1 correction and validation work on `research/patio-vision-lab`, PR #10. This exception supersedes the implementation prohibition only for Patio world geometry, camera, renderer, sensor, occlusion, classic baseline, evaluator, tests, benchmarks and resource instrumentation. It does not authorize the cognitive engine, product integration, memory, learning, decisions, metabolism, neural models, paid dependencies, cloud infrastructure, workflow changes, direct changes to `main`, or merging PR #9/#10. The historical research/design gate remains the default outside this explicitly scoped branch and task.
+
 Until the project owner explicitly authorizes implementation:
 
 - Do not write application code, prototypes, training scripts, simulation code, or production configurations.

@@ -1,0 +1,617 @@
+{
+  "aggregate": {
+    "baseline-classical-0.2": {
+      "mean_iou": 0.0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "baseline-classical-0.2-color-components": {
+      "mean_iou": 0.0,
+      "precision": 1.0,
+      "recall": 1.0
+    }
+  },
+  "episodes": 30,
+  "rows": [
+    {
+      "composition": "dispersed",
+      "episode": 0,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "grouped",
+      "episode": 1,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "congested",
+      "episode": 2,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "regions": 1
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "regions": 1
+        }
+      ]
+    },
+    {
+      "composition": "overlap",
+      "episode": 3,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "occluders",
+      "episode": 4,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "regions": 2
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "regions": 2
+        }
+      ]
+    },
+    {
+      "composition": "mixed",
+      "episode": 5,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.7916666666666667,
+          "precision": 0.5,
+          "recall": 0.6666666666666666,
+          "regions": 4
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.7916666666666667,
+          "precision": 0.5,
+          "recall": 0.6666666666666666,
+          "regions": 4
+        }
+      ]
+    },
+    {
+      "composition": "dispersed",
+      "episode": 6,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "regions": 1
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "regions": 1
+        }
+      ]
+    },
+    {
+      "composition": "grouped",
+      "episode": 7,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "congested",
+      "episode": 8,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.5,
+          "precision": 0.5,
+          "recall": 0.5,
+          "regions": 2
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.5,
+          "precision": 0.5,
+          "recall": 0.5,
+          "regions": 2
+        }
+      ]
+    },
+    {
+      "composition": "overlap",
+      "episode": 9,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "occluders",
+      "episode": 10,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "mixed",
+      "episode": 11,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "dispersed",
+      "episode": 12,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "grouped",
+      "episode": 13,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "congested",
+      "episode": 14,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "overlap",
+      "episode": 15,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "occluders",
+      "episode": 16,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.765625,
+          "precision": 0.5,
+          "recall": 0.5,
+          "regions": 2
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.765625,
+          "precision": 0.5,
+          "recall": 0.5,
+          "regions": 2
+        }
+      ]
+    },
+    {
+      "composition": "mixed",
+      "episode": 17,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.875,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 1
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.875,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 1
+        }
+      ]
+    },
+    {
+      "composition": "dispersed",
+      "episode": 18,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "grouped",
+      "episode": 19,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "congested",
+      "episode": 20,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "overlap",
+      "episode": 21,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "occluders",
+      "episode": 22,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "mixed",
+      "episode": 23,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "regions": 2
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "regions": 2
+        }
+      ]
+    },
+    {
+      "composition": "dispersed",
+      "episode": 24,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "grouped",
+      "episode": 25,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "congested",
+      "episode": 26,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "regions": 1
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "regions": 1
+        }
+      ]
+    },
+    {
+      "composition": "overlap",
+      "episode": 27,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "regions": 0
+        }
+      ]
+    },
+    {
+      "composition": "occluders",
+      "episode": 28,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "regions": 2
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "regions": 2
+        }
+      ]
+    },
+    {
+      "composition": "mixed",
+      "episode": 29,
+      "results": [
+        {
+          "algorithm": "baseline-classical-0.2",
+          "mean_iou": 0.7916666666666667,
+          "precision": 0.5,
+          "recall": 0.6666666666666666,
+          "regions": 4
+        },
+        {
+          "algorithm": "baseline-classical-0.2-color-components",
+          "mean_iou": 0.7916666666666667,
+          "precision": 0.5,
+          "recall": 0.6666666666666666,
+          "regions": 4
+        }
+      ]
+    }
+  ]
+}

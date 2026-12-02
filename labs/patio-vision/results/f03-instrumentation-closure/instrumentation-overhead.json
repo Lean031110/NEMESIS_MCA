@@ -1,0 +1,19 @@
+{
+  "basis": "paired per-frame normal versus instrumented render wall samples",
+  "instrumented": {
+    "mean": 0.011491775796332149,
+    "median": 0.011303646000669687,
+    "p95": 0.01545923100038634,
+    "samples": 3000,
+    "total": 34.47532738899645
+  },
+  "median_overhead_fraction": 2.909074514259909,
+  "median_ratio": 3.909074514259909,
+  "normal": {
+    "mean": 0.0029431867030107243,
+    "median": 0.0028916424998897128,
+    "p95": 0.003519139999843901,
+    "samples": 3000,
+    "total": 8.829560109032172
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "algorithms": [
+    "baseline-classical-0.2",
+    "baseline-classical-0.2-color-components"
+  ],
+  "baseline_candidate_same_input_bytes": true,
+  "frames": 3000,
+  "normal_instrumented_mismatches": [],
+  "normal_instrumented_pairs": 3000,
+  "predictions_same_on_normal_instrumented_bytes": true,
+  "same_observations": true,
+  "same_render_bytes": true
+}

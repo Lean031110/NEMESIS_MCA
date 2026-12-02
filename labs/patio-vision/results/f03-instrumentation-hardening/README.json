@@ -1,0 +1,19 @@
+{
+  "artifacts": [
+    "README.json",
+    "aggregate-metrics.json",
+    "baseline-paired-comparison.json",
+    "benchmark.json",
+    "frame-metrics.jsonl",
+    "ground-truth-quality.json",
+    "historical-metric-reconciliation.json",
+    "instrumentation-overhead.json",
+    "manifest.json",
+    "memory-report.json",
+    "stage-metrics.json",
+    "worker-isolation.json"
+  ],
+  "campaign": "F0.3-I.2 Benchmark Semantics, Portability & Reproducibility",
+  "command": "python3 labs/patio-vision/closure_campaign.py --episodes 30 --frames 100 --warmup 10",
+  "status": "measured"
+}

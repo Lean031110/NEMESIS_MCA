@@ -1,0 +1,83 @@
+{
+  "absolute_difference": {
+    "fn": 799,
+    "fp": 566,
+    "tp": 566
+  },
+  "by_threshold": {
+    "0.50": {
+      "corrected": {
+        "fn": 7,
+        "fp": 76,
+        "precision": 0.9150837988826815,
+        "recall": 0.9915254237288136,
+        "tp": 819
+      },
+      "historical": {
+        "fn": 806,
+        "fp": 642,
+        "precision": 0.28268156424581004,
+        "recall": 0.23890462700661,
+        "tp": 253
+      }
+    },
+    "0.75": {
+      "corrected": {
+        "fn": 90,
+        "fp": 159,
+        "precision": 0.8223463687150838,
+        "recall": 0.8910411622276029,
+        "tp": 736
+      },
+      "historical": {
+        "fn": 981,
+        "fp": 817,
+        "precision": 0.08715083798882682,
+        "recall": 0.07365439093484419,
+        "tp": 78
+      }
+    }
+  },
+  "evaluators": {
+    "corrected_f03_i1": {
+      "fn": 7,
+      "fp": 76,
+      "precision": 0.9150837988826815,
+      "recall": 0.9915254237288136,
+      "tp": 819
+    },
+    "historical_f02": {
+      "fn": 806,
+      "fp": 642,
+      "precision": 0.28268156424581004,
+      "recall": 0.23890462700661,
+      "tp": 253
+    }
+  },
+  "explanation": "Differences hold predictions, bytes, states, configuration and thresholds on the same new frames; they isolate evaluator ground-truth semantics, not algorithm improvement or historical trajectory changes",
+  "frames": 3000,
+  "historical_files_unchanged": true,
+  "image_hashes_sample": [
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "4b4963cf920b082fe2052abcdf0df31c764fab265ca3a01935489a8c350a90d6",
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "384f7f0729e2bd300b0cb9c9b9429da824407489777176276312022069e2deab",
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "d2e1674b2df0608b59300c9698616b47d1c31ffa8d5003eba26456424aa506b2",
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "8055bd0512e42306e5a919652da374c086300b1604796383ef1985e694361c02",
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "a2edea903f42fa68185a588cf3ef4fb301394ae2b0c53046db35f8b8bfabddcb",
+    "d59c3cf5eda7bc962a6bd535c536dfe8ba18f34b4945738c671ab08f64e8bff5",
+    "b7a29b6514d8549db2f59965d285a01515ed5296c6cfcb1f7193af172087c4a6",
+    "d59c3cf5eda7bc962a6bd535c536dfe8ba18f34b4945738c671ab08f64e8bff5"
+  ],
+  "protocol": "new deterministic hardening frames; not historical F0.2 trajectories"
+}
