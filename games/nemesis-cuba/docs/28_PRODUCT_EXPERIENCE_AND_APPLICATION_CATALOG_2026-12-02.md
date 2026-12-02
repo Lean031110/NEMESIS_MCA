@@ -103,7 +103,7 @@ El teléfono tendrá un buscador común para personas, negocios, productos, empl
 
 ## 7. Publicidad visible en la ciudad
 
-Se reservarán espacios fijos para anuncios en zonas de tránsito alto: entrada de terminales, plazas, avenidas comerciales, parques y centros de actividad. Cada espacio tiene ID, tamaño, periodo, audiencia, cuota de frecuencia y estado. La publicidad del servidor y los comunicados de servicio público rellenan espacios no vendidos. Los anuncios pagados se identifican claramente y no tapan rutas, diálogos, pagos ni acciones críticas.
+Se reservarán espacios fijos para anuncios en zonas de tránsito alto de cada provincia: plazas, avenidas comerciales, terminales, parques, centros de estudio y áreas donde el sistema mida concentración de jugadores. Cada espacio tiene ID, tamaño, ubicación, periodo, audiencia, cuota de frecuencia y estado. Los negocios de jugadores pueden pagar campañas con CUP del juego, que funcionan como sumidero económico y no como ingreso real del servidor. Los anunciantes externos solo pueden contratar y pagar mediante una ruta comercial/legal admisible. La publicidad del servidor y los comunicados de servicio público rellenan espacios no vendidos. Los anuncios pagados se identifican claramente y no tapan rutas, diálogos, pagos ni acciones críticas.
 
 ## 8. Regla de coherencia
 

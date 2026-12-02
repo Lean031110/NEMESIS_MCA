@@ -87,3 +87,22 @@ Gate mínimo:
 ## Regla de salida
 
 Una fase está terminada solo cuando sus criterios se ejecutaron y los resultados quedaron en un informe. “Código escrito”, “compila” o “parece funcionar” no son criterios suficientes.
+
+
+## Roadmap armonizado con la ampliación NC-039 a NC-054
+
+La secuencia detallada más reciente está en el documento 35. Para evitar que una lista antigua del roadmap contradiga las nuevas especificaciones, el orden de construcción recomendado queda así:
+
+1. F0: coherencia de diseño, licencia, investigación legal, modelo económico y criterios de aceptación.
+2. F1: benchmark del motor y escena 2D; identidad, PWA base, backend autoritativo, telemetría y Dashboard operativo mínimo.
+3. F2: distrito compartido, fachadas, unidades de vivienda, interiores privados, movimiento y NPC cercanos.
+4. F3: ledger CUP, banco, empleo, necesidades, cama/siesta/sofá y consumo básico.
+5. F4: inventario, proveedores, Revolico, Mercado Estatal, escrow, impuestos inmobiliarios y primera cadena de suministro.
+6. F5: transporte con viajes de hasta tres minutos, terminales, anuncios de ruta y minijuego opcional.
+7. F6: vivienda inicial estatal, bodega semanal, correos/remesas y energía doméstica con circuito de apagón, factura y respaldo solar/batería.
+8. F7: eventos, misiones, noticias, encuestas, manuales y moderación.
+9. F8: elecciones de barrio/ciudad, servicios avanzados, educación, salud y redes sociales por fases.
+10. F9: tienda NEM con solicitud manual y donaciones solo tras superar gate legal/proveedor/territorio/contabilidad.
+11. F10: expansión de provincias/municipios, fábricas, flotas, turismo e internacionalización.
+
+Esta secuencia no obliga a construir todos los módulos en una sola entrega. Cada etapa conserva gates independientes y solo se activa cuando sus contratos y pruebas estén listos.

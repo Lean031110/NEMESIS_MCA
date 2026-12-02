@@ -98,6 +98,7 @@ La donación no se utiliza como condición para jugar. No se prometen beneficios
 - Donaciones voluntarias y transparentes.
 - Patrocinios o espacios publicitarios externos con contratos y cobro real solo cuando el operador y proveedor puedan hacerlo legalmente.
 - Acuerdos de marca dentro del mundo, claramente etiquetados como patrocinados.
+- Campañas CUP de negocios de jugadores para carteles y promociones; son sumideros de la economía virtual, no se contabilizan como financiación real del hosting.
 - Paquetes de apoyo cosmético no exclusivos y sin ventaja competitiva.
 - Venta de productos digitales complementarios fuera del juego, si los canales y pagos son admisibles.
 

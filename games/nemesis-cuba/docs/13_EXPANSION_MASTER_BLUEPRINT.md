@@ -104,3 +104,10 @@ No rellenar esos huecos con cifras arbitrarias. Diseñar parámetros versionados
 La auditoría consolidada está en `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`. La dirección visual provisional está en `docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md`: Costumbrismo Pixel Caribeño, cámara 2D top-down oblicua 3/4, cuadrícula 16×16 y assets cubanos originales. La economía revisada está en `docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md`; motor, IA, NPC y clima en `docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md`.
 
 El candidato principal para benchmark web es Phaser 4 + TypeScript; Godot 4 queda como alternativa. Ningún motor se declara ganador antes de medir en móvil. Los NPC se simulan jerárquicamente y el clima oficial se integra mediante adaptador INSMET con TTL y fallback. La IA estatal sigue siendo determinista, versionada y auditable.
+
+
+## 11. Especificaciones canónicas ampliadas
+
+Los requisitos de portada, teléfono y establecimientos se desarrollan en documento 28; misiones, eventos, encuestas y elecciones en 29; vivienda y sistema energético en 30; mercados, impuestos, cadenas, bodega y remesas en 31; servidor, IA, NPC y rendimiento en 32; Dashboard, pagos manuales, donaciones y monetización en 33; manuales en 34; y matriz de coherencia/gates en 35. Estos documentos son parte del alcance de diseño aprobado y no deben duplicarse con reglas diferentes en los módulos anteriores.
+
+El mundo debe formar cadenas de dependencia entre jugadores: cada negocio necesita insumos, proveedores, transporte, clientes, energía, espacio, servicios bancarios y reglas públicas. El Estado mantiene infraestructura, servicios y presupuesto; no reemplaza todos los proveedores ni compra stock infinito. Debe haber alternativas NPC o reservas mínimas para resiliencia ante desconexión de jugadores.

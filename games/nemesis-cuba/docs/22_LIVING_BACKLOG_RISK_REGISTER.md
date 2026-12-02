@@ -235,3 +235,23 @@ Una fila no pasa a implementación hasta contar con:
 ## 8. Revisión continua
 
 Este archivo debe revisarse al cerrar cada fase, tras incidentes, al cambiar legislación/plataformas o cuando una prueba descubra una contradicción. Marcar los ítems como pendiente, investigando, diseñado, aprobado, implementado o descartado, con fecha y evidencia. Nunca borrar silenciosamente una idea descartada: registrar el motivo.
+
+
+## 9. Estado del backlog después de la ampliación documental — 2026-12-02
+
+Los siguientes temas ya tienen diseño canónico en documentos 28–35. Eso cambia su estado de «idea por investigar» a «especificado», pero no los convierte en software implementado:
+
+| Área | Estado documental | Implementación recomendada |
+|---|---|---|
+| Vivienda compartida e interiores instanciados | Especificado, doc 30 | Vertical slice del distrito |
+| Electricidad, apagones, factura y respaldo | Especificado, doc 30 | P2 después de vivienda/ledger |
+| Revolico y Mercado Estatal separados | Especificado, doc 31 | P1 tras ledger e inventario |
+| Cadena de suministro con NPC de respaldo | Especificado, doc 31 | P1/P2 tras inventario y logística |
+| Bodega y remesas | Especificado, doc 31 | P2 tras scheduler y simulador de inflación |
+| Misiones/eventos/encuestas/elecciones | Especificado, doc 29 | Misiones básicas P1; gobierno/elecciones P2 |
+| Dashboard y telemetría de errores | Especificado, doc 33 | P1 antes de beta cerrada |
+| Pago NEM manual y donaciones | Especificado, doc 33; gate legal abierto | Bloqueado hasta viabilidad y seguridad |
+| Manuales y tutoriales | Estándar definido, doc 34 | Escribirlos junto a cada módulo implementado |
+| Assets asistidos por IA y CC0 | Pipeline definido, docs 21 y 24 | Prototipo artístico con registro de licencias |
+
+La prioridad expresa el orden técnico, no una promesa de fecha. Mantener como P0 cualquier riesgo de legalidad, seguridad, integridad contable o licencia que afecte al módulo.

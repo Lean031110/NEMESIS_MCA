@@ -84,3 +84,19 @@ Acciones reversibles permiten deshacer. Dinero, compra, venta, transferencia, pu
 
 ## Gates antes de F1
 Modelo de monedas probado; mercados y propiedad definidos; threat model revisado; benchmark motor/móvil; vertical slice; contratos NPC/clima/scheduler; política de edad/familia/sucesión; licencias registradas; coste estimado para 100/500/1000 concurrentes. No empezar por trading, casino, NEM, NPC nacionales o red social.
+
+## Auditoría complementaria tras la ampliación documental 28–35
+
+La auditoría ampliada se consolida en documento 35. Los puntos siguientes deben comprobarse durante el vertical slice:
+
+- La fachada exterior es compartida y la vivienda interior instanciada por unidad; la propiedad se bloquea de forma transaccional.
+- Revolico no es un marketplace que crea stock: es un clasificado. Mercado Estatal es compra institucional de precio fijo y cupos.
+- La electricidad no se calcula con física detallada: se usa un balance de capacidad/demanda por nodos y circuitos, con prioridades y recuperación.
+- Cada fuente de CUP, incluida remesa, nómina o recompensa, tiene origen, presupuesto/contrapartida y asiento.
+- Los NPC fuera de pantalla se simulan por eventos y agregados; el cliente no procesa el país.
+- Las elecciones son una mecánica ficticia con poderes limitados, voto secreto y auditoría.
+- El pago NEM manual y las donaciones no acreditan nada hasta confirmación autorizada; la integración Transfermóvil no está probada.
+- Las campañas de anuncios CUP son sumideros ficticios; no deben contabilizarse como ingresos reales del operador.
+- Los manuales se escriben en paralelo a la implementación y reflejan versión de reglas.
+
+No se ha realizado implementación, benchmark de cliente/servidor, prueba de carga, pentest, prueba de recuperación de backups ni revisión legal completa. El proyecto continúa en F0.
