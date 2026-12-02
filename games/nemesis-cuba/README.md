@@ -2,46 +2,65 @@
 
 **Nombre de trabajo:** NÉMESIS CUBA  
 **Tipo:** simulador de vida persistente, multijugador masivo y basado en la economía de un mundo inspirado en Cuba.  
-**Plataforma objetivo:** navegador web, con diseño mobile-first y cliente adaptable a PC.  
-**Rama de documentación:** `game/nemesis-cuba-foundation-2026-12-02`  
+**Plataforma objetivo:** navegador web, con diseño mobile-first y cliente adaptable a PC; PWA instalable.  
+**Rama de documentación:** game/nemesis-cuba-foundation-2026-12-02  
 **Estado:** fase 0 — visión, investigación y especificación. No hay juego implementado.
 
 ## Qué es
 
-NÉMESIS CUBA pretende simular una vida virtual persistente en un país inspirado en la Cuba contemporánea: provincias conectadas, ciudades, barrios, viviendas, empleo, negocios, bancos, presupuesto público, impuestos, transporte, servicios, inversiones y una economía que reacciona a las decisiones de los jugadores.
+NÉMESIS CUBA pretende simular una vida virtual persistente en un país inspirado en la Cuba contemporánea: provincias conectadas, ciudades, barrios, viviendas, empleo, negocios, bancos, presupuesto público, impuestos, transporte, servicios, familia, vida social, ocio y una economía que reacciona a las decisiones de los jugadores.
 
-El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del estado del juego estará en el servidor. Las reglas económicas y administrativas se ejecutarán mediante código determinista y auditable; el núcleo del Estado no dependerá de un LLM.
+El jugador podrá caminar por el mapa 2D, entrar en lugares, visitar vecinos con permiso y viajar entre ciudades mediante guaguas, vehículos propios o transporte particular. Gestionará su vida desde un teléfono personalizable con aplicaciones, carpetas, widgets, notificaciones y funciones disponibles sin conexión de forma limitada.
+
+El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del estado estará en el servidor. Las reglas económicas y administrativas se ejecutarán mediante código determinista y auditable; el núcleo del Estado no dependerá de un LLM.
 
 ## Lectura obligatoria
 
-1. [AGENT_GUIDE.md](AGENT_GUIDE.md)
-2. [MASTER_PROMPT.md](MASTER_PROMPT.md)
-3. [docs/01_GAME_VISION_AND_GDD.md](docs/01_GAME_VISION_AND_GDD.md)
-4. [docs/02_SYSTEMS_AND_GAMEPLAY.md](docs/02_SYSTEMS_AND_GAMEPLAY.md)
-5. [docs/03_TECHNICAL_ARCHITECTURE.md](docs/03_TECHNICAL_ARCHITECTURE.md)
-6. [docs/04_ECONOMY_AND_STATE_AI.md](docs/04_ECONOMY_AND_STATE_AI.md)
-7. [docs/05_WORLD_MAP_AND_PROVINCES.md](docs/05_WORLD_MAP_AND_PROVINCES.md)
-8. [docs/06_ACCOUNTS_SECURITY_PRIVACY.md](docs/06_ACCOUNTS_SECURITY_PRIVACY.md)
-9. [docs/07_REAL_TIME_AND_SCHEDULING.md](docs/07_REAL_TIME_AND_SCHEDULING.md)
-10. [docs/08_MODULES_AND_ZERO_DOWNTIME.md](docs/08_MODULES_AND_ZERO_DOWNTIME.md)
-11. [docs/09_ROADMAP_AND_ACCEPTANCE.md](docs/09_ROADMAP_AND_ACCEPTANCE.md)
-12. [docs/10_LEGAL_RESEARCH_AND_GOVERNANCE.md](docs/10_LEGAL_RESEARCH_AND_GOVERNANCE.md)
-13. [docs/11_QA_METRICS_AND_ANTIEXPLOIT.md](docs/11_QA_METRICS_AND_ANTIEXPLOIT.md)
-14. [docs/12_DOMAIN_MODEL.md](docs/12_DOMAIN_MODEL.md)
-15. [docs/DECISION_LOG.md](docs/DECISION_LOG.md)
-16. [docs/research/SOURCES.md](docs/research/SOURCES.md)
+1. AGENT_GUIDE.md
+2. MASTER_PROMPT.md
+3. docs/01_GAME_VISION_AND_GDD.md
+4. docs/02_SYSTEMS_AND_GAMEPLAY.md
+5. docs/03_TECHNICAL_ARCHITECTURE.md
+6. docs/04_ECONOMY_AND_STATE_AI.md
+7. docs/05_WORLD_MAP_AND_PROVINCES.md
+8. docs/06_ACCOUNTS_SECURITY_PRIVACY.md
+9. docs/07_REAL_TIME_AND_SCHEDULING.md
+10. docs/08_MODULES_AND_ZERO_DOWNTIME.md
+11. docs/09_ROADMAP_AND_ACCEPTANCE.md
+12. docs/10_LEGAL_RESEARCH_AND_GOVERNANCE.md
+13. docs/11_QA_METRICS_AND_ANTIEXPLOIT.md
+14. docs/12_DOMAIN_MODEL.md
+15. docs/13_EXPANSION_MASTER_BLUEPRINT.md
+16. docs/14_CHARACTER_LIFE_HOME_FAMILY.md
+17. docs/15_CURRENCY_CUP_NEM_GAMBLING.md
+18. docs/16_MOVEMENT_TRANSPORT_LOGISTICS.md
+19. docs/17_SOCIAL_NETWORK_TEXTUAL_CREATOR_ECONOMY.md
+20. docs/18_PHONE_PWA_NOTIFICATIONS_ANNOUNCEMENTS.md
+21. docs/19_ADMIN_SECURITY_ANTICHEAT_ANALYTICS.md
+22. docs/20_LA_CALLE_CASINO_LOTTERY_DOMINO.md
+23. docs/21_ASSETS_CONTENT_AND_FUTURE_EXPANSION.md
+24. docs/DECISION_LOG.md
+25. docs/research/SOURCES.md
+26. docs/research/EXPANSION_RESEARCH_2026-12-02.md
+
+## Monedas: distinción obligatoria
+
+- **CUP:** moneda principal ficticia del mundo. Sirve para empleo, consumo, vivienda, transporte, negocios y economía simulada. No es la moneda cubana real, no tiene valor fuera del juego y no se puede retirar.
+- **NEM:** moneda premium prevista, recargable mediante compra real. Solo puede utilizarse para elementos estéticos/narrativos no transferibles y no productivos. No se convierte en CUP, no genera ingresos, no compra influencia, seguidores ni ventajas económicas.
+- Las recargas NEM no están implementadas ni autorizadas para lanzamiento. Requieren proveedor, territorios permitidos, revisión legal, protección al consumidor y reglas de la plataforma.
+- Casino y lotería con apuestas están apagados por defecto y no pueden aceptar NEM ni ofrecer premios reales. Requieren revisión legal y de clasificación por edad. El dominó casual sin apuestas tiene prioridad.
 
 ## Principios no negociables
 
-- **Servidor autoritativo:** el cliente nunca decide saldos, precios finales, propiedad, multas, salarios ni resultados económicos.
-- **Economía contable:** cada movimiento de dinero debe cuadrar en un libro mayor de doble partida.
+- **Servidor autoritativo:** el cliente nunca decide saldos, precios finales, propiedad, multas, salarios, combustible ni resultados.
+- **Economía contable:** CUP y NEM usan libros separados; cada movimiento debe cuadrar en un libro mayor de doble partida o registro premium verificable.
 - **Estado auditable:** la IA estatal propone y ejecuta solo políticas dentro de límites publicados, versionados y probados.
 - **Mundo persistente:** horarios, trabajos, viajes, negocios y procesos continúan sin que el jugador esté conectado.
 - **Cuba verificable:** territorios, instituciones y legislación se documentan con fuentes y fechas; no se inventan datos oficiales.
 - **Modularidad real:** cada módulo tiene contrato, pruebas, permisos, dependencias, migración y rollback.
 - **Actualizaciones graduales:** no se promete cero interrupciones mágicas; se diseña para activar funcionalidades sin apagar el mundo y desplegar código mediante rolling/blue-green.
+- **PWA honesta:** la caché local permite consultar contenido y redactar borradores, pero no confirma operaciones económicas.
 - **Primero estabilidad y economía; después volumen de funciones.**
-- **Nada de dinero real ni inversión real** en el juego inicial. Toda moneda e instrumento será ficticio y cerrado al mundo del juego.
 
 ## Nota de separación con NÉMESIS MCA
 
@@ -49,8 +68,12 @@ Este directorio describe un producto de videojuego. No equivale a implementar ni
 
 ## Riesgo de licencia y publicación
 
-El repositorio padre usa PolyForm Strict 1.0.0 para software y reserva derechos sobre la documentación. PolyForm Strict no es una licencia de software libre/permisiva y restringe distribución y obras derivadas. Esta rama sirve para documentación y diseño. **Antes de escribir código del videojuego o planificar una explotación comercial, el propietario debe decidir una licencia adecuada y crear/migrar el producto a un repositorio independiente.** No copiar código o activos externos sin auditar su licencia. Véase [AGENT_GUIDE.md](AGENT_GUIDE.md).
+El repositorio padre usa PolyForm Strict 1.0.0 para software y reserva derechos sobre la documentación. PolyForm Strict no es una licencia de software libre/permisiva y restringe distribución y obras derivadas. Esta rama sirve para documentación y diseño. **Antes de escribir código del videojuego o planificar una explotación comercial, el propietario debe decidir una licencia adecuada y crear/migrar el producto a un repositorio independiente.** No copiar código o activos externos sin auditar su licencia. Véase AGENT_GUIDE.md.
 
 ## Primera meta demostrable
 
-Un usuario puede crear una cuenta, escoger provincia de origen, entrar en un mundo persistente, consultar el teléfono de juego, desplazarse por un primer distrito, viajar entre provincias, abrir una cuenta en Némesis Bank, conseguir un empleo básico y observar movimientos contables verificables. Las 15 provincias y el municipio especial deben existir desde el comienzo como territorios seleccionables y conectados, aunque la densidad de edificios y el detalle gráfico se amplíen por etapas.
+Un usuario puede crear una cuenta, escoger provincia de origen, personalizar su avatar, entrar en un mundo persistente, consultar el teléfono de juego, desplazarse por un primer distrito, visitar un lugar, viajar entre provincias, abrir una cuenta bancaria ficticia, conseguir un empleo básico y observar movimientos contables verificables. Las 15 provincias y el municipio especial deben existir desde el comienzo como territorios seleccionables y conectados, aunque la densidad de edificios y el detalle gráfico se amplíen por etapas.
+
+## Estado del trabajo
+
+Todo lo anterior es diseño documentado. No existen todavía juego ejecutable, economía activa, pagos NEM, casino, lotería, red social, PWA publicada ni panel de administración implementado.
