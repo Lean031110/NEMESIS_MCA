@@ -45,8 +45,15 @@ El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del
 27. docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md
 28. docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md
 29. docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md
-30. docs/research/SOURCES.md
-31. docs/research/EXPANSION_RESEARCH_2026-12-02.md
+30. docs/27_GAME_ENGINE_EVALUATION_2026-12-02.md
+31. docs/research/SOURCES.md
+32. docs/research/EXPANSION_RESEARCH_2026-12-02.md
+
+## Motor de juego: estado de la decisión
+
+La evaluación comparativa 27 recomienda provisionalmente **Godot 4** por su equilibrio entre editor 2D, Android nativo, web y licencia MIT. **Phaser 4** se mantiene como rival principal por el requisito navegador/PWA y **Defold** como tercer candidato ligero para benchmark. No hay motor definitivo: la misma escena debe medirse en Android real y navegador antes de aprobar la selección. No se construirá un motor gráfico propio salvo que una limitación demostrada lo justifique.
+
+El núcleo de simulación, economía, NPC y estado debe permanecer independiente del motor visual.
 
 ## Monedas: distinción obligatoria
 
@@ -81,4 +88,4 @@ Un usuario puede crear una cuenta, escoger provincia de origen, personalizar su 
 
 ## Estado del trabajo
 
-Todo lo anterior es diseño documentado. Se han definido auditoría integral, dirección visual, economía CUP/NEM/CUP-R y candidato de motor; no existen todavía juego ejecutable, economía activa, pagos NEM, casino, lotería, red social, PWA publicada ni panel de administración implementado.
+Todo lo anterior es diseño documentado. Se han definido auditoría integral, dirección visual, economía CUP/NEM/CUP-R, IA, NPC, clima y evaluación comparativa de motores; no existen todavía juego ejecutable, economía activa, pagos NEM, casino, lotería, red social, PWA publicada ni panel de administración implementado.
