@@ -29,32 +29,10 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-023 | 2026-12-02 | Teléfono con carpetas reordenables, modo predefinido/personalizado y widgets configurables | Requisito de diseño aprobado | Apps esenciales accesibles; widgets solo muestran fuentes de datos implementadas |
 | NC-024 | 2026-12-02 | Panel de administración con estadísticas, auditoría y herramientas de decisión; anuncios y avisos de actualización explicados | Requisito de diseño aprobado | RBAC, doble control en acciones de alto riesgo y anuncios con límites de frecuencia |
 | NC-025 | 2026-12-02 | Avatar personalizable, distintos tipos de vivienda, decoración interior y hogares/familias voluntarios | Requisito de diseño aprobado | Propiedad única, permisos, privacidad; menores/parentalidad quedan bloqueados hasta política de salvaguarda |
-
-## Decisiones aún pendientes del propietario o de evidencia
-
-1. Proyección/cámara concreta dentro de 2D: cenital u oblicua/isométrica.
-2. Edad mínima, política de menores y clasificación por edades.
-3. Nombre institucional final del banco.
-4. Si habrá más de un personaje por cuenta.
-5. Proveedor, territorios, método de pago, topes y política de devolución para recargas NEM; revisar restricciones específicas de proveedores como Stripe y normativa aplicable. No usar datos de ubicación/entidad falsos para sortearlas.
-6. Confirmar que la tienda NEM se mantendrá solo cosmética/no productiva.
-7. Si casino/lotería se mantienen como apuestas CUP ficticias, se convierten en juegos sin apuesta o se excluyen tras revisión legal.
-8. Presupuesto y fórmula de recompensas CUP para creadores.
-9. Parámetros de viaje, combustible, mantenimiento y fatiga.
-10. Frecuencia máxima, segmentación y formatos de anuncios de pantalla completa.
-11. Tipos, precios y disponibilidad de viviendas y vehículos.
-12. Duración y condiciones de restricciones para cuentas nuevas.
-13. Presupuesto mensual máximo y objetivo de concurrencia.
-14. Licencia del nuevo repositorio y política de contribuciones.
-15. Fidelidad geográfica: mapa navegable completo vs distritos detallados progresivamente.
-16. Parámetros de siesta: recuperación exacta, enfriamiento y límites.
-
-Las decisiones NC-016 a NC-025 autorizan especificar y planificar; no autorizan implementación, cobros, despliegue o lanzamiento de funciones bloqueadas.
-
 | NC-026 | 2026-12-02 | Rediseñar economía en CUP libre, NEM premium y CUP-R restringido; permitir conversión unidireccional NEM→CUP-R en CADECA virtual | Requisito de diseño aprobado; pagos apagados | CUP-R no se transfiere ni retira y solo compra categorías permitidas; no hay CUP→NEM ni CUP-R→CUP |
 | NC-027 | 2026-12-02 | Tasa NEM→CUP-R variable, con modo automático o manual auditado | Diseño aprobado; fórmula pendiente de simulación | Índice de cesta y poder adquisitivo, promedio móvil, límites, spread, doble aprobación manual y sin retroactividad |
 | NC-028 | 2026-12-02 | Estilo Costumbrismo Pixel Caribeño y cámara top-down oblicua 3/4 para prototipo | Dirección aprobada para benchmark | Tile lógico 16×16, personajes 16×32 aproximados, pixel-perfect; arte original sin copiar juegos de referencia |
-| NC-029 | 2026-12-02 | Phaser 4 + TypeScript como candidato principal web; Godot 4 como comparador | Provisional | Benchmark obligatorio en Android real antes de fijar motor |
+| NC-029 | 2026-12-02 | Phaser 4 + TypeScript como candidato principal web; Godot 4 como comparador | **Supersedida por NC-037** | La evaluación comparativa 27 coloca Godot primero provisionalmente, Phaser como rival web y Defold como tercer candidato; benchmark obligatorio |
 | NC-030 | 2026-12-02 | NPC nacionales simulados por niveles y motor de IA estatal determinista/event-driven | Principio aprobado | NPC cercanos detallados, ciudad por eventos y población nacional agregada; políticas versionadas y auditables |
 | NC-031 | 2026-12-02 | Clima por provincia con fuente oficial, simulación o override manual | Requisito de diseño aprobado | INSMET como fuente primaria a validar; TTL, fallback y no presentar datos obsoletos como actuales |
 | NC-032 | 2026-12-02 | Progresión empresarial ficticia: TCP comienza con hasta 3 negocios; ampliar exige hitos y cambio de categoría MiPyME | Requisito de diseño aprobado | Regla lúdica, no afirmación legal; títulos/responsable cualificado para actividades técnicas |
@@ -62,6 +40,7 @@ Las decisiones NC-016 a NC-025 autorizan especificar y planificar; no autorizan 
 | NC-034 | 2026-12-02 | Edad inicial 18–25, relaciones consentidas, familia NPC y sucesión de personaje | Diseño aprobado; parámetros pendientes | Un año por dos días es hipótesis de prototipo; la cuenta persiste tras muerte del personaje |
 | NC-035 | 2026-12-02 | Ruleta gratuita, recompensas diarias, referidos por hitos, encuestas/eventos y reportes de emergencia | Requisito de diseño aprobado | Premios CUP presupuestados, sin compra de giros premium, controles anti-farming y revisión de reportes |
 | NC-036 | 2026-12-02 | Robos ficticios entre jugadores limitados a CUP libre en posesión, con máximo 30% por incidente y cooldown | Diseño conceptual aprobado; balance pendiente | No afecta banco/NEM/CUP-R; protección de novatos, zonas seguras, evidencia, denuncia, apelación y anti-acoso |
+| NC-037 | 2026-12-02 | Godot 4 es el candidato preferido provisional; Phaser 4 segundo candidato y Defold tercero para benchmark | **Propuesta provisional; no motor definitivo** | Evaluación documental 27. Medir la misma escena en Android real y navegador antes de cerrar decisión. No crear motor gráfico propio |
 
 ## Decisiones aún pendientes del propietario o de evidencia
 
@@ -69,7 +48,7 @@ Las decisiones NC-016 a NC-025 autorizan especificar y planificar; no autorizan 
 2. Decidir si casas/coches premium pueden tener diferencias funcionales pequeñas; recomendación: no dar ventajas económicas o competitivas.
 3. Proveedor, territorios, método de pago, edad, topes y política de devolución para NEM; revisar restricciones y no usar datos falsos.
 4. Edad mínima y política de menores; romance solo entre personajes adultos.
-5. Motor definitivo tras benchmark Phaser 4 vs Godot 4 en móviles objetivo.
+5. Motor definitivo tras benchmark Godot 4 vs Phaser 4 vs Defold en móviles objetivo y navegador real.
 6. Ritmo de envejecimiento y sucesión; dos días por año es hipótesis de prueba.
 7. Catálogo CUP-R, presupuesto de recompensas, límites de ruleta y referidos.
 8. Fórmula de robo, cooldown, probabilidad de detección, zonas seguras y sanciones.
@@ -78,4 +57,4 @@ Las decisiones NC-016 a NC-025 autorizan especificar y planificar; no autorizan 
 11. Presupuesto mensual y concurrencia objetivo.
 12. Licencia del nuevo repositorio y política de contribuciones.
 
-NC-016 a NC-025 siguen como historial/requisitos previos. NC-026 a NC-036 autorizan especificación y prototipos de validación, no pagos, despliegue ni activación de funciones bloqueadas.
+NC-016 a NC-025 siguen como historial/requisitos previos. NC-026 a NC-037 autorizan especificación y prototipos de validación, no pagos, despliegue ni activación de funciones bloqueadas.
