@@ -39,6 +39,16 @@ Antes de implementar, se requiere aprobación explícita del propietario de:
 
 No interpretes el deseo de “hacer el juego completo” como permiso para saltarte los gates de diseño y validación.
 
+## Decisiones iniciales aprobadas por el propietario (2026-12-02)
+
+Estas decisiones son vinculantes para el diseño y no deben volver a presentarse como preguntas abiertas:
+
+- **Visualización:** mundo 2D. La proyección concreta (cenital u oblicua/isométrica 2D) se decide con prototipos y benchmarks. No implementar 3D sin autorización expresa.
+- **Siesta:** 30 segundos reales, recuperación parcial de energía; no adelanta ni pausa el reloj mundial. La cantidad recuperada y el enfriamiento se balancean mediante pruebas.
+- **Registro:** username, correo y contraseña obligatorios. Nombre completo y teléfono privados y no obligatorios; solo se solicitan si una necesidad concreta está justificada y documentada.
+
+Los detalles y sus identificadores NC-013 a NC-015 están en `docs/DECISION_LOG.md`. Si un requisito técnico parece contradecirlos, documenta la incompatibilidad y solicita aprobación; no cambies silenciosamente estas decisiones.
+
 ## 5. Reglas de investigación
 
 - Investiga fuentes actuales, con prioridad a Gaceta Oficial, ministerios, Banco Central de Cuba, ONEI, gobiernos provinciales, documentación oficial y proyectos originales.
