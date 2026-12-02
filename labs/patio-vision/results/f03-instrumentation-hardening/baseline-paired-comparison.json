@@ -1,0 +1,8 @@
+{
+  "baseline_candidate_same_input_bytes": true,
+  "frames": 3000,
+  "mismatches": [],
+  "predictions_same_on_normal_instrumented_bytes": true,
+  "same_observations": true,
+  "same_render_bytes": true
+}

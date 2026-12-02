@@ -80,3 +80,38 @@ Los resultados históricos permanecen intactos y el cierre usa las seeds histór
 ### Veredicto
 
 F0.3-I.1 queda **cerrado en medición e integridad del laboratorio**, con limitación explícita de que Candidate sigue siendo experimental y no se promociona. La memoria observada es atribuible a workers completos, pero su variación entre episodios requiere cautela al comparar escenarios. Se detiene el trabajo aquí; no se inicia F0.4, tracking, Perception ni módulos cognitivos.
+
+
+## Cierre formal F0.3-I.2 — Benchmark Semantics, Portability & Reproducibility
+
+Esta sección documenta el hardening posterior a I.1. No modifica ni reinterpreta las secciones históricas anteriores. Los artefactos reproducibles están en `labs/patio-vision/results/f03-instrumentation-hardening/` y se generaron con:
+
+```text
+python3 labs/patio-vision/closure_campaign.py --episodes 30 --frames 100 --warmup 10 --out labs/patio-vision/results/f03-instrumentation-hardening
+```
+
+### Semántica de medición
+
+La campaña produjo 3.000 filas de frame (`30 × 100`) y 30 workers `spawn`, con 10 acciones de warm-up por episodio. Cada fila contiene de forma independiente `render_normal_seconds`, `render_instrumented_seconds`, `observe_seconds`, `read_seconds`, `hash_seconds`, `baseline_predict_seconds`, `candidate_predict_seconds`, `evaluate_baseline_seconds`, `evaluate_candidate_seconds`, `world_action_seconds`, `baseline_pipeline_seconds`, `candidate_pipeline_seconds` y `benchmark_harness_seconds`. Los pipelines Baseline y Candidate son individuales; la evaluación y el harness se reportan aparte y no se atribuyen a la latencia del algoritmo. `stage-metrics.json` se reconstruye leyendo el JSONL, no desde contadores paralelos.
+
+Las medianas/p95 de los pipelines fueron Baseline `0.0063896/0.0074144 s` y Candidate `0.0063880/0.0074708 s`. La evaluación separada tuvo p95 Baseline `0.0004569 s` y Candidate `0.0003659 s`; el harness tuvo p95 `0.0264994 s`. Los percentiles son sobre frames individuales y se pueden recalcular desde `frame-metrics.jsonl`.
+
+### Exactitud, agregados y frames vacíos
+
+La igualdad de observación/bytes PPM normal e instrumentada fue `3000/3000`, sin mismatches; las predicciones consumieron los mismos bytes. Los agregados son micro desde TP/FP/FN: Baseline en IoU 0.50 = `TP 819, FP 76, FN 7` y en IoU 0.75 = `736/159/90`; Candidate = `819/79/7` y `733/165/93`. No se presenta Candidate como superior ni se promociona.
+
+El resumen de validez informa `781` frames con ground truth visible y `2.219` vacíos o sin ground truth visible, de los 3.000 frames. Las escenas vacías no se convierten en aciertos. Se publican además agregados por episodio, composición, grupo de visibilidad y rango de área visible, para ambos pipelines y ambos umbrales.
+
+### Reconciliación histórica
+
+`historical-metric-reconciliation.json` aplica el evaluator histórico F0.2 y el corregido a los mismos frames deterministas nuevos, con los mismos estados, bytes PPM, predicciones y configuración. La comparación está identificada explícitamente como una reconciliación sobre frames nuevos; no es una reconstrucción de las trayectorias históricas F0.2 y no altera `results/f02/` ni `results/f03-instrumentation/`.
+
+### Portabilidad, workers y provenance
+
+El uso de `resource` es opcional: Linux convierte `ru_maxrss` de KiB a bytes, macOS conserva bytes y plataformas no soportadas publican `null` con marcador `unavailable`. Cada worker se supervisa con timeout, `EOFError` y `exitcode`; un worker incompleto impide publicar una campaña completa. El directorio temporal lo crea el proceso padre con `TemporaryDirectory`, de modo que se limpia en finalización normal, excepción o terminación anticipada. La campaña oficial no dejó temporales huérfanos.
+
+`manifest.json` y `benchmark.json` separan `execution_code_commit` de `artifact_publication_commit`, registran branch, Python, plataforma, cámara, seeds, warm-up, workers y SHA-256 de `closure_campaign.py`, `world.py`, `renderer.py`, `sensor.py`, `baseline.py` y `evaluator.py`. El reporte de memoria conserva PID, unidad y alcance del RSS por worker; no se presenta como memoria aislada del algoritmo.
+
+### Verificación y alcance
+
+La suite final contiene 24 pruebas, incluyendo raster exacto para opacos, solapamiento parcial, dos transparentes, transparente cubierta por opaca, agente, desempate determinista, igualdad PPM y reconstrucción de percentiles desde JSONL. También se ejecutaron `compileall` y `git diff --check`. I.2 corrige semántica, portabilidad, reproducibilidad y provenance del laboratorio; no añade visión, tracking, Perception, memoria, aprendizaje ni módulos cognitivos. El trabajo se detiene después de F0.3-I.2.
