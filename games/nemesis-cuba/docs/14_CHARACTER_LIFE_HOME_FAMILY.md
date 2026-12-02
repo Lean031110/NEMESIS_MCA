@@ -111,6 +111,6 @@ La ciudad utiliza fachadas y edificios exteriores únicos compartidos por todos.
 
 El jugador nuevo puede acceder a una habitación o apartamento estatal básico con alquiler módico en CUP ficticio y disponibilidad reservada para altas nuevas. La progresión a vivienda mayor depende de ingresos y disponibilidad, no de NEM.
 
-La cama permite recuperar energía al 100% hasta tres veces por día de juego. La duración concreta de la interacción y los enfriamientos se calibrarán. La siesta de 30 segundos reales mantiene NC-014; tras tres usos diarios la recuperación disminuye. El sofá otorga pequeñas cantidades por tiempo real sentado y es ilimitado sin ser explotable por clics. Café y energizantes son consumibles CUP con recuperación limitada y cooldown. Ningún descanso adelanta el reloj mundial.
+La cama permite recuperar energía al 100% hasta tres veces por día de juego. La duración concreta de la interacción y los enfriamientos se calibrarán. La siesta de 30 segundos reales mantiene NC-014; cada una recupera hasta el 50% de la barra (con tope del 100%) durante las tres primeras siestas del día y la recuperación disminuye desde la cuarta. El sofá otorga pequeñas cantidades por tiempo real sentado y es ilimitado sin ser explotable por clics. Café y energizantes son consumibles CUP con recuperación limitada y cooldown. Ningún descanso adelanta el reloj mundial.
 
 La compraventa de toda vivienda paga impuesto de transmisión al completar el cierre, con tasa configurable, recibo, escrow y asiento a Tesorería. No se cobra impuesto por una operación cancelada.

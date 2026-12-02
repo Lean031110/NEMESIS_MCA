@@ -94,7 +94,7 @@ Los negocios consumen energía según equipo y producción. Un corte puede retra
 ## 10. Descanso y recuperación de energía
 
 - **Dormir en la cama:** recuperar la barra al 100%, máximo tres sesiones completas por día de juego. Cada sesión requiere un periodo de descanso y no puede activarse en medio de una acción bloqueada. La duración real y el enfriamiento se calibran en pruebas; no se acelera el reloj mundial.
-- **Siesta corta:** conserva la decisión NC-014: acción de 30 segundos reales, sin mover el reloj del mundo, con recuperación parcial. El diseño de balance parte de recuperar aproximadamente la mitad de la energía faltante durante las tres primeras siestas del día; a partir de la cuarta, la recuperación disminuye por uso repetido. La curva exacta se versiona y prueba.
+- **Siesta corta:** conserva la decisión NC-014: acción de 30 segundos reales, sin mover el reloj del mundo, con recuperación parcial. La regla de diseño es recuperar hasta 50 puntos porcentuales de la barra de energía por siesta (la mitad de una barra de 0–100), sin superar el 100%. Las tres primeras siestas del día usan ese valor base; desde la cuarta la recuperación disminuye por uso repetido. La curva exacta se versiona y prueba.
 - **Sofá:** descanso breve ilimitado, con recuperación pequeña y progresiva durante el tiempo de reposo. No puede explotarse con clics; la energía se acredita por tiempo efectivo sentado, hasta el máximo.
 - **Café y energizantes:** consumibles comprados en cafeterías, bodegas o comercios. Proporcionan recuperación o un impulso temporal modesto, con límites/cooldowns y coste en CUP. No sustituyen el sueño ni se compran con NEM.
 
