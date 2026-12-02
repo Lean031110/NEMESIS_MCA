@@ -188,3 +188,22 @@ No declares Fase 0 cerrada hasta que cada entregable tenga evidencia y criterios
 
 ## Auditoría ampliada y diseño visual (2026-12-02)
 Lee también `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`, `docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md`, `docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md` y `docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md`. NC-026 a NC-036 actualizan la visión. La tasa NEM→CUP-R no se fija sin simulación; los pagos siguen apagados hasta validación legal/proveedor; el motor debe compararse en móvil; assets deben tener licencia registrada; clima requiere fuente y TTL; NPC nacionales se simulan por niveles. No conviertas una propuesta de auditoría en código de producción sin autorización.
+
+
+## D. Addendum obligatorio de producto y reglas canónicas
+
+Antes de proponer implementación, lee documentos 28–35. Sus definiciones prevalecen sobre frases históricas que indiquen lo contrario.
+
+- Revolico es clasificados informales de jugadores; Mercado Estatal es compra pública separada, precio fijo, calidad, cupo y presupuesto.
+- Las fachadas residenciales son compartidas; cada vivienda ocupa una unidad existente con interior privado instanciado. No crear una casa visible por cuenta.
+- Compraventa inmobiliaria con escrow, transferencia única e impuesto a Tesorería solo al cerrar.
+- Bodega semanal y remesas cada tres horas con treinta minutos de ventana, sin acumulación, mediante scheduler durable e idempotente.
+- Electricidad: generación regional, subestaciones, circuitos de barrio, medidor doméstico, consumo configurable, factura, paneles y baterías. No presentar cortes del juego como datos reales.
+- Cama hasta 100% un máximo de tres veces/día; siesta 30 s NC-014 con recuperación decreciente tras tres; sofá limitado por tiempo real y café/energizante como consumible. Nunca adelantar el reloj global.
+- Misiones, eventos, encuestas y elecciones no generan CUP sin presupuesto ni castigan ausencias. Cargos electos no alteran ledger ni sancionan.
+- El cliente es ligero; servidor valida dominio, economía, NPC agregados y tareas persistentes.
+- Errores del cliente llegan al Dashboard saneados; nunca recolectar secretos, tokens, contraseñas o mensajes privados.
+- Solicitudes manuales NEM y donaciones están separadas; no se acredita hasta verificación autorizada. Transfermóvil no está integrado.
+- Cada app, edificio, sistema y regla exige manual contextual de qué es, para qué sirve, cómo funciona, coste, requisitos, consecuencias y ayuda.
+- Monetización real solo tras legalidad/proveedor/territorio/fiscalidad/distribución. Nada pay-to-win.
+- Escribir documentación no equivale a implementar: se exigen pruebas y evidencia.

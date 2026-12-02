@@ -53,3 +53,17 @@ El motor calcula al reconectar el progreso permitido desde `last_processed_at`, 
 - Pagos que vencen el mismo instante.
 - Horas locales ambiguas o inexistentes.
 - Hora del dispositivo manipulada.
+
+
+## 7. Calendarios de bodega, remesas y descanso
+
+Los siguientes jobs forman parte del scheduler durable y utilizan UTC internamente con presentación America/Havana:
+
+- **Bodega:** un derecho semanal por hogar y periodo, un solo paquete por household_id/period_id y recogida idempotente.
+- **Remesa:** un ciclo cada tres horas, un sobre máximo por jugador y ciclo, caducidad treinta minutos después de entrega/sincronización confirmada, sin acumulación. Si la sesión estuvo desconectada, se evalúa la vigencia y no se crea una cola de sobres.
+- **Sueño:** contador por día de juego; tres recuperaciones completas de cama; siesta 30 segundos reales y recuperación decreciente tras tres; sofá por tiempo efectivo; café/energizante como consumible con cooldown.
+- **Energía doméstica:** consumo agregado por intervalos y eventos de encendido/apagado, no por cada equipo cada frame.
+- **Viajes:** progreso y llegada mediante job idempotente y durable.
+- **Eventos y elecciones:** apertura, cierre, escrutinio, caducidad y resultados mediante jobs versionados.
+
+Tras una caída, ningún job puede duplicar paquetes, sobres, saldos, votos, recompensas, impuestos o llegadas. Un job vencido aplica política de caducidad explícita, nunca genera un backlog infinito.

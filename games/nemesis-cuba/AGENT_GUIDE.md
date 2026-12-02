@@ -43,7 +43,7 @@ No interpretes el deseo de “hacer el juego completo” como permiso para salta
 
 Estas decisiones son vinculantes para el diseño y no deben volver a presentarse como preguntas abiertas:
 
-- **Visualización:** mundo 2D. La proyección concreta (cenital u oblicua/isométrica 2D) se decide con prototipos y benchmarks. No implementar 3D sin autorización expresa.
+- **Visualización:** mundo 2D top-down oblicuo 3/4, estilo Costumbrismo Pixel Caribeño; escala ligera y legible. Cámara aprobada para prototipo, motor/rendimiento final pendientes de benchmark. No implementar 3D sin autorización expresa.
 - **Siesta:** 30 segundos reales, recuperación parcial de energía; no adelanta ni pausa el reloj mundial. La cantidad recuperada y el enfriamiento se balancean mediante pruebas.
 - **Registro:** username, correo y contraseña obligatorios. Nombre completo y teléfono privados y no obligatorios; solo se solicitan si una necesidad concreta está justificada y documentada.
 
@@ -51,7 +51,7 @@ Los detalles y sus identificadores NC-013 a NC-015 están en `docs/DECISION_LOG.
 
 ### Ampliación del propietario (NC-016 a NC-025)
 
-Las ampliaciones aprobadas para diseño están registradas en `docs/DECISION_LOG.md` y desarrolladas en los documentos 13–22. Son vinculantes como requisitos de diseño: CUP ficticio como moneda principal; NEM premium de pago separada y no productiva; vida, ánimo, salud, reputación y estatus; movimiento físico y viajes con ubicación validada; logística y precios regionales; red social textual y recompensas CUP presupuestadas; La Calle y ocio; PWA con caché temporal; teléfono personalizable con widgets; notificaciones ordinarias de 24 horas; panel administrativo; anuncios y novedades; avatar, vivienda, decoración y familia.
+Las ampliaciones aprobadas para diseño están registradas en `docs/DECISION_LOG.md` y desarrolladas en los documentos 13–22. Son vinculantes como requisitos de diseño: CUP ficticio como moneda principal; NEM premium separada y CUP-R restringido mediante conversión unidireccional; pagos aún apagados; vida, ánimo, salud, reputación y estatus; movimiento físico y viajes con ubicación validada; logística y precios regionales; red social textual y recompensas CUP presupuestadas; La Calle y ocio; PWA con caché temporal; teléfono personalizable con widgets; notificaciones ordinarias de 24 horas; panel administrativo; anuncios y novedades; avatar, vivienda, decoración y familia.
 
 **Importante:** aprobación para diseñar no es autorización para cobrar, desplegar ni implementar. NEM permanece apagada hasta que exista una ruta de pago jurídicamente admisible, permitida por el proveedor y por cada canal de distribución. Casino/lotería con apuestas permanecen apagados hasta la revisión legal, de edad y de plataforma. No se elude ninguna restricción de proveedor mediante datos falsos. Si hay conflicto entre una idea y una regla de seguridad/economía, se registra y se propone alternativa; nunca se degrada silenciosamente la protección.
 
@@ -95,3 +95,8 @@ Cada fase debe terminar con:
 8. Commit SHA y enlace al diff/PR.
 
 Nunca declares “completado” algo que solo está descrito o parcialmente probado.
+
+
+## Decisiones de ampliación NC-039 a NC-054
+
+Las nuevas decisiones y fuentes canónicas están en DECISION_LOG y documentos 28–35: fachadas compartidas e interiores privados; Revolico informal separado del Mercado Estatal; impuesto por transmisión inmobiliaria; red eléctrica jerárquica y consumo doméstico; descanso; mandados y remesas; establecimientos por escala urbana; misiones/eventos/encuestas/elecciones; compra NEM manual y donaciones sujetas a gate; Dashboard con telemetría saneada, moderación y anuncios; viajes de hasta tres minutos con minijuego opcional; manuales para cada sistema. Son especificaciones, no funciones implementadas. Transfermóvil no está integrado ni se presume API pública. Las elecciones son ficticias. Los importes/tasas/cooldowns requieren balance. El documento 35 resume precedencia y gates.

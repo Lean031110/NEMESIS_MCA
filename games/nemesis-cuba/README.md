@@ -46,8 +46,16 @@ El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del
 28. docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md
 29. docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md
 30. docs/27_GAME_ENGINE_EVALUATION_2026-12-02.md
-31. docs/research/SOURCES.md
-32. docs/research/EXPANSION_RESEARCH_2026-12-02.md
+31. docs/28_PRODUCT_EXPERIENCE_AND_APPLICATION_CATALOG_2026-12-02.md
+32. docs/29_MISSIONS_EVENTS_SURVEYS_AND_ELECTIONS_2026-12-02.md
+33. docs/30_HOUSING_HOME_ENERGY_AND_POWER_GRID_2026-12-02.md
+34. docs/31_ECONOMY_MARKETS_SUPPLY_CHAINS_AND_REMITTANCES_2026-12-02.md
+35. docs/32_SERVER_AI_NPC_AND_PERFORMANCE_MODEL_2026-12-02.md
+36. docs/33_ADMIN_DASHBOARD_MONETIZATION_AND_DONATIONS_2026-12-02.md
+37. docs/34_PLAYER_GUIDES_TUTORIALS_AND_HELP_SYSTEM_2026-12-02.md
+38. docs/35_INTEGRATED_DOCS_AUDIT_AND_RELEASE_GATES_2026-12-02.md
+39. docs/research/SOURCES.md
+40. docs/research/EXPANSION_RESEARCH_2026-12-02.md
 
 ## Motor de juego: estado de la decisión
 
@@ -57,15 +65,17 @@ El núcleo de simulación, economía, NPC y estado debe permanecer independiente
 
 ## Monedas: distinción obligatoria
 
-- **CUP:** moneda principal ficticia del mundo. Sirve para empleo, consumo, vivienda, transporte, negocios y economía simulada. No es la moneda cubana real, no tiene valor fuera del juego y no se puede retirar.
-- **NEM:** moneda premium prevista, recargable mediante compra real. Solo puede utilizarse para elementos estéticos/narrativos no transferibles y no productivos. No se convierte en CUP, no genera ingresos, no compra influencia, seguidores ni ventajas económicas.
-- Las recargas NEM no están implementadas ni autorizadas para lanzamiento. Requieren proveedor, territorios permitidos, revisión legal, protección al consumidor y reglas de la plataforma.
-- Casino y lotería con apuestas están apagados por defecto y no pueden aceptar NEM ni ofrecer premios reales. Requieren revisión legal y de clasificación por edad. El dominó casual sin apuestas tiene prioridad.
+- **CUP libre:** moneda principal ficticia; no es CUP cubano real, no tiene valor externo ni se puede retirar.
+- **NEM:** moneda premium separada; compra real desactivada hasta aprobar proveedor, territorios, legalidad, términos y distribución.
+- **CUP-R:** saldo restringido originado por conversión unidireccional NEM→CUP-R en CADECA, con categorías y tasa versionadas. No se transfiere, retira ni convierte a CUP libre.
+- Los tres saldos tienen libros separados; el documento 25 es la fuente económica vigente y el 31 desarrolla mercados y circuitos.
+- NEM no compra salarios, producción, seguidores, votos, energía competitiva, activos rentables ni probabilidades. La solicitud manual de recarga está diseñada en el documento 33, no implementada.
+- Casino/lotería con apuestas siguen apagados; el dominó casual sin apuestas tiene prioridad.
 
 ## Principios no negociables
 
 - **Servidor autoritativo:** el cliente nunca decide saldos, precios finales, propiedad, multas, salarios, combustible ni resultados.
-- **Economía contable:** CUP y NEM usan libros separados; cada movimiento debe cuadrar en un libro mayor de doble partida o registro premium verificable.
+- **Economía contable:** CUP, NEM y CUP-R usan libros separados y conciliables; cada movimiento debe ser verificable e idempotente.
 - **Estado auditable:** la IA estatal propone y ejecuta solo políticas dentro de límites publicados, versionados y probados.
 - **Mundo persistente:** horarios, trabajos, viajes, negocios y procesos continúan sin que el jugador esté conectado.
 - **Cuba verificable:** territorios, instituciones y legislación se documentan con fuentes y fechas; no se inventan datos oficiales.
@@ -89,3 +99,8 @@ Un usuario puede crear una cuenta, escoger provincia de origen, personalizar su 
 ## Estado del trabajo
 
 Todo lo anterior es diseño documentado. Se han definido auditoría integral, dirección visual, economía CUP/NEM/CUP-R, IA, NPC, clima y evaluación comparativa de motores; no existen todavía juego ejecutable, economía activa, pagos NEM, casino, lotería, red social, PWA publicada ni panel de administración implementado.
+
+
+## Documentación ampliada 28–35
+
+Los documentos 28–35 son las fuentes canónicas para portada y apps, misiones/eventos/elecciones, vivienda y energía, mercados/remesas, servidor/IA/NPC, Dashboard/monetización, manuales y auditoría. Si un documento histórico difiere, prevalecen el documento canónico más reciente y el DECISION_LOG.
