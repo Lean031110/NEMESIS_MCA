@@ -47,7 +47,7 @@ El mundo debe continuar cuando el jugador está desconectado. La primera versió
 
 ## D. Decisiones provisionales que debes investigar y validar
 
-- Cliente web responsive. Candidato inicial: TypeScript + React para interfaz y Phaser para mundo 2D/isométrico; compara también una alternativa 3D ligera antes de cerrar el renderizador.
+- Cliente web responsive y mundo **2D** (decisión aprobada). Candidato inicial: TypeScript + React para interfaz y Phaser para mundo 2D; compara proyección cenital y oblicua/isométrica 2D con prototipos y benchmarks. No reabras la opción 3D salvo que el propietario lo solicite expresamente.
 - Backend TypeScript sobre un runtime LTS mantenido, con API HTTP y WebSocket.
 - Motor de simulación como paquete puro y headless, independiente del renderizador.
 - PostgreSQL como fuente persistente de verdad; cola duradera y outbox transaccional. Cache/pub-sub adicional solo si las mediciones lo justifican.
@@ -148,15 +148,16 @@ Ningún módulo puede escribir directamente tablas de otro módulo. Interactúa 
 
 ## H. Seguridad y datos de cuentas
 
-Campos solicitados por el propietario:
-- Nombre de usuario único: identidad pública en el juego.
-- Nombre completo: privado, no se muestra ni participa en economía/jugabilidad.
-- Teléfono: privado.
-- Correo: inicio de sesión y recuperación.
+Decisión aprobada sobre los campos de cuenta:
+- Nombre de usuario único: obligatorio e identidad pública en el juego.
+- Correo: obligatorio, privado; login alternativo, verificación y recuperación.
+- Contraseña: obligatoria; nunca se almacena en texto claro.
+- Nombre completo: privado, no obligatorio; solo solicitar si existe una finalidad concreta y justificada.
+- Teléfono: privado, no obligatorio; solo solicitar si existe una finalidad concreta y justificada.
 - Contraseña: nunca se almacena en texto claro; usar hashing moderno y políticas seguras.
 - Provincia inicial: dato de juego visible según el contexto.
 
-Antes de hacer obligatorios nombre completo y teléfono, evalúa necesidad, minimización y obligaciones de la Ley cubana 149/2022 de Protección de Datos Personales. Propón una alternativa de menor riesgo si no son necesarios. La decisión final corresponde al propietario tras revisión legal. El login acepta nombre de usuario o correo.
+Aplica minimización y obligaciones de la Ley cubana 149/2022 de Protección de Datos Personales. No conviertas nombre completo ni teléfono en obligatorios. Si una función futura requiere uno de ellos, documenta finalidad, necesidad, base aplicable, retención, controles de acceso y alternativa menos intrusiva antes de recopilarlo. El login acepta nombre de usuario o correo.
 
 ## I. Reglas de entrega
 
