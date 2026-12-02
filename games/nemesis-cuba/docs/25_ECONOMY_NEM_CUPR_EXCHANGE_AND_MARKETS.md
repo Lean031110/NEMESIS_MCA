@@ -46,3 +46,13 @@ Nombre provisional para unidad de cuenta de inversión: **NÉX (Nexo de Inversi�
 
 ## 10. Métricas
 Ledger de doble partida; emisión/destrucción por motivo; concentración de riqueza; velocidad; índice de precios; stock; diferencia regional; volumen CUP-R por categoría; fraude/reversos/disputas. La IA propone política versionada; un servicio transaccional ejecuta con límites y asientos.
+
+## 11. Precedencia y mercados formales/informales
+
+La economía de tres saldos de este documento es canónica. Documento 15 queda como historial cuando contradiga la conversión NEM→CUP-R.
+
+Revolico es exclusivamente el mercado de clasificados informales de jugadores: publicación y negociación a precio del vendedor, con stock real, reserva, escrow, entrega y disputa. El Mercado Estatal es una app distinta: la administración virtual publica convocatorias con precio fijo, cantidad máxima, condiciones de calidad, lugar de entrega y presupuesto. El Estado solo compra lo presupuestado y necesario.
+
+Las cadenas productivas conectan jugadores y empresas en cada etapa: productores, proveedores, transportistas, almacenes, transformadores, comercios y consumidores. Los servicios estatales (electricidad, infraestructura, bancos, terminales, permisos y compra pública) afectan a toda la cadena, pero no eliminan la actividad privada ni garantizan compras infinitas. Proveedores NPC y reservas de emergencia reducen el riesgo de bloqueo si un jugador se desconecta. Véase documento 31.
+
+Toda transmisión exitosa de vivienda incorpora el impuesto de propiedad definido en documento 30. Bodega y remesas tienen calendarios y límites en documento 31.

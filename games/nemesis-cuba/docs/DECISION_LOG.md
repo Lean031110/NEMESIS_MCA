@@ -43,6 +43,23 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-037 | 2026-12-02 | Godot 4 es el candidato preferido provisional; Phaser 4 segundo candidato y Defold tercero para benchmark | **Propuesta provisional; no motor definitivo** | Evaluación documental 27. Medir la misma escena en Android real y navegador antes de cerrar decisión. No crear motor gráfico propio |
 | NC-038 | 2026-12-02 | El apartado gráfico debe ser sencillo, ligero y 2D; la inmersión debe venir de ambiente, sonido, rutinas NPC, ciclos horarios, clima e interacciones, no de gráficos de alta potencia | **Dirección aprobada por el propietario** | Evitar 3D, shaders/postprocesado pesados y efectos costosos; priorizar legibilidad, rendimiento en Android modesto y contenido vivo. Evaluación y benchmark visual se ajustan en documento 27 |
 
+| NC-039 | 2026-12-02 | Fachadas residenciales compartidas para todos; viviendas como unidades finitas con interiores privados instanciados | Diseño aprobado | Evitar duplicación del mapa y mantener privacidad/interiores; documento 30 |
+| NC-040 | 2026-12-02 | Separar Revolico informal P2P de Mercado Estatal formal de precio fijo y cupo | Diseño aprobado | Stock real, escrow P2P; compra estatal con calidad, presupuesto y necesidad; documento 31 |
+| NC-041 | 2026-12-02 | Toda compraventa completada de inmueble paga impuesto de transmisión a Tesorería | Diseño aprobado; tasa pendiente | Escrow, cierre único, tasa configurable y recibo; documento 30 |
+| NC-042 | 2026-12-02 | Simular sistema eléctrico mediante generación regional, subestaciones y circuitos de barrio | Diseño aprobado | Proteger cargas esenciales y no presentar cortes ficticios como datos reales; documento 30 |
+| NC-043 | 2026-12-02 | El hogar administra medidor, consumo, equipos, factura, solar y baterías | Diseño aprobado | Apagones afectan confort/ánimo gradualmente; no P2W ni castigos irreversibles; documento 30 |
+| NC-044 | 2026-12-02 | Cama restaura 100% hasta 3 veces/día; siesta 30 s parcial y decreciente tras 3; sofá ilimitado pequeño; café/energizante consumible | Diseño aprobado; cifras finas en balance | No modifica reloj mundial, no permite superar energía máxima; documentos 30 y 07 |
+| NC-045 | 2026-12-02 | Bodega entrega mandado semanal limitado al hogar, consumible desde casa | Diseño aprobado | Un paquete por hogar/periodo, trazabilidad e idempotencia; documento 31 |
+| NC-046 | 2026-12-02 | Remesa virtual cada 3 horas, recogida en correos durante 30 minutos y sin acumulación | Diseño aprobado; importe/elegibilidad pendientes de simulación | Cuenta emisora presupuestada, un sobre por ciclo, scheduler durable; documentos 31 y 07 |
+| NC-047 | 2026-12-02 | Establecimientos mínimos por escala urbana y aeropuerto/terminal aéreo de juego en cada capital provincial | Diseño aprobado | Los servicios son funcionales; subestaciones por ciudad, generación regional; documento 28 |
+| NC-048 | 2026-12-02 | Misiones de historia, trabajo, negocio, suministro, comunidad, educación, social, exploración y legado; eventos variados y encuestas semanales | Diseño aprobado | Contenido no genera CUP sin presupuesto ni castiga ausencias; documento 29 |
+| NC-049 | 2026-12-02 | Elecciones ficticias para representación de barrio y dirección municipal | Diseño aprobado; calendario/umbral pendientes | Voto secreto, elegibilidad auditada y poderes limitados con presupuesto; no es sistema electoral real; documento 29 |
+| NC-050 | 2026-12-02 | Diseñar solicitud manual de compra NEM y donaciones separadas; administración verifica y aprueba | Diseño aprobado; pago bloqueado hasta gate legal/proveedor | Transfermóvil no está integrado ni se asume API; acreditación idempotente solo tras verificación; documento 33 |
+| NC-051 | 2026-12-02 | Dashboard con estadísticas, errores de cliente, reportes, anuncios, sanciones y límites auditados | Diseño aprobado | Logs saneados, RBAC, apelación y ninguna sanción automática por crash; documento 33 |
+| NC-052 | 2026-12-02 | Financiar servidor con cosméticos, donaciones y publicidad/sponsor cuando sea admisible; nunca P2W | Diseño aprobado; monetización real pendiente | Anuncios de CUP son sumideros ficticios, no ingresos reales; documento 33 |
+| NC-053 | 2026-12-02 | Viajes con ruta/tiempo y duración máxima objetivo de 3 minutos; minijuego opcional en trayectos largos | Diseño aprobado; balance pendiente | Comprimir escala de viaje sin teletransporte; minijuego no altera economía; documentos 16 y 31 |
+| NC-054 | 2026-12-02 | Cada app, edificio y mecánica tendrá manual y tutorial contextual | Diseño aprobado | Explicar qué es, para qué sirve, cómo funciona, coste, requisitos, privacidad y solución de errores; documento 34 |
+
 ## Decisiones aún pendientes del propietario o de evidencia
 
 1. Confirmar la fórmula de tasa, límites y categorías CUP-R permitidas tras simulación económica.
@@ -58,4 +75,4 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 11. Presupuesto mensual y concurrencia objetivo.
 12. Licencia del nuevo repositorio y política de contribuciones.
 
-NC-016 a NC-025 siguen como historial/requisitos previos. NC-026 a NC-037 autorizan especificación y prototipos de validación, no pagos, despliegue ni activación de funciones bloqueadas.
+NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-026 a NC-054 autorizan especificación y prototipos de validación, no pagos, despliegue ni activación de funciones bloqueadas. Las nuevas reglas no están implementadas ni sustituyen los gates legales, económicos y técnicos.

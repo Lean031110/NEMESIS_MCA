@@ -428,3 +428,10 @@ La escena de comparación no debe ser una demo espectacular. Debe incluir:
 7. Medir FPS/frame time, memoria, tamaño, carga, temperatura, batería y coste de desarrollo.
 
 La meta es que se sienta vivo y responda con fluidez, no impresionar con efectos. Los criterios cuantitativos de rendimiento del documento siguen vigentes, pero no deben forzar efectos visuales innecesarios.
+
+
+## 11. Revisión de versión de referencia al 2 de diciembre de 2026
+
+La página oficial de versiones indica Godot 4.7.2 como stable, publicada el 18 de agosto de 2026; Godot 4.8 estaba en release candidate 1, publicada el 27 de noviembre de 2026. Por reproducibilidad, el primer benchmark formal debe usar 4.7.2 estable y puede añadir 4.8 RC1 como prueba exploratoria separada. No convertir la candidata en dependencia de producción sin release estable y verificación de plugins/exportación. Fuentes y fecha están registradas en research/SOURCES.md.
+
+Esta comprobación de versión no cambia la decisión: Godot es candidato preferido provisional, Phaser compite por web y Defold queda como tercer control. Falta el benchmark en Android y navegador real.

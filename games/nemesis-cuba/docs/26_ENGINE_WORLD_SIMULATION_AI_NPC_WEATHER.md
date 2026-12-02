@@ -47,3 +47,12 @@ Medir FPS/frame-time, memoria, descarga, primera carga, sprites visibles, NPC ac
 ## 9. Aceptación
 
 Servidor valida posición/transacciones; políticas reproducibles; NPC no bloquean ni saturan; clima por provincia muestra fuente/fecha/estado; fallback no presenta datos obsoletos; scheduler recupera sin duplicar pagos/recompensas; el benchmark documenta Godot/Phaser/Defold con escena, assets, configuración y hardware idénticos.
+
+
+## 10. Modelo detallado y remisión canónica
+
+El documento 32 desarrolla la arquitectura de servidor y los tres niveles de NPC. Regla obligatoria: el cliente dibuja y transmite intenciones; el servidor valida el estado y ejecuta las reglas; la población fuera de cámara se simula por eventos/lotes y agregados, nunca por un tick costoso por individuo a cada frame.
+
+La IA estatal se divide en controladores deterministas para economía/tesorería, electricidad, abastecimiento, movilidad, misiones/eventos y supervisión. Un modelo generativo, si se usa, solo propone texto de ambientación filtrado y aprobado; nunca tiene autoridad monetaria, electoral, contractual o sancionadora.
+
+La electricidad se describe en documento 30: generación regional, subestaciones, circuitos por barrio y medidores de hogar. Las fachadas residenciales e interiores privados se describen en el mismo documento. No desarrollar un motor gráfico propio.

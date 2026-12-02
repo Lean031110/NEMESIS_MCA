@@ -48,3 +48,14 @@ Los servicios pueden afectar producción, conservación de inventario, movilidad
 Antes de aceptar una idea nueva, comprobar qué problema o experiencia mejora; qué módulo la posee; qué datos necesita y quién es autoridad; qué fuente/sumidero económico crea; qué acciones permite offline; qué abuso o efecto secundario genera; qué dependencias añade; qué cuesta mantenerla; qué pruebas demostrarán que funciona; y si puede reutilizar contratos existentes.
 
 Si no se puede responder, entra al backlog como hipótesis, no al MVP.
+
+
+## 10. Generación de arte con IA y control de calidad
+
+Pipeline recomendado: recursos CC0 verificados como base de prototipo; arte original para edificios cubanos, rótulos, mobiliario y personajes distintivos; generación con IA para bocetos, propuestas de paleta, objetos aislados y referencias originales; edición manual para cuadrícula, bordes, sombras, perspectiva, animaciones y atlas; validación en motor sobre el mapa real.
+
+Una imagen generada no se acepta directamente como tileset. Revisar que los tiles encajen, que no haya líneas de un píxel, que las escalas y puntos de apoyo coincidan, que las animaciones mantengan proporciones y que el sprite sea legible a tamaño de juego. Pixelorama, LibreSprite o Aseprite pueden servir para organizar capas, celdas, paletas y exportar atlas; seleccionar herramienta según licencia y coste.
+
+Se pueden usar Kenney Tiny Town/Tiny City como base CC0 tras verificar el paquete y conservar su licencia. No se mezclan recursos de licencias incompatibles ni se usa Sunnyside World para entrenar modelos: la licencia del creador consultada prohíbe ese uso. La IA no sustituye la ficha de procedencia, licencia, autor, hash y revisión de cada asset.
+
+El objetivo visual es definir claramente edificios y objetos con pixel art ligero, no texturas realistas. La IA puede acelerar variantes, pero el criterio final es consistencia manual y rendimiento en Android modesto.
