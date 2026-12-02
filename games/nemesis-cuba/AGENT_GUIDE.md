@@ -1,0 +1,77 @@
+# Guía obligatoria para agentes — NÉMESIS CUBA
+
+## 1. Alcance de este directorio
+
+Trabajas exclusivamente en el producto NÉMESIS CUBA. No mezcles sus requisitos con los experimentos cognitivos, hipótesis, licencias, datasets o entregables de investigación de NÉMESIS MCA. No edites `main`, `AGENTS.md` raíz ni los documentos canónicos del proyecto cognitivo salvo autorización expresa y una razón documentada.
+
+## 2. Rama y flujo Git
+
+- Rama obligatoria: `game/nemesis-cuba-foundation-2026-12-02`.
+- Base original: `main`.
+- No cambies de rama ni crees otra sin instrucción del propietario.
+- No hagas force-push, no reescribas historia y no hagas merge a `main`.
+- Conserva los cambios ajenos; inspecciona `git status`, `git log` y el diff antes de tocar archivos.
+- Trabaja en commits pequeños, descriptivos y verificables.
+- Abre/actualiza un Draft PR para revisión cuando corresponda. No lo marques Ready ni lo fusiones sin aprobación.
+- Registra cada decisión técnica importante en `docs/DECISION_LOG.md`.
+
+## 3. Lectura obligatoria antes de trabajar
+
+Lee íntegramente:
+- `README.md`
+- `MASTER_PROMPT.md`
+- todos los documentos de `docs/`
+- este archivo.
+
+Después inspecciona el estado real de la rama, el historial, los archivos y los permisos. Los documentos describen intención y decisiones provisionales; no demuestran que una función exista.
+
+## 4. Fase autorizada
+
+Esta entrega autoriza **investigación, diseño, documentación, comparación de tecnologías y planificación**. No autoriza todavía construir el juego, desplegar un servidor, crear cuentas externas, comprar infraestructura, publicar datos personales ni gastar dinero.
+
+Antes de implementar, se requiere aprobación explícita del propietario de:
+1. Documento de diseño y alcance del MVP.
+2. Arquitectura técnica y selección de motor/renderizador.
+3. Modelo de datos y contratos de módulos.
+4. Modelo económico, controles de la IA estatal y pruebas de estabilidad.
+5. Plan de seguridad, privacidad y legislación.
+6. Decisión de licencia y repositorio independiente para el código del videojuego.
+
+No interpretes el deseo de “hacer el juego completo” como permiso para saltarte los gates de diseño y validación.
+
+## 5. Reglas de investigación
+
+- Investiga fuentes actuales, con prioridad a Gaceta Oficial, ministerios, Banco Central de Cuba, ONEI, gobiernos provinciales, documentación oficial y proyectos originales.
+- Toda ley debe registrar número, fecha, publicación, entrada en vigor, modificaciones, derogaciones, fuente primaria, fuente consultada y fecha de verificación.
+- Distingue ley vigente, texto consolidado, norma modificativa, proyecto normativo, noticia y comentario.
+- No infieras vigencia por la fecha de un artículo periodístico.
+- Revisa la legislación nuevamente antes de cada implementación de impuestos, empleo, vivienda, empresas, sanciones, pagos o tratamiento de datos.
+- Registra contradicciones y fuentes no accesibles; nunca inventes tasas, salarios, precios, municipios, coordenadas, APIs, versiones o métricas.
+- Al reutilizar código, mapas, imágenes, sonidos, fuentes tipográficas o modelos, verifica licencia, atribución, restricciones comerciales y compatibilidad con la licencia elegida para el juego.
+
+## 6. Disciplina de ingeniería
+
+- El servidor es la única autoridad para economía, tiempo, inventario, mercado, propiedad, transporte y sanciones.
+- Usa transacciones atómicas, claves de idempotencia, validación de permisos y auditoría.
+- El dinero usa enteros en unidades mínimas, nunca coma flotante.
+- Todo cambio monetario se registra en doble partida; no existe una API para “editar saldo” sin asiento compensatorio y autorización auditada.
+- Las tareas programadas son durables y recuperables después de una caída.
+- Los eventos deben estar versionados y ser compatibles hacia atrás durante despliegues graduales.
+- Las migraciones de base de datos siguen expand/contract.
+- Nunca cargues código arbitrario descargado desde la web en caliente dentro del proceso.
+- No prometas cero downtime con una sola instancia; documenta el nivel real de disponibilidad.
+- No uses IA generativa/LLM para decidir importes, impuestos, sanciones o alterar libros contables.
+
+## 7. Calidad de cada entrega
+
+Cada fase debe terminar con:
+1. Resumen del objetivo y alcance.
+2. Evidencia y fuentes.
+3. Archivos creados/modificados.
+4. Decisiones y alternativas descartadas.
+5. Pruebas ejecutadas con resultados exactos.
+6. Riesgos, deuda y limitaciones.
+7. Criterios de aceptación verificados/no verificados.
+8. Commit SHA y enlace al diff/PR.
+
+Nunca declares “completado” algo que solo está descrito o parcialmente probado.

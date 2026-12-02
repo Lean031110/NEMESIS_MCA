@@ -1,0 +1,62 @@
+# 12 — Modelo de dominio y datos inicial
+
+Este es un mapa conceptual, no un esquema SQL aprobado. Normalización, índices, particionado y límites transaccionales se decidirán con casos de uso y benchmarks.
+
+## 1. Identidad y jugador
+- `Account`: id, username normalizado, email normalizado, password hash, estado, created_at.
+- `PrivateProfile`: account_id, nombre completo, teléfono, consentimientos, propósito y retención.
+- `Session`: token hash, expiración, dispositivo y revocación.
+- `Character`: account_id, username visible inicial, provincia de origen, ubicación actual, atributos y estado.
+- `CharacterSkill`, `CharacterNeed`, `CharacterCredential`.
+
+## 2. Geografía
+- `Territory`: país, provincia o municipio especial.
+- `Municipality`, `Settlement`, `District`.
+- `MapFeature`: feature id, geometría, tipo, fuente, licencia y versión.
+- `Parcel`: polygon/geometry, región, zonificación, estado.
+- `Building`, `Interior`, `Institution`.
+- `TravelNode`, `TravelRoute`, `TravelDeparture`, `TravelBooking`.
+
+## 3. Economía y finanzas
+- `Currency`: id, código, precisión, estado.
+- `LedgerAccount`: tipo, owner, moneda, estado.
+- `LedgerTransaction`: id, idempotency_key, tipo, status, origin, reference, created_at.
+- `LedgerEntry`: transaction_id, account_id, debit_minor, credit_minor.
+- `BankAccount`: ledger_account_id, holder, product, limits.
+- `TreasuryBudget`: periodo, ingresos esperados, gastos, deuda y reservas.
+- `TaxRuleVersion`, `TaxAssessment`, `PaymentSchedule`.
+- `CurrencySupplyEvent`, `MonetaryPolicyVersion`.
+- `Asset`, `MarketOrder`, `OrderFill`, `PriceSnapshot`.
+
+## 4. Empleo y negocios
+- `Employer`, `JobPosting`, `EmploymentContract`, `WorkShift`, `Attendance`, `PayrollRun`.
+- `Business`, `BusinessLicenseState`, `BusinessLocation`.
+- `Product`, `InventoryLot`, `SupplierContract`, `ProductionBatch`, `Sale`, `BusinessExpense`.
+
+## 5. Vivienda y servicios
+- `Property`, `OwnershipRecord`, `RentalContract`, `ConstructionPermit`, `MaintenanceOrder`.
+- `ServiceFacility`, `ServiceQueue`, `ServiceAppointment`.
+- Una restricción única evita que dos títulos vigentes entren en conflicto sobre la misma parcela/propiedad.
+
+## 6. Estado, ley y auditoría
+- `Policy`, `PolicyVersion`, `PolicySimulation`, `PolicyExecution`.
+- `StateIndicatorSnapshot`.
+- `FineCase`, `EvidenceReference`, `Appeal`.
+- `AdministrativeAuditEvent`, `SecurityAuditEvent`.
+- Ningún log sensible almacena PII innecesaria.
+
+## 7. Tiempo, módulos y eventos
+- `ScheduledJob`, `JobExecution`, `WorldEvent`.
+- `OutboxEvent`, `InboxReceipt`.
+- `ModuleManifest`, `ModuleVersion`, `ModuleActivation`.
+- `NewsPost`, `Announcement`, `ServiceStatus`.
+
+## 8. Reglas de persistencia
+- Dinero como enteros en unidades menores.
+- Instantes en UTC; zona de presentación `America/Havana`.
+- IDs estables y restricciones únicas.
+- Fechas de vigencia en políticas y contratos.
+- Eventos de negocio versionados.
+- Libro contable inmutable, con reversos.
+- Datos geográficos con sistema de referencia y atribución de origen.
+- PII separada de datos públicos del personaje.

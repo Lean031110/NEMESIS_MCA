@@ -1,0 +1,55 @@
+# 07 — Tiempo real, calendario y tareas persistentes
+
+## 1. Reloj del mundo
+
+- Zona horaria de presentación: `America/Havana`.
+- Fuente autoritativa: reloj UTC del servidor sincronizado.
+- Guardar timestamps en UTC; convertir a hora local solo para presentar y programar eventos por calendario local.
+- No fijar UTC-5 ni UTC-4 manualmente; las reglas de cambio horario se obtienen de tzdata/IANA.
+- Escala inicial: 1 segundo real = 1 segundo de mundo. Un día de mundo dura 24 horas reales.
+- El navegador nunca es fuente de tiempo autoritativa.
+
+## 2. Resolver la contradicción del sueño
+
+El requisito de usar el tiempo real de Cuba y la idea de “dormir 30 segundos” son dos cosas distintas. Si el mundo avanza 1:1, dormir 30 segundos reales no puede equivaler a ocho horas globales sin romper horarios, viajes y cierres de negocios.
+
+Regla propuesta:
+- El reloj mundial no se acelera por la acción de un jugador.
+- “Descansar 30 segundos” puede ser una acción de siesta con recuperación parcial de fatiga, con límites y enfriamiento.
+- El descanso completo puede ser una acción prolongada/estado offline cuya recuperación se calcula por tiempo real transcurrido, o una mecánica comprimida personal que no adelanta el mundo.
+- Cualquier aceleración global debe ser un modo de prueba separado y nunca mezclarse con producción.
+
+El propietario debe aprobar qué sensación de descanso quiere; la arquitectura debe preservar 1:1 por defecto.
+
+## 3. Trabajo y economía por tiempo
+
+- Turnos y citas usan intervalos UTC con presentación local.
+- Los negocios pueden cerrar periodos contables cada hora local/UTC según regla explícita, pero los asientos deben depender de ventas, costes, producción, inventario y demanda, no de imprimir beneficios fijos.
+- Salarios y facturas tienen calendario propio y reglas de vencimiento.
+- Procesos que ocurren a una hora local repetida o inexistente por cambio horario deben tener política definida y pruebas.
+
+## 4. Scheduler duradero
+
+Cada tarea programada registra:
+- `job_id`, tipo/version, entidad afectada, fecha de vencimiento, clave idempotente, payload mínimo, intentos, último error, estado y timestamps.
+- Reintentos con backoff y límite.
+- Lock/claim seguro para múltiples workers.
+- Dead-letter y herramienta de recuperación.
+- Registro de ejecución y resultado.
+
+Al reiniciar el servidor, el scheduler recupera tareas vencidas y las procesa sin duplicar pagos, intereses, nóminas, multas o cierres.
+
+## 5. Progreso offline
+
+El motor calcula al reconectar el progreso permitido desde `last_processed_at`, aplicando límites y orden de eventos. No simular cada segundo de cada NPC si basta con eventos agregados por intervalos. La actividad económica debe poder avanzar por lotes reproducibles.
+
+## 6. Pruebas temporales
+
+- UTC↔America/Havana y cambios de horario.
+- Reinicio del servidor antes/durante/después de un tick.
+- Dos workers intentando la misma tarea.
+- Backlog de tareas y recuperación.
+- Jugador desconectado por varios días.
+- Pagos que vencen el mismo instante.
+- Horas locales ambiguas o inexistentes.
+- Hora del dispositivo manipulada.
