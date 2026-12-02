@@ -41,6 +41,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-035 | 2026-12-02 | Ruleta gratuita, recompensas diarias, referidos por hitos, encuestas/eventos y reportes de emergencia | Requisito de diseño aprobado | Premios CUP presupuestados, sin compra de giros premium, controles anti-farming y revisión de reportes |
 | NC-036 | 2026-12-02 | Robos ficticios entre jugadores limitados a CUP libre en posesión, con máximo 30% por incidente y cooldown | Diseño conceptual aprobado; balance pendiente | No afecta banco/NEM/CUP-R; protección de novatos, zonas seguras, evidencia, denuncia, apelación y anti-acoso |
 | NC-037 | 2026-12-02 | Godot 4 es el candidato preferido provisional; Phaser 4 segundo candidato y Defold tercero para benchmark | **Propuesta provisional; no motor definitivo** | Evaluación documental 27. Medir la misma escena en Android real y navegador antes de cerrar decisión. No crear motor gráfico propio |
+| NC-038 | 2026-12-02 | El apartado gráfico debe ser sencillo, ligero y 2D; la inmersión debe venir de ambiente, sonido, rutinas NPC, ciclos horarios, clima e interacciones, no de gráficos de alta potencia | **Dirección aprobada por el propietario** | Evitar 3D, shaders/postprocesado pesados y efectos costosos; priorizar legibilidad, rendimiento en Android modesto y contenido vivo. Evaluación y benchmark visual se ajustan en documento 27 |
 
 ## Decisiones aún pendientes del propietario o de evidencia
 
