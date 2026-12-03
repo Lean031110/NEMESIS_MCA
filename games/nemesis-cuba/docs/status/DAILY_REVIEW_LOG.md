@@ -57,7 +57,7 @@ Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; c
 
 - Se verificó que la automatización diaria «Auditar NÉMESIS CUBA» existe y está activa; se actualizó su prompt para revisar docs 46–50, estado actual, PR, workflows, evidencia y no interferir con el agente programador.
 - Se añadieron docs/implementation/48 (línea base técnica), 49 (prompt completo del agente) y status/50 (auditoría final).
-- Se cerraron NC-067–NC-073: repositorio privado independiente; Phaser 4; React/Vite; Fastify/PostgreSQL; doc47 como UI canónica; prototipo Canvas solo referencia; Cloudflare Pages previews y CI; estándar de pruebas.
+- Se cerraron NC-067–NC-073: repositorio privado independiente; Phaser 4; React/Vite; Fastify/PostgreSQL; doc47 como UI canónica; prototipo Canvas solo referencia; Cloudflare Workers Builds previews y GitHub Actions CI; estándar de pruebas.
 - Se actualizaron docs 03, 26, 27, 40, 42, README e índices; se armonizan documentos históricos en este pase.
 - Inspección estática del prototipo: el estado/tiempo/movimiento se muta en cliente; localStorage es editable; el ledger no ofrece retorno de recibo idempotente completo y valida snapshots de forma insuficiente; mapa esquemático.
 - Los 11 tests PASS constan en el informe previo/doc46, pero no se reejecutaron independientemente en esta auditoría. No se ejecutaron npm ci/build/typecheck/Vitest en entorno local durante este turno.
