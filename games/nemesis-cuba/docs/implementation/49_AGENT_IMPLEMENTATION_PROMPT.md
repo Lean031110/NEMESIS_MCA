@@ -47,7 +47,7 @@ No vuelvas a preguntar al propietario decisiones ya cerradas. No inventes decisi
 - Eventos: transactional outbox/inbox, envelope versionado, consumidores idempotentes.
 - Trabajos: scheduler durable en PostgreSQL; UTC internamente y America/Havana para presentación y periodos.
 - Cache/pubsub externos: no añadir Redis, Kafka, Kubernetes ni microservicios hasta demostrar necesidad por métricas.
-- Staging de frontend: Cloudflare Pages Git integration/preview cuando el propietario conecte la app y el repositorio privado. API/DB/worker de staging separados; los previews jamás usan datos ni secretos de producción.
+- Staging de frontend: Cloudflare Workers Builds + Workers Static Assets + Worker Previews cuando el propietario conecte la app y repositorio privado. API/DB/worker de simulación staging separados; previews jamás usan datos ni secretos de producción. Usar Wrangler 4.135.0 o posterior.
 - IA estatal: determinista, versionada y auditable. Un LLM no puede editar saldos, precios, impuestos, sanciones, permisos, propiedad, resultados electorales ni decisiones económicas.
 - El servidor hace la simulación autoritativa. El cliente no calcula el país, no decide dinero y no confirma operaciones.
 
