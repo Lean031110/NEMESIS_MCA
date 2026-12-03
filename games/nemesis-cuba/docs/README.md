@@ -19,6 +19,8 @@ Este índice es la puerta de entrada. Indica qué documento manda en cada domini
 
 ## 2. Registro completo de documentos
 
+La especificación visual y funcional integral de interfaz está en [47 — Interfaz de NÉMESIS CUBA](ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md). Es canónica para portal, HUD, teléfono, responsive, accesibilidad y estados visuales.
+
 Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONTEXTO** (histórico o de apoyo; no prevalece), **AUDITORÍA** (revisión de coherencia), **OPERACIÓN** (procesos internos).
 
 ### Producto y diseño
