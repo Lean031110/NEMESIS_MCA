@@ -103,7 +103,7 @@ Decisiones actuales:
 - NC-069: Node.js LTS + TypeScript + Fastify + PostgreSQL en monolito modular; scheduler durable/outbox/inbox.
 - NC-070: documento 47 gobierna toda la interfaz.
 - NC-071: el Canvas/localStorage/GameWorld es prototipo local, no autoridad de producción.
-- NC-072: Cloudflare Pages Git integration para preview estática y GitHub Actions para CI, tras autorización del propietario en el repositorio privado.
+- NC-072: Cloudflare Workers Builds + Static Assets + Worker Previews para previews automáticas, y GitHub Actions para CI, tras autorización del propietario en el repositorio privado.
 - NC-073: 100% de criterios de aceptación trazados a pruebas; cobertura objetivo 85% general y 95% para dominios críticos, más pruebas de integración, abuso, seguridad, carga, visuales y dispositivos.
 
 El inventario de código y riesgos del prototipo, las pruebas no reejecutadas en esta auditoría, los estados reales de CI/preview y los gates pendientes se registran en docs/status/50. La existencia de la documentación no convierte una feature en implementada ni verificada.
