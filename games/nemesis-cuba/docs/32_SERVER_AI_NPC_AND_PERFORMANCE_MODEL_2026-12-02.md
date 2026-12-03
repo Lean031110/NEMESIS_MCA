@@ -98,7 +98,7 @@ La conversación básica usa árboles de diálogo y respuestas estructuradas. Un
 
 ## 8. Rendimiento mínimo que debe demostrar el prototipo
 
-La misma escena debe correr en Godot, Phaser y Defold con el mismo mapa, arte y número de NPC. Medir Android real modesto y navegador móvil: tiempo hasta primera pantalla, FPS/frame time, RAM, descarga inicial, batería, temperatura, tráfico por minuto, desconexión/reconexión y coste de desarrollo.
+La escena de aceptación se construye una sola vez en Phaser 4, con mapa, arte y número de NPC versionados. Medir Android real modesto y navegador móvil: tiempo hasta primera pantalla, FPS/frame time, RAM, descarga inicial, batería, temperatura, tráfico por minuto, desconexión/reconexión y coste de desarrollo. Solo si falla un criterio crítico se reabre NC-068 con datos.
 
 No fijar un número máximo de usuarios concurrentes hasta ejecutar pruebas de carga y soak. No usar la cifra de NPC visibles como sustituto de un test de backend.
 
@@ -110,3 +110,8 @@ No fijar un número máximo de usuarios concurrentes hasta ejecutar pruebas de c
 - El servidor puede reiniciarse y recuperar trabajos persistentes sin duplicarlos.
 - La UI sigue respondiendo cuando el backend está temporalmente desconectado y muestra el estado correcto.
 - El benchmark registra hardware, versión, configuración y resultados reproducibles.
+
+
+## 10. Motor de cliente vigente — NC-068
+
+La matriz histórica de motores en documentos 26–27 queda supersedida como recomendación por NC-068. Phaser 4 + TypeScript es el único motor seleccionado para el mundo 2D web; React mantiene portal, HUD DOM, teléfono y paneles. No desarrollar versiones paralelas en Godot y Defold. La aceptación de rendimiento sigue pendiente y requiere datos de Android modesto y navegador móvil.
