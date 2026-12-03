@@ -127,7 +127,7 @@ Usar `docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md`. Nunca marcar VERIFI
 
 ### Entornos y publicación
 
-No conectar producción desde PR/preview. Cloudflare Pages Git integration es la decisión para previews del frontend estático en el repositorio privado independiente; cada PR/commit debe generar y actualizar una preview si el propietario autoriza la integración. El backend, PostgreSQL, scheduler y WebSocket van aparte. Previews usan datos sintéticos y secretos separados. No configurar proveedores, crear cuentas, desplegar ni publicar sin autorización explícita.
+No conectar producción desde PR/preview. Cloudflare Workers Builds + Workers Static Assets + Worker Previews es la decisión para previews del frontend en el repositorio privado independiente; cada push a branch/PR autorizado debe generar y actualizar una preview aislada si el propietario autoriza la integración. Usar Wrangler >=4.135.0. El backend, PostgreSQL, scheduler y WebSocket van aparte. Previews usan datos sintéticos y secretos separados. No configurar proveedores, crear cuentas, desplegar ni publicar sin autorización explícita.
 
 ### Revisión diaria
 
