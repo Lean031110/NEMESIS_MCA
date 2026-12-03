@@ -328,7 +328,7 @@ Stardew Valley y Sunflower Land son referencias de principios de diseño y loops
     Uso: derechos de sincronización para composiciones en audiovisuales/videojuegos y autorización para reproducción musical/radio según uso.
 
 67. **WIPO/OMPI — Mastering the Game: Business and Legal Issues for Video Game Developers**, cap. música.  
-    https://www.wipo.int/publications/en/details.jsp?id=45851  
+    https://tind.wipo.int/nanna/record/45851/files/wipo-pub-2022-en-mastering-the-game.pdf?registerDownload=1&version=1&withMetadata=0&withWatermark=0#page=220  
     Uso: explica que generalmente se requiere licencia de sincronización para composición y master-use para grabaciones en música licenciada para videojuegos; las emisoras dentro del juego exigen revisar los usos específicos.
 
 68. **Creative Commons — License types.**  

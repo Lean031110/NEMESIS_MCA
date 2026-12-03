@@ -7,7 +7,7 @@ Fecha de corte: 2026-12-02; actualizar en cada revisión diaria.
 - Repositorio: Lean031110/NEMESIS_MCA (público).
 - Rama de trabajo: game/nemesis-cuba-foundation-2026-12-02.
 - PR: #12, abierto y Draft, base main.
-- HEAD verificado al último corte documental previo a los documentos 44–45: f76fcd01ecfc44b56fa74a79f79ec65339792083. Consultar el PR #12 para el HEAD vivo.
+- HEAD verificado al corte de esta revisión: f17548b2da06546e8a37ee3c00c1907081b94498. Consultar el PR #12 para el HEAD vivo.
 - Estado de main: sin cambios por esta tarea.
 - No existe juego ejecutable ni cliente web desplegable.
 - No hay workflows de despliegue para NÉMESIS CUBA ni builds ejecutables.
@@ -54,3 +54,8 @@ F0 — diseño e investigación. Los documentos describen el producto, no softwa
 - Doc 45: contrato obligatorio de módulos, comandos, queries, eventos, seguridad, ledger, scheduler, offline, pruebas y rollback.
 - Social, banca avanzada, radio y UX de resiliencia están SPECIFIED; no hay implementación ni pruebas E2E reportadas.
 - Automatización diaria “Auditar NÉMESIS CUBA” creada; primer ciclo previsto para 2026-12-03 aproximadamente a las 19:00, horario flexible en America/Havana.
+
+
+## Parámetros y contratos
+
+Docs 44–45 están incorporados al índice. Los valores PENDING/DISABLED siguen bloqueando las funciones dependientes; ningún agente debe inventarlos. Cada módulo debe seguir el contrato estándar antes de pasar a implementación.

@@ -114,9 +114,9 @@ Un usuario puede crear una cuenta, escoger provincia de origen, personalizar su 
 Todo lo anterior es diseño documentado. Se han definido auditoría integral, dirección visual, economía CUP/NEM/CUP-R, IA, NPC, clima y evaluación comparativa de motores; no existen todavía juego ejecutable, economía activa, pagos NEM, casino, lotería, red social, PWA publicada ni panel de administración implementado.
 
 
-## Documentación ampliada 28–43
+## Documentación ampliada 28–45
 
-Los documentos 28–35 definen producto, misiones, vivienda/energía, mercados, servidor, administración, manuales y auditoría. Los documentos 36–43 amplían vida social, banca, radio, pantallas de error/reconexión, despliegue de staging, monetización, checklist y gobernanza diaria. La tabla de fuentes canónicas está en docs/README.md. Si un documento histórico difiere, prevalecen DECISION_LOG y la fuente canónica del dominio.
+Los documentos 28–35 definen producto, misiones, vivienda/energía, mercados, servidor, administración, manuales y auditoría. Los documentos 36–45 amplían vida social, banca, radio, pantallas de error/reconexión, despliegue de staging, monetización, checklist, gobernanza diaria, registro de parámetros y contratos de módulos. La tabla de fuentes canónicas está en docs/README.md. Si un documento histórico difiere, prevalecen DECISION_LOG y la fuente canónica del dominio.
 
 
 ## Preparación de implementación y contratos

@@ -20,7 +20,7 @@ Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; c
 - Se revisa separación de Némesis Bank, BCN y Tesorería.
 - Se documenta Cloudflare Pages como staging futuro, no conectado por falta de repositorio independiente y app construible.
 - Radio queda como función futura sujeta a derechos musicales; backend del juego no retransmitirá streams individuales.
-- La revisión diaria se especifica en doc 43; automatización pendiente de crear/verificar.
+- La automatización diaria «Auditar NÉMESIS CUBA» está creada, activa y configurada en horario flexible alrededor de las 19:00 de America/Havana; primer ciclo previsto para 2026-12-03. Aún no ha ocurrido la primera ejecución.
 - No hay código ejecutable ni pruebas de comportamiento para los nuevos módulos; el estado sigue F0/SPECIFIED.
 
 
@@ -29,3 +29,14 @@ Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; c
 - Se añadieron docs 44–45 para impedir valores inventados y estandarizar contratos de módulos.
 - Checklist F0 amplía gates para parámetros y contratos.
 - Revisión diaria programada; todavía no ha ocurrido la primera ejecución automática.
+
+
+## 2026-12-02 — Verificación web y despliegue
+
+- Confirmada integración GitHub de Cloudflare Pages: push a ramas despliega; PRs y ramas custom obtienen previews y status checks.
+- Límites oficiales Free al 28-11-2026: 500 builds/mes, uno simultáneo, 20 min, 20.000 archivos, 25 MiB por archivo; retención 30 días y últimos 100 siempre conservados.
+- Confirmado que Pages sirve frontend estático; backend del MMO debe ir aparte. No hay repo independiente ni app construible ni conexión creada.
+- GitHub Pages no es adecuado como hosting gratuito para SaaS comercial. Vercel Hobby restringe uso personal/no comercial y tiene cláusula de entrenamiento de contenido; no recomendado.
+- Cloudflare R2 conserva tramo gratuito Standard, sin egress, pero cuotas de almacenamiento y operaciones; medir consumo.
+- Radio: WIPO explica licencias de sincronización y master-use para música en videojuegos; derechos de radio/uso público también se revisan. No integrar música comercial antes de contratos.
+- Docs 44–45 añaden registro de parámetros y estándar de contratos. Ninguna cifra PENDING se puede asumir.
