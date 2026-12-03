@@ -91,3 +91,19 @@ La lista maestra de aceptación es doc 42; su autoridad prevalece para el estado
 ## 10. Parámetros y contratos de integración — docs 44–45
 
 La segunda auditoría añade dos condiciones transversales: ningún agente completa parámetros PENDING/DISABLED por intuición (doc 44) y ningún módulo se implementa sin contrato común de integración, seguridad y prueba (doc 45). Importes de remesa, tasas, salarios, precios, intereses, tarifas, límites sociales y capacidades siguen pendientes de simulación o aprobación. La existencia de estas especificaciones no significa que los módulos estén implementados.
+
+
+## 11. Addendum de auditoría final — NC-067 a NC-073
+
+La auditoría vigente del repositorio es el documento 50. Este documento conserva su función de auditoría histórica de la ampliación 28–45; no debe citarse como el inventario más reciente.
+
+Decisiones actuales:
+- NC-067: código de producción en repositorio privado independiente; NEMESIS_MCA conserva documentación y prototipo.
+- NC-068: Phaser 4 + TypeScript para mundo web; React + Vite para UI DOM.
+- NC-069: Node.js LTS + TypeScript + Fastify + PostgreSQL en monolito modular; scheduler durable/outbox/inbox.
+- NC-070: documento 47 gobierna toda la interfaz.
+- NC-071: el Canvas/localStorage/GameWorld es prototipo local, no autoridad de producción.
+- NC-072: Cloudflare Pages Git integration para preview estática y GitHub Actions para CI, tras autorización del propietario en el repositorio privado.
+- NC-073: 100% de criterios de aceptación trazados a pruebas; cobertura objetivo 85% general y 95% para dominios críticos, más pruebas de integración, abuso, seguridad, carga, visuales y dispositivos.
+
+El inventario de código y riesgos del prototipo, las pruebas no reejecutadas en esta auditoría, los estados reales de CI/preview y los gates pendientes se registran en docs/status/50. La existencia de la documentación no convierte una feature en implementada ni verificada.
