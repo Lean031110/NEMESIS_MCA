@@ -76,7 +76,7 @@ La puerta de entrada es **`docs/README.md`**: registro completo de los 50 docume
 
 ## Motor de juego: estado de la decisión
 
-La evaluación comparativa 27 recomienda provisionalmente **Godot 4** por su equilibrio entre editor 2D, Android nativo, web y licencia MIT. **Phaser 4** se mantiene como rival principal por el requisito navegador/PWA y **Defold** como tercer candidato ligero para benchmark. No hay motor definitivo: la misma escena debe medirse en Android real y navegador antes de aprobar la selección. No se construirá un motor gráfico propio salvo que una limitación demostrada lo justifique.
+Decisión vigente NC-068: **Phaser 4 + TypeScript** para el mundo 2D web; **React + Vite** para portal, teléfono y paneles. El benchmark de aceptación en Android modesto y navegador móvil sigue pendiente. Godot 4 y Defold no se desarrollarán en paralelo. No se construirá un motor gráfico propio.
 
 El núcleo de simulación, economía, NPC y estado debe permanecer independiente del motor visual.
 
@@ -125,7 +125,7 @@ Limitaciones declaradas: una sola sesión en el navegador, sin servidor autorita
 
 ## Estado del trabajo
 
-Diseño documentado y auditado, más un prototipo local jugable. **No existen** servidor, economía multijugador activa, pagos NEM, casino/lotería, red social, PWA publicada ni panel de administración. Las especificaciones 01–49 describen el producto y sus reglas; el documento 46 registra exclusivamente el prototipo local. Los documentos 48–49 fijan la línea base de producción y el prompt del agente.
+Diseño documentado y auditado, más un prototipo local jugable. **No existen** servidor, economía multijugador activa, pagos NEM, casino/lotería, red social, PWA publicada ni panel de administración. Las especificaciones 01–50 describen el producto, arquitectura y aceptación; el documento 46 registra exclusivamente el prototipo local. Los documentos 48–49 fijan la línea base de producción y el prompt del agente.
 
 
 ## Documentación ampliada 28–49
