@@ -22,3 +22,10 @@ Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; c
 - Radio queda como función futura sujeta a derechos musicales; backend del juego no retransmitirá streams individuales.
 - La revisión diaria se especifica en doc 43; automatización pendiente de crear/verificar.
 - No hay código ejecutable ni pruebas de comportamiento para los nuevos módulos; el estado sigue F0/SPECIFIED.
+
+
+## 2026-12-02 — Registro de parámetros y contratos
+
+- Se añadieron docs 44–45 para impedir valores inventados y estandarizar contratos de módulos.
+- Checklist F0 amplía gates para parámetros y contratos.
+- Revisión diaria programada; todavía no ha ocurrido la primera ejecución automática.

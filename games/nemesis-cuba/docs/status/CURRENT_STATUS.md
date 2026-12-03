@@ -1,13 +1,13 @@
 # Estado actual de NÉMESIS CUBA
 
-Fecha de corte: 2026-12-02.
+Fecha de corte: 2026-12-02; actualizar en cada revisión diaria.
 
 ## GitHub
 
 - Repositorio: Lean031110/NEMESIS_MCA (público).
 - Rama de trabajo: game/nemesis-cuba-foundation-2026-12-02.
 - PR: #12, abierto y Draft, base main.
-- HEAD de partida de la segunda auditoría: 1ce1b265d5e436f8a53ed0641aba43c1a1689de3. Los commits de esta segunda auditoría se reflejarán tras la verificación final.
+- HEAD verificado al último corte documental previo a los documentos 44–45: f76fcd01ecfc44b56fa74a79f79ec65339792083. Consultar el PR #12 para el HEAD vivo.
 - Estado de main: sin cambios por esta tarea.
 - No existe juego ejecutable ni cliente web desplegable.
 - No hay workflows de despliegue para NÉMESIS CUBA ni builds ejecutables.
@@ -46,3 +46,11 @@ F0 — diseño e investigación. Los documentos describen el producto, no softwa
 - Radio: futura, pendiente licencias y catálogo (doc 38).
 - Loading, error y reconexión: especificación (doc 39), sin implementación.
 - Monetización y CUP-R anti-P2W: especificado (doc 41), importes y viabilidad legal pendientes.
+
+
+## Contratos y parámetros
+
+- Doc 44: registro de valores LOCKED/PROVISIONAL/PENDING/DISABLED/APPROVED; importes/límites sin simulación quedan pendientes.
+- Doc 45: contrato obligatorio de módulos, comandos, queries, eventos, seguridad, ledger, scheduler, offline, pruebas y rollback.
+- Social, banca avanzada, radio y UX de resiliencia están SPECIFIED; no hay implementación ni pruebas E2E reportadas.
+- Automatización diaria “Auditar NÉMESIS CUBA” creada; primer ciclo previsto para 2026-12-03 aproximadamente a las 19:00, horario flexible en America/Havana.
