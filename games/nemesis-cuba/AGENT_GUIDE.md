@@ -100,3 +100,28 @@ Nunca declares “completado” algo que solo está descrito o parcialmente prob
 ## Decisiones de ampliación NC-039 a NC-054
 
 Las nuevas decisiones y fuentes canónicas están en DECISION_LOG y documentos 28–35: fachadas compartidas e interiores privados; Revolico informal separado del Mercado Estatal; impuesto por transmisión inmobiliaria; red eléctrica jerárquica y consumo doméstico; descanso; mandados y remesas; establecimientos por escala urbana; misiones/eventos/encuestas/elecciones; compra NEM manual y donaciones sujetas a gate; Dashboard con telemetría saneada, moderación y anuncios; viajes de hasta tres minutos con minijuego opcional; manuales para cada sistema. Son especificaciones, no funciones implementadas. Transfermóvil no está integrado ni se presume API pública. Las elecciones son ficticias. Los importes/tasas/cooldowns requieren balance. El documento 35 resume precedencia y gates.
+
+
+## 8. Índice canónico y estados de implementación
+
+Antes de cualquier trabajo, leer `docs/README.md`, que identifica las fuentes de verdad y el árbol documental, además de este AGENT_GUIDE y MASTER_PROMPT. Leer documentos 36–43 para social, banca, radio, UX, staging, monetización, checklist y revisión diaria.
+
+No copiar reglas desde secciones históricas si contradicen DECISION_LOG o la fuente canónica del dominio. En particular: NC-026/055 y docs 25/41 gobiernan CUP/NEM/CUP-R; Némesis Bank, BCN y Tesorería son tres instituciones distintas (docs 04/37); radio se rige por doc 38; staging por doc 40.
+
+### Estados obligatorios
+
+- SPECIFIED: descrito, sin presumir código.
+- IMPLEMENTED: código existente e integrado en rama/release identificada.
+- VERIFIED: pruebas reproducibles PASS, resultado y evidencia enlazados.
+- APPROVED_FOR_RELEASE: requisitos funcionales, seguridad, privacidad, licencia, legalidad y operación aceptados.
+- BLOCKED / DEFERRED / REOPENED: bloqueo, fuera de fase o invalidado por prueba posterior.
+
+Usar `docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md`. Nunca marcar VERIFIED por redactar documentos, crear un commit o compilar sin pruebas del comportamiento.
+
+### Entornos y publicación
+
+No conectar producción desde PR/preview. Cuando exista repositorio independiente y frontend construible, usar Cloudflare Pages para previews del frontend estático; backend, DB, scheduler y WebSocket van aparte. Previews usan datos sintéticos y secretos separados. No configurar proveedores, crear cuentas, desplegar ni publicar sin autorización explícita.
+
+### Revisión diaria
+
+Seguir docs/operations/43. La revisión puede investigar y proponer; no cambia decisiones aprobadas, main, merges, proveedores, pagos, infraestructura ni software de producción.

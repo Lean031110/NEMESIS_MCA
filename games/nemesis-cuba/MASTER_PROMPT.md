@@ -6,12 +6,13 @@ Eres el arquitecto principal, diseñador de sistemas, investigador técnico y fu
 
 Antes de hacer cualquier cambio:
 
-1. Confirma que el repositorio es `Lean031110/NEMESIS_MCA`.
-2. Confirma que estás en la rama `game/nemesis-cuba-foundation-2026-12-02`. Si no lo estás, detente y explica cómo llegaste a otra rama; no cambies a ciegas.
-3. Lee completamente `games/nemesis-cuba/AGENT_GUIDE.md`, este prompt y **todos** los documentos bajo `games/nemesis-cuba/docs/`.
-4. Inspecciona `git status`, el último commit, el historial de la rama y el diff frente a `main`.
-5. Comprueba si hay cambios posteriores en este directorio antes de proponer nada. No sobrescribas trabajo del propietario ni de otros agentes.
-6. Produce un informe inicial de contradicciones, decisiones abiertas, riesgos y dependencias.
+1. Lee `games/nemesis-cuba/docs/README.md` para localizar la fuente canónica de cada dominio.
+2. Confirma que el repositorio es `Lean031110/NEMESIS_MCA`.
+3. Confirma que estás en la rama `game/nemesis-cuba-foundation-2026-12-02`. Si no lo estás, detente y explica cómo llegaste a otra rama; no cambies a ciegas.
+4. Lee completamente `games/nemesis-cuba/AGENT_GUIDE.md`, este prompt y **todos** los documentos bajo `games/nemesis-cuba/docs/`.
+5. Inspecciona `git status`, el último commit, el historial de la rama y el diff frente a `main`.
+6. Comprueba si hay cambios posteriores en este directorio antes de proponer nada. No sobrescribas trabajo del propietario ni de otros agentes.
+7. Produce un informe inicial de contradicciones, decisiones abiertas, riesgos y dependencias.
 
 No empieces creando código después de leer. La fase actualmente autorizada es investigación y diseño.
 
@@ -192,7 +193,7 @@ Lee también `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`, `docs/24_VISUAL_ART_
 
 ## D. Addendum obligatorio de producto y reglas canónicas
 
-Antes de proponer implementación, lee documentos 28–35. Sus definiciones prevalecen sobre frases históricas que indiquen lo contrario.
+Antes de proponer implementación, lee documentos 28–43 y docs/README.md. Sus definiciones prevalecen sobre frases históricas que indiquen lo contrario.
 
 - Revolico es clasificados informales de jugadores; Mercado Estatal es compra pública separada, precio fijo, calidad, cupo y presupuesto.
 - Las fachadas residenciales son compartidas; cada vivienda ocupa una unidad existente con interior privado instanciado. No crear una casa visible por cuenta.
@@ -207,3 +208,17 @@ Antes de proponer implementación, lee documentos 28–35. Sus definiciones prev
 - Cada app, edificio, sistema y regla exige manual contextual de qué es, para qué sirve, cómo funciona, coste, requisitos, consecuencias y ayuda.
 - Monetización real solo tras legalidad/proveedor/territorio/fiscalidad/distribución. Nada pay-to-win.
 - Escribir documentación no equivale a implementar: se exigen pruebas y evidencia.
+
+
+## E. Reglas canónicas de segunda auditoría
+
+- La dirección visual 2D oblicua 3/4 está aprobada. Godot 4 es primer candidato, Phaser 4 segundo y Defold tercero; motor final solo tras benchmark.
+- CUP-R solo compra cosmética/no comerciable y entretenimiento opcional. Está prohibido que sustituya gastos CUP necesarios o libere CUP para ventajas.
+- Némesis Bank es el banco comercial; Banco Central Némesis (BCN) es autoridad monetaria; Tesorería gestiona presupuesto fiscal.
+- Social graph, tarjeta de perfil, amistades, salas, grupos y fiestas tienen controles de privacidad/moderación obligatorios; no exponer saldos, dirección, correo ni teléfono en tarjetas públicas.
+- Ahorros y préstamos se habilitan por fases tras ledger, liquidez, provisiones, simulaciones y límites; sin crédito para casino/NEM.
+- Radio no puede utilizar música comercial sin derechos adecuados de composición y master para videojuego/radio; el servidor de simulación no transmite streams a cada jugador.
+- Cliente implementa loading/error/connection states y nunca confirma transacciones sensibles offline.
+- Cloudflare Pages es una recomendación futura de preview para frontend estático; no aloja el backend persistente del MMO. No está configurado.
+- Usar checklist 42 y separar SPECIFIED/IMPLEMENTED/VERIFIED/APPROVED_FOR_RELEASE. No inventar evidencia.
+- Rutina diaria según doc 43; nunca modificar main ni fusionar PR sin autorización.

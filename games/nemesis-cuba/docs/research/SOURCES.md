@@ -248,3 +248,49 @@ Stardew Valley y Sunflower Land son referencias de principios de diseño y loops
     Uso: ficha oficial consultada: 130 assets de 16×16 bajo Creative Commons CC0. No sustituye trabajo de identidad cubana; conservar registro de procedencia y copia de licencia.
 
 **Nota de Transfermóvil:** no se verificó una API pública apta para integración automatizada del juego. Por ahora solo se diseña verificación manual, condicionada a que el beneficiario y la operación sean admisibles. No pedir PIN ni credenciales bancarias a jugadores, ni automatizar lectura de cuentas.
+
+
+## Plataformas web, staging y audio — 2026-12-02
+
+50. **Cloudflare Pages — Git integration.**  
+    https://developers.cloudflare.com/pages/configuration/git-integration/  
+    Uso: conecta un repositorio GitHub y despliega automáticamente en pushes a la rama de producción y ramas de preview configuradas. Debe probarse en el repositorio independiente del juego cuando exista una app construible.
+
+51. **Cloudflare Pages — Preview deployments.**  
+    https://developers.cloudflare.com/pages/configuration/preview-deployments/  
+    Uso: cada Pull Request puede disponer de URL de preview que recibe nuevos builds al actualizarse el PR. Mantener backend y datos de staging separados.
+
+52. **Cloudflare Pages — Limits.**  
+    https://developers.cloudflare.com/pages/platform/limits/  
+    Uso: el plan Free consultado documenta 500 builds/mes, 1 build concurrente y timeout de 20 minutos; consultar límites vigentes al configurar.
+
+53. **GitHub Pages — límites y términos de uso.**  
+    https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/github-pages-limits  
+    https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features  
+    Uso: GitHub Pages es hosting estático y sus términos excluyen uso como hosting gratuito para operar negocio online, ecommerce o SaaS comercial; no usarlo como alojamiento de NÉMESIS CUBA comercial.
+
+54. **GitHub Actions — billing and usage.**  
+    https://docs.github.com/en/actions/concepts/billing-and-usage  
+    Uso: workflows de CI en repositorios públicos con runners estándar pueden utilizarse sin coste de minutos; límites/condiciones pueden cambiar. Usar para test/build, no para almacenar secretos en cliente.
+
+55. **Vercel — Terms of Service / Hobby.**  
+    https://vercel.com/legal/terms  
+    Uso: Hobby está orientado a uso personal/no comercial; no asumir que es admisible para staging de un juego con intención comercial. Verificar plan y términos actuales.
+
+56. **Cloudflare R2 — Pricing.**  
+    https://developers.cloudflare.com/r2/pricing/  
+    Uso: el tramo gratuito consultado incluye 10 GB-mes Standard, 1 millón de operaciones clase A, 10 millones clase B y egress gratuito a Internet; el exceso puede generar coste. Candidato para audio/assets, no compromiso de producción.
+
+57. **WIPO/OMPI — Music.**  
+    https://www.wipo.int/en/web/music/  
+    Uso: referencia sobre derechos musicales, licencias de sincronización para videojuegos y derechos de ejecución/radiodifusión; conseguir asesoría y contratos específicos para cada catálogo.
+
+58. **Creative Commons — Licenses.**  
+    https://creativecommons.org/share-your-work/cclicenses/  
+    Uso: distinguir CC0, CC-BY, NC y ND; comprobar si se permite uso comercial, adaptación, sincronización y redistribución.
+
+59. **MDN — Autoplay guide for media and Web Audio APIs.**  
+    https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay  
+    Uso: los navegadores pueden bloquear autoplay; la radio debe iniciar tras gesto explícito y no prometer reproducción persistente en segundo plano móvil.
+
+**Fecha de consulta de este bloque:** 2026-12-02. Revalidar precios, cuotas, términos, derechos y APIs inmediatamente antes de configurar o integrar.

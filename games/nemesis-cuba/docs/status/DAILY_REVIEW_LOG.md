@@ -11,3 +11,14 @@ Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; c
 - Banca avanzada: cuentas de ahorro y préstamos especificadas; intereses y cuotas requieren simulación.
 - Evidencia de implementación: ninguna para los módulos nuevos.
 - Próxima revisión: contrastar todas las fuentes antiguas, armonizar DECISION_LOG/README/AGENT_GUIDE, revisar checklist y confirmar los nuevos SHA.
+
+
+## 2026-12-02 — Segunda auditoría cruzada
+
+- Se armonizarán fuentes antiguas de roadmap, blueprint, backlog y auditoría con docs 36–43.
+- Se incorpora política estricta CUP-R para evitar sustitución de gastos CUP esenciales y pay-to-win indirecto.
+- Se revisa separación de Némesis Bank, BCN y Tesorería.
+- Se documenta Cloudflare Pages como staging futuro, no conectado por falta de repositorio independiente y app construible.
+- Radio queda como función futura sujeta a derechos musicales; backend del juego no retransmitirá streams individuales.
+- La revisión diaria se especifica en doc 43; automatización pendiente de crear/verificar.
+- No hay código ejecutable ni pruebas de comportamiento para los nuevos módulos; el estado sigue F0/SPECIFIED.

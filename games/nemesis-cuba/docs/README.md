@@ -16,7 +16,7 @@ Esta documentación conserva los documentos numerados históricos en la raíz pa
 - status/: estado, checklist, decisiones de release y registro diario.
 - research/: registro de fuentes y notas de investigación.
 
-Los documentos históricos 01–35 permanecen en el nivel raíz para compatibilidad. Las carpetas nuevas contienen las especificaciones ampliadas y los índices de cada área. No copiar una regla a varios lugares sin declarar cuál es la fuente canónica.
+Los documentos numerados 01–35 permanecen en el nivel raíz para compatibilidad con enlaces históricos. Las carpetas por dominio agrupan las nuevas especificaciones 36–43 y sus índices; los documentos históricos no se duplican. La tabla indica la fuente canónica que el agente debe consultar y mantener.
 
 ## Fuentes canónicas por dominio
 
@@ -42,9 +42,14 @@ Los documentos históricos 01–35 permanecen en el nivel raíz para compatibili
 | Teléfono y notificaciones | 18 |
 | Administración | 19 y 33 |
 | Contenido/arte | 21 y 24 |
+| Perfiles, amistades y comunidad | 36 |
+| Banco, ahorro y préstamos | 37 |
 | Radio y derechos musicales | 38 |
 | Loading, conexión y errores | 39 |
 | GitHub y previews | 40 |
+| Monetización sin pay-to-win | 41 |
+| Preparación de implementación | 42 |
+| Gobernanza/revisión diaria | 43 |
 | Monetización y ingresos | 33 y 41 |
 | Manuales | 34 |
 | Auditoría global | 35 y 42 |
