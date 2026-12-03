@@ -1,12 +1,12 @@
 # 24 — Dirección visual, mundo 2D y pipeline de assets
 
-**Estado:** dirección propuesta para benchmark visual.
+**Estado:** dirección artística aprobada por el propietario; benchmark pendiente para validar motor, rendimiento y legibilidad.
 
 ## 1. Estilo
 Nombre interno: **Costumbrismo Pixel Caribeño**. Combina legibilidad, escala humana y calidez de simuladores de vida pixel-art con la vista compacta, progresión, recolección, construcción, tareas y eventos de Sunflower Land. Identidad cubana propia: portales coloniales, mosaicos hidráulicos, adoquines, tejas, balcones, patios, parques, guaguas, almendrones, bicicletas, malecones, cafeterías, bodegas y vegetación tropical. No copiar sprites, mapas, personajes, iconos, UI ni assets de Stardew Valley o Sunflower Land.
 
 ## 2. Cámara
-Propuesta concreta para prototipo: **2D top-down oblicuo 3/4**, cuadrícula ortogonal, no isométrico diamante. Tile base 16×16 píxeles; personaje aprox. 16×32; nearest-neighbor; escalado entero; pivote de personaje en pies; profundidad por coordenada Y. Capas: suelo, suelo superior, sombras, objetos bajos, entidades, oclusores altos, clima y UI. Zoom discreto y movimiento reducido. NC-013 queda concretada provisionalmente y se valida en móvil.
+Dirección aprobada: **2D top-down oblicuo 3/4**, cuadrícula ortogonal, no isométrico diamante. Tile base 16×16 píxeles; personaje aprox. 16×32; nearest-neighbor; escalado entero; pivote de personaje en pies; profundidad por coordenada Y. Capas: suelo, suelo superior, sombras, objetos bajos, entidades, oclusores altos, clima y UI. Zoom discreto y movimiento reducido. NC-028 y NC-038 fijan esta dirección visual; se valida en móvil sin reabrir 2D ni la cámara aprobada.
 
 ## 3. Paleta y texturas
 Caribe: turquesa/azul profundo; vegetación palma/botella/lima moderada; arquitectura crema, coral, ocre, añil, terracota y rosa colonial; sombras azul petróleo/violeta grisáceo; acentos vino y oro envejecido; noche índigo con ventanas cálidas.

@@ -12,7 +12,7 @@
 Todos son saldos ficticios internos. La compra NEM es una transacción real independiente, sujeta a elegibilidad de proveedor, territorios, edad, impuestos, reembolsos y distribución.
 
 ## 2. CUP-R
-Saldo denominado en CUP, pero restringido por categoría. Usos posibles: determinados servicios NPC, transporte seleccionado, trámites ficticios y catálogo estatal de conveniencia. Prohibido: salarios, impuestos, apuestas, préstamos, capital empresarial, inventario revendible, alquileres que generen renta, transferencia P2P o conversión inversa. Lista pública y versionada.
+Saldo denominado en CUP, pero restringido por categoría. Para impedir pay-to-win indirecto, el catálogo inicial se limita a cosméticos, decoración, temas, marcos, emotes, coleccionables no comerciables y experiencias opcionales de audio/radio. Se excluyen transporte, comida esencial, energía, trámites necesarios, ahorro, préstamos, impuestos, apuestas, capital empresarial, inventario, alquileres, publicidad y cualquier servicio que sustituya un gasto CUP o libere CUP para competir. Lista pública, versionada y auditada. La activación de una categoría nueva requiere simulación que pruebe que no genera ventaja económica directa o indirecta.
 
 ## 3. Tasa NEM→CUP-R
 Fórmula visible: CUP-R recibido = NEM convertidos × tasa vigente − spread/fee publicado. No representa tipo de cambio de CUP cubano ni valor fuera del juego.
@@ -25,7 +25,7 @@ Manual: dos aprobadores, motivo, vigencia, aviso y auditoría. Sin retroactivida
 Orden pendiente → proveedor → webhook firmado → verificación de firma/importe/moneda/cuenta/estado/no-replay → acreditación única → recibo. Reembolso/chargeback produce asiento compensatorio, nunca edición directa. Función apagada hasta aprobación legal/proveedor/canal. No ocultar ubicación o beneficiario real.
 
 ## 5. Premium y balance
-NEM puede comprar ropa, accesorios, peinados, gestos, stickers, temas, prestigio visual, interiores, fachadas y vehículos de exhibición. Casas y carros premium no generan renta, producción, carga, velocidad sustancial, probabilidades ni acceso exclusivo a recursos. Buffs solo cosméticos o comodidad no competitiva. Un buff que altere energía, salud, salario, producción, velocidad laboral o combate sería ventaja pagada y requiere aprobación aparte; recomendación: excluirlo.
+NEM puede comprar ropa, accesorios, peinados, gestos, stickers, temas, prestigio visual, interiores y fachadas puramente estéticas, vehículos de exhibición sin rendimiento y derechos opcionales de radio licenciada. Casas y carros premium no generan renta, producción, carga, velocidad sustancial, probabilidades ni acceso exclusivo a recursos. No se venden buffs funcionales que recuperen energía, ahorren CUP, aceleren procesos o modifiquen servicios. Solo cambios visuales o experiencias opcionales que no sustituyan gastos necesarios. Un buff que altere energía, salud, salario, producción, velocidad laboral o combate sería ventaja pagada y requiere aprobación aparte; recomendación: excluirlo.
 
 ## 6. CADECA
 Servicio físico del mundo conectado a cotizador nacional: tasa, spread, límites, categorías permitidas, conversor, confirmación, recibos, historial y estado. No es banco real ni caja de efectivo.
@@ -56,3 +56,8 @@ Revolico es exclusivamente el mercado de clasificados informales de jugadores: p
 Las cadenas productivas conectan jugadores y empresas en cada etapa: productores, proveedores, transportistas, almacenes, transformadores, comercios y consumidores. Los servicios estatales (electricidad, infraestructura, bancos, terminales, permisos y compra pública) afectan a toda la cadena, pero no eliminan la actividad privada ni garantizan compras infinitas. Proveedores NPC y reservas de emergencia reducen el riesgo de bloqueo si un jugador se desconecta. Véase documento 31.
 
 Toda transmisión exitosa de vivienda incorpora el impuesto de propiedad definido en documento 30. Bodega y remesas tienen calendarios y límites en documento 31.
+
+
+## 12. Catálogo CUP-R endurecido contra pay-to-win indirecto
+
+El documento 41 añade el principio de sustitución económica: un objeto no es seguro solo porque no se venda por CUP. Si NEM/CUP-R paga transporte, comida, electricidad, trámites o cualquier servicio que otro jugador debe pagar en CUP, libera CUP para adquirir ventaja en el mercado. Esa categoría se considera ventaja indirecta y queda excluida. CUP-R solo paga categorías cosméticas/no comerciables y entretenimiento opcional (por ejemplo, radio). Una revisión económica comparará jugadores free/premium antes de aceptar una categoría nueva.

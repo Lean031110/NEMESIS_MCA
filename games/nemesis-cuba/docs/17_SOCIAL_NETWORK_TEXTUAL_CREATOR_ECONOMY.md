@@ -66,7 +66,7 @@ Las ofertas de empleo requieren negocio activo, puesto real dentro del mundo, sa
 
 ## 7. Moderación y seguridad social
 
-Desde el inicio: límites anti-spam, filtros de insultos/estafas, reportes, bloqueos, silencios, revisión, apelación y registro de decisiones. El chat libre queda diferido; comentarios y mensajes predefinidos limitados pueden ser el primer paso. No mostrar correo, teléfono, nombre real ni dirección de vivienda.
+Desde el inicio: límites anti-spam, filtros de insultos/estafas, reportes, bloqueos, silencios, revisión, apelación y registro de decisiones. Las salas de chat de texto por grupos, intereses y regiones se especifican en doc 36 y se habilitan por etapas tras probar moderación y escalado. Chat abierto sin moderación, voz, vídeo y adjuntos multimedia quedan fuera. No mostrar correo, teléfono, nombre real ni dirección de vivienda.
 
 No se permiten amenazas, acoso coordinado, doxxing, extorsión, suplantación ni instrucciones reales para cometer delitos. Los administradores pueden retirar contenido mediante políticas transparentes y auditoría.
 
@@ -77,3 +77,8 @@ Los teléfonos del juego pueden tener categorías de calidad. Mejorar de disposi
 ## 9. Métricas y pruebas
 
 Medir usuarios activos, autores nuevos con alcance, diversidad, tasa de reportes, tiempo de moderación, interacciones inválidas detectadas, concentración de impresiones, coste de recompensas y CUP emitido frente a presupuesto. Simular granjas de cuentas y campañas coordinadas antes de activar pagos a creadores.
+
+
+## 10. Ampliación social canónica
+
+El documento 36 es la especificación de autoridad para amistades, solicitudes, perfiles, tarjetas compartibles, grupos, salas, fiestas y ranking provincial. Este documento conserva los principios de feed, promoción y recompensas, pero cualquier contradicción se resuelve a favor de doc 36 y de la política anti-pay-to-win de doc 41. Las campañas interprovinciales se etiquetan como patrocinadas; la viralidad orgánica debe basarse en interacción auténtica y diversidad.

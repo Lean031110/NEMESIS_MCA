@@ -21,7 +21,7 @@ No integrar recursos sin ficha y comprobación. Conservar copia de los términos
 
 ## 4. Coherencia artística
 
-Crear guía de estilo con escala de tiles y proporciones; cámara 2D aprobada por benchmark; paletas y códigos de color para barrios, zonas y servicios; jerarquía visual de edificios, calles e interiores; animaciones de bajo coste; contraste, tamaño de texto y accesibilidad; reglas de composición para negocios, vivienda, transporte y UI.
+Crear guía de estilo con escala de tiles y proporciones; cámara 2D oblicua 3/4 aprobada por el propietario; el benchmark valida rendimiento, escala y legibilidad; paletas y códigos de color para barrios, zonas y servicios; jerarquía visual de edificios, calles e interiores; animaciones de bajo coste; contraste, tamaño de texto y accesibilidad; reglas de composición para negocios, vivienda, transporte y UI.
 
 Los paquetes gratuitos pueden servir para prototipos; no deben mezclarse sin dirección artística. La identidad visual final requiere revisión de consistencia.
 
@@ -31,7 +31,7 @@ La red social será textual. Las plantillas permiten variedad sin cargar imágen
 
 ## 6. Módulos futuros ya previstos en contratos
 
-Aunque no se implementen en la primera versión, diseñar puntos de extensión para fábricas por ciudad y cadenas productivas; agricultura, pesca y producción regional; almacenes, carga, distribución y empresas logísticas; puertos, aeropuertos, terminales y viajes al extranjero; turismo, hoteles, alquileres y servicios internacionales ficticios; importaciones/exportaciones simuladas y aduanas del universo; servicios energéticos, apagones, agua y comunicaciones; eventos culturales, deporte, educación y asociaciones; mascotas y actividades de ocio; chat privado/grupal tras resolver moderación y seguridad.
+Aunque no se implementen en la primera versión, diseñar puntos de extensión para fábricas por ciudad y cadenas productivas; agricultura, pesca y producción regional; almacenes, carga, distribución y empresas logísticas; puertos, aeropuertos, terminales y viajes al extranjero; turismo, hoteles, alquileres y servicios internacionales ficticios; importaciones/exportaciones simuladas y aduanas del universo; servicios energéticos, apagones, agua y comunicaciones; eventos culturales, deporte, educación y asociaciones; mascotas y actividades de ocio. Las salas de chat textual, amistades, grupos y fiestas están especificadas en doc 36; solo chat abierto sin moderación, voz/vídeo y adjuntos permanecen diferidos.
 
 ## 7. Viajes al extranjero
 
@@ -59,3 +59,8 @@ Una imagen generada no se acepta directamente como tileset. Revisar que los tile
 Se pueden usar Kenney Tiny Town/Tiny City como base CC0 tras verificar el paquete y conservar su licencia. No se mezclan recursos de licencias incompatibles ni se usa Sunnyside World para entrenar modelos: la licencia del creador consultada prohíbe ese uso. La IA no sustituye la ficha de procedencia, licencia, autor, hash y revisión de cada asset.
 
 El objetivo visual es definir claramente edificios y objetos con pixel art ligero, no texturas realistas. La IA puede acelerar variantes, pero el criterio final es consistencia manual y rendimiento en Android modesto.
+
+
+## 11. Audio y radio futura
+
+El catálogo de sonidos debe priorizar material original/CC0 verificado y conservar una ficha de licencia por archivo. La radio comercial es una función futura y se rige por doc audio/38: derechos de composición y master, autorización de uso en videojuego interactivo, distribución/caché y territorios. No transmitir audio personalizado desde el servidor de simulación; usar archivos estáticos CDN y metadatos de playlist. No usar música comercial hasta tener contratos adecuados.
