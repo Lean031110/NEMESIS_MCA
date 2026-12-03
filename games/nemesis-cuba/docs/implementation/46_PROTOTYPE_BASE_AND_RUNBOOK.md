@@ -92,9 +92,10 @@ Ejecutado el 2026-12-03 en el entorno de desarrollo:
 - `npx vitest run`: 11 pruebas PASS en 2 archivos.
   - Libro mayor: saldo derivado, rechazo de descuadre, rechazo de importes no enteros, rechazo de sobregiro, idempotencia.
   - Simulación: creación con libros cuadrados, nómina de turno, viaje con cobro y llegada, siesta de 30 s sin mover el reloj, bloqueo de viaje sin saldo, formato monetario.
-- `npm run build`: build de producción correcto (ver commit de la base).
+- `npm run build`: build de producción correcto.
+- Prueba en navegador de escritorio del entorno (2026-12-03): carga de la portada, creación de personaje, HUD con saldo, apertura del banco con libro cuadrado y avance del tutorial al abrir la app Banco. Sin errores de consola.
 
-Evidencia pendiente: prueba manual en navegador móvil real, medición de rendimiento y captura de pantalla. La app se mostró mediante el servidor de desarrollo; no se ha desplegado.
+Evidencia pendiente: prueba en un teléfono físico, medición de rendimiento y auditoría de accesibilidad. No se ha desplegado en ningún proveedor.
 
 ## 6. Relación con los documentos
 
