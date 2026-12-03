@@ -104,6 +104,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
+| `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md` | Auditoría vigente del repositorio, prototipo, UI y CI |
 | `status/DAILY_REVIEW_LOG.md` | Registro diario de revisión |
 | `status/CONSISTENCY_REPORT_2026-12-03.md` | Auditoría histórica de coherencia |
 | `../brand/BRAND.md` | Identidad visual y uso del logotipo |
@@ -155,7 +156,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 4. Backlog, propuestas y borradores no son decisiones aprobadas.
 5. Ninguna afirmación externa (ley, tarifa, dato geográfico) vale sin fuente registrada y fecha de verificación.
 
-Conflictos históricos: `status/CONSISTENCY_REPORT_2026-12-03.md`. Auditoría vigente: `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md`. La línea base actualizada y el registro de cambios están en 48–49 y en DECISION_LOG.
+Conflictos históricos: `status/CONSISTENCY_REPORT_2026-12-03.md`. Auditoría vigente: `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md`. La línea base actualizada, el prompt del agente y la auditoría vigente están en 48–50 y en DECISION_LOG.
 
 ## 5. Regla de estado
 
@@ -230,7 +231,7 @@ games/nemesis-cuba/
     ├── audio/                    # 38
     ├── ux/                       # 39, 47
     ├── operations/               # 40, 43
-    ├── status/                   # 42, 44 y estado/registro/auditorías
+    ├── status/                   # 42, 44, 50 y estado/registro/auditorías
     ├── architecture/             # 45
     ├── implementation/           # 46, 48, 49
     └── research/                 # fuentes e investigación
