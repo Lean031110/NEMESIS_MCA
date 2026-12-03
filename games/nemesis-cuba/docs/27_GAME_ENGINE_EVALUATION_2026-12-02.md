@@ -23,7 +23,7 @@ La razón para colocar Godot primero no es que gane en todos los apartados. Es e
 
 **Reserva importante:** el producto se concibió web-first/PWA. Phaser tiene una ventaja estructural porque es un framework HTML5 que se ejecuta directamente en el navegador. Godot 4 web exporta a WebAssembly y WebGL 2 con Compatibility; la documentación oficial advierte que la versión web puede rendir significativamente peor que el cliente nativo en móviles. Si la experiencia de navegador es obligatoria y debe ser prácticamente idéntica a Android, Phaser podría ganar el benchmark.
 
-**No hay benchmark real todavía.** Esta recomendación procede de documentación y ajuste al producto, no de FPS medidos, APK, perfiles de memoria ni pruebas de carga. No declarar el motor definitivo ni empezar producción hasta completar la prueba en dispositivos objetivo.
+**No hay benchmark real todavía.** Phaser 4 está seleccionado por NC-068 como objetivo de implementación web; la aceptación de rendimiento no está demostrada por esta investigación documental. No afirmar FPS, memoria, batería ni carga sin ejecutar la escena en dispositivos objetivo.
 
 ## 2. Qué estamos intentando optimizar
 
@@ -368,15 +368,9 @@ Elegir Defold si:
 
 Si ninguno supera los criterios, revisar el alcance del cliente, no iniciar un motor propio de inmediato. Un motor propio solo se reconsidera si una limitación demostrada de los tres candidatos bloquea el producto y el coste de resolverla supera el coste total de mantener tecnología propia.
 
-## 9. Decisión propuesta
+## 9. Recomendación histórica — SUPERSEDIDA POR NC-068
 
-1. **Aprobar Godot 4 como candidato preferido para el primer prototipo**, no como motor definitivo.
-2. Mantener Phaser 4 como comparador obligatorio por el requisito web-first.
-3. Incluir Defold como tercera medición enfocada en Android ligero.
-4. No dedicar el primer benchmark a GDevelop/libGDX/Bevy/Cocos/MonoGame: se documentan, pero no justifican ampliar el coste de la prueba inicial.
-5. No construir motor gráfico propio.
-6. Mantener el Simulation Core independiente y portable.
-7. No empezar producción ni migrar repositorio/licencia por esta recomendación: primero benchmark, decisión del propietario y luego resolver la licencia del repositorio de juego.
+Esta sección conserva la recomendación preliminar emitida antes de que el propietario cerrara la decisión. No debe utilizarse como instrucción vigente. NC-068 selecciona Phaser 4 + TypeScript para el mundo 2D web; Godot 4 y Defold no se desarrollarán en paralelo para la primera versión. La aceptación de rendimiento Phaser en Android modesto y navegador móvil sigue pendiente. No construir motor gráfico propio. El repositorio privado independiente es un gate de entrada a producción (NC-067).
 
 ## 10. Limitaciones de esta investigación
 
@@ -415,7 +409,7 @@ El propietario confirma que no desea gráficos de alta potencia. El objetivo es 
 - Detalles pequeños que refuercen presencia: ventiladores, luces de ventanas, banderas, árboles, carteles y sonidos locales.
 
 ### Consecuencia para la elección del motor
-Este objetivo reduce la importancia de la potencia del renderer y aumenta la importancia de herramientas 2D, facilidad de producir contenido, compatibilidad web/móvil y bajo coste de mantenimiento. Refuerza a Godot como candidato equilibrado, pero no elimina la ventaja de Phaser en navegador. Defold conserva interés si el benchmark muestra menor consumo. No asignar una ventaja a un motor por soportar gráficos 3D avanzados.
+Este objetivo reduce la importancia de la potencia del renderer y aumenta la importancia de las herramientas 2D, facilidad de producir contenido, compatibilidad web/móvil y bajo coste de mantenimiento. NC-068 elige Phaser por el requisito de navegador/PWA; la decisión se reabre solo si el benchmark de aceptación muestra un incumplimiento objetivo. No asignar ventajas por características 3D que el juego no necesita.
 
 ### Benchmark visual reducido
 La escena de comparación no debe ser una demo espectacular. Debe incluir:
