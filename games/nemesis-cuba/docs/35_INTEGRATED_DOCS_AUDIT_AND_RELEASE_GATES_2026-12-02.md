@@ -83,7 +83,7 @@ La especificación queda mucho más completa y se han definido reglas de diseño
 
 La segunda ampliación incorpora las fuentes de verdad en docs/README.md. La separación institucional queda fijada: Némesis Bank = banco comercial; Banco Central Némesis = autoridad monetaria; Tesorería = presupuesto y fiscalidad. El catálogo CUP-R se endurece contra sustitución económica: solo estética, no comerciable y entretenimiento opcional.
 
-Social graph, chats, grupos y fiestas están diseñados pero no habilitados; primero se exige moderación, bloqueo, controles y privacidad. Las tarjetas públicas no muestran dinero ni información privada. Préstamos/ahorro remunerado quedan detrás del gate de solvencia/ledger y en fases diferentes. Radio queda futura tras licencias; el servidor solo envía catálogo y metadata, el cliente descarga desde CDN. Cloudflare Pages es recomendado para previews del futuro frontend, pero no hay build ni integración todavía.
+Social graph, chats, grupos y fiestas están diseñados pero no habilitados; primero se exige moderación, bloqueo, controles y privacidad. Las tarjetas públicas no muestran dinero ni información privada. Préstamos/ahorro remunerado quedan detrás del gate de solvencia/ledger y en fases diferentes. Radio queda futura tras licencias; el servidor solo envía catálogo y metadata, el cliente descarga desde CDN. Cloudflare Workers Builds + Static Assets es la decisión vigente para previews del frontend nuevo; no hay build ni integración conectada todavía.
 
 La lista maestra de aceptación es doc 42; su autoridad prevalece para el estado SPECIFIED/IN_PROGRESS/VERIFIED/BLOCKED. La gobernanza diaria es doc 43. Ningún agente puede marcar un módulo implementado/VERIFIED por leer una especificación o crear un commit de documentación.
 
