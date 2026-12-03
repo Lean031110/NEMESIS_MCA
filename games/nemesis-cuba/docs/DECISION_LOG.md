@@ -72,6 +72,8 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-064 | 2026-12-03 | El propietario autoriza iniciar la base jugable (vertical slice F1/F2) en la rama `game/nemesis-cuba-foundation-2026-12-02`, con prototipo local, logotipo original y documentación reorganizada | Aprobada y ejecutada en esta rama | No autoriza servidor público, multijugador, pagos, NEM, casino, despliegue ni merge a main. NC-002 (licencia/repositorio) sigue abierta para producción. Evidencia en doc 46 |
 | NC-065 | 2026-12-03 | Stack del prototipo: TypeScript + React + Vite con renderizador 2D propio sobre Canvas; núcleo de simulación puro separado de la interfaz | Aprobada solo para el prototipo | No cierra NC-037: el motor definitivo sigue sujeto al benchmark Godot 4 vs Phaser 4 vs Defold (F0-022). Canvas no se declara motor del producto |
 | NC-066 | 2026-12-03 | `docs/README.md` es la puerta de entrada única: registro completo 01–46, estados documentales, precedencia y árbol de carpetas; se añaden `docs/implementation/46`, `docs/status/CONSISTENCY_REPORT_2026-12-03.md` y `brand/` | Aprobada | Evitar que documentos históricos contradigan fuentes canónicas. Los documentos 01–35 se conservan en la raíz por enlaces |
+| NC-067 | 2026-12-03 | El propietario autoriza un laboratorio local de simulación económica en `tools/economy-lab/`, rama `feature/economy-simulation-lab`, con documentos 54/55 y PR sin fusionar | Aprobada y ejecutada en esta rama | Excepción acotada al gate RESEARCH AND DESIGN ONLY: no producción, no despliegue, no activación de NEM/CUP-R, no modificación de `main`, `packages/`, `apps/`, `services/` ni CI compartido. Todos los valores son TEST_ONLY |
+| NC-068 | 2026-12-03 | Los resultados del laboratorio son evidencia experimental y no cambian el estado de ningún parámetro del registro 44 | Aprobada | Un hallazgo puede abrir una decisión de calibración, pero ningún valor pasa a APPROVED por ejecutar la simulación. La brecha de cobertura del 95 % en módulos críticos queda documentada |
 
 ## Decisiones aún pendientes del propietario o de evidencia
 
@@ -88,9 +90,10 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 11. Presupuesto mensual y concurrencia objetivo.
 12. Licencia del nuevo repositorio y política de contribuciones.
 13. Contratos de música por composición/master y territorios antes de radio premium.
+17. Calibrar impuestos, gasto público, salarios, capacidad eléctrica y límites de precio a partir de los resultados 55; decidir si se acepta la brecha de cobertura de los módulos críticos.
 14. Solvencia, intereses y criterios numéricos de préstamo/ahorro tras simulación.
 15. Reglas de retención de chat, consentimiento y moderación antes de salas públicas.
 16. Dominio final, ramas y backend de staging para Cloudflare Pages; integración requiere acciones manuales del propietario.
 
 
-NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-026 a NC-066 autorizan especificación y prototipos de validación, no pagos, despliegue ni activación de funciones bloqueadas. Las nuevas reglas no están implementadas ni sustituyen los gates legales, económicos y técnicos.
+NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-026 a NC-068 autorizan especificación y prototipos de validación, no pagos, despliegue ni activación de funciones bloqueadas. Las nuevas reglas no están implementadas ni sustituyen los gates legales, económicos y técnicos.

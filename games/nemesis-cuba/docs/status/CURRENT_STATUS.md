@@ -7,6 +7,7 @@ Fecha de corte: **2026-12-03**.
 - Repositorio: `Lean031110/NEMESIS_MCA`.
 - Rama de trabajo: `game/nemesis-cuba-foundation-2026-12-02`.
 - PR: #12 (Draft, base `main`) continúa abierto.
+- Laboratorio económico en rama `feature/economy-simulation-lab`, PR propio sin fusionar.
 - `main` no se ha modificado.
 - No hay despliegue, ni backend, ni workflows de NÉMESIS CUBA.
 
@@ -35,6 +36,15 @@ Ruta: `games/nemesis-cuba/app/`.
 - `npx vitest run`: 11 pruebas PASS (libro mayor y simulación).
 - `npm run build`: build de producción correcto.
 - No se ha probado en un teléfono físico ni con lector de pantalla; no hay medición de rendimiento.
+
+## Laboratorio económico experimental (rama `feature/economy-simulation-lab`)
+
+- Ruta: `tools/economy-lab/`. Documentos 54 (diseño) y 55 (resultados); autorización NC-067 y NC-068.
+- Estado: IMPLEMENTED en rama, **sin fusionar y sin desplegar**. No es backend ni activa funciones del juego.
+- Evidencia: `npx tsc -p tsconfig.json` limpio; 45 pruebas PASS; 36 escenarios de suite con contabilidad cuadrada; cobertura de líneas 93,52 % (motor 90,41 %, libro 90,15 %).
+- Hallazgos: la Tesorería se agota a 3–5 años sin ingresos; el arranque de precios cuesta ~31 %; colusión y acaparamiento desbordan la guardia de precios; el Gini sube de 0,23 a 0,38 en 5 años; los circuitos premium se mantienen neutros.
+- Límites: valores TEST_ONLY, sin checkpoint serializado, benchmark de un solo hilo, cobertura crítica por debajo del 95 %.
+- Informes: `tools/economy-lab/reports/examples/`. Ningún parámetro del registro 44 cambia de estado.
 
 ## Lo que no existe todavía
 

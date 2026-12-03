@@ -13,7 +13,7 @@ Este índice es la puerta de entrada. Indica qué documento manda en cada domini
 | Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 |
 | Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 |
 | Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
-| Economía | 04 → 25 → 31 → 37 → 41 |
+| Economía | 04 → 25 → 31 → 37 → 41 → 54 → 55 |
 | Comunidad y moderación | 06 → 17 → 19 → 33 → 36 |
 | Legal y privacidad | 06 → 10 → `research/SOURCES.md` → 41 |
 
@@ -72,6 +72,8 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 31 | Mercados, cadenas, impuestos, bodega y remesas | Circuitos económicos | CANÓNICO |
 | 37 | Némesis Bank: cuentas, ahorro y préstamos | Banca comercial | CANÓNICO (economy/) |
 | 41 | Ingresos sin pay-to-win | Monetización | CANÓNICO (economy/) |
+| 54 | Laboratorio de simulación económica, balance y estrés | Herramienta experimental | IMPLEMENTED (rama, sin fusionar) |
+| 55 | Resultados de la campaña inicial del laboratorio | Evidencia experimental | AUDITORÍA / evidencia (no aprueba parámetros) |
 
 ### Personas, seguridad y operación
 
@@ -155,7 +157,7 @@ Conflictos ya resueltos en esta revisión: ver `status/CONSISTENCY_REPORT_2026-1
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El único bloque con estado IMPLEMENTED es el prototipo local descrito en el documento 46. Ningún sistema de pago, casino, NEM, CUP-R o multijugador está implementado. Los documentos 44 y 45 son especificaciones canónicas: sus valores y contratos no están implementados por existir.
+Los bloques con estado IMPLEMENTED son el prototipo local descrito en el documento 46 y el laboratorio económico de los documentos 54/55, ambos en ramas separadas y sin desplegar. Ningún sistema de pago, casino, NEM, CUP-R o multijugador del juego está implementado; el laboratorio solo los simula. Los documentos 44 y 45 son especificaciones canónicas: sus valores y contratos no están implementados por existir.
 
 ## 6. Árbol de carpetas
 
@@ -169,7 +171,7 @@ games/nemesis-cuba/
     01..35             documentos numerados (se conservan en la raíz por enlaces históricos)
     architecture/      45 (contratos de módulos)
     audio/             38
-    economy/           37, 41
+    economy/           37, 41, 54, 55
     social/            36
     ux/                39
     operations/        40, 43
@@ -177,6 +179,7 @@ games/nemesis-cuba/
     status/            42, 44 (parámetros), estado y revisión diaria
     implementation/    46 (base jugable y runbook)
   app/                 prototipo TypeScript + React + Canvas (documento 46)
+  ../tools/economy-lab/ laboratorio económico experimental (documentos 54/55)
 ```
 
 Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces. Las carpetas agrupan las especificaciones 36–44 por dominio.
@@ -188,6 +191,7 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 - Decisiones NC-064 a NC-066: autorización del prototipo local, su stack y la puerta de entrada documental.
 - Nuevo `docs/implementation/46` con la base jugable, su evidencia y sus límites.
 - Nuevo `docs/status/CONSISTENCY_REPORT_2026-12-03.md` con hallazgos y correcciones.
+- Nuevo laboratorio económico en `tools/economy-lab/` (documentos 54/55, NC-067/NC-068): experimental, determinista, TEST_ONLY, sin fusionar ni desplegar.
 - Nuevo `brand/` con el primer logotipo original y su guía de uso.
 - Se conservan los documentos 44 (parámetros) y 45 (contratos de módulos) incorporados en la misma fecha por la revisión documental paralela.
 
