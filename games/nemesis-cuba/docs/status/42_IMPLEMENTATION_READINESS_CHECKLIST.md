@@ -42,6 +42,9 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 - [!] F0-024 Inventario municipal, barrios y establecimientos con fuente/licencia.
 - [!] F0-025 Edad mínima, política de menores y clasificación por canal.
 
+- [~] F0-026 Registro de parámetros y gates para valores no aprobados (doc 44).
+- [~] F0-027 Contrato estándar de módulos e integración (doc 45).
+
 ## F1 — plataforma de ingeniería
 
 - [ ] F1-001 Repositorio independiente creado con licencia elegida.

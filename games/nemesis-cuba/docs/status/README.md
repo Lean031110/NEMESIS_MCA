@@ -1,6 +1,6 @@
 # Estado y aceptación
 
-Fuentes canónicas: `CURRENT_STATUS.md`, `42_IMPLEMENTATION_READINESS_CHECKLIST.md` y `DAILY_REVIEW_LOG.md`.
+Fuentes canónicas: `CURRENT_STATUS.md`, `42_IMPLEMENTATION_READINESS_CHECKLIST.md`, `44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md` y `DAILY_REVIEW_LOG.md`.
 
 Usa estados:
 - SPECIFIED: especificado, sin código.
