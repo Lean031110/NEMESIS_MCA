@@ -105,3 +105,8 @@ Cada app tendrá un centro “Qué es / Para qué sirve / Cómo funciona / Requi
 ## 9. Catálogo ampliado
 
 La lista canónica de apps y su propósito está en el documento 28. Deben añadirse, cuando cada módulo exista: Revolico, Mercado Estatal, Bodega, Oficina de Correos, Energía del Hogar, Encuestas, Elecciones, Eventos, Academia/Ayuda, Soporte, Donaciones y Tienda NEM con solicitud manual pendiente de aprobación. El Dashboard administrativo es una aplicación separada para roles privilegiados y no aparece en el teléfono ordinario.
+
+
+## 10. Ampliación social, banca y radio
+
+El catálogo canónico de teléfono incluye amistades/perfiles, Némesis Social, grupos/comunidades, salas de texto, fiestas, dominó, Ahorro/Préstamos dentro de Némesis Bank y Radio (fase futura). La app Radio no inicia sonido sin interacción explícita del usuario. Véanse docs/social/36, docs/economy/37 y docs/audio/38. La tarjeta pública de perfil nunca muestra saldo bancario, ahorro, deuda o dirección privada.

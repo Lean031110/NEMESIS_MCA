@@ -75,7 +75,7 @@ Reglas:
 - La caducidad es absoluta: expires_at = issued_at + 30 minutos, aunque el jugador esté desconectado o no abra la notificación. Al reconectar no se reinicia el temporizador ni se entrega una remesa vencida.
 - Si la ventana expira, el sobre se pierde y el jugador espera al siguiente ciclo. No se acumulan sobres anteriores.
 - La cantidad se configura por política de economía, con límites y presupuesto por ciclo.
-- La remesa se contabiliza contra una cuenta de flujo externo/remesas simuladas y su correspondiente fuente de fondos. Nunca se acredita saldo sin asiento.
+- La remesa se contabiliza contra una cuenta de flujo externo/remesas simuladas y su correspondiente fuente de fondos. Es un flujo ficticio de personaje con familia en el exterior, nunca una operación real. Nunca se acredita saldo sin asiento.
 - La elegibilidad, los límites por periodo y el impacto sobre la oferta monetaria deben mostrarse en el balance del mundo.
 - No se requiere comprar NEM ni pagar nada para recibirla.
 
@@ -97,3 +97,8 @@ Cada mecánica nueva debe indicar de qué cuenta sale el dinero y a qué cuenta 
 - La bodega entrega un solo paquete por hogar y periodo.
 - Las remesas no se apilan y tienen vencimiento reproducible.
 - La oferta CUP puede reconstruirse por fuente, sumidero y cuenta.
+
+
+## 11. Contexto narrativo de remesas
+
+La remesa periódica representa una ayuda ficticia de un familiar/personaje de la historia que vive fuera del país del juego. No se solicita ni almacena información de familiares reales ni se conecta con una remesa real. La ficha de personaje puede mostrar una relación narrativa genérica, igual para todos los jugadores elegibles, y no debe dar ventajas por provincia, origen, apellido ni perfil real. El importe es una fuente controlada del modelo económico, con límites por periodo y cuenta de origen simulada. El ciclo de tres horas es un evento de ambientación/recogida, no un sustituto de empleo ni ingreso dominante.

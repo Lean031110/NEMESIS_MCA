@@ -86,3 +86,8 @@ Administración mantiene los artículos con borrador, revisión, publicación, v
 ## 9. Criterio de aceptación
 
 Todas las apps del catálogo y servicios del MVP tienen manual accesible desde la propia interfaz. Un usuario de prueba debe completar las tareas básicas sin depender de instrucciones externas. Los manuales se revisan con pruebas de usabilidad y no solo con revisión técnica.
+
+
+## 10. Tutorial social, ahorro y radio
+
+Al habilitar cada módulo, añadir capítulos cortos: buscar usuario y enviar solicitud de amistad; compartir tarjeta pública y comprobar privacidad; entrar en una comunidad/sala de texto, bloquear/reportar; crear una fiesta e invitar; organizar mesa de dominó; abrir una cuenta de ahorro y distinguir saldo de cuenta corriente; simular una solicitud de préstamo y leer cuota/coste total; activar la radio manualmente y ajustar volumen/cache. La radio comercial no se enseña como disponible hasta tener catálogo y licencias aprobadas. Ver docs 36–39.

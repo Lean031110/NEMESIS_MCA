@@ -67,3 +67,10 @@ Los siguientes jobs forman parte del scheduler durable y utilizan UTC internamen
 - **Eventos y elecciones:** apertura, cierre, escrutinio, caducidad y resultados mediante jobs versionados.
 
 Tras una caída, ningún job puede duplicar paquetes, sobres, saldos, votos, recompensas, impuestos o llegadas. Un job vencido aplica política de caducidad explícita, nunca genera un backlog infinito.
+
+
+## 8. Reintentos de conexión y estados del cliente
+
+El ciclo de carga, pérdida de conexión, reconexión y fallback se especifica en docs/ux/39. La interfaz distingue BOOT, ASSETS, AUTH, CONNECT, SYNC, READY, DEGRADED, MAINTENANCE y FATAL. WebSocket reintenta con backoff exponencial y jitter, límite y fallback HTTP. El servidor decide posición, llegada, transacciones y acciones persistentes. Nunca confirmar una compra, viaje, voto, transferencia, recompensa, remesa o publicación monetizada desde caché.
+
+Los jobs de radio y audio no transmiten el flujo desde el servidor de simulación: el scheduler administra vencimiento de derechos y rotación de playlist; los clientes descargan pistas estáticas desde CDN cuando estén autorizados.

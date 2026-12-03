@@ -73,3 +73,15 @@ Este es un mapa conceptual, no un esquema SQL aprobado. Normalización, índices
 - Ayuda: HelpArticle, HelpVersion, TutorialProgress.
 
 Cada entidad define propietario, datos mínimos, retención, permisos, transacciones y eventos. Los votos individuales tienen privacidad reforzada; los errores de cliente se guardan saneados y separados del ledger.
+
+
+## 10. Social, banca avanzada y medios
+
+- Identidad social: PublicProfile, ProfileVisibility, ProfileShareCard, FriendRequest, Friendship, Follow, Block, Mute, SocialReport.
+- Comunidad: Community, CommunityMember, CommunityRole, ChatRoom, ChatMessage, ChatModerationCase, PartyEvent, PartyInvite, RSVP, DominoTable, DominoSeat.
+- Feed/campañas: FeedCandidate, RankingDecision, FeedPreference, SponsoredCampaign, AdImpression, TrendingSnapshot, ProvincialContributionSnapshot.
+- Banco: CheckingAccount, SavingsAccount, SavingsGoal, LoanApplication, LoanOffer, LoanContract, LoanInstallment, LoanPayment, CreditAssessment, BankLiquiditySnapshot, LoanLossProvision. Todas las operaciones CUP usan el ledger común y sus cuentas de contraparte.
+- Radio/audio: RadioStation, StationEntitlement, PlaylistVersion, Track, AudioAsset, MusicRightsRecord, PlaybackReceiptAggregate, AudioCacheManifest.
+- Cliente: ClientBuild, ClientCompatibility, ClientConnectionState, ClientIncident, ReconnectCursor, AssetManifest, LoadingStage.
+
+No guardar el historial completo de chat indefinidamente por defecto. Definir retención y export/delete según política. Los recibos de audio pueden ser agregados por estación/periodo para reportes de licencias; no necesitan almacenar hábitos individuales completos.

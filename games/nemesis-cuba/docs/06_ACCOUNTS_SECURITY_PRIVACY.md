@@ -62,3 +62,10 @@
 ## 6. Edad y comunidad
 
 La edad mínima y el tratamiento de menores deben decidirse tras revisión normativa y de protección. No aceptar usuarios menores ni recopilar fecha de nacimiento sin una decisión expresa y asesoría apropiada. Antes de habilitar chat, definir moderación, bloqueo, reportes, conservación de evidencia y reglas de comunidad.
+
+
+## 7. Perfil público, tarjeta compartible y comunidades
+
+El perfil puede tener campos públicos editables y moderados. El propietario elige cuáles compartir; dinero bancario, ahorro, deudas, correo, teléfono, nombre real, dirección, ubicación exacta, mensajes y vínculos familiares son privados por defecto. La tarjeta compartible solo expone los campos seleccionados, tiene URL pública y metadatos de vista previa que se regeneran al cambiar privacidad. No incluir saldos ni movimientos en la tarjeta.
+
+Las solicitudes de amistad son bilaterales; el usuario controla quién puede solicitarlas. Bloquear impide mensajes, invitaciones y contacto. Comunidades y salas de chat necesitan roles, bloqueo, reportes, filtros, retención limitada y revisión antes de habilitarse. El detalle funcional está en doc 36.
