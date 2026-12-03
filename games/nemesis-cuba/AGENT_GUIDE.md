@@ -125,3 +125,8 @@ No conectar producción desde PR/preview. Cuando exista repositorio independient
 ### Revisión diaria
 
 Seguir docs/operations/43. La revisión puede investigar y proponer; no cambia decisiones aprobadas, main, merges, proveedores, pagos, infraestructura ni software de producción.
+
+
+## 9. Parámetros y contratos obligatorios
+
+Antes de implementar cifras, revisar docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md. Si el parámetro está PENDING/DISABLED, no inventar un valor ni activar la función. Todo módulo sigue docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md: ficha, dueño de datos, API, eventos, permisos, transacciones, idempotencia, modo offline, errores, métricas, migración, tests y rollback. La documentación deja el estado SPECIFIED hasta que haya código y pruebas.
