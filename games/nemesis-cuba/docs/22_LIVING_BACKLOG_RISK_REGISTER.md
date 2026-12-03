@@ -255,3 +255,24 @@ Los siguientes temas ya tienen diseño canónico en documentos 28–35. Eso camb
 | Assets asistidos por IA y CC0 | Pipeline definido, docs 21 y 24 | Prototipo artístico con registro de licencias |
 
 La prioridad expresa el orden técnico, no una promesa de fecha. Mantener como P0 cualquier riesgo de legalidad, seguridad, integridad contable o licencia que afecte al módulo.
+
+
+## 10. Estado después de la auditoría social, bancaria y operativa — 2026-12-02
+
+Estas funciones pasan de idea a **SPECIFIED**, no a implementadas:
+
+| Dominio | Estado | Canonical | Bloqueos antes de producción |
+|---|---|---|---|
+| perfiles compartibles, amigos y grupos | SPECIFIED | doc 36 | privacidad, moderación y pruebas multi-cuenta |
+| salas de texto, fiestas y ranking provincial | SPECIFIED | doc 36 | moderación, escalado y métricas anti-farming |
+| cuentas de ahorro y préstamos | SPECIFIED | doc 37 | simulador de balance, liquidez y morosidad |
+| radio y audio | SPECIFIED / futura | doc 38 | derechos de composición/master, territorios y coste CDN |
+| pantallas de carga y recuperación | SPECIFIED | doc 39 | pruebas E2E de red/servidor/cliente |
+| despliegue web automático | INVESTIGADO / no configurado | doc 40 | repositorio independiente y aplicación compilable |
+| monetización sin P2W | SPECIFIED | doc 41 | revisión legal/proveedor, coste marginal y tests de paridad |
+| checklist de release | SPECIFIED | doc 42 | evidencia real por módulo |
+| revisión diaria | SPECIFIED | doc 43 | automatización activa y resultados diarios |
+
+Se corrige una política económica: CUP-R no paga servicios que sustituyan gastos CUP o liberen CUP (transporte, comida esencial, energía, ahorro, préstamos, trámites necesarios, inventario, anuncios, etc.). Solo cosméticos, decoración, coleccionables no transferibles y entretenimiento opcional. Esta regla evita pay-to-win indirecto.
+
+El backlog mantiene como P0 la licencia, datos geográficos, benchmark, simulador económico, límites del hosting, edad/legalidad, privacidad y moderación mientras no exista evidencia.

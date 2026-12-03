@@ -66,8 +66,9 @@ Versión nueva → manifiesto de novedades → anuncio con resumen y explicació
 | F4 | vivienda, decoración y familia básica | hogar único y permisos de visita |
 | F5 | rutas interprovinciales, guagua, carro y combustible | viaje calculado por distancia y medio |
 | F6 | empresas, empleo publicado por jugadores y logística provincial | oferta, stock, transporte y venta coherentes |
-| F7 | estado social, red textual y anuncios | publicaciones moderadas, feed y notificaciones |
-| F8 | NEM y recargas | compra verificable y tienda cosmética; sin economía pay-to-win |
+| F7 | Némesis Social, perfiles compartibles, amistades, grupos, salas de texto, fiestas y dominó | comunidad moderada, privacidad y feed reproducible |
+| F8 | Némesis Bank ahorro/préstamos, eventos y gobierno local | solvencia, liquidez, presupuesto y auditoría probados |
+| F9 | Radio/licencias, donaciones y NEM | derechos, proveedor y legalidad aprobados; sin pay-to-win |
 | F9 | dominó, casino/lotería condicionados y La Calle | ocio probado, con protecciones y puertas legales |
 | F10 | panel de administración y operación nacional | observabilidad, simulación de políticas y recuperación |
 | Futuro | fábricas por ciudad, viajes al extranjero, puertos, aeropuerto y cadenas nacionales | expansión sin cambiar los contratos centrales |
@@ -103,7 +104,7 @@ No rellenar esos huecos con cifras arbitrarias. Diseñar parámetros versionados
 
 La auditoría consolidada está en `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`. La dirección visual provisional está en `docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md`: Costumbrismo Pixel Caribeño, cámara 2D top-down oblicua 3/4, cuadrícula 16×16 y assets cubanos originales. La economía revisada está en `docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md`; motor, IA, NPC y clima en `docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md`.
 
-El candidato principal para benchmark web es Phaser 4 + TypeScript; Godot 4 queda como alternativa. Ningún motor se declara ganador antes de medir en móvil. Los NPC se simulan jerárquicamente y el clima oficial se integra mediante adaptador INSMET con TTL y fallback. La IA estatal sigue siendo determinista, versionada y auditable.
+Godot 4 es el candidato preferido provisional; Phaser 4 es el segundo candidato por su ventaja web y Defold el tercer comparador ligero. Ningún motor es definitivo antes del benchmark Android/navegador. La dirección 2D oblicua 3/4 está aprobada. Los NPC se simulan jerárquicamente y el clima oficial se integra mediante adaptador INSMET con TTL y fallback. La IA estatal sigue siendo determinista, versionada y auditable.
 
 
 ## 11. Especificaciones canónicas ampliadas
@@ -111,3 +112,20 @@ El candidato principal para benchmark web es Phaser 4 + TypeScript; Godot 4 qued
 Los requisitos de portada, teléfono y establecimientos se desarrollan en documento 28; misiones, eventos, encuestas y elecciones en 29; vivienda y sistema energético en 30; mercados, impuestos, cadenas, bodega y remesas en 31; servidor, IA, NPC y rendimiento en 32; Dashboard, pagos manuales, donaciones y monetización en 33; manuales en 34; y matriz de coherencia/gates en 35. Estos documentos son parte del alcance de diseño aprobado y no deben duplicarse con reglas diferentes en los módulos anteriores.
 
 El mundo debe formar cadenas de dependencia entre jugadores: cada negocio necesita insumos, proveedores, transporte, clientes, energía, espacio, servicios bancarios y reglas públicas. El Estado mantiene infraestructura, servicios y presupuesto; no reemplaza todos los proveedores ni compra stock infinito. Debe haber alternativas NPC o reservas mínimas para resiliencia ante desconexión de jugadores.
+
+
+## 12. Especificaciones sociales, bancarias, audio y operación
+
+Fuentes canónicas ampliadas:
+- doc 36: perfiles, tarjeta compartible, amistades, grupos, chat, fiestas, regalos, dominó y ranking provincial;
+- doc 37: Némesis Bank comercial, cuentas de ahorro, préstamos y reglas de solvencia;
+- doc 38: audio ambiental y radio futura, derechos musicales y descarga CDN sin streaming desde el servidor de simulación;
+- doc 39: loading, conexión perdida, errores, reconexión y fallback;
+- doc 40: Cloudflare Pages staging y separación frontend/backend;
+- doc 41: ingresos sostenibles sin pay-to-win;
+- doc 42: checklist de preparación y evidencia;
+- doc 43: revisión diaria y gobierno documental.
+
+La política CUP-R de docs 25/41 es más estricta que el diseño inicial: solo cosméticos, decoración, coleccionables no comerciables y entretenimiento opcional. No puede pagar transporte, comida esencial, electricidad, préstamos, ahorro, trámites necesarios, anuncios, inventario ni cualquier servicio que libere CUP.
+
+Némesis Bank no es el BCN. El banco es comercial; BCN gestiona política monetaria y supervisión; Tesorería recauda y administra el presupuesto estatal. Ver docs 04 y 37.

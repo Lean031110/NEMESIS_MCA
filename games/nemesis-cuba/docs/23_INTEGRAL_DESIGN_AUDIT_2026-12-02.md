@@ -100,3 +100,26 @@ La auditoría ampliada se consolida en documento 35. Los puntos siguientes deben
 - Los manuales se escriben en paralelo a la implementación y reflejan versión de reglas.
 
 No se ha realizado implementación, benchmark de cliente/servidor, prueba de carga, pentest, prueba de recuperación de backups ni revisión legal completa. El proyecto continúa en F0.
+
+
+## Auditoría complementaria 36–43
+
+La segunda ampliación incorpora:
+- Social graph con perfiles privados por campo, tarjetas compartibles, amistades mutuas, bloqueo/reportes, grupos, salas de texto, fiestas, dominó y rankings regionales.
+- Banco comercial, cuenta corriente/ahorro, préstamos y BCN/Tesorería separados.
+- Radio como entretenimiento futuro; derechos de composición/master, permisos de videojuego/radio, CDN y caché local.
+- Estados de carga, red degradada, pérdida de conexión, errores por código, reconexión con backoff y bloqueo de operaciones offline.
+- Cloudflare Pages para previews automáticas del futuro cliente web; frontend estático separado del backend MMO; Vercel Hobby no se recomienda para el producto comercial.
+- Monetización por cosméticos, contenido/experiencias opcionales, radio licenciada, donaciones y patrocinio admisible; CUP-R estrictamente no productivo/no sustitutivo.
+- Checklist de implementación y política diaria de no marcar VERIFIED sin pruebas.
+
+### Riesgos añadidos
+1. **Privacidad de tarjeta pública:** nunca exponer saldo, ahorro, deuda, ubicación exacta o PII; campos seleccionables y regeneración de caché al cambiar privacidad.
+2. **Abuso social:** multi-cuenta, spam, acoso, suplantación, campañas coordinadas y lavado por regalos/transferencias; bloquear, limitar, registrar y apelar.
+3. **Crédito:** préstamos o interés de ahorro pueden crear CUP sin respaldo; modelar liquidez, cartera, provisiones, impagos y reservas; detener originación con circuit breaker.
+4. **Radio:** licencias de “streaming” no equivalen a permisos para integrar canciones en un videojuego; no integrar catálogo comercial sin derechos sobre composición y grabación.
+5. **Conectividad:** desconexión durante operación nunca puede duplicar pago, voto, mensaje, compra, remesa o viaje.
+6. **P2W indirecto:** un artículo pagado que ahorra CUP necesario también da ventaja económica aunque no se pueda vender; prohibir sustitución de gastos necesarios.
+7. **Staging:** previews usan datos sintéticos, secretos y backend de staging; no conectar por defecto a cuentas/moneda de producción.
+
+No se ha implementado ni probado ninguno de estos sistemas. Las especificaciones y referencias no constituyen release readiness.

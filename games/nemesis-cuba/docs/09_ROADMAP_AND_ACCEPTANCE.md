@@ -105,4 +105,21 @@ La secuencia detallada más reciente está en el documento 35. Para evitar que u
 10. F9: tienda NEM con solicitud manual y donaciones solo tras superar gate legal/proveedor/territorio/contabilidad.
 11. F10: expansión de provincias/municipios, fábricas, flotas, turismo e internacionalización.
 
-Esta secuencia no obliga a construir todos los módulos en una sola entrega. Cada etapa conserva gates independientes y solo se activa cuando sus contratos y pruebas estén listos.
+La secuencia de las fases F0–F10 de este bloque sustituye la primera aproximación del roadmap. El orden canónico vigente es:
+
+1. F0 — documentación, contratos, legalidad, licencias, parámetros económicos, benchmark y threat model.
+2. F1 — repositorio independiente, CI, portal, identidad, backend modular, observabilidad, Dashboard mínimo y pantallas de carga/error/reconexión.
+3. F2 — vertical slice de distrito 2D, fachadas compartidas, unidades residenciales, interiores privados, movimiento y NPC cercanos.
+4. F3 — ledger CUP, Némesis Bank corriente, empleo, necesidades, descanso, alimentación y manuales básicos.
+5. F4 — proveedores, inventario, Revolico, Mercado Estatal, escrow, impuestos inmobiliarios y primera cadena productiva.
+6. F5 — transporte/terminales, viajes de hasta tres minutos, promociones de ruta y minijuego opcional.
+7. F6 — vivienda estatal inicial, bodega, remesas, energía doméstica, apagones, factura y respaldo solar/baterías.
+8. F7 — misiones, noticias, eventos, feed, perfiles, amistades, grupos, salas de texto, dominó y moderación progresiva.
+9. F8 — fiestas, ranking provincial, encuestas, elecciones, educación, salud y banca de ahorro.
+10. F9 — préstamos, intereses de ahorro, crédito empresarial y administración social avanzada tras simulaciones.
+11. F10 — radio licenciada, NEM, donaciones, anuncios externos y monetización solo si los gates legales/proveedor/territorio se cumplen.
+12. Expansión — más municipios, fábricas, flotas, turismo, transporte ferroviario/marítimo/aéreo e internacionalización.
+
+Cada fase puede subdividirse; este orden no obliga a construirlo todo en una release. Radio comercial y monetización externa son posteriores a derechos/proveedor/territorio. La beta gratuita no debe esperar a que existan compras. Ver docs/README.md y checklist 42 para dependencias, responsables y aceptación.
+
+Una función solo pasa a VERIFIED cuando exista código, pruebas reproducibles PASS y evidencia enlazada; su especificación no basta.
