@@ -57,3 +57,8 @@ El propietario confirma que no busca un apartado gráfico potente. El arte debe 
 - El benchmark debe usar una escena modesta, no una demo gráfica de exhibición.
 
 La sensación de presencia debe proceder de la coherencia entre el lugar, la hora, el sonido y lo que hacen los habitantes. Los gráficos apoyan esa experiencia; no son el objetivo principal.
+
+
+## 12. Aclaración de escala entre el prototipo y el arte de producción
+
+Los tiles de producción se diseñan a 16×16 píxeles fuente y los personajes son orientativamente 16×32. El prototipo Canvas usa TILE=32 como unidad lógica de dibujo y no como resolución fuente de textura. No existe contradicción: Phaser puede renderizar assets de 16 px en una escala entera (por ejemplo 2×) si viewport, DPR y dispositivo lo permiten. Evitar escalado fraccional y blur; validar nitidez, memoria y consumo en teléfono real. El prototipo actual usa geometría dibujada, no un atlas final.
