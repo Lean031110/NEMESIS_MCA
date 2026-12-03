@@ -49,10 +49,14 @@ Los documentos numerados 01–35 permanecen en el nivel raíz para compatibilida
 | GitHub y previews | 40 |
 | Monetización sin pay-to-win | 41 |
 | Preparación de implementación | 42 |
+| Parámetros y gates de configuración | 44 |
+| Contratos e integración modular | 45 |
 | Gobernanza/revisión diaria | 43 |
 | Monetización y ingresos | 33 y 41 |
 | Manuales | 34 |
 | Auditoría global | 35 y 42 |
+| Parámetros de economía/tiempo/servidor | 44 |
+| Contratos de módulos y APIs | 45 |
 | Estado diario | status/CURRENT_STATUS.md y status/DAILY_REVIEW_LOG.md |
 
 ## Precedencia

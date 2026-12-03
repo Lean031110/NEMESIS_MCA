@@ -67,6 +67,8 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-059 | 2026-12-02 | Pantallas de carga, errores, pérdida de conexión, reconexión, modo degradado y fallback obligatorios | Diseño aprobado; implementación pendiente | Backoff/jitter, HTTP fallback, no confirmar acciones sensibles offline ni duplicar operaciones; doc ux/39 |
 | NC-060 | 2026-12-02 | Cloudflare Pages GitHub integration como ruta recomendada para previews/staging del futuro frontend | Investigación aprobada; no configurado | Cada PR/push tendrá preview al existir app compilable y repo independiente; backend MMO va aparte; docs operations/40 |
 | NC-061 | 2026-12-02 | Checklist de preparación y revisión diaria de documentación/estado | Diseño aprobado; automatización pendiente de creación | Solo marcar VERIFIED con pruebas reproducibles; no cambiar main, no merge, no desplegar ni gastar; docs status/42 y operations/43 |
+| NC-062 | 2026-12-02 | Mantener un registro de parámetros y gates: no inventar valores económicos, temporales, de capacidad, sociales o de moderación | Diseño aprobado | Valores PENDING/DISABLED no permiten producción; usar snapshots de reglas y aprobaciones; doc status/44 |
+| NC-063 | 2026-12-02 | Todos los módulos deben cumplir un contrato uniforme de datos, API, eventos, permisos, transacciones, idempotencia, offline, observabilidad, tests y rollback | Estándar de ingeniería aprobado | Monolito modular, dueños de datos y contratos versionados; doc architecture/45 |
 ## Decisiones aún pendientes del propietario o de evidencia
 
 1. Simular fórmula de tasa y límites CUP-R, con el catálogo restrictivo de NC-055 y pruebas de sustitución económica.
@@ -86,4 +88,4 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 15. Reglas de retención de chat, consentimiento y moderación antes de salas públicas.
 16. Dominio final, ramas y backend de staging para Cloudflare Pages; integración requiere acciones manuales del propietario.
 
-NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-026 a NC-061 autorizan especificación y prototipos de validación, no pagos, despliegue ni activación de funciones bloqueadas. Las nuevas reglas no están implementadas ni sustituyen los gates legales, económicos y técnicos.
+NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-026 a NC-063 autorizan especificación y prototipos de validación, no pagos, despliegue ni activación de funciones bloqueadas. Las nuevas reglas no están implementadas ni sustituyen los gates legales, económicos y técnicos.

@@ -86,3 +86,8 @@ La segunda ampliación incorpora las fuentes de verdad en docs/README.md. La sep
 Social graph, chats, grupos y fiestas están diseñados pero no habilitados; primero se exige moderación, bloqueo, controles y privacidad. Las tarjetas públicas no muestran dinero ni información privada. Préstamos/ahorro remunerado quedan detrás del gate de solvencia/ledger y en fases diferentes. Radio queda futura tras licencias; el servidor solo envía catálogo y metadata, el cliente descarga desde CDN. Cloudflare Pages es recomendado para previews del futuro frontend, pero no hay build ni integración todavía.
 
 La lista maestra de aceptación es doc 42; su autoridad prevalece para el estado SPECIFIED/IN_PROGRESS/VERIFIED/BLOCKED. La gobernanza diaria es doc 43. Ningún agente puede marcar un módulo implementado/VERIFIED por leer una especificación o crear un commit de documentación.
+
+
+## 10. Parámetros y contratos de integración — docs 44–45
+
+La segunda auditoría añade dos condiciones transversales: ningún agente completa parámetros PENDING/DISABLED por intuición (doc 44) y ningún módulo se implementa sin contrato común de integración, seguridad y prueba (doc 45). Importes de remesa, tasas, salarios, precios, intereses, tarifas, límites sociales y capacidades siguen pendientes de simulación o aprobación. La existencia de estas especificaciones no significa que los módulos estén implementados.
