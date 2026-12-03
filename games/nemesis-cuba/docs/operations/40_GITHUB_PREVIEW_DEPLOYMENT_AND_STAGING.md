@@ -17,7 +17,7 @@ Para el cliente web estático/PWA, Cloudflare Pages es la opción recomendada pa
 - cada Pull Request del mismo repositorio obtiene URL de preview que se actualiza con los nuevos commits;
 - activar checks de despliegue y revisar el resultado antes de aceptar un PR.
 
-Al 2026-12-02, el plan Free documenta 500 builds/mes, un build concurrente y timeout de 20 minutos. Límite de sitio: 20.000 archivos y 25 MiB por archivo. Verificar de nuevo al crear el proyecto porque los límites pueden cambiar.
+Verificación oficial de 2026-12-02 (documentación de Cloudflare actualizada el 28-11-2026): Free permite 500 builds/mes, un build simultáneo y timeout de 20 minutos. Un sitio Free admite hasta 20.000 archivos y 25 MiB por archivo. Las previews se retienen 30 días, salvo las 100 deployments más recientes y la producción actual. Un push a rama provoca build/deploy automático y las PR pueden recibir preview URLs y status checks. Revalidar al configurar por si cambian los límites.
 
 Pasos en la futura cuenta:
 1. Crear cuenta Cloudflare y abrir Workers & Pages.
@@ -46,7 +46,7 @@ GitHub Pages puede publicar desde una rama o GitHub Actions y es gratuito para r
 
 ## 5. Vercel Hobby
 
-Vercel ofrece integración GitHub y previews automáticas, pero sus términos reservan el plan Hobby para uso personal/no comercial. Como NÉMESIS CUBA tiene intención comercial, no se debe asumir que el plan Hobby es una ruta admisible para staging del producto comercial. Considerar Pro solo cuando el presupuesto lo permita.
+Vercel ofrece integración GitHub y previews automáticas, pero sus términos vigentes al 19-10-2026 limitan Hobby a uso personal/no comercial. Además, esos términos permiten que Vercel use contenido de proyectos Hobby para entrenar sus modelos de IA y lo comparta con terceros para ese fin. Por el propósito comercial del juego y la sensibilidad del código/planes, no recomendamos Hobby. Evaluar Pro/Enterprise y sus condiciones antes de considerar ese proveedor.
 
 ## 6. GitHub Actions
 
@@ -54,7 +54,7 @@ Los workflows de CI pueden ejecutar lint, tests, build y análisis en cada PR. G
 
 ## 7. Audio y assets grandes
 
-Assets pequeños pueden publicarse junto al cliente. Para archivos de audio grandes o catálogos versionados, evaluar Cloudflare R2/CDN. Su tramo gratuito documentado incluye 10 GB-mes de almacenamiento Standard, 1 millón de operaciones clase A, 10 millones clase B y egress sin cargo; el exceso de almacenamiento/operaciones puede costar. Medir descargas reales y límites de caché.
+Assets pequeños pueden publicarse junto al cliente. Para archivos de audio grandes o catálogos versionados, evaluar Cloudflare R2/CDN. Su tramo gratuito documentado incluye 10 GB-mes Standard, 1 millón de operaciones clase A y 10 millones clase B al mes, sin cargo de egress a Internet. No es ancho de banda ilimitado sin coste de todo el stack: almacenamiento/operaciones por encima de la cuota se facturan; en Infrequent Access aplican retrieval fees y duración mínima. Medir descargas, caché y coste real.
 
 ## 8. Seguridad del staging
 
@@ -69,3 +69,14 @@ Assets pequeños pueden publicarse junto al cliente. Para archivos de audio gran
 ## 9. Criterios de aceptación
 
 Un PR de staging debe generar un build correcto, URL de preview, estado visible en GitHub y pruebas E2E básicas. Un nuevo commit al PR debe actualizar el preview. Ninguna prueba escribe en producción. La rama main solo despliega producción tras aprobación.
+
+
+## 10. Verificación de límites y privacidad del proveedor — 2026-12-02
+
+- Cloudflare Pages Git integration actualizada 28-11-2026: pushes y ramas generan despliegues; PR preview y checks de estado. El dueño debe autorizar app GitHub para el repositorio independiente.
+- Cloudflare Pages Free actualizado 28-11-2026: 500 builds/mes, 1 concurrente, 20 min, 20.000 ficheros/sitio, 25 MiB/fichero. Retención 30 días, pero conserva siempre últimos 100 y producción actual.
+- GitHub Pages excluye expresamente hosting gratuito para negocio online, ecommerce o SaaS comercial y no debe manejar passwords/tarjetas.
+- Vercel Hobby no es apto para uso comercial según ToS actualizadas 19-10-2026; además, el acuerdo Hobby/trial Pro contiene una cláusula de uso de contenido para entrenamiento de IA/compartición con terceros. No recomendamos Hobby.
+- R2 free: 10 GB-month Standard, 1M Class A, 10M Class B, egress sin coste; Infrequent Access no recibe free tier y puede aplicar retrieval fee/mínimo 30 días.
+
+Ningún proveedor queda conectado ni aprobado para producción por esta investigación. El frontend de staging usa datos sintéticos, y sus secretos/backends deben quedar separados.

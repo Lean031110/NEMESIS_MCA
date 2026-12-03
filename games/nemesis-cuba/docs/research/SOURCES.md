@@ -294,3 +294,47 @@ Stardew Valley y Sunflower Land son referencias de principios de diseño y loops
     Uso: los navegadores pueden bloquear autoplay; la radio debe iniciar tras gesto explícito y no prometer reproducción persistente en segundo plano móvil.
 
 **Fecha de consulta de este bloque:** 2026-12-02. Revalidar precios, cuotas, términos, derechos y APIs inmediatamente antes de configurar o integrar.
+
+
+## Fuentes añadidas en segunda auditoría — 2026-12-02
+
+60. **Cloudflare Pages — Git integration**, actualizado 28-11-2026.  
+    https://developers.cloudflare.com/pages/configuration/git-integration/  
+    Uso: GitHub/GitLab conectados; despliegue al hacer push, preview de ramas y Pull Requests, URLs temporales y status checks.
+
+61. **Cloudflare Pages — limits**, actualizado 28-11-2026.  
+    https://developers.cloudflare.com/pages/platform/limits/  
+    Uso: Free con 500 builds/mes, uno concurrente, timeout 20 min, hasta 20.000 archivos, 25 MiB por archivo y retención de previews 30 días salvo 100 más recientes/producción actual.
+
+62. **Cloudflare R2 — Pricing**, actualizado 30-10-2026.  
+    https://developers.cloudflare.com/r2/pricing/  
+    Uso: Free Standard 10 GB-month, 1 millón Class A, 10 millones Class B, egress gratuito; Infrequent Access y exceso de uso pueden cobrar.
+
+63. **GitHub Pages — restrictions and limits.**  
+    https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/github-pages-limits  
+    https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features  
+    Uso: no utilizar GitHub Pages como hosting gratuito de negocio online, ecommerce o SaaS comercial; tampoco manejar contraseñas/tarjetas.
+
+64. **Vercel — Terms of Service**, última actualización 19-10-2026.  
+    https://vercel.com/legal/terms  
+    Uso: Hobby es solo personal/no comercial; la cláusula para Hobby/trial Pro permite uso del contenido del proyecto para entrenamiento de IA y sharing con terceros con ese fin. No recomendar Hobby para este proyecto.
+
+65. **Vercel — Pricing / Hobby description.**  
+    https://vercel.com/pricing  
+    Uso: Vercel declara Hobby para proyectos personales/no comerciales.
+
+66. **WIPO/OMPI — Intellectual Property and Music.**  
+    https://www.wipo.int/en/web/music  
+    Uso: derechos de sincronización para composiciones en audiovisuales/videojuegos y autorización para reproducción musical/radio según uso.
+
+67. **WIPO/OMPI — Mastering the Game: Business and Legal Issues for Video Game Developers**, cap. música.  
+    https://www.wipo.int/publications/en/details.jsp?id=45851  
+    Uso: explica que generalmente se requiere licencia de sincronización para composición y master-use para grabaciones en música licenciada para videojuegos; las emisoras dentro del juego exigen revisar los usos específicos.
+
+68. **Creative Commons — License types.**  
+    https://creativecommons.org/share-your-work/cclicenses/  
+    Uso: distingue CC BY/SA/ND/NC y CC0; no utilizar licencias NC para assets en producto monetizado ni asumir permiso de modificar/redistribuir bajo ND.
+
+69. **MDN — Autoplay guide for media and Web Audio APIs.**  
+    https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay  
+    Uso: audio audible suele requerir interacción previa del usuario o permiso; proporcionar botón explícito y fallback.

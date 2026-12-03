@@ -20,7 +20,7 @@ La adquisición puede usar CUP libre para alquileres disponibles en el mundo o N
 
 ## 3. Licencias de música
 
-Para una canción comercial preexistente suelen existir derechos separados sobre la composición y sobre la grabación concreta. Un videojuego puede necesitar autorización de sincronización para la composición, autorización master-use para la grabación y derechos adicionales de comunicación, puesta a disposición, streaming/radio, territorios, publicidad y uso promocional según el uso y jurisdicción. La licencia debe describir expresamente:
+Para una canción comercial preexistente suelen existir derechos separados sobre la composición y sobre la grabación concreta. La OMPI/WIPO explica que el uso en videojuegos suele necesitar licencia de sincronización para composición y, cuando se usa una grabación existente, derechos master-use sobre la grabación. La radio dentro del juego puede activar derechos adicionales de comunicación, ejecución/radiodifusión, puesta a disposición, territorios, publicidad y uso promocional según el uso y jurisdicción. La licencia debe describir expresamente:
 - uso dentro de videojuego interactivo y PWA/Android/PC;
 - reproducción ambiental y radio elegible;
 - distribución/descarga/caché en dispositivos;
@@ -67,3 +67,10 @@ Si falla una pista, continuar con la siguiente; si falla la emisora, usar ambien
 - El cliente descarga pistas desde CDN y limita precarga/cache.
 - Autoplay bloqueado se trata con una invitación explícita y un control de volumen.
 - Los derechos de cada pista tienen responsable, territorio, plazo y alcance documentados.
+
+
+## 9. Referencias de derechos y CDN verificadas
+
+- WIPO/OMPI, Intellectual Property and Music: https://www.wipo.int/en/web/music — distingue sincronización en producciones audiovisuales/videojuegos y licencias de ejecución/radio.
+- WIPO, Mastering the Game (capítulo de música): https://www.wipo.int/publications/en/details.jsp?id=45851 — explica licencias de sincronización y master-use para videojuegos; también describe estaciones de radio dentro de juegos. Verificar contratos de todos los titulares/territorios.
+- Cloudflare R2 Pricing: https://developers.cloudflare.com/r2/pricing/ — free tier Standard mensual, límites de operaciones, ausencia de egress, costes adicionales y retrieval en Infrequent Access.
