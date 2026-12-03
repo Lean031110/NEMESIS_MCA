@@ -42,6 +42,9 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 - [!] F0-024 Inventario municipal, barrios y establecimientos con fuente/licencia.
 - [!] F0-025 Edad mínima, política de menores y clasificación por canal.
 
+- [~] F0-026 Registro de parámetros y gates para valores no aprobados (doc 44).
+- [~] F0-027 Contrato estándar de módulos e integración (doc 45).
+
 ## F1 — plataforma de ingeniería
 
 - [ ] F1-001 Repositorio independiente creado con licencia elegida.
@@ -57,7 +60,7 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 
 ## F2 — vertical slice jugable
 
-- [>] F2-001 Distrito 2D ligero y chunks. Un distrito generado por territorio, sin chunks ni interiores (doc 44).
+- [>] F2-001 Distrito 2D ligero y chunks. Un distrito generado por territorio, sin chunks ni interiores (doc 46).
 - [>] F2-002 Movimiento, colisión y puertas. Movimiento y colisión probados; interiores pendientes.
 - [ ] F2-003 Fachadas compartidas y unidades privadas instanciadas.
 - [ ] F2-004 20–30 NPC visibles en benchmark con stress test documentado.
@@ -68,7 +71,7 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 
 ## F3–F10 — expansión sistémica
 
-- [>] F3 Economía CUP, ledger, empleo y necesidades. Ledger, nómina, energía y descanso con 11 pruebas PASS; sin mercado, impuestos ni conciliación externa (doc 44).
+- [>] F3 Economía CUP, ledger, empleo y necesidades. Ledger, nómina, energía y descanso con 11 pruebas PASS; sin mercado, impuestos ni conciliación externa (doc 46).
 - [ ] F4 Vivienda, ahorro, bancos y compras.
 - [ ] F5 Revolico, Mercado Estatal, inventarios, escrow y cadena de suministro.
 - [ ] F6 Transporte, bodega, correos/remesas y electricidad.

@@ -27,9 +27,9 @@ Después inspecciona el estado real de la rama, el historial, los archivos y los
 
 ## 4. Fase autorizada
 
-La autorización original cubría **investigación, diseño, documentación, comparación de tecnologías y planificación**. El 2026-12-03 el propietario amplió el alcance con **NC-062**: iniciar la base jugable (vertical slice F1/F2) en esta rama, con prototipo local y logotipo original.
+La autorización original cubría **investigación, diseño, documentación, comparación de tecnologías y planificación**. El 2026-12-03 el propietario amplió el alcance con **NC-064**: iniciar la base jugable (vertical slice F1/F2) en esta rama, con prototipo local y logotipo original.
 
-Alcance exacto de NC-062:
+Alcance exacto de NC-064:
 
 - Permitido: código del prototipo en `games/nemesis-cuba/app/`, activos originales en `brand/`, documentación de implementación y pruebas locales.
 - Prohibido sin nueva autorización: servidor público, cuentas reales, multijugador, pagos, NEM/CUP-R, casino, publicidad, despliegue, compra de infraestructura, datos personales, merge a `main` y force-push.
@@ -130,3 +130,8 @@ No conectar producción desde PR/preview. Cuando exista repositorio independient
 ### Revisión diaria
 
 Seguir docs/operations/43. La revisión puede investigar y proponer; no cambia decisiones aprobadas, main, merges, proveedores, pagos, infraestructura ni software de producción.
+
+
+## 9. Parámetros y contratos obligatorios
+
+Antes de implementar cifras, revisar docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md. Si el parámetro está PENDING/DISABLED, no inventar un valor ni activar la función. Todo módulo sigue docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md: ficha, dueño de datos, API, eventos, permisos, transacciones, idempotencia, modo offline, errores, métricas, migración, tests y rollback. La documentación deja el estado SPECIFIED hasta que haya código y pruebas.

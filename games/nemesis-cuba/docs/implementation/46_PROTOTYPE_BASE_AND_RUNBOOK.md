@@ -1,4 +1,4 @@
-# 44 — Base jugable del prototipo y guía de ejecución
+# 46 — Base jugable del prototipo y guía de ejecución
 
 **Estado:** IMPLEMENTED (código en la rama `game/nemesis-cuba-foundation-2026-12-02`).
 **Fecha:** 2026-12-03.

@@ -1,7 +1,7 @@
 # NÉMESIS CUBA — prototipo jugable
 
 Base local del vertical slice F1/F2. Documentación completa en
-[`../docs/implementation/44_PROTOTYPE_BASE_AND_RUNBOOK.md`](../docs/implementation/44_PROTOTYPE_BASE_AND_RUNBOOK.md).
+[`../docs/implementation/46_PROTOTYPE_BASE_AND_RUNBOOK.md`](../docs/implementation/46_PROTOTYPE_BASE_AND_RUNBOOK.md).
 
 ## Ejecutar
 
@@ -32,4 +32,4 @@ casino, social ni despliegue. El CUP es dinero ficticio sin valor externo.
 - `src/App.tsx` — sesión, HUD y acciones contextuales.
 
 Los parámetros económicos (salarios, precios, tarifas) son valores de prueba y
-no representan cifras reales. Ver documento 44 §4.
+no representan cifras reales. Ver documento 46 §4.

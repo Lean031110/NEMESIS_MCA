@@ -4,7 +4,7 @@
 **Tipo:** simulador de vida persistente, multijugador masivo y basado en la economía de un mundo inspirado en Cuba.  
 **Plataforma objetivo:** navegador web, con diseño mobile-first y cliente adaptable a PC; PWA instalable.  
 **Rama de documentación:** game/nemesis-cuba-foundation-2026-12-02  
-**Estado:** F0 documental cerrada y **base jugable local (F1/F2) implementada**. Ver `docs/implementation/44_PROTOTYPE_BASE_AND_RUNBOOK.md`. No hay servidor, multijugador, pagos ni despliegue.
+**Estado:** F0 documental cerrada y **base jugable local (F1/F2) implementada**. Ver `docs/implementation/46_PROTOTYPE_BASE_AND_RUNBOOK.md`. No hay servidor, multijugador, pagos ni despliegue.
 
 ![Logotipo de NÉMESIS CUBA](brand/logos/nemesis-cuba-logo-800.png)
 
@@ -66,11 +66,13 @@ La puerta de entrada es **`docs/README.md`**: registro completo de los 44 docume
 44. docs/economy/41_MONETIZATION_AND_REVENUE_WITHOUT_PAY_TO_WIN.md
 45. docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md
 46. docs/operations/43_DAILY_REVIEW_AND_DOCUMENT_GOVERNANCE.md
-47. docs/README.md — índice y estructura por dominios
-48. docs/status/CURRENT_STATUS.md
-49. docs/status/DAILY_REVIEW_LOG.md
-50. docs/research/SOURCES.md
-51. docs/research/EXPANSION_RESEARCH_2026-12-02.md
+47. docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md
+48. docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md
+49. docs/README.md — índice y estructura por dominios
+50. docs/status/CURRENT_STATUS.md
+51. docs/status/DAILY_REVIEW_LOG.md
+52. docs/research/SOURCES.md
+53. docs/research/EXPANSION_RESEARCH_2026-12-02.md
 
 ## Motor de juego: estado de la decisión
 
@@ -119,13 +121,18 @@ Existe un prototipo web local en `app/` (TypeScript + React + Canvas 2D) que dem
 cd app && npm install && npm run dev
 ```
 
-Limitaciones declaradas: una sola sesión en el navegador, sin servidor autoritativo, sin cuentas reales y con importes de prueba. El detalle, la evidencia y los riesgos están en el documento 44.
+Limitaciones declaradas: una sola sesión en el navegador, sin servidor autoritativo, sin cuentas reales y con importes de prueba. El detalle, la evidencia y los riesgos están en el documento 46.
 
 ## Estado del trabajo
 
-Diseño documentado y auditado, más un prototipo local jugable. **No existen** servidor, economía multijugador activa, pagos NEM, casino/lotería, red social, PWA publicada ni panel de administración. Las 43 especificaciones previas describen intención; solo el documento 44 registra código implementado.
+Diseño documentado y auditado, más un prototipo local jugable. **No existen** servidor, economía multijugador activa, pagos NEM, casino/lotería, red social, PWA publicada ni panel de administración. Las 43 especificaciones previas describen intención; solo el documento 46 registra código implementado.
 
 
-## Documentación ampliada 28–43
+## Documentación ampliada 28–45
 
-Los documentos 28–35 definen producto, misiones, vivienda/energía, mercados, servidor, administración, manuales y auditoría. Los documentos 36–43 amplían vida social, banca, radio, pantallas de error/reconexión, despliegue de staging, monetización, checklist y gobernanza diaria. La tabla de fuentes canónicas está en docs/README.md. Si un documento histórico difiere, prevalecen DECISION_LOG y la fuente canónica del dominio.
+Los documentos 28–35 definen producto, misiones, vivienda/energía, mercados, servidor, administración, manuales y auditoría. Los documentos 36–45 amplían vida social, banca, radio, pantallas de error/reconexión, despliegue de staging, monetización, checklist, gobernanza diaria, registro de parámetros y contratos de módulos. La tabla de fuentes canónicas está en docs/README.md. Si un documento histórico difiere, prevalecen DECISION_LOG y la fuente canónica del dominio.
+
+
+## Preparación de implementación y contratos
+
+El documento 44 registra parámetros pendientes y reglas que prohíben inventar cifras. El documento 45 fija el contrato obligatorio de APIs, comandos, queries, eventos, permisos, transacciones, idempotencia, errores, pruebas y rollback. Una feature dependiente de un parámetro PENDING/DISABLED no puede activarse.

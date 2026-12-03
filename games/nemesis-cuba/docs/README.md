@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
 **Última revisión:** 2026-12-03.
-**Estado del producto:** F0 cerrada en lo documental; F1/F2 con un prototipo local jugable (documento 44). No hay servidor, multijugador, pagos ni despliegue.
+**Estado del producto:** F0 cerrada en lo documental; F1/F2 con un prototipo local jugable (documento 46). No hay servidor, multijugador, pagos ni despliegue.
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
 
@@ -9,9 +9,9 @@ Este índice es la puerta de entrada. Indica qué documento manda en cada domini
 
 | Si eres… | Lee en este orden |
 |---|---|
-| Propietario o revisor | Este índice → 01 → 09 → 35 → 42 → 44 → 23 (auditoría) |
-| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 |
-| Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 |
+| Propietario o revisor | Este índice → 01 → 09 → 35 → 42 → 46 → 23 (auditoría) |
+| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 |
+| Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 |
 | Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
 | Economía | 04 → 25 → 31 → 37 → 41 |
 | Comunidad y moderación | 06 → 17 → 19 → 33 → 36 |
@@ -46,7 +46,9 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 32 | Servidor, IA, NPC y rendimiento | Presupuesto técnico | CANÓNICO |
 | 39 | Carga, conectividad y errores | Estados del cliente | CANÓNICO (ux/) |
 | 40 | GitHub, CI y web de pruebas | Staging y previews | CANÓNICO (operations/) |
-| 44 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
+| 44 | Registro de parámetros y gates | Valores y configuración | CANÓNICO (status/) |
+| 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
+| 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
 
 ### Mundo, vida y servicios
 
@@ -129,8 +131,10 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Monetización y donaciones | 41; operación en 33 |
 | Roadmap y aceptación | 09; gates en 35 y 42 |
 | Legal | 10; fuentes en `research/SOURCES.md` |
+| Parámetros y gates de configuración | 44 |
+| Contratos de módulos y APIs | 45 |
 | Estado y evidencia | `status/CURRENT_STATUS.md`, `status/42`, `status/DAILY_REVIEW_LOG.md` |
-| Implementación del prototipo | 44 |
+| Implementación del prototipo | 46 |
 
 ## 4. Precedencia ante conflictos
 
@@ -151,7 +155,7 @@ Conflictos ya resueltos en esta revisión: ver `status/CONSISTENCY_REPORT_2026-1
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El único bloque con estado IMPLEMENTED es el prototipo local descrito en el documento 44. Ningún sistema de pago, casino, NEM, CUP-R o multijugador está implementado.
+El único bloque con estado IMPLEMENTED es el prototipo local descrito en el documento 46. Ningún sistema de pago, casino, NEM, CUP-R o multijugador está implementado. Los documentos 44 y 45 son especificaciones canónicas: sus valores y contratos no están implementados por existir.
 
 ## 6. Árbol de carpetas
 
@@ -160,23 +164,34 @@ games/nemesis-cuba/
   README.md            presentación del producto
   AGENT_GUIDE.md       reglas obligatorias de trabajo
   MASTER_PROMPT.md     prompt maestro
-  brand/               logotipo original, exportaciones y guía de marca
+  brand/               logotipo original (logos/), exportaciones y guía de marca
   docs/
     01..35             documentos numerados (se conservan en la raíz por enlaces históricos)
+    architecture/      45 (contratos de módulos)
     audio/             38
     economy/           37, 41
     social/            36
     ux/                39
     operations/        40, 43
     research/          fuentes e investigación
-    status/            estado, checklist, revisión diaria, auditoría de coherencia
-    implementation/    44 (base jugable y runbook)
-  app/                 prototipo TypeScript + React + Canvas (documento 44)
+    status/            42, 44 (parámetros), estado y revisión diaria
+    implementation/    46 (base jugable y runbook)
+  app/                 prototipo TypeScript + React + Canvas (documento 46)
 ```
 
 Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces. Las carpetas agrupan las especificaciones 36–44 por dominio.
 
-## 7. Navegación por tema
+## 7. Novedades de la revisión 2026-12-03
+
+- Índice reconstruido con registro 01–46 y estados documentales.
+- Documento 02 armonizado con el modelo de tres saldos (25) y con la separación Némesis Bank / BCN / Tesorería (04, 37).
+- Decisiones NC-064 a NC-066: autorización del prototipo local, su stack y la puerta de entrada documental.
+- Nuevo `docs/implementation/46` con la base jugable, su evidencia y sus límites.
+- Nuevo `docs/status/CONSISTENCY_REPORT_2026-12-03.md` con hallazgos y correcciones.
+- Nuevo `brand/` con el primer logotipo original y su guía de uso.
+- Se conservan los documentos 44 (parámetros) y 45 (contratos de módulos) incorporados en la misma fecha por la revisión documental paralela.
+
+## 8. Navegación por tema
 
 - **¿Cómo gana dinero un jugador?** 02 §2, 14, 31.
 - **¿Qué puede comprar con NEM?** 25 §2 y §12, 41.

@@ -193,7 +193,7 @@ Lee también `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`, `docs/24_VISUAL_ART_
 
 ## D. Addendum obligatorio de producto y reglas canónicas
 
-Antes de proponer implementación, lee documentos 28–43 y docs/README.md. Sus definiciones prevalecen sobre frases históricas que indiquen lo contrario.
+Antes de proponer implementación, lee documentos 28–45 y docs/README.md. Sus definiciones prevalecen sobre frases históricas que indiquen lo contrario.
 
 - Revolico es clasificados informales de jugadores; Mercado Estatal es compra pública separada, precio fijo, calidad, cupo y presupuesto.
 - Las fachadas residenciales son compartidas; cada vivienda ocupa una unidad existente con interior privado instanciado. No crear una casa visible por cuenta.
@@ -222,3 +222,8 @@ Antes de proponer implementación, lee documentos 28–43 y docs/README.md. Sus 
 - Cloudflare Pages es una recomendación futura de preview para frontend estático; no aloja el backend persistente del MMO. No está configurado.
 - Usar checklist 42 y separar SPECIFIED/IMPLEMENTED/VERIFIED/APPROVED_FOR_RELEASE. No inventar evidencia.
 - Rutina diaria según doc 43; nunca modificar main ni fusionar PR sin autorización.
+
+
+## F. Registro de parámetros y contrato de módulo
+
+No completes cifras ausentes por intuición. Consulta docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md; todo PENDING/DISABLED mantiene su feature flag apagado. Cada sistema adopta docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md antes de escribir código. Ningún módulo se integra sin APIs, schemas, permisos, eventos, transacciones, idempotencia, reconexión, observabilidad, migración, pruebas y rollback.

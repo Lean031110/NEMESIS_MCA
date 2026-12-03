@@ -32,7 +32,7 @@ El teléfono virtual es el centro de gestión, no un sustituto del mundo físico
 | Premium | NEM, recargas, catálogo cosmético | proveedor de pago, recibos, controles antifraude | CUP, salarios, dividendos, apuestas |
 | Vida y hogar | energía, hambre, ánimo, salud, vivienda, familia | personaje, tiempo, edificios | datos personales innecesarios |
 | Trabajo y empresas | vacantes, requisitos, contratos, inventario, ventas | ubicación, formación, reputación, economía | editar saldos directamente |
-| Social | feed, reels textuales, seguidores, comentarios, promoción | reputación, moderación, recompensas presupuestadas | NEM a CUP o alcance comprado con NEM |
+| Social | perfiles, feed, reels textuales, amigos, grupos, salas, fiestas, regalos, dominó y promoción | privacidad, moderación, límites, recompensas presupuestadas | compra de alcance/seguidores o ventaja con NEM |
 | Ocio | dominó, casino simulado, lotería interna | aleatoriedad auditable, reglas de moneda, edad/legal | premios reales o NEM |
 | Bajo mundo | La Calle, delitos ficticios, investigación y sanciones | ubicación, evidencia, reputación, seguridad | instrucciones delictivas del mundo real |
 | Interfaz | teléfono, carpetas, widgets, PWA, notificaciones | todos los módulos mediante APIs | autoridad de dominio |
@@ -102,7 +102,7 @@ No rellenar esos huecos con cifras arbitrarias. Diseñar parámetros versionados
 
 ## 9. Auditoría integral y dirección visual
 
-La auditoría consolidada está en `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`. La dirección visual provisional está en `docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md`: Costumbrismo Pixel Caribeño, cámara 2D top-down oblicua 3/4, cuadrícula 16×16 y assets cubanos originales. La economía revisada está en `docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md`; motor, IA, NPC y clima en `docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md`.
+La auditoría consolidada está en `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`. La dirección visual aprobada está en `docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md`: Costumbrismo Pixel Caribeño, cámara 2D top-down oblicua 3/4, cuadrícula 16×16 y assets cubanos originales. El benchmark valida motor, rendimiento y legibilidad, no reabre la decisión 2D/cámara. La economía revisada está en `docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md`; motor, IA, NPC y clima en `docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md`.
 
 Godot 4 es el candidato preferido provisional; Phaser 4 es el segundo candidato por su ventaja web y Defold el tercer comparador ligero. Ningún motor es definitivo antes del benchmark Android/navegador. La dirección 2D oblicua 3/4 está aprobada. Los NPC se simulan jerárquicamente y el clima oficial se integra mediante adaptador INSMET con TTL y fallback. La IA estatal sigue siendo determinista, versionada y auditable.
 

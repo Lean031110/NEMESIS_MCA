@@ -15,7 +15,7 @@ Fecha de corte: **2026-12-03**.
 - **F0 (diseño e investigación):** documentación completa y auditada; gates de licencia, datos geográficos, parámetros económicos y benchmark siguen abiertos.
 - **F1/F2 (base de plataforma y vertical slice):** iniciadas por autorización del propietario (NC-062) con un **prototipo local jugable**.
 
-## Lo que ya funciona (prototipo local, documento 44)
+## Lo que ya funciona (prototipo local, documento 46)
 
 Ruta: `games/nemesis-cuba/app/`.
 
@@ -64,6 +64,8 @@ Servidor autoritativo, autenticación, multijugador, WebSocket, PostgreSQL, pane
 ## Documentos de referencia inmediata
 
 - `docs/README.md` — índice y precedencia.
-- `docs/implementation/44_PROTOTYPE_BASE_AND_RUNBOOK.md` — qué hay, cómo correrlo y qué no hay.
+- `docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md` — valores PENDING/DISABLED y gates de configuración.
+- `docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md` — contrato estándar de módulos.
+- `docs/implementation/46_PROTOTYPE_BASE_AND_RUNBOOK.md` — qué hay, cómo correrlo y qué no hay.
 - `docs/status/CONSISTENCY_REPORT_2026-12-03.md` — auditoría y correcciones.
 - `docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md` — evidencia por tarea.
