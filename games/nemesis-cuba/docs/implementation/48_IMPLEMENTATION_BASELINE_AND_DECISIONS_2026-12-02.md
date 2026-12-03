@@ -53,13 +53,13 @@ HTTP es el canal de comandos y consultas. WebSocket transmite eventos/snapshots 
 ### 2.5 Infraestructura y despliegue
 
 - Desarrollo: Docker Compose local con API, worker y PostgreSQL; datos sintéticos.
-- Preview frontend: Cloudflare Pages Git integration en plan Free, desde el repositorio privado independiente. Cada PR/commit de rama de preview obtiene build y URL de prueba; la rama de producción se configura como main y solo se actualiza por merge revisado.
+- Preview frontend: Cloudflare Workers Builds + Workers Static Assets, conectados al repositorio privado independiente. Cada push a branch/PR permitido genera una preview aislada; el push siguiente actualiza la preview de esa rama. Workers Builds Free dispone de 3.000 minutos/mes, un build simultáneo y timeout de 20 minutos según documentación oficial consultada.
 - CI: GitHub Actions en cada PR para formato, lint, typecheck, pruebas, migraciones y build. En repositorio privado se respeta la cuota incluida del plan.
-- Backend de staging: VPS o entorno separado de bajo coste, con base de datos independiente y datos sintéticos. Cloudflare Pages no aloja el scheduler persistente, PostgreSQL ni el proceso WebSocket del MMO.
+- Backend de staging: VPS o entorno separado de bajo coste, con base de datos independiente y datos sintéticos. Workers Static Assets solo entrega el frontend; no aloja el scheduler durable, PostgreSQL ni el proceso persistente del MMO.
 - Producción: no se configura hasta medir concurrencia, latencia, coste mensual, recuperación y SLO. Una sola instancia no garantiza cero interrupciones.
 - Secretos: nunca se empaquetan en el frontend ni en variables públicas tipo VITE_. Preview y producción usan secretos y bases de datos separados.
 
-Cloudflare mantiene Git integration para despliegues automáticos por push, URLs de preview en PR y status checks. En Free, la documentación consultada registra 500 builds/mes, un build simultáneo y timeout de 20 minutos; esos límites se vuelven a verificar al configurar el proyecto. Las previews de PR requieren que el PR se origine en el mismo repositorio conectado. Fuente: https://developers.cloudflare.com/pages/configuration/git-integration/ y https://developers.cloudflare.com/pages/platform/limits/
+Cloudflare recomienda Workers Builds para nuevas aplicaciones conectadas a Git. El plan Free consultado ofrece 3.000 minutos de build al mes, un build simultáneo y timeout de 20 minutos. GitHub recibe checks y comentarios; Worker Previews crean URL aislada por branch y se actualizan en cada push. Requiere Wrangler 4.135.0 o posterior y configuración de preview independiente. Fuentes: https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/ ; https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/ ; https://developers.cloudflare.com/workers/previews/ ; https://developers.cloudflare.com/workers/static-assets/
 
 ## 3. Repositorio y licencia
 
