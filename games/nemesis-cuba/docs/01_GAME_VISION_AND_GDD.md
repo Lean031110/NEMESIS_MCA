@@ -12,9 +12,9 @@ El objetivo es generar historias emergentes: una persona puede empezar buscando 
 - Género: simulador de vida persistente + economía social + mundo abierto multijugador.
 - Modelo: un mundo nacional compartido, con regiones/provincias lógicas.
 - Plataforma inicial: navegador web, móvil primero; PC también.
-- Cámara/renderizado: **2D aprobado por el propietario**. No implementar un mundo 3D. La proyección concreta (cenital u oblicua/isométrica 2D) se comparará con un prototipo y benchmark en teléfonos modestos; esa elección visual no reabre la decisión de usar 2D.
+- Cámara/renderizado: **2D top-down oblicuo 3/4**, cuadrícula ortogonal y pixel art ligero, dirección aprobada por el propietario. No implementar 3D. El benchmark mide motor, legibilidad, rendimiento y escala; no reabre la elección de 2D.
 - Público objetivo: pendiente de validar; edad mínima, moderación y consentimiento deben definirse tras evaluación legal.
-- Monetización: ninguna ventaja competitiva de pago en la economía inicial; no conectar dinero real.
+- Monetización: sin pay-to-win. La versión de pruebas no procesa pagos; a futuro se estudian cosméticos, radio licenciada, donaciones y publicidad con rutas legales/proveedor/territorio aprobadas.
 
 ## 3. Fantasía y pilares
 
@@ -35,6 +35,8 @@ La página de inicio debe ser una web completa y no solo un botón de login. Com
 - Hero con arte del mundo, descripción breve y CTA.
 - Indicadores públicos: jugadores conectados ahora, cuentas/ personajes activos (solo agregados), estado de servidores y versión actual.
 - Noticias, anuncios, eventos, notas de actualización y calendario.
+- Tarjeta pública de perfil compartible, privacidad visible y enlace que puede enviarse fuera del juego.
+- Donaciones transparentes, separadas de NEM y sin recompensa competitiva.
 - Blog/diario de desarrollo.
 - “Cómo se juega”, características, mapa de provincias y próximos sistemas.
 - Preguntas frecuentes, reglas, normas de comunidad, privacidad y términos.
@@ -73,6 +75,8 @@ Apps iniciales del teléfono:
 - Trámites/leyes del juego.
 - Mensajes y notificaciones.
 - Noticias y eventos.
+- Social: amistades, grupos, salas de chat de texto y perfiles.
+- Radio opcional (fase futura), con emisora gratuita y acceso de catálogo sujeto a derechos.
 - Rankings y estadísticas.
 - Ajustes, privacidad, soporte.
 
@@ -114,11 +118,12 @@ No debe haber premios aleatorios de valor extremo, ni provincia de origen con ve
 En la primera versión jugable se prioriza: cuenta/personaje, página pública, teléfono, mapa nacional, territorios conectados, viaje, reloj, banco, economía mínima, empleo básico y vivienda inicial.
 
 No se exige al primer MVP:
-- Chat provincial, voz o streaming.
+- Voz, vídeo, adjuntos multimedia ni chat abierto sin moderación. Las salas de texto se incorporan por fase tras pruebas de moderación y escalado.
+- Radio con catálogo comercial hasta aprobar licencias.
 - 3D fotorealista.
 - Reproducción de toda la ciudad calle por calle.
 - Trading de activos reales o criptomonedas.
-- Integración con pagos bancarios reales.
+- Integración automática con pagos bancarios reales. El flujo manual de NEM está especificado aparte y queda bloqueado por gates.
 - Simulación médica clínica detallada.
 - Generación de contenido con LLM.
 - Multijugador competitivo de combate.

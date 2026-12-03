@@ -54,8 +54,19 @@ El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del
 36. docs/33_ADMIN_DASHBOARD_MONETIZATION_AND_DONATIONS_2026-12-02.md
 37. docs/34_PLAYER_GUIDES_TUTORIALS_AND_HELP_SYSTEM_2026-12-02.md
 38. docs/35_INTEGRATED_DOCS_AUDIT_AND_RELEASE_GATES_2026-12-02.md
-39. docs/research/SOURCES.md
-40. docs/research/EXPANSION_RESEARCH_2026-12-02.md
+39. docs/social/36_SOCIAL_GRAPH_FRIENDS_GROUPS_CHAT_PARTIES_AND_PROFILES.md
+40. docs/economy/37_NEMESIS_BANK_SAVINGS_AND_PLAYER_LOANS.md
+41. docs/audio/38_RADIO_AUDIO_ASSETS_AND_MUSIC_RIGHTS.md
+42. docs/ux/39_LOADING_CONNECTIVITY_AND_ERROR_FALLBACKS.md
+43. docs/operations/40_GITHUB_PREVIEW_DEPLOYMENT_AND_STAGING.md
+44. docs/economy/41_MONETIZATION_AND_REVENUE_WITHOUT_PAY_TO_WIN.md
+45. docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md
+46. docs/operations/43_DAILY_REVIEW_AND_DOCUMENT_GOVERNANCE.md
+47. docs/README.md — índice y estructura por dominios
+48. docs/status/CURRENT_STATUS.md
+49. docs/status/DAILY_REVIEW_LOG.md
+50. docs/research/SOURCES.md
+51. docs/research/EXPANSION_RESEARCH_2026-12-02.md
 
 ## Motor de juego: estado de la decisión
 
@@ -67,7 +78,7 @@ El núcleo de simulación, economía, NPC y estado debe permanecer independiente
 
 - **CUP libre:** moneda principal ficticia; no es CUP cubano real, no tiene valor externo ni se puede retirar.
 - **NEM:** moneda premium separada; compra real desactivada hasta aprobar proveedor, territorios, legalidad, términos y distribución.
-- **CUP-R:** saldo restringido originado por conversión unidireccional NEM→CUP-R en CADECA, con categorías y tasa versionadas. No se transfiere, retira ni convierte a CUP libre.
+- **CUP-R:** saldo restringido originado por conversión unidireccional NEM→CUP-R en CADECA. No se transfiere, retira ni convierte a CUP libre; su catálogo se limita a cosméticos y experiencias opcionales que no liberen CUP ni generen ventaja.
 - Los tres saldos tienen libros separados; el documento 25 es la fuente económica vigente y el 31 desarrolla mercados y circuitos.
 - NEM no compra salarios, producción, seguidores, votos, energía competitiva, activos rentables ni probabilidades. La solicitud manual de recarga está diseñada en el documento 33, no implementada.
 - Casino/lotería con apuestas siguen apagados; el dominó casual sin apuestas tiene prioridad.
@@ -101,6 +112,6 @@ Un usuario puede crear una cuenta, escoger provincia de origen, personalizar su 
 Todo lo anterior es diseño documentado. Se han definido auditoría integral, dirección visual, economía CUP/NEM/CUP-R, IA, NPC, clima y evaluación comparativa de motores; no existen todavía juego ejecutable, economía activa, pagos NEM, casino, lotería, red social, PWA publicada ni panel de administración implementado.
 
 
-## Documentación ampliada 28–35
+## Documentación ampliada 28–43
 
-Los documentos 28–35 son las fuentes canónicas para portada y apps, misiones/eventos/elecciones, vivienda y energía, mercados/remesas, servidor/IA/NPC, Dashboard/monetización, manuales y auditoría. Si un documento histórico difiere, prevalecen el documento canónico más reciente y el DECISION_LOG.
+Los documentos 28–35 definen producto, misiones, vivienda/energía, mercados, servidor, administración, manuales y auditoría. Los documentos 36–43 amplían vida social, banca, radio, pantallas de error/reconexión, despliegue de staging, monetización, checklist y gobernanza diaria. La tabla de fuentes canónicas está en docs/README.md. Si un documento histórico difiere, prevalecen DECISION_LOG y la fuente canónica del dominio.

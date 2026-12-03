@@ -10,7 +10,7 @@ Separar presentación, simulación, persistencia y operación. El mundo debe ser
 Navegador móvil/PC
   ├─ Portal público (noticias, FAQ, estado, registro)
   ├─ Interfaz React (teléfono, paneles, accesibilidad)
-  └─ Cliente de mundo (candidato Phaser 2D/isométrico)
+  └─ Cliente de mundo (Godot 4 candidato 2D oblicuo 3/4; Phaser/Defold comparadores)
               │ HTTPS / WebSocket
               ▼
         API Gateway / Backend
@@ -23,6 +23,9 @@ Navegador móvil/PC
   ├─ Empleo / necesidades / vivienda
   ├─ Negocios / mercado / inversiones
   ├─ Estado inteligente / ley
+  ├─ Comunidad / amistades / grupos / salas / fiestas
+  ├─ Misiones / eventos / encuestas / elecciones
+  ├─ Audio / radio / derechos de catálogo
   └─ Noticias / rankings / administración
               │
        Motor de simulación headless
@@ -38,7 +41,7 @@ Navegador móvil/PC
 |---|---|---|
 | Lenguaje principal | TypeScript | Madurez, tipado, herramientas y contratación |
 | Portal/UI | React + Vite o alternativa SSR | SEO, carga móvil, accesibilidad y tamaño |
-| Mundo 2D | Phaser o alternativa equivalente | Rendimiento en Android de gama baja, isométrico, peso y memoria |
+| Mundo 2D | Godot 4 (candidato 1), Phaser 4 (candidato 2), Defold (candidato 3) | Benchmark común en Android modesto y navegador; peso, memoria, accesibilidad y mantenimiento |
 | Backend | Node.js LTS + Fastify/NestJS | Throughput, WebSocket, observabilidad y coste |
 | Persistencia | PostgreSQL | Transacciones, índices espaciales si se necesitan, backups y recuperación |
 | Scheduler | Cola durable respaldada por PostgreSQL | Reintentos, idempotencia, retención y recuperación |
@@ -47,7 +50,7 @@ Navegador móvil/PC
 | Mapas | Vector tiles/GeoJSON de fuentes licenciadas | Calidad de límites, atribución, uso offline y peso |
 | Infraestructura | Docker/Compose inicialmente | Coste de VPS, backups, monitoreo y rolling deployments |
 
-No fijar versiones de paquetes en este documento. Antes de seleccionar, consultar versiones LTS/estables, avisos de seguridad, licencias y notas de migración de las fuentes oficiales.
+Godot 4.7.2 es la referencia estable provisional del benchmark al corte 2026-12-02; no significa motor final. Phaser 4 y Defold siguen como comparadores. No fijar versiones de paquetes en producción sin consultar releases estables, avisos, licencias y notas de migración oficiales.
 
 ## 4. Motor propio vs reutilización
 
@@ -100,3 +103,18 @@ El libro contable y los contratos son fuentes persistentes de verdad. Los caché
 - Producción con objetivo de continuidad: al menos dos instancias de aplicación detrás de proxy/balanceador, base de datos con respaldo y recuperación comprobada, tareas durables, despliegues rolling/blue-green y monitoreo.
 - Evitar Kubernetes al inicio salvo que una prueba demuestre su necesidad; el coste operativo puede superar sus ventajas en un proyecto pequeño.
 - Separar assets estáticos del proceso de simulación; cachear y comprimir para conexiones móviles.
+
+
+## 9. Resiliencia del cliente y medios
+
+El cliente debe implementar estados BOOT, COMPATIBILITY, ASSETS, AUTH, CONNECT, SYNC, READY, DEGRADED, MAINTENANCE y FATAL, con pantallas descritas en docs/ux/39. WebSocket usa reconexión con backoff/jitter y fallback HTTP de lectura; operaciones críticas nunca se confirman desde caché. Los errores se notifican como incidentes saneados al Dashboard.
+
+El audio no se transmite a través del proceso de simulación. Los efectos y música local usan assets empaquetados/cacheados; la radio futura envía metadatos de estación y playlist, mientras el cliente descarga pistas desde CDN/R2 según docs/audio/38.
+
+## 10. Hosting web y staging
+
+El portal y el cliente estático pueden desplegarse en Cloudflare Pages con GitHub integration y previews por PR, como se describe en docs/operations/40. El backend persistente y WebSocket se alojan aparte. El proyecto no se despliega hasta existir repositorio de juego independiente, aplicación construible, backend de staging y secretos separados.
+
+## 11. Instituciones bancarias
+
+Némesis Bank es el banco comercial de los jugadores. Banco Central Némesis (BCN) gestiona política monetaria, reservas y supervisión. Tesorería del Estado administra impuestos y presupuesto. No son sinónimos; véanse docs/04 y docs/economy/37.

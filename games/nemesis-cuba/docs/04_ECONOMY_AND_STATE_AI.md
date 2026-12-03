@@ -2,16 +2,23 @@
 
 ## 1. Instituciones distintas
 
-### Némesis Bank
-
-Nombre de producto recomendado: **Némesis Bank**. Nombre institucional interno propuesto: **Banco Central Némesis (BCN)**.
+### Némesis Bank — banco comercial
 
 Responsabilidades:
-- Cuentas de los jugadores y organizaciones.
-- Depósitos, transferencias, pagos, extractos y conciliación.
-- Moneda del juego, reservas, liquidez y emisión autorizada.
-- Mercado cambiario ficticio e infraestructura de pagos.
-- Supervisión de límites bancarios y alertas de fraude.
+- Cuentas corrientes, ahorro, depósitos y extractos de jugadores/empresas.
+- Transferencias, pagos, préstamos y conciliación.
+- Evaluación de capacidad de pago usando únicamente datos internos de juego.
+- Límites operativos, alertas de fraude y soporte de cuentas.
+
+### Banco Central Némesis (BCN) — autoridad monetaria
+
+Responsabilidades:
+- Política monetaria, reservas, liquidez sistémica y reglas de emisión.
+- Supervisión de Némesis Bank y compensación interbancaria.
+- Tasa de referencia, reglas de cambio ficticio y estabilidad financiera.
+- Circuit breakers y límites de riesgo agregados.
+
+El BCN no atiende cuentas corrientes de jugadores ni sustituye a Némesis Bank.
 
 ### Tesorería del Estado
 
@@ -107,7 +114,7 @@ La legislación cubana real es inspiración y fuente de investigación, pero el 
 
 ## 9. Inversiones y mercado
 
-Primera etapa: productos ficticios sencillos y transparentes, no dinero real: depósitos/ahorro con interés claramente calculado; bonos públicos simulados; acciones de empresas del juego cuando exista valoración contable suficiente; divisas internas y mercado de bienes.
+Primera etapa: cuenta corriente y ahorro sin interés inicialmente. Intereses, préstamos, bonos y acciones solo después de contar con ledger, activos/obligaciones, provisiones, liquidez y simulación. El documento 37 define el orden bancario.
 
 El motor de negociación especifica tipos de órdenes, prioridad precio-tiempo, spread, liquidez, límites, comisiones, suspensiones, mercado cerrado, circuit breakers, errores y reversos. Precio no equivale a valor garantizado; mostrar escenarios y riesgos. No copiar datos de bolsa real ni usar marcas reales sin licencia.
 
@@ -117,17 +124,13 @@ Simular meses/años virtuales con población baja/media/alta; entrada y salida m
 
 No lanzar economía si los tests no muestran estabilidad bajo perturbaciones razonables y conciliación exacta.
 
-## 11. Separación obligatoria CUP/NEM (ampliación NC-016)
+## 11. Tres saldos: CUP libre, NEM y CUP-R (NC-026/NC-027)
 
-La moneda principal del mundo es **CUP ficticio**. No es moneda cubana real ni puede salir del juego. Es la unidad que usa el ledger económico para empleos, negocios, bienes, vivienda, transporte, impuestos y mercado.
+La regla vigente está en docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md. CUP libre es la moneda económica; NEM es premium no transferible; CUP-R se origina en conversión unidireccional NEM→CUP-R en CADECA. No existe CUP→NEM, CUP-R→CUP libre, retiro ni transferencia P2P de NEM/CUP-R.
 
-**NEM** es una segunda moneda premium, semejante a diamantes, recargable mediante compra real solo cuando se aprueben proveedor, territorios, ley, términos y distribución. La recarga no constituye inversión ni depósito y no promete rendimiento.
+**Prevención de pay-to-win indirecto:** CUP-R solo se canjea por cosméticos, decoración, temas, emotes, coleccionables no comerciables y experiencias de audio/radio opcionales. Se excluyen transporte, comida esencial, energía, préstamos, intereses, ahorro, inventario, insumos, producción, licencias rentables, anuncios, votos y todo servicio que libere CUP que se habría tenido que gastar o que se convierta en ventaja. La tasa y catálogo son versionados, visibles y auditables.
 
-NEM usa un ledger separado del CUP. Se acredita exclusivamente después de verificar el recibo del proveedor desde servidor. Sus usos se limitan a estética y contenido no productivo: skins, stickers, marcos, ropa, accesorios, temas, plantillas y decoración sin rendimiento. No se convierte en CUP, no se transfiere, no se vende, no se retira, no genera ingresos ni compra ventajas económicas. No se permite recargar CUP. NEM nunca se utiliza en apuestas, boletos, fichas ni premios.
-
-La tienda queda desactivada hasta validar proveedor, territorios admitidos, edad mínima, política de reembolso/contracargo, límites de gasto y normas de la plataforma. Los objetos NEM no pueden revenderse por CUP ni reducir costes productivos indirectamente.
-
-El detalle normativo y funcional está en 15_CURRENCY_CUP_NEM_GAMBLING.md. Los juegos de azar requieren revisión separada y permanecen apagados por defecto.
+Compra NEM y donaciones permanecen apagadas hasta aprobar jurisdicción, proveedor, banco, términos, edad, reembolsos y distribución. La solicitud manual se desarrolla en doc 33; no existe integración automática de Transfermóvil. Véanse docs 25, 33 y 41.
 
 ## 12. Recompensas sociales y empleo publicado por jugadores
 
