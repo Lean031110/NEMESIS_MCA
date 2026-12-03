@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
 **Última revisión:** 2026-12-03.
-**Estado del producto:** F0 cerrada en lo documental; F1/F2 con un prototipo local jugable (documento 46). No hay servidor, multijugador, pagos ni despliegue.
+**Estado del producto:** Diseño documentado; prototipo local (46) existente; línea base de producción definida en 48–49. No hay backend, multijugador, pagos ni despliegue.
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
 
@@ -9,9 +9,9 @@ Este índice es la puerta de entrada. Indica qué documento manda en cada domini
 
 | Si eres… | Lee en este orden |
 |---|---|
-| Propietario o revisor | Este índice → 01 → 09 → 35 → 42 → 46 → 23 (auditoría) |
-| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 |
-| Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 |
+| Propietario o revisor | Este índice → 01 → 09 → 35 → 42 → 48 → 49 → 46 → 23 (auditoría) |
+| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → 48 → 49 |
+| Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → 47 → 48 → 49 |
 | Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
 | Economía | 04 → 25 → 31 → 37 → 41 |
 | Comunidad y moderación | 06 → 17 → 19 → 33 → 36 |
@@ -19,7 +19,7 @@ Este índice es la puerta de entrada. Indica qué documento manda en cada domini
 
 ## 2. Registro completo de documentos
 
-La especificación visual y funcional integral de interfaz está en [47 — Interfaz de NÉMESIS CUBA](ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md). Es canónica para portal, HUD, teléfono, responsive, accesibilidad y estados visuales.
+La especificación visual y funcional integral de interfaz está en [47 — Interfaz de NÉMESIS CUBA](ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md) y es canónica para portal, HUD, teléfono, responsive, accesibilidad y estados visuales. La línea base de arquitectura y las decisiones cerradas están en [48](implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md); el prompt operativo está en [49](implementation/49_AGENT_IMPLEMENTATION_PROMPT.md).
 
 Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONTEXTO** (histórico o de apoyo; no prevalece), **AUDITORÍA** (revisión de coherencia), **OPERACIÓN** (procesos internos).
 
@@ -39,18 +39,18 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | ID | Documento | Dominio | Estado |
 |---|---|---|---|
-| 03 | Arquitectura técnica | Capas, stack candidato, autoridad | CANÓNICO |
+| 03 | Arquitectura técnica | Phaser, Fastify, PostgreSQL y autoridad | CANÓNICO |
 | 07 | Tiempo real, calendario y scheduler | Reloj y tareas durables | CANÓNICO |
 | 08 | Modularidad y continuidad | Despliegues y módulos | CANÓNICO |
 | 12 | Modelo de dominio | Entidades y persistencia | CANÓNICO |
 | 26 | Motor web, simulación, NPC y clima | Motor y simulación | CANÓNICO |
-| 27 | Evaluación comparativa de motores | Benchmark (decisión abierta) | AUDITORÍA |
+| 27 | Evaluación y decisión Phaser 4 | Decisión NC-068; benchmark de aceptación | CANÓNICO / AUDITORÍA |
 | 32 | Servidor, IA, NPC y rendimiento | Presupuesto técnico | CANÓNICO |
 | 39 | Carga, conectividad y errores | Estados del cliente | CANÓNICO (ux/) |\n| 47 | Especificación integral de interfaz | Portal, HUD, teléfono, responsive y accesibilidad | CANÓNICO (ux/) |
 | 40 | GitHub, CI y web de pruebas | Staging y previews | CANÓNICO (operations/) |
 | 44 | Registro de parámetros y gates | Valores y configuración | CANÓNICO (status/) |
 | 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
-| 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
+| 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |\n| 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |\n| 49 | Prompt operativo del agente | Instrucciones de implementación | CANÓNICO (implementation/) |
 
 ### Mundo, vida y servicios
 
@@ -96,7 +96,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | Documento | Función |
 |---|---|
-| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-063 y preguntas abiertas |
+| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-073 y gates abiertos |
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
@@ -113,7 +113,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 |---|---|
 | Visión, fantasía y alcance | 01; ampliación en 13 y 28 |
 | Módulos y sistemas | 02; integración en 13 |
-| Arquitectura, stack y autoridad | 03; rendimiento en 32; motor en 26/27 |
+| Arquitectura, stack y autoridad | 03 y 48; rendimiento en 32; Phaser en 26/27 |
 | Reloj, calendario y tareas | 07 |
 | Cuentas, privacidad y confianza | 06; administración en 19 y 33 |
 | Modelo de datos | 12 |
@@ -136,7 +136,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Parámetros y gates de configuración | 44 |
 | Contratos de módulos y APIs | 45 |
 | Estado y evidencia | `status/CURRENT_STATUS.md`, `status/42`, `status/DAILY_REVIEW_LOG.md` |
-| Implementación del prototipo | 46 |
+| Implementación del prototipo | 46 |\n| Línea base para producción y orden de fases | 48 |\n| Prompt de desarrollo | 49 |
 
 ## 4. Precedencia ante conflictos
 
@@ -146,7 +146,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 4. Backlog, propuestas y borradores no son decisiones aprobadas.
 5. Ninguna afirmación externa (ley, tarifa, dato geográfico) vale sin fuente registrada y fecha de verificación.
 
-Conflictos ya resueltos en esta revisión: ver `status/CONSISTENCY_REPORT_2026-12-03.md`.
+Conflictos ya resueltos en esta revisión: ver `status/CONSISTENCY_REPORT_2026-12-03.md`. La línea base actualizada y el registro de cambios están en 48–49 y en DECISION_LOG.
 
 ## 5. Regla de estado
 
@@ -203,3 +203,28 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 - **¿Qué edificios y apps debe haber?** 28 §4 y §5.
 - **¿Qué está implementado hoy?** 44 y `status/42`.
 - **¿Qué falta antes de producción?** 42 y `status/CURRENT_STATUS.md`.
+
+
+## 9. Árbol canónico de implementación (actualizado)
+
+~~~text
+games/nemesis-cuba/
+├── README.md
+├── AGENT_GUIDE.md
+├── MASTER_PROMPT.md
+├── app/                         # prototipo local, no autoridad de producción
+├── brand/                       # marca original y guía
+└── docs/
+    ├── 01–35*.md                 # visión, sistemas, auditorías y dominios iniciales
+    ├── social/                   # 36
+    ├── economy/                  # 37, 41
+    ├── audio/                    # 38
+    ├── ux/                       # 39, 47
+    ├── operations/               # 40, 43
+    ├── status/                   # 42, 44 y estado/registro/auditorías
+    ├── architecture/             # 45
+    ├── implementation/           # 46, 48, 49
+    └── research/                 # fuentes e investigación
+~~~
+
+La ruta de producción será un repositorio privado separado según NC-067. Este árbol describe el expediente actual, no la futura estructura completa del backend.
