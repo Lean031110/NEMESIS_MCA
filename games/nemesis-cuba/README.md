@@ -18,7 +18,7 @@ El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del
 
 ## Lectura obligatoria
 
-La puerta de entrada es **`docs/README.md`**: registro completo de los 49 documentos numerados, estado de cada uno, fuentes canónicas por dominio, precedencia y rutas de lectura según el rol. La lista siguiente se conserva como inventario histórico.
+La puerta de entrada es **`docs/README.md`**: registro completo de los 50 documentos numerados, estado de cada uno, fuentes canónicas por dominio, precedencia y rutas de lectura según el rol. La lista siguiente se conserva como inventario histórico.
 
 1. AGENT_GUIDE.md
 2. MASTER_PROMPT.md
@@ -130,7 +130,7 @@ Diseño documentado y auditado, más un prototipo local jugable. **No existen** 
 
 ## Documentación ampliada 28–49
 
-Los documentos 28–35 definen producto, misiones, vivienda/energía, mercados, servidor, administración, manuales y auditoría. Los documentos 36–49 amplían vida social, banca, radio, estados de conexión, staging, monetización, checklist, gobernanza, parámetros, contratos, prototipo local, interfaz integral, línea base técnica y prompt de implementación. La tabla de fuentes canónicas está en docs/README.md. Si un documento histórico difiere, prevalecen DECISION_LOG y la fuente canónica del dominio.
+Los documentos 28–35 definen producto, misiones, vivienda/energía, mercados, servidor, administración, manuales y auditoría. Los documentos 36–50 amplían vida social, banca, radio, estados de conexión, staging, monetización, checklist, gobernanza, parámetros, contratos, prototipo local, interfaz integral, línea base técnica y prompt de implementación. La tabla de fuentes canónicas está en docs/README.md. Si un documento histórico difiere, prevalecen DECISION_LOG y la fuente canónica del dominio.
 
 
 ## Preparación de implementación y contratos
@@ -145,3 +145,6 @@ NC-068 selecciona Phaser 4 + TypeScript para el mundo web; React + Vite gestiona
 ## Repositorio de producción
 
 Este directorio pertenece al repositorio público NEMESIS_MCA y conserva la documentación y el prototipo autorizado. El código de producción se desarrollará en el repositorio privado independiente descrito en NC-067 y docs/48. No añadir backend, credenciales ni funciones de pago al repositorio padre.
+
+
+La auditoría vigente del repositorio y del prototipo es el documento 50 en docs/status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md. Los informes anteriores conservan valor histórico, pero no prevalecen sobre el documento 50, DECISION_LOG ni checklist 42.
