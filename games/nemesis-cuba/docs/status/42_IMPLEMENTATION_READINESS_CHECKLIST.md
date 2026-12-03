@@ -37,7 +37,7 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 - [~] F0-019 Modelo de datos y contratos por módulo (doc 12 y contratos por crear).
 - [~] F0-020 Simulador económico y presupuestos/fuentes/sumideros.
 - [!] F0-021 Parámetros de equilibrio: salarios, precios, impuestos, remesa, ahorro y crédito.
-- [!] F0-022 Benchmark Godot/Phaser/Defold en Android y navegador.
+- [!] F0-022 Benchmark de aceptación Phaser 4 en Android modesto y navegador móvil; no reimplementar el juego en otros motores.
 - [!] F0-023 Coste de hosting y objetivo de concurrencia.
 - [!] F0-024 Inventario municipal, barrios y establecimientos con fuente/licencia.
 - [!] F0-025 Edad mínima, política de menores y clasificación por canal.
@@ -91,7 +91,7 @@ Los ítems históricos de selección de motor que comparaban Godot/Phaser/Defold
 
 ### Gate de entrada del repositorio de producción
 - [ ] Crear repositorio privado independiente Lean031110/NEMESIS_CUBA; verificar visibilidad y permisos.
-- [ ] Copiar documentos canónicos 01–49, fuentes, marca y licencias; comparar hashes/contenido.
+- [ ] Copiar documentos canónicos 01–50, fuentes, marca y licencias; comparar hashes/contenido.
 - [ ] Declarar propiedad reservada y registrar licencias de dependencias/assets; no publicar LICENSE abierta por defecto.
 - [ ] Proteger main, ramas feature, PR obligatoria y checks CI.
 - [ ] Mantener NEMESIS_MCA como archivo de diseño/prototipo; no escribir backend en el repo padre.
