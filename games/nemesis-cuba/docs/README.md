@@ -46,11 +46,15 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 26 | Motor web, simulación, NPC y clima | Motor y simulación | CANÓNICO |
 | 27 | Evaluación y decisión Phaser 4 | Decisión NC-068; benchmark de aceptación | CANÓNICO / AUDITORÍA |
 | 32 | Servidor, IA, NPC y rendimiento | Presupuesto técnico | CANÓNICO |
-| 39 | Carga, conectividad y errores | Estados del cliente | CANÓNICO (ux/) |\n| 47 | Especificación integral de interfaz | Portal, HUD, teléfono, responsive y accesibilidad | CANÓNICO (ux/) |
+| 39 | Carga, conectividad y errores | Estados del cliente | CANÓNICO (ux/) |
+| 47 | Especificación integral de interfaz | Portal, HUD, teléfono, responsive y accesibilidad | CANÓNICO (ux/) |
 | 40 | GitHub, CI y web de pruebas | Staging y previews | CANÓNICO (operations/) |
 | 44 | Registro de parámetros y gates | Valores y configuración | CANÓNICO (status/) |
 | 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
-| 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |\n| 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |\n| 49 | Prompt operativo del agente | Instrucciones de implementación | CANÓNICO (implementation/) |
+| 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
+| 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |
+| 49 | Prompt operativo del agente | Instrucciones de implementación | CANÓNICO (implementation/) |
+| 50 | Auditoría final del repositorio | Preparación, riesgos y gates reales | AUDITORÍA (status/) |
 
 ### Mundo, vida y servicios
 
@@ -101,7 +105,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
 | `status/DAILY_REVIEW_LOG.md` | Registro diario de revisión |
-| `status/CONSISTENCY_REPORT_2026-12-03.md` | Auditoría de coherencia y correcciones de esta revisión |
+| `status/CONSISTENCY_REPORT_2026-12-03.md` | Auditoría histórica de coherencia |
 | `../brand/BRAND.md` | Identidad visual y uso del logotipo |
 | `../README.md` | Presentación del producto y lectura obligatoria |
 | `../AGENT_GUIDE.md` | Reglas de trabajo para agentes |
@@ -135,8 +139,13 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Legal | 10; fuentes en `research/SOURCES.md` |
 | Parámetros y gates de configuración | 44 |
 | Contratos de módulos y APIs | 45 |
-| Estado y evidencia | `status/CURRENT_STATUS.md`, `status/42`, `status/DAILY_REVIEW_LOG.md` |
-| Implementación del prototipo | 46 |\n| Línea base para producción y orden de fases | 48 |\n| Prompt de desarrollo | 49 |
+| Estado y evidencia | `status/CURRENT_STATUS.md`, `status/42`, `status/DAILY_REVIEW_LOG.md`, `status/50` |
+| Implementación del prototipo | 46 |
+| Línea base técnica y orden de fases | 48 |
+| Prompt de desarrollo | 49 |
+| Auditoría vigente | 50 |
+| Línea base para producción y orden de fases | 48 |
+| Prompt de desarrollo | 49 |
 
 ## 4. Precedencia ante conflictos
 
@@ -146,7 +155,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 4. Backlog, propuestas y borradores no son decisiones aprobadas.
 5. Ninguna afirmación externa (ley, tarifa, dato geográfico) vale sin fuente registrada y fecha de verificación.
 
-Conflictos ya resueltos en esta revisión: ver `status/CONSISTENCY_REPORT_2026-12-03.md`. La línea base actualizada y el registro de cambios están en 48–49 y en DECISION_LOG.
+Conflictos históricos: `status/CONSISTENCY_REPORT_2026-12-03.md`. Auditoría vigente: `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md`. La línea base actualizada y el registro de cambios están en 48–49 y en DECISION_LOG.
 
 ## 5. Regla de estado
 
