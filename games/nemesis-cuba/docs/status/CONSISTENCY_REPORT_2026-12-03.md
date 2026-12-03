@@ -54,3 +54,8 @@
 - Commit de la base y del corpus: ver historial de la rama `game/nemesis-cuba-foundation-2026-12-02` a partir del 2026-12-03.
 - Pruebas del núcleo: `npm test` en `app/` → 11 PASS (libro mayor y simulación), registradas en el documento 46.
 - No se ha desplegado nada ni se ha contactado con proveedores externos.
+
+
+## Actualización y supersesión — auditoría final
+
+Este informe es histórico y cubre la revisión documental inicial del 2026-12-03. La auditoría más reciente y el estado real del prototipo, UI, GitHub Actions, staging, decisiones técnicas y gates se registran en 50_FINAL_REPOSITORY_AUDIT_2026-12-02.md. Las decisiones NC-067–NC-073 y la línea base docs 48–49 prevalecen sobre referencias anteriores a Godot-first, motor abierto, fase solo documental o ausencia de aplicación web. No borrar el registro histórico: leerlo junto al documento 50.
