@@ -105,7 +105,7 @@ Los préstamos se fondean con reservas existentes: el crédito **no crea CUP**. 
 |---|---|
 | `npx tsc -p tsconfig.json` | sin errores |
 | `node --test tests/all.test.ts` | 45 PASS, 0 FAIL |
-| Cobertura de líneas | 93,52 % global; motor 90,41 %; libro 90,15 % |
+| Cobertura de líneas | 93,48 % global; motor 90,33 %; libro 90,15 % |
 | Suite de 36 escenarios × 1 semilla × 90 días | 36/36 con contabilidad cuadrada |
 | Horizontes completos (300 hogares) | 1 año sin hallazgos críticos; 3 y 5 años con brecha de Tesorería y quiebras |
 | Benchmark | 100 000 agentes × 5 días: 2,26 s, 2 469 entradas de libro, conciliación correcta |

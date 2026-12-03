@@ -41,7 +41,7 @@ Ruta: `games/nemesis-cuba/app/`.
 
 - Ruta: `tools/economy-lab/`. Documentos 54 (diseño) y 55 (resultados); autorización NC-067 y NC-068.
 - Estado: IMPLEMENTED en rama, **sin fusionar y sin desplegar**. No es backend ni activa funciones del juego.
-- Evidencia: `npx tsc -p tsconfig.json` limpio; 45 pruebas PASS; 36 escenarios de suite con contabilidad cuadrada; cobertura de líneas 93,52 % (motor 90,41 %, libro 90,15 %).
+- Evidencia: `npx tsc -p tsconfig.json` limpio; 45 pruebas PASS; 36 escenarios de suite con contabilidad cuadrada; cobertura de líneas 93,48 % (motor 90,33 %, libro 90,15 %).
 - Hallazgos: la Tesorería se agota a 3–5 años sin ingresos; el arranque de precios cuesta ~31 %; colusión y acaparamiento desbordan la guardia de precios; el Gini sube de 0,23 a 0,38 en 5 años; los circuitos premium se mantienen neutros.
 - Límites: valores TEST_ONLY, sin checkpoint serializado, benchmark de un solo hilo, cobertura crítica por debajo del 95 %.
 - Informes: `tools/economy-lab/reports/examples/`. Ningún parámetro del registro 44 cambia de estado.

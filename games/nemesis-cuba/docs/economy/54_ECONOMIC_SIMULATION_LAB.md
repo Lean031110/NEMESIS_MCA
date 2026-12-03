@@ -143,8 +143,8 @@ Tipos de prueba: unitarias, de propiedad (500 casos), fuzz (6 configuraciones ex
 | 1 000 agentes × 5 días | 0,32 s |
 | 10 000 agentes × 5 días | 0,47 s |
 | 100 000 agentes × 5 días | 2,26 s, 2 469 entradas de libro, conciliación correcta |
-| Cobertura de líneas | 93,52 % global |
-| Motor | 90,41 % |
+| Cobertura de líneas | 93,48 % global |
+| Motor | 90,33 % |
 | Libro | 90,15 % |
 
 La cobertura es un indicador, no un sustituto de las invariantes. El objetivo de 95 % en módulos críticos **no se alcanzó en el motor ni en el libro**; la brecha está documentada como límite y no se maquilla con pruebas triviales.
@@ -172,8 +172,8 @@ La cobertura es un indicador, no un sustituto de las invariantes. El objetivo de
 | Exportación JSON/CSV/Markdown | cumple |
 | Benchmarks 1k/10k/100k | cumple |
 | Invariantes con unit/property/integración/determinismo/regresión/rendimiento | cumple |
-| Cobertura ≥ 85 % general | cumple (93,52 %) |
-| Cobertura ≥ 95 % en módulos críticos | **parcial** (motor 90,41 %, libro 90,15 %) |
+| Cobertura ≥ 85 % general | cumple (93,48 %) |
+| Cobertura ≥ 95 % en módulos críticos | **parcial** (motor 90,33 %, libro 90,15 %) |
 | Ningún parámetro marcado APPROVED | cumple |
 
 ## 13. Reproducción
