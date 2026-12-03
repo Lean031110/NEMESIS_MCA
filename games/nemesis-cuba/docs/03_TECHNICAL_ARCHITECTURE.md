@@ -35,22 +35,22 @@ Navegador móvil/PC
    caché/pub-sub opcional cuando haga falta
 ```
 
-## 3. Stack candidato (no aprobado todavía)
+## 3. Stack aprobado para la primera implementación (NC-068 y NC-069)
 
 | Capa | Candidato | Qué debe probarse |
 |---|---|---|
 | Lenguaje principal | TypeScript | Madurez, tipado, herramientas y contratación |
 | Portal/UI | React + Vite o alternativa SSR | SEO, carga móvil, accesibilidad y tamaño |
-| Mundo 2D | Godot 4 (candidato 1), Phaser 4 (candidato 2), Defold (candidato 3) | Benchmark común en Android modesto y navegador; peso, memoria, accesibilidad y mantenimiento |
-| Backend | Node.js LTS + Fastify/NestJS | Throughput, WebSocket, observabilidad y coste |
-| Persistencia | PostgreSQL | Transacciones, índices espaciales si se necesitan, backups y recuperación |
+| Mundo 2D | Phaser 4 + TypeScript | Benchmark de aceptación en Android modesto y navegador; peso, memoria, accesibilidad, consumo y mantenimiento |
+| Backend | Node.js LTS + TypeScript + Fastify | API HTTP/WebSocket, modularidad, observabilidad y coste |
+| Persistencia | PostgreSQL con migraciones SQL versionadas | Transacciones, restricciones, índices, backups y recuperación |
 | Scheduler | Cola durable respaldada por PostgreSQL | Reintentos, idempotencia, retención y recuperación |
 | Tiempo real | WebSocket con reconexión y fallback HTTP | Redes móviles, latencia y coste |
 | Cache/pub-sub | Valkey u opción compatible, solo si se justifica | Licencia actual, memoria y operación |
 | Mapas | Vector tiles/GeoJSON de fuentes licenciadas | Calidad de límites, atribución, uso offline y peso |
 | Infraestructura | Docker/Compose inicialmente | Coste de VPS, backups, monitoreo y rolling deployments |
 
-Godot 4.7.2 es la referencia estable provisional del benchmark al corte 2026-12-02; no significa motor final. Phaser 4 y Defold siguen como comparadores. No fijar versiones de paquetes en producción sin consultar releases estables, avisos, licencias y notas de migración oficiales.
+Decisión de motor: Phaser 4 + TypeScript es el objetivo de producción para el cliente web, porque el producto es navegador/PWA mobile-first. Godot 4 y Defold quedan descartados para la primera implementación. El rendimiento real en móviles modestos continúa siendo un gate de aceptación; no es permiso para iniciar tres prototipos en paralelo. Fijar versiones estables exactas en el primer lockfile y revisarlas con Dependabot/Renovate y CI.
 
 ## 4. Motor propio vs reutilización
 
@@ -113,7 +113,7 @@ El audio no se transmite a través del proceso de simulación. Los efectos y mú
 
 ## 10. Hosting web y staging
 
-El portal y el cliente estático pueden desplegarse en Cloudflare Pages con GitHub integration y previews por PR, como se describe en docs/operations/40. El backend persistente y WebSocket se alojan aparte. El proyecto no se despliega hasta existir repositorio de juego independiente, aplicación construible, backend de staging y secretos separados.
+El portal y cliente React/Phaser estáticos se despliegan en Cloudflare Pages con GitHub integration y previews por PR. El backend persistente, PostgreSQL, scheduler y WebSocket se alojan aparte. La conexión solo se configura en el repositorio privado independiente y requiere autorización del propietario. El proyecto no se despliega hasta existir repositorio de juego independiente, aplicación construible, backend de staging y secretos separados.
 
 ## 11. Instituciones bancarias
 
