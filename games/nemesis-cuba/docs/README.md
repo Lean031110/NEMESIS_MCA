@@ -43,7 +43,6 @@ Los documentos numerados 01–35 permanecen en el nivel raíz para compatibilida
 | Administración | 19 y 33 |
 | Contenido/arte | 21 y 24 |
 | Perfiles, amistades y comunidad | 36 |
-| Banco, ahorro y préstamos | 37 |
 | Radio y derechos musicales | 38 |
 | Loading, conexión y errores | 39 |
 | GitHub y previews | 40 |

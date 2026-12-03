@@ -59,3 +59,13 @@ F0 — diseño e investigación. Los documentos describen el producto, no softwa
 ## Parámetros y contratos
 
 Docs 44–45 están incorporados al índice. Los valores PENDING/DISABLED siguen bloqueando las funciones dependientes; ningún agente debe inventarlos. Cada módulo debe seguir el contrato estándar antes de pasar a implementación.
+
+
+## Verificación final de coherencia
+
+- Documento 02 armonizado con la conversión NEM→CUP-R restringida y separación Némesis Bank/BCN/Tesorería.
+- Índice de docs depurado; queda una sola fuente canónica para banca (docs 04/37).
+- Docs 36–45 presentes en el árbol por dominios; no hay implementación de estos sistemas.
+- Cloudflare Pages investigado, no conectado; no existe cliente web construible ni backend de staging.
+- La revisión diaria está activa, primera ejecución prevista 2026-12-03 a las 19:00 America/Havana.
+- main verificado sin cambios; PR #12 sigue Draft.

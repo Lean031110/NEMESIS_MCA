@@ -40,3 +40,14 @@ Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; c
 - Cloudflare R2 conserva tramo gratuito Standard, sin egress, pero cuotas de almacenamiento y operaciones; medir consumo.
 - Radio: WIPO explica licencias de sincronización y master-use para música en videojuegos; derechos de radio/uso público también se revisan. No integrar música comercial antes de contratos.
 - Docs 44–45 añaden registro de parámetros y estándar de contratos. Ninguna cifra PENDING se puede asumir.
+
+
+## 2026-12-02 — Cierre de segunda auditoría y verificación de main
+
+- Se armonizó docs 02 para eliminar la vieja afirmación de que NEM no podía convertirse; prevalece el modelo CUP libre/NEM/CUP-R con CUP-R limitado a catálogo no competitivo.
+- Se distinguieron Némesis Bank comercial, BCN monetario y Tesorería fiscal; se añadieron SOCIAL-02 y AUDIO-01 al mapa de módulos.
+- Se limpió la fila duplicada de banca en docs/README.md.
+- GitHub PR #12: 73 commits, 65 archivos modificados, abierto Draft; head 3168fc34305fc41b030d635f84c11fdc469db671 antes de esta actualización de estado.
+- SHA de main/base: 52137de99856070a1bff44a5a3d99c097c9d4d32; verificado idéntico. Sin merge.
+- Automatización diaria activa para 2026-12-03 19:00 America/Havana. Todavía no ha ejecutado su primer ciclo.
+- No hay juego ejecutable, pruebas de módulos, benchmark de motor ni despliegue staging.
