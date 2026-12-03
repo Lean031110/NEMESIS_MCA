@@ -338,3 +338,22 @@ Stardew Valley y Sunflower Land son referencias de principios de diseño y loops
 69. **MDN — Autoplay guide for media and Web Audio APIs.**  
     https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay  
     Uso: audio audible suele requerir interacción previa del usuario o permiso; proporcionar botón explícito y fallback.
+
+
+## Fuentes añadidas en auditoría final — 2026-12-02
+
+70. **Cloudflare Workers — Git integration / Workers Builds**, documentación consultada 02-12-2026.  
+    https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/  
+    Uso: integración con GitHub/GitLab y despliegues automáticos por push; checks y comentarios de build. Cloudflare recomienda Workers Builds como CI/CD integrada para nuevos proyectos conectados a Git.
+
+71. **Cloudflare Workers — Builds limits and pricing**, actualizado 28-10-2026.  
+    https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/  
+    Uso: Free con 3.000 minutos de build al mes, un build concurrente, timeout 20 minutos, 2 vCPU, 8 GB RAM y 20 GB de disco para el entorno de build; no equivale a hosting MMO gratis.
+
+72. **Cloudflare Workers — Previews**, actualizado 30-11-2026.  
+    https://developers.cloudflare.com/workers/previews/  
+    Uso: entornos aislados por branch con URL de Preview actualizable en cada push; requiere Wrangler 4.135.0 o posterior y configuración separada de variables/secrets/bindings.
+
+73. **Cloudflare Workers — Static Assets**, actualizado 30-11-2026.  
+    https://developers.cloudflare.com/workers/static-assets/  
+    Uso: entrega y cacheo de assets estáticos desde Cloudflare, fallback SPA y posibilidad de integrar frontend React/Vite sin servir cada asset desde el backend de simulación.
