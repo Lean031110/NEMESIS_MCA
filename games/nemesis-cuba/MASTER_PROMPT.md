@@ -227,3 +227,14 @@ Antes de proponer implementación, lee documentos 28–45 y docs/README.md. Sus 
 ## F. Registro de parámetros y contrato de módulo
 
 No completes cifras ausentes por intuición. Consulta docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md; todo PENDING/DISABLED mantiene su feature flag apagado. Cada sistema adopta docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md antes de escribir código. Ningún módulo se integra sin APIs, schemas, permisos, eventos, transacciones, idempotencia, reconexión, observabilidad, migración, pruebas y rollback.
+
+
+## Actualización final del propietario — 2026-12-02 (NC-067 a NC-073)
+
+Esta sección supersede las instrucciones históricas que ordenaban detenerse en investigación/documentación o esperar autorización para iniciar la base. El propietario ahora solicita iniciar la implementación del juego, auditar el prototipo, reutilizar solo código que pase revisión, construir módulos con pruebas de aceptación completas y subir los cambios al repositorio correcto.
+
+**Límite de licencia/repo:** no implementar servidor, cuentas, multijugador ni backend de producción dentro del repositorio público NEMESIS_MCA. Primero debe existir el repositorio privado independiente indicado en docs/implementation/48. Si no existe o no hay acceso, solicita al propietario que lo cree/autorice y no incumplas la licencia del repositorio padre.
+
+**Decisiones cerradas:** Phaser 4 + TypeScript para el mundo web; React + Vite para portal/teléfono/panel; Node.js LTS + TypeScript + Fastify, PostgreSQL, monolito modular, scheduler durable, transactional outbox/inbox; Cloudflare Pages para previews estáticas una vez autorizada la integración. La UI se rige por doc 47; los módulos y su orden por doc 48. Los valores PENDING/DISABLED siguen bloqueados.
+
+Lee y sigue íntegramente docs/implementation/49_AGENT_IMPLEMENTATION_PROMPT.md. No borres el prototipo sin matriz KEEP/REFACTOR/REWRITE/DISCARD. No declares una función finalizada hasta implementar su aceptación, pruebas, manual, seguridad y evidencia. No fusiones main ni publiques producción.
