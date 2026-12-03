@@ -69,3 +69,15 @@ Servidor autoritativo, autenticación, multijugador, WebSocket, PostgreSQL, pane
 - `docs/implementation/46_PROTOTYPE_BASE_AND_RUNBOOK.md` — qué hay, cómo correrlo y qué no hay.
 - `docs/status/CONSISTENCY_REPORT_2026-12-03.md` — auditoría y correcciones.
 - `docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md` — evidencia por tarea.
+
+
+## Addendum de estado — auditoría final 2026-12-02
+
+- Corpus: documentos numerados 01–50; línea base técnica y orden de fases en docs/implementation/48; prompt operativo en 49; auditoría vigente en docs/status/50.
+- Decisiones de producción: Phaser 4 + TypeScript para mundo web; React/Vite para UI; Node.js LTS + Fastify + PostgreSQL; monolito modular; scheduler durable y outbox/inbox; Pages para previews estáticas y Actions para CI una vez autorizado el repo privado.
+- La app actual continúa siendo un prototipo React/Canvas local. No hay backend, autenticación, multijugador, PostgreSQL, WebSocket, Dashboard real, economía multiusuario ni URL preview.
+- Prototipo auditado estáticamente: movimiento/tick/estado contable en cliente, persistencia editable en localStorage, validación incompleta de snapshots/operaciones idempotentes y mapa esquemático. No es autoridad de producción.
+- Los 11 tests registrados anteriormente no fueron reejecutados por esta auditoría. No hay evidencia de ejecución CI para el HEAD consultado; no declarar CI verde.
+- UI 47 está suficientemente definida para empezar; faltan evidencias visuales reales, pruebas de regresión/accesibilidad y dispositivos físicos.
+- Bloqueo de producción: repositorio privado independiente y acceso del agente. Los demás gates PENDING/DISABLED están en doc44 y bloquean solo los módulos afectados.
+- PR #12 sigue Draft y main no se modificó. No está aprobado para producción.
