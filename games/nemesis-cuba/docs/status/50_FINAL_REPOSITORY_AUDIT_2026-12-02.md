@@ -38,7 +38,7 @@ Las decisiones NC-067–NC-073 quedan registradas en DECISION_LOG. No se borra e
 7. Documento 47 como autoridad visual y funcional de UI.
 8. Documento 48 como línea base técnica, reglas de dominio y orden obligatorio.
 9. Documento 49 como instrucción operativa del agente.
-10. Cloudflare Pages Git integration para previews estáticas después de migrar al repo privado; CI en GitHub Actions.
+10. Cloudflare Workers Builds + Static Assets + Worker Previews para previews estáticas después de migrar al repo privado; CI en GitHub Actions.
 
 El motor está seleccionado. El benchmark Android/navegador sigue obligatorio como aceptación y puede reabrir la decisión solo si aporta evidencia objetiva.
 
