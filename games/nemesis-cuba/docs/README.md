@@ -46,7 +46,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 26 | Motor web, simulación, NPC y clima | Motor y simulación | CANÓNICO |
 | 27 | Evaluación comparativa de motores | Benchmark (decisión abierta) | AUDITORÍA |
 | 32 | Servidor, IA, NPC y rendimiento | Presupuesto técnico | CANÓNICO |
-| 39 | Carga, conectividad y errores | Estados del cliente | CANÓNICO (ux/) |
+| 39 | Carga, conectividad y errores | Estados del cliente | CANÓNICO (ux/) |\n| 47 | Especificación integral de interfaz | Portal, HUD, teléfono, responsive y accesibilidad | CANÓNICO (ux/) |
 | 40 | GitHub, CI y web de pruebas | Staging y previews | CANÓNICO (operations/) |
 | 44 | Registro de parámetros y gates | Valores y configuración | CANÓNICO (status/) |
 | 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
