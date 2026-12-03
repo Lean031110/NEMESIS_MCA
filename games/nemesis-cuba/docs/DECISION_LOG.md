@@ -73,13 +73,22 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-065 | 2026-12-03 | Stack del prototipo: TypeScript + React + Vite con renderizador 2D propio sobre Canvas; núcleo de simulación puro separado de la interfaz | Aprobada solo para el prototipo | No cierra NC-037: el motor definitivo sigue sujeto al benchmark Godot 4 vs Phaser 4 vs Defold (F0-022). Canvas no se declara motor del producto |
 | NC-066 | 2026-12-03 | `docs/README.md` es la puerta de entrada única: registro completo 01–46, estados documentales, precedencia y árbol de carpetas; se añaden `docs/implementation/46`, `docs/status/CONSISTENCY_REPORT_2026-12-03.md` y `brand/` | Aprobada | Evitar que documentos históricos contradigan fuentes canónicas. Los documentos 01–35 se conservan en la raíz por enlaces |
 
+
+| NC-067 | 2026-12-02 | El código de producción vive en un repositorio privado independiente de NEMESIS_MCA | Aprobada; creación/migración pendiente | Evita mezclar la licencia PolyForm Strict del repositorio padre con distribución comercial; propuesta Lean031110/NEMESIS_CUBA; docs 48–49 |
+| NC-068 | 2026-12-02 | Phaser 4 + TypeScript es el motor visual seleccionado para el cliente web; React + Vite gestiona portal, teléfono y paneles | Aprobada como objetivo de producción; benchmark de aceptación obligatorio | El producto es navegador/PWA mobile-first; Phaser es HTML5 nativo y soporta WebGL/Canvas y TypeScript; reabrir solo ante evidencia objetiva de incumplimiento; docs 27 y 48 |
+| NC-069 | 2026-12-02 | Backend Node.js LTS + TypeScript + Fastify, PostgreSQL y monolito modular; scheduler durable y outbox/inbox en PostgreSQL | Aprobada como arquitectura inicial | No introducir Redis, Kafka, Kubernetes ni microservicios sin métricas que lo justifiquen; doc 48 |
+| NC-070 | 2026-12-02 | Documento 47 es la especificación canónica de UI para portal, juego, teléfono, responsive, accesibilidad y estados | Aprobada | Todas las vistas nuevas deben cumplir doc 47 y añadir capturas, pruebas visuales y manuales; doc 48 |
+| NC-071 | 2026-12-02 | El prototipo React/Canvas de NEMESIS_MCA es referencia local y no código de autoridad de producción | Aprobada | Auditar KEEP/REFACTOR/REWRITE/DISCARD; GameWorld y localStorage no gobiernan cuentas/dinero online; el ledger local necesita reforzar idempotencia e integridad; docs 46 y 48 |
+| NC-072 | 2026-12-02 | Cloudflare Pages Git integration se elige para previews frontend del repositorio independiente, con CI GitHub Actions | Aprobada para staging; requiere autorización del propietario | PR/push de ramas preview actualiza URL; main se reserva para producción aprobada; backend/DB/worker se despliegan aparte; doc 40 y fuentes oficiales |
+| NC-073 | 2026-12-02 | 100% de criterios de aceptación deben tener pruebas trazables; umbral inicial de cobertura 85% general y 95% módulos críticos | Aprobada como estándar de calidad | Cobertura no prueba ausencia de bugs; combinar unit, property/fuzz, integración PostgreSQL, E2E, seguridad, carga, reconexión, accesibilidad y dispositivo real; docs 45 y 48 |
+
 ## Decisiones aún pendientes del propietario o de evidencia
 
 1. Simular fórmula de tasa y límites CUP-R, con el catálogo restrictivo de NC-055 y pruebas de sustitución económica.
 2. Mantener artículos premium sin ventajas económicas/competitivas; cualquier excepción reabre NC-055 y exige análisis P2W.
 3. Proveedor, territorios, método de pago, edad, topes y política de devolución para NEM; revisar restricciones y no usar datos falsos.
 4. Edad mínima y política de menores; romance solo entre personajes adultos.
-5. Motor definitivo tras benchmark Godot 4 vs Phaser 4 vs Defold en móviles objetivo y navegador real.
+5. Cumplimiento del benchmark de aceptación Phaser 4 en Android modesto y navegador móvil; solo reabrir NC-068 si no alcanza los umbrales.
 6. Ritmo de envejecimiento y sucesión; dos días por año es hipótesis de prueba.
 7. Tasa/catálogo CUP-R, presupuesto de recompensas, límites de ruleta y referidos.
 8. Fórmula de robo, cooldown, probabilidad de detección, zonas seguras y sanciones.
@@ -90,7 +99,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 13. Contratos de música por composición/master y territorios antes de radio premium.
 14. Solvencia, intereses y criterios numéricos de préstamo/ahorro tras simulación.
 15. Reglas de retención de chat, consentimiento y moderación antes de salas públicas.
-16. Dominio final, ramas y backend de staging para Cloudflare Pages; integración requiere acciones manuales del propietario.
+16. Dominio final y cuenta Cloudflare; el modelo de preview y su configuración están decididos, pero conectar el repositorio privado requiere autorización del propietario.
 
 
-NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-026 a NC-066 autorizan especificación y prototipos de validación, no pagos, despliegue ni activación de funciones bloqueadas. Las nuevas reglas no están implementadas ni sustituyen los gates legales, económicos y técnicos.
+NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064 autoriza el prototipo local; NC-067–NC-073 cierran la arquitectura de producción y el flujo de staging, sin activar pagos reales ni publicar producción. Las nuevas reglas no están implementadas ni sustituyen los gates legales, económicos y técnicos.
