@@ -1,82 +1,129 @@
-# 40 — GitHub, integración continua y web de pruebas automática
+# 40 — GitHub, CI y web de pruebas automática
 
-Estado al 2026-12-02: investigación documentada; no existe cliente web compilable ni despliegue conectado.
+**Última comprobación:** 2026-12-02 (America/Havana).  
+**Estado:** solución seleccionada para previews; integración de Cloudflare no configurada.  
+**Aplicación disponible:** prototipo local React 19 + TypeScript + Vite en games/nemesis-cuba/app/. No hay backend MMO.
 
-## 1. Estado real del repositorio
+## 1. Estado real
 
-Lean031110/NEMESIS_MCA es público, su rama por defecto es main y la rama de NÉMESIS CUBA contiene documentación de diseño. El árbol raíz no contiene package.json, configuración de motor, proyecto web, workflow de despliegue ni aplicación ejecutable. Por tanto todavía no hay artefacto web que publicar.
+- Repositorio actual: Lean031110/NEMESIS_MCA, público, rama por defecto main.
+- Rama de diseño/prototipo: game/nemesis-cuba-foundation-2026-12-02; PR #12 está Draft y no fusionado.
+- En esta rama existe una aplicación estática Vite: package.json, package-lock.json, React, TypeScript, Canvas y Vitest. Es solo un prototipo local, no una plataforma multijugador.
+- En la consulta del commit de PR más reciente, GitHub Actions no devolvió ejecuciones asociadas al evento pull_request. No se encontró evidencia de un workflow CI específico de NÉMESIS CUBA ejecutándose en ese commit.
+- No se encontró configuración confirmada de Cloudflare Pages, despliegue preview, backend, PostgreSQL ni endpoint WebSocket.
+- El repositorio padre tiene régimen PolyForm Strict y es público. Por NC-067, el producto de producción se migrará a un repositorio privado independiente antes de programar backend, auth real o despliegue.
 
-Antes de escribir código del videojuego se debe resolver la licencia PolyForm Strict del repositorio padre y crear/migrar el código a un repositorio independiente con licencia elegida por el propietario. La web pública y sus previews deben construirse desde ese repositorio del juego, no desde NEMESIS_MCA.
+**No afirmar que existe una web online de pruebas.** Existe código compilable documentado, pero no una URL publicada ni una integración autorizada.
 
-## 2. Recomendación: Cloudflare Pages con Git integration
+## 2. Selección: Cloudflare Pages Git integration para el frontend
 
-Para el cliente web estático/PWA, Cloudflare Pages es la opción recomendada para staging gratuito inicial:
-- conectar el repositorio independiente mediante la integración oficial de GitHub;
-- definir main como rama de producción y ramas/PR de desarrollo como previews;
-- cada push a una rama admitida produce build y despliegue;
-- cada Pull Request del mismo repositorio obtiene URL de preview que se actualiza con los nuevos commits;
-- activar checks de despliegue y revisar el resultado antes de aceptar un PR.
+Para el primer staging estático se elige Cloudflare Pages con integración GitHub. La documentación oficial confirma:
+- Cada push a una rama habilitada puede disparar build y despliegue automático.
+- Las ramas personalizadas pueden obtener previews sin afectar el despliegue de producción.
+- Los Pull Requests del mismo repositorio conectado reciben una URL de preview que se actualiza con los nuevos commits.
+- GitHub recibe status checks del build/deployment.
 
-Verificación oficial de 2026-12-02 (documentación de Cloudflare actualizada el 28-11-2026): Free permite 500 builds/mes, un build simultáneo y timeout de 20 minutos. Un sitio Free admite hasta 20.000 archivos y 25 MiB por archivo. Las previews se retienen 30 días, salvo las 100 deployments más recientes y la producción actual. Un push a rama provoca build/deploy automático y las PR pueden recibir preview URLs y status checks. Revalidar al configurar por si cambian los límites.
+Fuentes oficiales verificadas el 2026-12-02:
+- Git integration: https://developers.cloudflare.com/pages/configuration/git-integration/
+- GitHub integration: https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/
+- Preview deployments: https://developers.cloudflare.com/pages/configuration/preview-deployments/
+- Limits: https://developers.cloudflare.com/pages/platform/limits/
 
-Pasos en la futura cuenta:
-1. Crear cuenta Cloudflare y abrir Workers & Pages.
-2. Create application → Pages (o la ruta que el panel presente como Git-connected static site).
-3. Conectar GitHub y autorizar solo el repositorio del juego.
-4. Elegir el repositorio de NÉMESIS CUBA independiente.
-5. Configurar Framework preset según el cliente real. Para React/Vite, build command típico npm run build y output directory dist; no asumir estos valores si el proyecto usa Godot, Phaser u otra estructura.
-6. Production branch = main.
-7. Preview branches = ramas de PR/feature/staging seleccionadas; nunca exponer secretos de producción en previews.
-8. Definir variables independientes para production, preview y local.
-9. Establecer API base URL de staging y CORS permitido.
-10. Crear un PR de prueba, verificar la URL de preview y confirmar que un segundo commit actualiza la misma preview.
-11. Solo después de revisión, actualizar producción mediante merge autorizado a main.
+La documentación de Cloudflare actualmente recomienda Workers Builds para aplicaciones nuevas conectadas a Git. Pages sigue ofreciendo el flujo directo y sencillo de preview requerido para este frontend estático. Se adopta Pages para la primera etapa por simplicidad; si se necesitan funciones serverless o una aplicación full-stack del proveedor, se reevalúa Workers Builds sin migrar el backend del juego a funciones efímeras.
 
-La instalación requiere acción del propietario en el panel Cloudflare y permisos GitHub; esta documentación no significa que ya esté conectado.
+## 3. Configuración recomendada del proyecto de preview
 
-## 3. Qué se despliega y qué no
+Solo después de crear Lean031110/NEMESIS_CUBA privado y de que el propietario autorice Cloudflare GitHub App:
 
-Pages sirve los archivos estáticos del portal y cliente web. No ejecuta por sí solo el backend persistente del MMO, scheduler, PostgreSQL, economía, simulador ni proceso WebSocket Node de larga duración. Ese backend se despliega aparte en infraestructura compatible y mantiene su propia base de datos y observabilidad.
+1. Abrir Cloudflare Dashboard → Workers & Pages → Create application → Pages / Import an existing Git repository.
+2. Autorizar acceso únicamente al repositorio privado del juego; no conceder acceso global innecesario.
+3. Seleccionar Lean031110/NEMESIS_CUBA.
+4. En la primera migración, configurar el directorio raíz de frontend según el monorepo final, previsto como apps/web. No conservar automáticamente la ruta provisional games/nemesis-cuba/app si los archivos fueron migrados.
+5. Build command esperado para la app Vite: npm ci && npm run build.
+6. Build output directory: dist.
+7. Production branch: main. No usar una rama experimental como producción.
+8. Preview branches: permitir PRs y ramas feature/* o staging/* deseadas.
+9. Configurar API_BASE_URL de staging como variable pública solo si contiene una URL pública, nunca un secreto. Las claves privadas viven exclusivamente en backend.
+10. Configurar CORS del backend de staging para los dominios de preview aprobados.
+11. Crear un PR de prueba; comprobar URL, status check, build y visualización.
+12. Subir un segundo commit a ese PR; confirmar que la preview de rama se actualizó.
+13. Abrir la URL desde Android y escritorio; comprobar rutas SPA, recursos, caché y errores.
+14. Mantener datos sintéticos y una base aislada por entorno.
+15. La rama main solo se actualiza con merge revisado; no se publica producción como efecto accidental de pruebas.
 
-Para pruebas, un preview web apunta a un backend de staging con datos sintéticos. Nunca apunta a producción por defecto. No insertar claves privadas en variables VITE_ o en el bundle: toda variable del cliente se considera pública.
+Los PRs creados desde forks pueden no recibir la misma preview automática que los originados en el propio repositorio. No exponer secrets a PRs no confiables. La integración requiere autorización del titular en Cloudflare/GitHub y no puede activarse desde este documento.
 
-## 4. GitHub Pages
+## 4. Límites del plan Free consultados
 
-GitHub Pages puede publicar desde una rama o GitHub Actions y es gratuito para repositorios públicos. Sin embargo, GitHub indica expresamente que Pages no está permitido como alojamiento gratuito para operar un negocio online, comercio electrónico o software como servicio comercial. No es la opción elegida para la futura web del MMO. Puede servir para documentación personal no transaccional, no para el cliente comercial.
+La documentación oficial consultada el 2026-11-28 registra para Cloudflare Pages Free:
+- 500 builds al mes.
+- Un build simultáneo.
+- Timeout por build de 20 minutos.
+- Hasta 20.000 archivos por sitio.
+- Tamaño máximo de 25 MiB por archivo.
+- Retención habitual de previews de 30 días, salvo los 100 deployments más recientes y el deployment de producción actual.
 
-## 5. Vercel Hobby
+Los límites cambian; volver a comprobarlos en el momento de configuración. La preview del frontend no incluye servidor, scheduler, PostgreSQL ni WebSocket persistente.
 
-Vercel ofrece integración GitHub y previews automáticas, pero sus términos vigentes al 19-10-2026 limitan Hobby a uso personal/no comercial. Además, esos términos permiten que Vercel use contenido de proyectos Hobby para entrenar sus modelos de IA y lo comparta con terceros para ese fin. Por el propósito comercial del juego y la sensibilidad del código/planes, no recomendamos Hobby. Evaluar Pro/Enterprise y sus condiciones antes de considerar ese proveedor.
+## 5. GitHub Actions para CI
 
-## 6. GitHub Actions
+Configurar GitHub Actions en el repositorio privado, no confiar solo en el build de Pages. En cada PR ejecutar:
+1. instalación reproducible usando lockfile;
+2. format check y lint;
+3. TypeScript strict typecheck;
+4. unit tests;
+5. contract/schema tests;
+6. integration tests con PostgreSQL efímero;
+7. migraciones desde base vacía y desde versión anterior;
+8. pruebas de seguridad/dependencias y secret scanning;
+9. build del frontend, API y worker;
+10. E2E Playwright para flujos esenciales.
 
-Los workflows de CI pueden ejecutar lint, tests, build y análisis en cada PR. GitHub indica que Actions es gratuito para runners estándar en repositorios públicos; repositorios privados usan minutos incluidos del plan. Mantener workflows rápidos y limitar matrices. Cloudflare Git integration puede encargarse del deploy; Actions se usa para pruebas, no duplicar despliegue si no aporta valor.
+No activar deploy de backend a producción desde cualquier push. Preview web solo usa datos sintéticos. Se puede dejar el deployment status como check obligatorio del PR.
 
-## 7. Audio y assets grandes
+GitHub informa que los runners estándar de Actions son gratuitos para repositorios públicos y que los repositorios privados reciben minutos/almacenamiento incluidos según el plan; revisar el consumo real de la cuenta. Fuente: https://docs.github.com/en/actions/concepts/billing-and-usage
 
-Assets pequeños pueden publicarse junto al cliente. Para archivos de audio grandes o catálogos versionados, evaluar Cloudflare R2/CDN. Su tramo gratuito documentado incluye 10 GB-mes Standard, 1 millón de operaciones clase A y 10 millones clase B al mes, sin cargo de egress a Internet. No es ancho de banda ilimitado sin coste de todo el stack: almacenamiento/operaciones por encima de la cuota se facturan; en Infrequent Access aplican retrieval fees y duración mínima. Medir descargas, caché y coste real.
+## 6. Por qué no GitHub Pages ni hosting gratuito aleatorio para el MMO
 
-## 8. Seguridad del staging
+GitHub Pages está pensado para páginas estáticas de proyecto y no para operar un negocio online, e-commerce o SaaS comercial; no es el hosting del juego. Fuente oficial: https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features#github-pages
 
-- Separar dominio, base de datos, cuentas, secretos, monedas y pagos de producción.
-- Utilizar datos sintéticos; nunca copiar PII o movimientos reales.
-- Desactivar recargas NEM, donaciones, correo externo y publicidad real por defecto en staging.
-- Restringir URLs de preview si el contenido no debe ser público; recordar que previews públicas pueden ser visitables.
-- Proteger endpoints con allowlists, tokens temporales y rate limits.
-- No compartir logs o variables de entorno en el cliente.
-- Definir un botón/flag para apagar el entorno de prueba y borrar datos sintéticos.
+La aplicación del juego necesita backend autoritativo, DB persistente, scheduler durable, WebSocket, backups, monitoreo y protección de secretos. Una página estática gratuita no cumple esos requisitos. No confiar la economía al almacenamiento local o a funciones client-side.
+
+## 7. Separación de entornos
+
+| Entorno | Propósito | Datos | Secreto/credencial |
+|---|---|---|---|
+| Local | Desarrollo | Fixtures sintéticos | .env local ignorado por Git |
+| Preview PR | Revisar UI | Datos sintéticos temporales | Configuración preview, sin credenciales reales |
+| Staging API/DB | Integración realista | Datos sintéticos | Secretos únicos de staging |
+| Producción | Juego en vivo | Datos reales de juego | Secretos de producción, acceso restringido |
+
+No copiar perfiles, correos, conversaciones, saldos ni compras reales a staging. Toda base de prueba debe poder resetearse.
+
+## 8. Backend, radio y archivos
+
+El backend del juego se alojará aparte de Pages, inicialmente en VPS/entorno Node.js gestionado por el propietario. PostgreSQL, worker y WebSocket se despliegan como servicios persistentes. Se empieza con un único monolito modular y se mide carga/coste antes de escalar.
+
+Los assets ligeros pueden servirse desde Pages/CDN; audio largo y archivos grandes se sirven desde almacenamiento/CDN autorizado (por ejemplo R2 después de medir cuota y coste). El backend solo entrega catálogo/URL firmada/metadatos de radio; no retransmite el stream individual a cada jugador.
+
+No se decide un proveedor de VPS ni se contrata infraestructura sin presupuesto y benchmark de concurrencia.
 
 ## 9. Criterios de aceptación
 
-Un PR de staging debe generar un build correcto, URL de preview, estado visible en GitHub y pruebas E2E básicas. Un nuevo commit al PR debe actualizar el preview. Ninguna prueba escribe en producción. La rama main solo despliega producción tras aprobación.
+Staging queda verificado cuando:
+- un PR de la rama permitida genera URL preview;
+- un commit posterior actualiza esa preview;
+- los checks son visibles en GitHub;
+- build, tests y E2E pasan;
+- frontend usa API y datos de staging, no producción;
+- no hay secrets en bundle, source maps públicos ni logs de navegador;
+- las rutas directas de la SPA funcionan;
+- la preview se prueba en móvil y escritorio;
+- el backend no queda expuesto sin autenticación, CORS y rate limits;
+- un rollback/restauración de preview se puede reproducir.
 
+Hasta completar todos los puntos, el estado es SPECIFIED o IN_PROGRESS, nunca VERIFIED.
 
-## 10. Verificación de límites y privacidad del proveedor — 2026-12-02
+## 10. Referencias de proveedor y estado
 
-- Cloudflare Pages Git integration actualizada 28-11-2026: pushes y ramas generan despliegues; PR preview y checks de estado. El dueño debe autorizar app GitHub para el repositorio independiente.
-- Cloudflare Pages Free actualizado 28-11-2026: 500 builds/mes, 1 concurrente, 20 min, 20.000 ficheros/sitio, 25 MiB/fichero. Retención 30 días, pero conserva siempre últimos 100 y producción actual.
-- GitHub Pages excluye expresamente hosting gratuito para negocio online, ecommerce o SaaS comercial y no debe manejar passwords/tarjetas.
-- Vercel Hobby no es apto para uso comercial según ToS actualizadas 19-10-2026; además, el acuerdo Hobby/trial Pro contiene una cláusula de uso de contenido para entrenamiento de IA/compartición con terceros. No recomendamos Hobby.
-- R2 free: 10 GB-month Standard, 1M Class A, 10M Class B, egress sin coste; Infrequent Access no recibe free tier y puede aplicar retrieval fee/mínimo 30 días.
-
-Ningún proveedor queda conectado ni aprobado para producción por esta investigación. El frontend de staging usa datos sintéticos, y sus secretos/backends deben quedar separados.
+Cloudflare Pages Free es suficiente para automatizar builds y compartir previews del frontend en etapa temprana, no para operar gratis e ilimitadamente un MMO. GitHub Actions complementa CI; Pages no sustituye una API persistente. Ningún proveedor queda conectado por la investigación.
