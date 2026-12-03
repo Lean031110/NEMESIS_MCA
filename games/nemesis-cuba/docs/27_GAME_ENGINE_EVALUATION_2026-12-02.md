@@ -1,12 +1,12 @@
 # 27 — Evaluación comparativa de motores gratuitos para NÉMESIS CUBA
 
 **Fecha de investigación:** 2026-12-02  
-**Estado:** investigación documental; recomendación provisional, pendiente de benchmark ejecutable.  
+**Estado:** decisión de motor registrada en NC-068; aceptación de rendimiento pendiente de benchmark ejecutable.  
 **Alcance:** motores y frameworks gratuitos con código disponible y una ruta razonable a 2D, Android y/o navegador. No es un inventario de cada proyecto experimental existente.
 
 ## 1. Dictamen ejecutivo
 
-**Recomendación provisional: Godot 4 como motor principal candidato para un juego 2D sencillo y atmosférico. Phaser 4 permanece como competidor obligatorio para el cliente web. Defold queda como tercer candidato de control para medir tamaño y rendimiento móvil.**
+**Decisión NC-068: Phaser 4 + TypeScript para el mundo 2D web. React + Vite se mantiene para el portal, teléfono, HUD DOM y paneles. Godot 4 y Defold no se usarán como motores paralelos del primer producto.**
 
 **Ajuste de alcance visual confirmado por el propietario:** no se busca potencia gráfica alta ni realismo. El objetivo es pixel art 2D sencillo, legible, ligero y con personalidad; la inmersión debe venir principalmente de la simulación, el sonido, la música, los ciclos horarios, el clima, las animaciones pequeñas, las rutinas de NPC, los interiores y las interacciones. No invertir en shaders pesados, iluminación dinámica costosa, partículas abundantes ni grandes efectos 3D si no aportan juego.
 
@@ -435,3 +435,21 @@ La meta es que se sienta vivo y responda con fluidez, no impresionar con efectos
 La página oficial de versiones indica Godot 4.7.2 como stable, publicada el 18 de agosto de 2026; Godot 4.8 estaba en release candidate 1, publicada el 27 de noviembre de 2026. Por reproducibilidad, el primer benchmark formal debe usar 4.7.2 estable y puede añadir 4.8 RC1 como prueba exploratoria separada. No convertir la candidata en dependencia de producción sin release estable y verificación de plugins/exportación. Fuentes y fecha están registradas en research/SOURCES.md.
 
 Esta comprobación de versión no cambia la decisión: Godot es candidato preferido provisional, Phaser compite por web y Defold queda como tercer control. Falta el benchmark en Android y navegador real.
+
+
+## 12. Decisión final de selección — NC-068 (2026-12-02)
+
+La comparación original se conserva como evidencia histórica de alternativas. La decisión que manda a partir de esta sección es Phaser 4 + TypeScript para el mundo 2D del cliente web.
+
+Motivos:
+1. El producto prioriza navegador móvil/PWA y escritorio web; no requiere una APK nativa como primera distribución.
+2. Phaser funciona directamente en HTML5, ofrece renderer WebGL/Canvas y soporta JavaScript/TypeScript.
+3. React puede conservar el DOM accesible para teléfono, formularios, bancos, social, portal y Dashboard, mientras Phaser gestiona solamente el mundo.
+4. Se evita mantener dos runtimes gráficos y una exportación WebAssembly cuando la vía prioritaria es web.
+
+Godot 4 y Defold quedan como opciones descartadas para la primera implementación, no como motores a mantener en paralelo. Esta decisión no elimina la obligación de pruebas en teléfonos reales. El primer distrito de producción debe superar el benchmark de aceptación documentado; si no lo supera, se reabre la decisión con métricas y no por preferencia.
+
+Fuentes oficiales verificadas:
+- https://www.phaser.io/oss/docs — Phaser 4, HTML5, WebGL/Canvas y TypeScript.
+- https://www.phaser.io/oss/docs/phaser/getting-started/installation — instalación oficial.
+- https://phaser.io/download/license — licencia del framework.
