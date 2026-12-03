@@ -218,3 +218,25 @@ No pares por haber completado una demo. Termina cada fase, pasa pruebas, documen
 ---
 
 ## Fin del prompt
+
+
+---
+
+## 0. Repositorio de producción obligatorio — referencia actualizada
+
+**Repositorio destino previsto:** [Lean031110/NEMESIS_CUBA](https://github.com/Lean03110/NEMESIS_CUBA)  
+**Visibilidad requerida:** Private.  
+**Estado al actualizar este prompt:** PENDIENTE DE CREACIÓN Y VERIFICACIÓN. La integración de GitHub disponible en esta sesión no ofrece una operación para crear repositorios y el navegador Chrome vinculado no está conectado. Por tanto, NO afirmes que el repositorio ya existe ni escribas producción en el repositorio padre.
+
+Antes de comenzar:
+1. Comprueba que `Lean031110/NEMESIS_CUBA` existe, que es privado y que tienes permisos de lectura/escritura.
+2. Si existe, inspecciona su estado y no sobrescribas contenido o ramas existentes.
+3. Si no existe, detén únicamente la migración/implementación de producción e informa al propietario de que debe crearlo como **Private** desde GitHub. No crees un repositorio público como sustituto.
+4. Cuando exista, migra el expediente completo de `games/nemesis-cuba/` desde `Lean031110/NEMESIS_MCA`, preservando historial documental, licencias/avisos aplicables, referencias y la distinción entre documentación, prototipo y código de producción.
+5. Usa el nuevo repositorio como fuente de verdad del videojuego. Mantén el repositorio padre únicamente como expediente histórico/referencia, sin duplicar cambios de implementación.
+6. Crea una rama de trabajo desde el default branch del nuevo repo; protege `main`, configura PR checks y CI. No cambies permisos de colaboradores ni secretos sin autorización.
+7. Configura Cloudflare Workers Builds/Static Assets previews solo después de que el propietario autorice la conexión de GitHub App. No publiques una URL inexistente ni guardes secretos en el repositorio.
+8. Actualiza enlaces relativos y referencias cruzadas después de la migración; verifica que cada documento canónico esté presente y que los enlaces resuelvan.
+9. Mantén el prompt, arquitectura, stack, orden de fases, criterios de prueba y demás instrucciones de este documento. Esta sección añade el destino de trabajo, no reemplaza ni reduce las instrucciones anteriores.
+
+**URL canónica de producción prevista:** https://github.com/Lean03110/NEMESIS_CUBA  
