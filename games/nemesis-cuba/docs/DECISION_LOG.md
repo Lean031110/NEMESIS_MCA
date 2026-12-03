@@ -1,0 +1,99 @@
+# Registro de decisiones — NÉMESIS CUBA
+
+Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
+
+| ID | Fecha | Decisión / requisito | Estado | Motivo / siguiente paso |
+|---|---|---|---|---|
+| NC-001 | 2026-12-02 | Mantener NÉMESIS CUBA en un directorio y rama separados dentro de NEMESIS_MCA durante la fase de documentación | Aprobada para documentación | No mezclarlo con el código ni las hipótesis de NÉMESIS MCA |
+| NC-002 | 2026-12-02 | Antes de implementar el videojuego, resolver la licencia y crear/migrar a un repositorio independiente | Obligatoria / pendiente de ejecución | El repo padre usa PolyForm Strict para software |
+| NC-003 | 2026-12-02 | Mundo nacional compartido con 15 provincias y municipio especial | Provisional | Verificar lista completa de municipios y datos primarios |
+| NC-004 | 2026-12-02 | Plataforma inicial navegador, mobile-first | Provisional | Comparar stack, coste y rendimiento móvil |
+| NC-005 | 2026-12-02 | Motor propio de reglas/economía; reutilizar bibliotecas maduras de infraestructura | Aprobada como principio | Reduce riesgo sin renunciar a sistemas originales |
+| NC-006 | 2026-12-02 | Estado inteligente inicial determinista y no basado en LLM | Aprobada como principio | Auditoría y reproducción de decisiones |
+| NC-007 | 2026-12-02 | Separar Némesis Bank comercial, Banco Central Némesis (BCN) monetario y Tesorería fiscal | Aprobada como principio | Némesis Bank gestiona cuentas/préstamos; BCN regula liquidez/política monetaria; Tesorería recauda/gasta presupuesto. Docs 04 y 37 |
+| NC-008 | 2026-12-02 | Hora de juego 1:1 y presentación con America/Havana | Provisional, propietaria solicitada | Resolver descanso comprimido sin acelerar reloj global |
+| NC-009 | 2026-12-02 | Módulos con contratos versionados, flags, migraciones expand/contract y rolling deploy | Aprobada como objetivo | No prometer cero downtime con una sola instancia |
+| NC-010 | 2026-12-02 | Primera fase no incorpora chat por provincia | Aprobada por alcance | Diseñar contratos y añadir después de seguridad/moderación |
+| NC-011 | 2026-12-02 | Los instrumentos de inversión iniciales son ficticios y no se conectan a dinero real | Aprobada como salvaguarda | No confundir inversión simulada con servicios financieros |
+| NC-012 | 2026-12-02 | El username es el identificador público; nombre completo/teléfono se mantienen privados | Aprobada | Datos personales solo con finalidad y acceso restringido |
+| NC-013 | 2026-12-02 | La presentación del mundo será 2D; la proyección/cámara concreta se decidirá mediante prototipo y benchmark | Aprobada | No desarrollar renderizado 3D |
+| NC-014 | 2026-12-02 | La siesta dura 30 segundos reales, recupera energía parcialmente y no adelanta el reloj mundial | Aprobada | Definir magnitud, enfriamiento y límites mediante balanceo |
+| NC-015 | 2026-12-02 | Username y correo son obligatorios; nombre completo y teléfono son privados y solo se recopilan si existe necesidad justificada | Aprobada | Minimización, finalidad y acceso restringido |
+| NC-016 | 2026-12-02 | CUP es la moneda principal ficticia; NEM premium con usos inicialmente no productivos | **Supersedida por NC-026** | Se conserva el historial; el nuevo modelo de tres saldos se define en NC-026 y documento 25 |
+| NC-017 | 2026-12-02 | El personaje tendrá salud, energía, alimentación, ánimo, reputación y estatus social diferenciados | Requisito de diseño aprobado | Definir escalas y balance sin castigar desconexión ni convertir estatus en compra |
+| NC-018 | 2026-12-02 | Movimiento por mapa táctil, visitas y transporte interurbano con guagua, carro propio y particular | Requisito de diseño aprobado | Validar presencia en servidor, tiempos por distancia, combustible, mantenimiento y coste |
+| NC-019 | 2026-12-02 | Comercio entre provincias con precios regionales influenciados por origen, demanda y logística | Requisito de diseño aprobado | Evitar arbitraje fácil con costes, stock, carga, tiempo y trazabilidad |
+| NC-020 | 2026-12-02 | Red social textual con reels, publicaciones, interacción, promoción y recompensas a creadores | Requisito de diseño aprobado; monetización pendiente | Recompensas CUP presupuestadas por audiencia auténtica; no pagar por seguidores brutos ni alcance comprado con NEM |
+| NC-021 | 2026-12-02 | La Calle, casino, lotería y dominó forman parte del diseño de ocio/bajo mundo | Requisito conceptual aprobado; casino/lotería bloqueados | Priorizar dominó casual; juegos de azar requieren gate legal/edad/plataforma; jamás usar NEM ni premios reales |
+| NC-022 | 2026-12-02 | PWA instalable con caché local temporal, bandeja de notificaciones de 24 horas y sincronización segura | Requisito de diseño aprobado | El servidor conserva autoridad; acciones económicas y apuestas no funcionan offline |
+| NC-023 | 2026-12-02 | Teléfono con carpetas reordenables, modo predefinido/personalizado y widgets configurables | Requisito de diseño aprobado | Apps esenciales accesibles; widgets solo muestran fuentes de datos implementadas |
+| NC-024 | 2026-12-02 | Panel de administración con estadísticas, auditoría y herramientas de decisión; anuncios y avisos de actualización explicados | Requisito de diseño aprobado | RBAC, doble control en acciones de alto riesgo y anuncios con límites de frecuencia |
+| NC-025 | 2026-12-02 | Avatar personalizable, distintos tipos de vivienda, decoración interior y hogares/familias voluntarios | Requisito de diseño aprobado | Propiedad única, permisos, privacidad; menores/parentalidad quedan bloqueados hasta política de salvaguarda |
+| NC-026 | 2026-12-02 | Rediseñar economía en CUP libre, NEM premium y CUP-R restringido; conversión unidireccional NEM→CUP-R en CADECA | Diseño aprobado; pagos apagados | Catálogo CUP-R endurecido por NC-055: solo cosméticos/no comerciables/entretenimiento opcional; no liberar CUP ni dar ventaja |
+| NC-027 | 2026-12-02 | Tasa NEM→CUP-R variable, con modo automático o manual auditado | Diseño aprobado; fórmula pendiente de simulación | Índice de cesta y poder adquisitivo, promedio móvil, límites, spread, doble aprobación manual y sin retroactividad |
+| NC-028 | 2026-12-02 | Estilo Costumbrismo Pixel Caribeño y cámara top-down oblicua 3/4 | Dirección artística aprobada | Tile lógico 16×16, personajes 16×32 aproximados, pixel-perfect; benchmark valida motor, rendimiento y legibilidad, no reabre 2D/cámara |
+| NC-029 | 2026-12-02 | Phaser 4 + TypeScript como candidato principal web; Godot 4 como comparador | **Supersedida por NC-037** | La evaluación comparativa 27 coloca Godot primero provisionalmente, Phaser como rival web y Defold como tercer candidato; benchmark obligatorio |
+| NC-030 | 2026-12-02 | NPC nacionales simulados por niveles y motor de IA estatal determinista/event-driven | Principio aprobado | NPC cercanos detallados, ciudad por eventos y población nacional agregada; políticas versionadas y auditables |
+| NC-031 | 2026-12-02 | Clima por provincia con fuente oficial, simulación o override manual | Requisito de diseño aprobado | INSMET como fuente primaria a validar; TTL, fallback y no presentar datos obsoletos como actuales |
+| NC-032 | 2026-12-02 | Progresión empresarial ficticia: TCP comienza con hasta 3 negocios; ampliar exige hitos y cambio de categoría MiPyME | Requisito de diseño aprobado | Regla lúdica, no afirmación legal; títulos/responsable cualificado para actividades técnicas |
+| NC-033 | 2026-12-02 | Clasificados tipo Revolico, mercado P2P con escrow, compra estatal finita y alquiler de activos | Requisito de diseño aprobado | Listing único, stock reservado, contratos y ledger; evitar estafa y doble venta |
+| NC-034 | 2026-12-02 | Edad inicial 18–25, relaciones consentidas, familia NPC y sucesión de personaje | Diseño aprobado; parámetros pendientes | Un año por dos días es hipótesis de prototipo; la cuenta persiste tras muerte del personaje |
+| NC-035 | 2026-12-02 | Ruleta gratuita, recompensas diarias, referidos por hitos, encuestas/eventos y reportes de emergencia | Requisito de diseño aprobado | Premios CUP presupuestados, sin compra de giros premium, controles anti-farming y revisión de reportes |
+| NC-036 | 2026-12-02 | Robos ficticios entre jugadores limitados a CUP libre en posesión, con máximo 30% por incidente y cooldown | Diseño conceptual aprobado; balance pendiente | No afecta banco/NEM/CUP-R; protección de novatos, zonas seguras, evidencia, denuncia, apelación y anti-acoso |
+| NC-037 | 2026-12-02 | Godot 4 es el candidato preferido provisional; Phaser 4 segundo candidato y Defold tercero para benchmark | **Propuesta provisional; no motor definitivo** | Evaluación documental 27. Medir la misma escena en Android real y navegador antes de cerrar decisión. No crear motor gráfico propio |
+| NC-038 | 2026-12-02 | El apartado gráfico debe ser sencillo, ligero y 2D; la inmersión debe venir de ambiente, sonido, rutinas NPC, ciclos horarios, clima e interacciones, no de gráficos de alta potencia | **Dirección aprobada por el propietario** | Evitar 3D, shaders/postprocesado pesados y efectos costosos; priorizar legibilidad, rendimiento en Android modesto y contenido vivo. Evaluación y benchmark visual se ajustan en documento 27 |
+
+| NC-039 | 2026-12-02 | Fachadas residenciales compartidas para todos; viviendas como unidades finitas con interiores privados instanciados | Diseño aprobado | Evitar duplicación del mapa y mantener privacidad/interiores; documento 30 |
+| NC-040 | 2026-12-02 | Separar Revolico informal P2P de Mercado Estatal formal de precio fijo y cupo | Diseño aprobado | Stock real, escrow P2P; compra estatal con calidad, presupuesto y necesidad; documento 31 |
+| NC-041 | 2026-12-02 | Toda compraventa completada de inmueble paga impuesto de transmisión a Tesorería | Diseño aprobado; tasa pendiente | Escrow, cierre único, tasa configurable y recibo; documento 30 |
+| NC-042 | 2026-12-02 | Simular sistema eléctrico mediante generación regional, subestaciones y circuitos de barrio | Diseño aprobado | Proteger cargas esenciales y no presentar cortes ficticios como datos reales; documento 30 |
+| NC-043 | 2026-12-02 | El hogar administra medidor, consumo, equipos, factura, solar y baterías | Diseño aprobado | Apagones afectan confort/ánimo gradualmente; no P2W ni castigos irreversibles; documento 30 |
+| NC-044 | 2026-12-02 | Cama restaura 100% hasta 3 veces/día; siesta 30 s parcial y decreciente tras 3; sofá ilimitado pequeño; café/energizante consumible | Diseño aprobado; cifras finas en balance | No modifica reloj mundial, no permite superar energía máxima; documentos 30 y 07 |
+| NC-045 | 2026-12-02 | Bodega entrega mandado semanal limitado al hogar, consumible desde casa | Diseño aprobado | Un paquete por hogar/periodo, trazabilidad e idempotencia; documento 31 |
+| NC-046 | 2026-12-02 | Remesa virtual cada 3 horas, recogida en correos durante 30 minutos y sin acumulación | Diseño aprobado; importe/elegibilidad pendientes de simulación | Cuenta emisora presupuestada, un sobre por ciclo, scheduler durable; documentos 31 y 07 |
+| NC-047 | 2026-12-02 | Establecimientos mínimos por escala urbana y aeropuerto/terminal aéreo de juego en cada capital provincial | Diseño aprobado | Los servicios son funcionales; subestaciones por ciudad, generación regional; documento 28 |
+| NC-048 | 2026-12-02 | Misiones de historia, trabajo, negocio, suministro, comunidad, educación, social, exploración y legado; eventos variados y encuestas semanales | Diseño aprobado | Contenido no genera CUP sin presupuesto ni castiga ausencias; documento 29 |
+| NC-049 | 2026-12-02 | Elecciones ficticias para representación de barrio y dirección municipal | Diseño aprobado; calendario/umbral pendientes | Voto secreto, elegibilidad auditada y poderes limitados con presupuesto; no es sistema electoral real; documento 29 |
+| NC-050 | 2026-12-02 | Diseñar solicitud manual de compra NEM y donaciones separadas; administración verifica y aprueba | Diseño aprobado; pago bloqueado hasta gate legal/proveedor | Transfermóvil no está integrado ni se asume API; acreditación idempotente solo tras verificación; documento 33 |
+| NC-051 | 2026-12-02 | Dashboard con estadísticas, errores de cliente, reportes, anuncios, sanciones y límites auditados | Diseño aprobado | Logs saneados, RBAC, apelación y ninguna sanción automática por crash; documento 33 |
+| NC-052 | 2026-12-02 | Financiar servidor con cosméticos, donaciones y publicidad/sponsor cuando sea admisible; nunca P2W | Diseño aprobado; monetización real pendiente | Anuncios de CUP son sumideros ficticios, no ingresos reales; documento 33 |
+| NC-053 | 2026-12-02 | Viajes con ruta/tiempo y duración máxima objetivo de 3 minutos; minijuego opcional en trayectos largos | Diseño aprobado; balance pendiente | Comprimir escala de viaje sin teletransporte; minijuego no altera economía; documentos 16 y 31 |
+| NC-054 | 2026-12-02 | Cada app, edificio y mecánica tendrá manual y tutorial contextual | Diseño aprobado | Explicar qué es, para qué sirve, cómo funciona, coste, requisitos, privacidad y solución de errores; documento 34 |
+
+| NC-055 | 2026-12-02 | Endurecer el catálogo CUP-R contra pay-to-win indirecto: cosméticos, decoración, coleccionables no comerciables y entretenimiento opcional solamente | Diseño aprobado; categorías y tasa aún sujetas a simulación | Excluir transporte, comida esencial, electricidad, ahorro, préstamos, trámites, inventario, publicidad, votos y todo servicio que libere CUP; docs 25 y economy/41 |
+| NC-056 | 2026-12-02 | Social graph con perfiles editables/compartibles, amistad mutua, comunidades, salas de texto, fiestas, regalos y ranking provincial | Diseño aprobado; módulos se activan por fase | Perfil con privacidad por campo; no mostrar saldos/PII; moderación, bloqueos, límites y anti-farming; doc social/36 |
+| NC-057 | 2026-12-02 | Némesis Bank comercial separado del BCN y Tesorería; cuentas de ahorro y préstamos por fases | Diseño aprobado; funciones de crédito bloqueadas hasta simulación | Ahorro sin interés al inicio; préstamo CUP basado en solvencia interna, liquidez, ledger y límites; doc economy/37 |
+| NC-058 | 2026-12-02 | Radio futura con emisoras gratuitas y de pago/alquiler, música con derechos; audio distribuido por CDN y no por stream del backend de simulación | Diseño aprobado; derechos pendientes | No integrar canciones comerciales sin derechos de composición/master y videojuegos/radio; catálogo autorizado, descarga local/CDN; doc audio/38 |
+| NC-059 | 2026-12-02 | Pantallas de carga, errores, pérdida de conexión, reconexión, modo degradado y fallback obligatorios | Diseño aprobado; implementación pendiente | Backoff/jitter, HTTP fallback, no confirmar acciones sensibles offline ni duplicar operaciones; doc ux/39 |
+| NC-060 | 2026-12-02 | Cloudflare Pages GitHub integration como ruta recomendada para previews/staging del futuro frontend | Investigación aprobada; no configurado | Cada PR/push tendrá preview al existir app compilable y repo independiente; backend MMO va aparte; docs operations/40 |
+| NC-061 | 2026-12-02 | Checklist de preparación y revisión diaria de documentación/estado | Diseño aprobado; automatización pendiente de creación | Solo marcar VERIFIED con pruebas reproducibles; no cambiar main, no merge, no desplegar ni gastar; docs status/42 y operations/43 |
+| NC-062 | 2026-12-02 | Mantener un registro de parámetros y gates: no inventar valores económicos, temporales, de capacidad, sociales o de moderación | Diseño aprobado | Valores PENDING/DISABLED no permiten producción; usar snapshots de reglas y aprobaciones; doc status/44 |
+| NC-063 | 2026-12-02 | Todos los módulos deben cumplir un contrato uniforme de datos, API, eventos, permisos, transacciones, idempotencia, offline, observabilidad, tests y rollback | Estándar de ingeniería aprobado | Monolito modular, dueños de datos y contratos versionados; doc architecture/45 |
+| NC-064 | 2026-12-03 | El propietario autoriza iniciar la base jugable (vertical slice F1/F2) en la rama `game/nemesis-cuba-foundation-2026-12-02`, con prototipo local, logotipo original y documentación reorganizada | Aprobada y ejecutada en esta rama | No autoriza servidor público, multijugador, pagos, NEM, casino, despliegue ni merge a main. NC-002 (licencia/repositorio) sigue abierta para producción. Evidencia en doc 46 |
+| NC-065 | 2026-12-03 | Stack del prototipo: TypeScript + React + Vite con renderizador 2D propio sobre Canvas; núcleo de simulación puro separado de la interfaz | Aprobada solo para el prototipo | No cierra NC-037: el motor definitivo sigue sujeto al benchmark Godot 4 vs Phaser 4 vs Defold (F0-022). Canvas no se declara motor del producto |
+| NC-066 | 2026-12-03 | `docs/README.md` es la puerta de entrada única: registro completo 01–46, estados documentales, precedencia y árbol de carpetas; se añaden `docs/implementation/46`, `docs/status/CONSISTENCY_REPORT_2026-12-03.md` y `brand/` | Aprobada | Evitar que documentos históricos contradigan fuentes canónicas. Los documentos 01–35 se conservan en la raíz por enlaces |
+| NC-067 | 2026-12-03 | El propietario autoriza un laboratorio local de simulación económica en `tools/economy-lab/`, rama `feature/economy-simulation-lab`, con documentos 54/55 y PR sin fusionar | Aprobada y ejecutada en esta rama | Excepción acotada al gate RESEARCH AND DESIGN ONLY: no producción, no despliegue, no activación de NEM/CUP-R, no modificación de `main`, `packages/`, `apps/`, `services/` ni CI compartido. Todos los valores son TEST_ONLY |
+| NC-068 | 2026-12-03 | Los resultados del laboratorio son evidencia experimental y no cambian el estado de ningún parámetro del registro 44 | Aprobada | Un hallazgo puede abrir una decisión de calibración, pero ningún valor pasa a APPROVED por ejecutar la simulación. La brecha de cobertura del 95 % en módulos críticos queda documentada |
+
+## Decisiones aún pendientes del propietario o de evidencia
+
+1. Simular fórmula de tasa y límites CUP-R, con el catálogo restrictivo de NC-055 y pruebas de sustitución económica.
+2. Mantener artículos premium sin ventajas económicas/competitivas; cualquier excepción reabre NC-055 y exige análisis P2W.
+3. Proveedor, territorios, método de pago, edad, topes y política de devolución para NEM; revisar restricciones y no usar datos falsos.
+4. Edad mínima y política de menores; romance solo entre personajes adultos.
+5. Motor definitivo tras benchmark Godot 4 vs Phaser 4 vs Defold en móviles objetivo y navegador real.
+6. Ritmo de envejecimiento y sucesión; dos días por año es hipótesis de prueba.
+7. Tasa/catálogo CUP-R, presupuesto de recompensas, límites de ruleta y referidos.
+8. Fórmula de robo, cooldown, probabilidad de detección, zonas seguras y sanciones.
+9. Disponibilidad, licencia y método de ingestión de datos INSMET.
+10. Provincias/ciudades y densidad de interiores del primer vertical slice.
+11. Presupuesto mensual y concurrencia objetivo.
+12. Licencia del nuevo repositorio y política de contribuciones.
+13. Contratos de música por composición/master y territorios antes de radio premium.
+17. Calibrar impuestos, gasto público, salarios, capacidad eléctrica y límites de precio a partir de los resultados 55; decidir si se acepta la brecha de cobertura de los módulos críticos.
+14. Solvencia, intereses y criterios numéricos de préstamo/ahorro tras simulación.
+15. Reglas de retención de chat, consentimiento y moderación antes de salas públicas.
+16. Dominio final, ramas y backend de staging para Cloudflare Pages; integración requiere acciones manuales del propietario.
+
+
+NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-026 a NC-068 autorizan especificación y prototipos de validación, no pagos, despliegue ni activación de funciones bloqueadas. Las nuevas reglas no están implementadas ni sustituyen los gates legales, económicos y técnicos.

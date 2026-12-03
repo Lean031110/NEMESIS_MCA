@@ -1,0 +1,35 @@
+{
+  "seed": 20261203,
+  "points": [
+    {
+      "agents": 1000,
+      "days": 5,
+      "runtimeMs": 316.02125000000007,
+      "usPerAgentDay": 63.20425000000001,
+      "journalEntries": 2486,
+      "eventsPerSecond": 15822,
+      "heapUsedMb": 3.6,
+      "reconciles": true
+    },
+    {
+      "agents": 10000,
+      "days": 5,
+      "runtimeMs": 466.02892099999985,
+      "usPerAgentDay": 9.320578419999997,
+      "journalEntries": 2531,
+      "eventsPerSecond": 107289,
+      "heapUsedMb": 5.8,
+      "reconciles": true
+    },
+    {
+      "agents": 100000,
+      "days": 5,
+      "runtimeMs": 2261.0065569999997,
+      "usPerAgentDay": 4.522013113999999,
+      "journalEntries": 2469,
+      "eventsPerSecond": 221140,
+      "heapUsedMb": 15.6,
+      "reconciles": true
+    }
+  ]
+}
