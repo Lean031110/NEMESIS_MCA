@@ -114,16 +114,21 @@ Evidencia pendiente: prueba en un teléfono físico, medición de rendimiento y 
 
 ## 7. Decisiones y límites conscientes
 
-1. **Sin servidor:** el cliente es la autoridad en esta versión. Es una limitación declarada, no un cambio de arquitectura; el núcleo se escribió para poder moverse a un proceso servidor.
+1. **Sin servidor:** el cliente es la autoridad en esta versión. Es una limitación declarada; no se ha demostrado equivalencia para trasladar el núcleo a un servidor. Extraer únicamente reglas puras que pasen revisión y pruebas nuevas.
 2. **Un solo personaje y un solo mundo local:** no hay cuentas ni sesiones.
 3. **Mapa esquemático:** no se usan límites ni datos geográficos oficiales; faltan fuentes y licencias (F0-024).
-4. **Renderizador Canvas, no Godot/Phaser:** la selección de motor sigue abierta (NC-037). El prototipo valida dominio y experiencia, no el benchmark gráfico.
+4. **Renderizador Canvas de prototipo:** NC-068 selecciona Phaser 4 para producción web. El Canvas actual valida algunos flujos y apariencia aproximada; no es benchmark gráfico ni autoridad del dominio.
 5. **Balance provisional:** los importes son de prueba.
 
 ## 8. Próximos pasos recomendados
 
 1. Revisión del propietario del alcance y del logotipo.
 2. Backend autoritativo mínimo (HTTP + persistencia) y migración del núcleo sin cambiar contratos.
-3. Benchmark de escena equivalente en Godot 4, Phaser 4 y Defold (F0-022) antes de fijar el motor.
+3. Benchmark de aceptación de Phaser 4 en Android modesto y navegador móvil; reabrir NC-068 solo si mediciones objetivas incumplen criterios.
 4. Inventario municipal con fuente y licencia para sustituir el mapa esquemático.
 5. Simulador económico para fijar salarios, precios y tarifas (F0-021).
+
+
+## 9. Revisión de reutilización — NC-071
+
+La demo se conserva como referencia hasta que el agente entregue una matriz KEEP / REFACTOR / REWRITE / DISCARD archivo por archivo. No importar a producción GameWorld, ledger local, localStorage ni movimiento/tick del cliente como autoridad. Deben rediseñarse en backend con base de datos, transacciones, idempotencia, autorización, reloj de servidor, concurrencia y pruebas adversariales. La ausencia de backend no se soluciona moviendo el mismo código sin cambiar sus contratos.
