@@ -224,7 +224,7 @@ No pares por haber completado una demo. Termina cada fase, pasa pruebas, documen
 
 ## 0. Repositorio de producción obligatorio — referencia actualizada
 
-**Repositorio destino previsto:** [Lean031110/NEMESIS_CUBA](https://github.com/Lean03110/NEMESIS_CUBA)  
+**Repositorio destino previsto:** [Lean031110/NEMESIS_CUBA](https://github.com/Lean031110/NEMESIS_CUBA)  
 **Visibilidad requerida:** Private.  
 **Estado al actualizar este prompt:** PENDIENTE DE CREACIÓN Y VERIFICACIÓN. La integración de GitHub disponible en esta sesión no ofrece una operación para crear repositorios y el navegador Chrome vinculado no está conectado. Por tanto, NO afirmes que el repositorio ya existe ni escribas producción en el repositorio padre.
 
@@ -239,4 +239,4 @@ Antes de comenzar:
 8. Actualiza enlaces relativos y referencias cruzadas después de la migración; verifica que cada documento canónico esté presente y que los enlaces resuelvan.
 9. Mantén el prompt, arquitectura, stack, orden de fases, criterios de prueba y demás instrucciones de este documento. Esta sección añade el destino de trabajo, no reemplaza ni reduce las instrucciones anteriores.
 
-**URL canónica de producción prevista:** https://github.com/Lean03110/NEMESIS_CUBA  
+**URL canónica de producción prevista:** https://github.com/Lean031110/NEMESIS_CUBA  
