@@ -12,7 +12,7 @@ Fecha de corte: **2026-12-03**.
 
 ## Fase
 
-- **F0 (diseño e investigación):** documentación completa y auditada; gates de licencia, datos geográficos, parámetros económicos y benchmark siguen abiertos.
+- **Diseño:** especificación y línea base listas para iniciar implementación tras gate de repositorio privado. La disponibilidad de documentos no equivale a release.
 - **F1/F2 (base de plataforma y vertical slice):** iniciadas por autorización del propietario (NC-062) con un **prototipo local jugable**.
 
 ## Lo que ya funciona (prototipo local, documento 46)
@@ -44,7 +44,7 @@ Servidor autoritativo, autenticación, multijugador, WebSocket, PostgreSQL, pane
 
 - 15 provincias + municipio especial en el mapa conceptual y en el prototipo (mapa esquemático, no geográfico).
 - 2D oblicuo 3/4 y estilo Costumbrismo Pixel Caribeño aprobados como dirección; benchmark de motor pendiente.
-- Godot 4 candidato preferido, Phaser 4 rival web, Defold tercera alternativa; el prototipo usa Canvas sin cerrar la decisión (NC-063).
+- Phaser 4 + TypeScript seleccionado por NC-068; React/Vite para UI. El prototipo Canvas no es el motor de producción. Benchmark de aceptación pendiente.
 - CUP/NEM/CUP-R documentados; solo CUP existe en el prototipo y los pagos reales están apagados.
 - Logotipo original generado por código en `brand/logos/` (ver `brand/BRAND.md`).
 - Transfermóvil no se considera integrado.
@@ -53,7 +53,7 @@ Servidor autoritativo, autenticación, multijugador, WebSocket, PostgreSQL, pane
 
 1. Licencia y repositorio independiente para el código del juego (NC-002).
 2. Parámetros económicos y simulador de estabilidad (F0-021).
-3. Benchmark Godot/Phaser/Defold en Android y navegador (F0-022).
+3. Benchmark de aceptación Phaser 4 en Android modesto y navegador móvil (reabrir selección solo ante incumplimiento medido).
 4. Inventario municipal, barrios y establecimientos con fuente y licencia (F0-024).
 5. Seguridad, privacidad, edad, moderación y revisión legal (F0-018, F0-025).
 6. Hosting, coste mensual y concurrencia objetivo (F0-023).
