@@ -116,7 +116,7 @@ Los ítems históricos de selección de motor que comparaban Godot/Phaser/Defold
 ### Preview y CI
 - [ ] GitHub Actions ejecuta checks PR y guarda resultados/evidencia.
 - [ ] Propietario autoriza Cloudflare GitHub App para el repositorio privado.
-- [ ] Cloudflare Pages preview genera URL por PR/branch; un segundo commit actualiza el preview.
+- [ ] Cloudflare Workers Builds + Worker Previews genera URL aislada por PR/branch y un segundo commit actualiza la misma preview.
 - [ ] Previews usan datos sintéticos; main no se vincula a producción hasta aprobación explícita.
 - [ ] Backend de staging aislado; sin NEM real ni pagos.
 
