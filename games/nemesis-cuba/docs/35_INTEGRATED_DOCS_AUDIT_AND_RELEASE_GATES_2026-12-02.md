@@ -27,7 +27,7 @@ La documentación previa ya definía mundo persistente, monedas, seguridad, merc
 ## 3. Contradicciones históricas que deben quedar claramente marcadas
 
 1. NC-016/documento 15 prohibía toda conversión NEM; NC-026 y documento 25 la sustituyeron por conversión unidireccional NEM→CUP-R. El documento 15 debe leerse como antecedente histórico y nunca como regla vigente.
-2. NC-029 situaba Phaser primero; NC-037 lo sustituyó por Godot provisional primero, Phaser segundo y Defold tercero. No hay decisión final hasta benchmark.
+2. Históricamente NC-029 situaba Phaser primero y NC-037 lo sustituyó por Godot provisional. Ambas recomendaciones quedan supersedidas por NC-068, que selecciona Phaser 4; el benchmark de aceptación permanece pendiente.
 3. NC-013 ya aprobó 2D; NC-028 aprobó cámara oblicua 3/4; NC-038 confirmó arte ligero. Los párrafos anteriores que dejan cámara/proyección abierta deben marcarse como supersedidos.
 4. NEM no es solo cosmética absoluta en la documentación histórica; el modelo actual permite conversión limitada a CUP-R bajo reglas de categoría y tasa. Esto sigue siendo un área de riesgo pay-to-win y requiere pruebas económicas y aprobación legal/proveedor antes de pagos.
 5. Las reglas de negocio TCP/MiPyME son progresión ficticia del videojuego, no afirmaciones de legislación vigente.
