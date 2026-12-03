@@ -46,7 +46,7 @@ Medir FPS/frame-time, memoria, descarga, primera carga, sprites visibles, NPC ac
 
 ## 9. Aceptación
 
-Servidor valida posición/transacciones; políticas reproducibles; NPC no bloquean ni saturan; clima por provincia muestra fuente/fecha/estado; fallback no presenta datos obsoletos; scheduler recupera sin duplicar pagos/recompensas; el benchmark documenta Godot/Phaser/Defold con escena, assets, configuración y hardware idénticos.
+Servidor valida posición/transacciones; políticas reproducibles; NPC no bloquean ni saturan; clima por provincia muestra fuente/fecha/estado; fallback no presenta datos obsoletos; scheduler recupera sin duplicar pagos/recompensas; el benchmark de aceptación Phaser documenta escena, assets, configuración y hardware.
 
 
 ## 10. Modelo detallado y remisión canónica
