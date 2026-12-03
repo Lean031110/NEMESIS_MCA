@@ -18,7 +18,7 @@ El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del
 
 ## Lectura obligatoria
 
-La puerta de entrada es **`docs/README.md`**: registro completo de los 44 documentos, estado de cada uno, fuentes canónicas por dominio, precedencia y rutas de lectura según el rol. La lista siguiente se conserva como inventario histórico.
+La puerta de entrada es **`docs/README.md`**: registro completo de los 49 documentos numerados, estado de cada uno, fuentes canónicas por dominio, precedencia y rutas de lectura según el rol. La lista siguiente se conserva como inventario histórico.
 
 1. AGENT_GUIDE.md
 2. MASTER_PROMPT.md
@@ -125,14 +125,23 @@ Limitaciones declaradas: una sola sesión en el navegador, sin servidor autorita
 
 ## Estado del trabajo
 
-Diseño documentado y auditado, más un prototipo local jugable. **No existen** servidor, economía multijugador activa, pagos NEM, casino/lotería, red social, PWA publicada ni panel de administración. Las 43 especificaciones previas describen intención; solo el documento 46 registra código implementado.
+Diseño documentado y auditado, más un prototipo local jugable. **No existen** servidor, economía multijugador activa, pagos NEM, casino/lotería, red social, PWA publicada ni panel de administración. Las especificaciones 01–49 describen el producto y sus reglas; el documento 46 registra exclusivamente el prototipo local. Los documentos 48–49 fijan la línea base de producción y el prompt del agente.
 
 
-## Documentación ampliada 28–45
+## Documentación ampliada 28–49
 
-Los documentos 28–35 definen producto, misiones, vivienda/energía, mercados, servidor, administración, manuales y auditoría. Los documentos 36–45 amplían vida social, banca, radio, pantallas de error/reconexión, despliegue de staging, monetización, checklist, gobernanza diaria, registro de parámetros y contratos de módulos. La tabla de fuentes canónicas está en docs/README.md. Si un documento histórico difiere, prevalecen DECISION_LOG y la fuente canónica del dominio.
+Los documentos 28–35 definen producto, misiones, vivienda/energía, mercados, servidor, administración, manuales y auditoría. Los documentos 36–49 amplían vida social, banca, radio, estados de conexión, staging, monetización, checklist, gobernanza, parámetros, contratos, prototipo local, interfaz integral, línea base técnica y prompt de implementación. La tabla de fuentes canónicas está en docs/README.md. Si un documento histórico difiere, prevalecen DECISION_LOG y la fuente canónica del dominio.
 
 
 ## Preparación de implementación y contratos
 
 El documento 44 registra parámetros pendientes y reglas que prohíben inventar cifras. El documento 45 fija el contrato obligatorio de APIs, comandos, queries, eventos, permisos, transacciones, idempotencia, errores, pruebas y rollback. Una feature dependiente de un parámetro PENDING/DISABLED no puede activarse.
+
+
+## Decisión de motor y arquitectura vigente
+
+NC-068 selecciona Phaser 4 + TypeScript para el mundo web; React + Vite gestiona portal, teléfono y paneles. El backend objetivo es Node.js LTS + Fastify + PostgreSQL como monolito modular. La especificación 48 reúne las decisiones cerradas; las mediciones en móviles siguen siendo gates de aceptación.
+
+## Repositorio de producción
+
+Este directorio pertenece al repositorio público NEMESIS_MCA y conserva la documentación y el prototipo autorizado. El código de producción se desarrollará en el repositorio privado independiente descrito en NC-067 y docs/48. No añadir backend, credenciales ni funciones de pago al repositorio padre.
