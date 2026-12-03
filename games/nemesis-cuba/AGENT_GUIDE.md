@@ -32,7 +32,9 @@ La autorización original cubría **investigación, diseño, documentación, com
 Alcance exacto de NC-064:
 
 - Permitido: código del prototipo en `games/nemesis-cuba/app/`, activos originales en `brand/`, documentación de implementación y pruebas locales.
-- Prohibido sin nueva autorización: servidor público, cuentas reales, multijugador, pagos, NEM/CUP-R, casino, publicidad, despliegue, compra de infraestructura, datos personales, merge a `main` y force-push.
+- Prohibido en esta rama padre: servidor, cuentas reales, multijugador, pagos, NEM/CUP-R, casino, publicidad, despliegue, compra de infraestructura, datos personales, merge a `main` y force-push.
+
+**Actualización de alcance del propietario (NC-067 a NC-073):** el propietario pide iniciar la implementación del juego completo. Esa autorización no convierte este repositorio público en el repositorio de producción. El desarrollo de producción debe realizarse en el repositorio privado independiente indicado en docs/implementation/48 y seguir el prompt 49. Esta rama conserva documentación, historial y el prototipo local. Si el agente no dispone de acceso al repositorio privado, debe detener la escritura de código de producción y solicitar que el propietario lo cree/autorice.
 - El prototipo declara su límite: el cliente es la autoridad porque no existe backend. Eso no cambia la arquitectura objetivo del documento 03.
 
 Siguen abiertos los gates de diseño para producción:
@@ -109,7 +111,7 @@ Las nuevas decisiones y fuentes canónicas están en DECISION_LOG y documentos 2
 
 ## 8. Índice canónico y estados de implementación
 
-Antes de cualquier trabajo, leer `docs/README.md`, que identifica las fuentes de verdad y el árbol documental, además de este AGENT_GUIDE y MASTER_PROMPT. Leer documentos 36–43 para social, banca, radio, UX, staging, monetización, checklist y revisión diaria.
+Antes de cualquier trabajo, leer `docs/README.md`, que identifica las fuentes de verdad y el árbol documental, además de este AGENT_GUIDE y MASTER_PROMPT. Leer documentos 36–49 para social, banca, radio, UX, staging, monetización, checklist, revisión diaria, contratos, prototipo, interfaz, línea base y prompt.
 
 No copiar reglas desde secciones históricas si contradicen DECISION_LOG o la fuente canónica del dominio. En particular: NC-026/055 y docs 25/41 gobiernan CUP/NEM/CUP-R; Némesis Bank, BCN y Tesorería son tres instituciones distintas (docs 04/37); radio se rige por doc 38; staging por doc 40.
 
@@ -125,7 +127,7 @@ Usar `docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md`. Nunca marcar VERIFI
 
 ### Entornos y publicación
 
-No conectar producción desde PR/preview. Cuando exista repositorio independiente y frontend construible, usar Cloudflare Pages para previews del frontend estático; backend, DB, scheduler y WebSocket van aparte. Previews usan datos sintéticos y secretos separados. No configurar proveedores, crear cuentas, desplegar ni publicar sin autorización explícita.
+No conectar producción desde PR/preview. Cloudflare Pages Git integration es la decisión para previews del frontend estático en el repositorio privado independiente; cada PR/commit debe generar y actualizar una preview si el propietario autoriza la integración. El backend, PostgreSQL, scheduler y WebSocket van aparte. Previews usan datos sintéticos y secretos separados. No configurar proveedores, crear cuentas, desplegar ni publicar sin autorización explícita.
 
 ### Revisión diaria
 
@@ -135,3 +137,8 @@ Seguir docs/operations/43. La revisión puede investigar y proponer; no cambia d
 ## 9. Parámetros y contratos obligatorios
 
 Antes de implementar cifras, revisar docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md. Si el parámetro está PENDING/DISABLED, no inventar un valor ni activar la función. Todo módulo sigue docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md: ficha, dueño de datos, API, eventos, permisos, transacciones, idempotencia, modo offline, errores, métricas, migración, tests y rollback. La documentación deja el estado SPECIFIED hasta que haya código y pruebas.
+
+
+## 10. Alcance de implementación vigente
+
+NC-067–NC-073 y docs/implementation/48–49 superseden cualquier frase anterior que diga que el proyecto solo puede investigar/diseñar. El agente queda autorizado a preparar e implementar fases de producción **solo dentro del repositorio privado independiente**. En este repositorio padre no se añade backend ni secreto. La fuente única de orden de trabajo es 48; el prompt ejecutable es 49. El motor seleccionado es Phaser 4 + TypeScript y el backend objetivo Node.js LTS + Fastify + PostgreSQL. El documento 47 gobierna toda la interfaz.
