@@ -57,18 +57,18 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 
 ## F2 — vertical slice jugable
 
-- [ ] F2-001 Distrito 2D ligero y chunks.
-- [ ] F2-002 Movimiento, colisión, puertas e interiores.
+- [>] F2-001 Distrito 2D ligero y chunks. Un distrito generado por territorio, sin chunks ni interiores (doc 44).
+- [>] F2-002 Movimiento, colisión y puertas. Movimiento y colisión probados; interiores pendientes.
 - [ ] F2-003 Fachadas compartidas y unidades privadas instanciadas.
 - [ ] F2-004 20–30 NPC visibles en benchmark con stress test documentado.
-- [ ] F2-005 Teléfono, tutorial y manuales contextuales.
-- [ ] F2-006 Cuenta, personaje y servidor autoritativo.
+- [>] F2-005 Teléfono, tutorial y ayuda. Teléfono y tutorial de cinco pasos; manuales por app pendientes.
+- [>] F2-006 Personaje y persistencia local. Sin cuenta ni servidor autoritativo: el cliente es la autoridad en el prototipo.
 - [ ] F2-007 Desconexión/reconexión sin duplicar acciones.
 - [ ] F2-008 Rendimiento validado en Android objetivo y navegador.
 
 ## F3–F10 — expansión sistémica
 
-- [ ] F3 Economía CUP, ledger, empleo y necesidades.
+- [>] F3 Economía CUP, ledger, empleo y necesidades. Ledger, nómina, energía y descanso con 11 pruebas PASS; sin mercado, impuestos ni conciliación externa (doc 44).
 - [ ] F4 Vivienda, ahorro, bancos y compras.
 - [ ] F5 Revolico, Mercado Estatal, inventarios, escrow y cadena de suministro.
 - [ ] F6 Transporte, bodega, correos/remesas y electricidad.
