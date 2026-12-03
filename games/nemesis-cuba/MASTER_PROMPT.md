@@ -219,7 +219,7 @@ Antes de proponer implementación, lee documentos 28–45 y docs/README.md. Sus 
 - Ahorros y préstamos se habilitan por fases tras ledger, liquidez, provisiones, simulaciones y límites; sin crédito para casino/NEM.
 - Radio no puede utilizar música comercial sin derechos adecuados de composición y master para videojuego/radio; el servidor de simulación no transmite streams a cada jugador.
 - Cliente implementa loading/error/connection states y nunca confirma transacciones sensibles offline.
-- Cloudflare Pages es una recomendación futura de preview para frontend estático; no aloja el backend persistente del MMO. No está configurado.
+- Cloudflare Workers Builds + Static Assets + Worker Previews es la ruta de preview del frontend; no aloja el backend persistente del MMO. Integración no configurada.
 - Usar checklist 42 y separar SPECIFIED/IMPLEMENTED/VERIFIED/APPROVED_FOR_RELEASE. No inventar evidencia.
 - Rutina diaria según doc 43; nunca modificar main ni fusionar PR sin autorización.
 
