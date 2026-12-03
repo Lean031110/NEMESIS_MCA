@@ -27,15 +27,20 @@ Después inspecciona el estado real de la rama, el historial, los archivos y los
 
 ## 4. Fase autorizada
 
-Esta entrega autoriza **investigación, diseño, documentación, comparación de tecnologías y planificación**. No autoriza todavía construir el juego, desplegar un servidor, crear cuentas externas, comprar infraestructura, publicar datos personales ni gastar dinero.
+La autorización original cubría **investigación, diseño, documentación, comparación de tecnologías y planificación**. El 2026-12-03 el propietario amplió el alcance con **NC-062**: iniciar la base jugable (vertical slice F1/F2) en esta rama, con prototipo local y logotipo original.
 
-Antes de implementar, se requiere aprobación explícita del propietario de:
-1. Documento de diseño y alcance del MVP.
-2. Arquitectura técnica y selección de motor/renderizador.
-3. Modelo de datos y contratos de módulos.
-4. Modelo económico, controles de la IA estatal y pruebas de estabilidad.
-5. Plan de seguridad, privacidad y legislación.
-6. Decisión de licencia y repositorio independiente para el código del videojuego.
+Alcance exacto de NC-062:
+
+- Permitido: código del prototipo en `games/nemesis-cuba/app/`, activos originales en `brand/`, documentación de implementación y pruebas locales.
+- Prohibido sin nueva autorización: servidor público, cuentas reales, multijugador, pagos, NEM/CUP-R, casino, publicidad, despliegue, compra de infraestructura, datos personales, merge a `main` y force-push.
+- El prototipo declara su límite: el cliente es la autoridad porque no existe backend. Eso no cambia la arquitectura objetivo del documento 03.
+
+Siguen abiertos los gates de diseño para producción:
+1. Licencia compatible y repositorio independiente (NC-002).
+2. Benchmark de motor Godot 4 / Phaser 4 / Defold (F0-022).
+3. Modelo económico validado por simulación (F0-021).
+4. Inventario geográfico con fuente y licencia (F0-024).
+5. Seguridad, privacidad, edad y revisión legal.
 
 No interpretes el deseo de “hacer el juego completo” como permiso para saltarte los gates de diseño y validación.
 

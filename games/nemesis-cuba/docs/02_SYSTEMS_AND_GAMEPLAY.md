@@ -89,7 +89,7 @@ La venta, entrega y cobro pueden exigir presencia en ciudad/provincia/local. Ges
 
 ## 6. Banco, monedas, inversiones y rankings
 
-CUP es la moneda principal ficticia del mundo, no dinero cubano real. NEM es premium, recargable mediante compra real, pero separada del ledger CUP y limitada a contenido cosmético/no productivo/no transferible. No existe conversión, retiro ni ventaja económica comprada. Las recargas permanecen bloqueadas hasta revisión legal y de proveedor.
+CUP es la moneda principal ficticia del mundo, no dinero cubano real. NEM es premium, recargable mediante compra real, pero separada del ledger CUP y limitada a contenido cosmético/no productivo/no transferible. CUP-R es un saldo restringido que solo nace de la conversión unidireccional NEM→CUP-R en CADECA (NC-026/NC-055, documento 25); no hay conversión a CUP libre, retiro ni ventaja económica comprada. Las recargas permanecen bloqueadas hasta revisión legal y de proveedor.
 
 Némesis Bank y Tesorería conservan responsabilidades separadas. Inversiones, acciones, bonos y divisas son instrumentos ficticios cerrados, sin conexión con mercados ni dinero real.
 

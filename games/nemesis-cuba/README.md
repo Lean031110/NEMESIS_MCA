@@ -4,7 +4,9 @@
 **Tipo:** simulador de vida persistente, multijugador masivo y basado en la economía de un mundo inspirado en Cuba.  
 **Plataforma objetivo:** navegador web, con diseño mobile-first y cliente adaptable a PC; PWA instalable.  
 **Rama de documentación:** game/nemesis-cuba-foundation-2026-12-02  
-**Estado:** fase 0 — visión, investigación y especificación. No hay juego implementado.
+**Estado:** F0 documental cerrada y **base jugable local (F1/F2) implementada**. Ver `docs/implementation/44_PROTOTYPE_BASE_AND_RUNBOOK.md`. No hay servidor, multijugador, pagos ni despliegue.
+
+![Logotipo de NÉMESIS CUBA](brand/logos/nemesis-cuba-logo-800.png)
 
 ## Qué es
 
@@ -15,6 +17,8 @@ El jugador podrá caminar por el mapa 2D, entrar en lugares, visitar vecinos con
 El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del estado estará en el servidor. Las reglas económicas y administrativas se ejecutarán mediante código determinista y auditable; el núcleo del Estado no dependerá de un LLM.
 
 ## Lectura obligatoria
+
+La puerta de entrada es **`docs/README.md`**: registro completo de los 44 documentos, estado de cada uno, fuentes canónicas por dominio, precedencia y rutas de lectura según el rol. La lista siguiente se conserva como inventario histórico.
 
 1. AGENT_GUIDE.md
 2. MASTER_PROMPT.md
@@ -107,9 +111,19 @@ El repositorio padre usa PolyForm Strict 1.0.0 para software y reserva derechos 
 
 Un usuario puede crear una cuenta, escoger provincia de origen, personalizar su avatar, entrar en un mundo persistente, consultar el teléfono de juego, desplazarse por un primer distrito, visitar un lugar, viajar entre provincias, abrir una cuenta bancaria ficticia, conseguir un empleo básico y observar movimientos contables verificables. Las 15 provincias y el municipio especial deben existir desde el comienzo como territorios seleccionables y conectados, aunque la densidad de edificios y el detalle gráfico se amplíen por etapas.
 
+## Base jugable (2026-12-03)
+
+Existe un prototipo web local en `app/` (TypeScript + React + Canvas 2D) que demuestra el bucle mínimo: crear personaje, recorrer un distrito, consultar el banco, conseguir empleo, trabajar un turno con nómina contable, comprar comida, descansar y viajar entre los 16 territorios. Usa un libro de doble partida con enteros en centavos y reloj 1:1 en `America/Havana`.
+
+```bash
+cd app && npm install && npm run dev
+```
+
+Limitaciones declaradas: una sola sesión en el navegador, sin servidor autoritativo, sin cuentas reales y con importes de prueba. El detalle, la evidencia y los riesgos están en el documento 44.
+
 ## Estado del trabajo
 
-Todo lo anterior es diseño documentado. Se han definido auditoría integral, dirección visual, economía CUP/NEM/CUP-R, IA, NPC, clima y evaluación comparativa de motores; no existen todavía juego ejecutable, economía activa, pagos NEM, casino, lotería, red social, PWA publicada ni panel de administración implementado.
+Diseño documentado y auditado, más un prototipo local jugable. **No existen** servidor, economía multijugador activa, pagos NEM, casino/lotería, red social, PWA publicada ni panel de administración. Las 43 especificaciones previas describen intención; solo el documento 44 registra código implementado.
 
 
 ## Documentación ampliada 28–43
