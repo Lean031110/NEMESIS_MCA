@@ -59,6 +59,15 @@ export function App() {
     if (world) setSnap(buildSnapshot(world));
   };
 
+  const handleApp = (next: PhoneApp) => {
+    if (world && next === "banco") {
+      world.markBankVisited();
+      setSnap(buildSnapshot(world));
+      saveGame(world);
+    }
+    setApp(next);
+  };
+
   const handleContext = (building: Building) => {
     if (!world) return;
     switch (building.type) {
@@ -302,7 +311,7 @@ export function App() {
           world={world}
           snap={snap}
           app={app}
-          onApp={setApp}
+          onApp={handleApp}
           onRun={run}
           onClose={() => setPhoneOpen(false)}
           onReset={resetGame}
