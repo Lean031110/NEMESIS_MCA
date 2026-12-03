@@ -14,7 +14,7 @@ La principal condición pendiente no es de diseño: es crear/autorizar el reposi
 
 | ID | Hallazgo | Estado tras auditoría |
 |---|---|---|
-| DOC-01 | Índice y README contaban 44/47 documentos de forma distinta y no incluían 46–49 de forma consistente | Actualizado a inventario 01–49, añadir este doc 50 |
+| DOC-01 | Índice y README contaban 44/47 documentos de forma distinta y no incluían 46–49 de forma consistente | Actualizado a inventario 01–50, incluido este informe |
 | DOC-02 | Una fila de la tabla del índice contiene secuencias literales de salto de línea y rompe el registro | Detectado; corrección exacta se incluye en el último pase de verificación |
 | DOC-03 | Documento 40 decía que no existía app Vite, aunque hay prototipo React/TypeScript en app/ | Reescrito con la ruta y estado reales |
 | DOC-04 | Documento 26 y partes de 27 mantenían Godot primero y un benchmark de tres motores | Supersedido por NC-068: Phaser 4 para cliente web |
@@ -82,16 +82,17 @@ No crear apps, botones ni operaciones fuera del catálogo y de sus permisos. «P
 
 ## 7. Web automática de pruebas: verificación
 
-La solución seleccionada es Cloudflare Pages Git integration para el frontend estático. La documentación oficial confirma builds automáticos al hacer push, previews de ramas, URLs por PR del mismo repositorio y status checks. El plan Free consultado registra 500 builds al mes, un build concurrente y timeout de 20 minutos; revisar los límites al configurar.
+La solución seleccionada es Cloudflare Workers Builds + Workers Static Assets + Worker Previews para el frontend estático. Cloudflare recomienda Workers Builds para nuevas aplicaciones Git-connected. La integración crea builds con push, checks/comentarios en GitHub y previews aisladas por branch/PR; el siguiente push actualiza la preview de esa rama. El plan Free consultado registra 3.000 minutos de build/mes, un build concurrente y timeout de 20 minutos.
 
-**Estado observado:** no hay evidencia de que Pages esté conectado ni de que exista una URL de preview. La integración requiere que el propietario autorice Cloudflare GitHub App para el nuevo repositorio privado. El backend persistente, PostgreSQL, scheduler y WebSocket van por separado.
+**Estado observado:** no hay evidencia de que Workers Builds esté conectado ni de que exista una URL de preview. La integración requiere que el propietario autorice Cloudflare GitHub App para el nuevo repositorio privado. El backend persistente, PostgreSQL, scheduler y WebSocket van por separado. Se mantiene Pages como alternativa estática simple, no como primera opción para la app nueva.
 
-GitHub Actions será CI; no se sustituye por el deploy de Pages. GitHub Pages no se elige como hosting comercial del juego porque la política oficial excluye sitios que operen negocios, e-commerce o SaaS comerciales.
+GitHub Actions será CI independiente; no se sustituye por Workers Builds. GitHub Pages no se elige como hosting comercial del juego porque la política oficial excluye sitios que operen negocios, e-commerce o SaaS comerciales.
 
 Fuentes oficiales:
-- https://developers.cloudflare.com/pages/configuration/git-integration/
-- https://developers.cloudflare.com/pages/configuration/preview-deployments/
-- https://developers.cloudflare.com/pages/platform/limits/
+- https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/
+- https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/
+- https://developers.cloudflare.com/workers/previews/
+- https://developers.cloudflare.com/workers/static-assets/
 - https://docs.github.com/en/actions/concepts/billing-and-usage
 - https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features#github-pages
 - https://www.phaser.io/oss/docs
