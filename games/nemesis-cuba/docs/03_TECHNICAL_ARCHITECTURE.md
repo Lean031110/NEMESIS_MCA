@@ -10,7 +10,7 @@ Separar presentación, simulación, persistencia y operación. El mundo debe ser
 Navegador móvil/PC
   ├─ Portal público (noticias, FAQ, estado, registro)
   ├─ Interfaz React (teléfono, paneles, accesibilidad)
-  └─ Cliente de mundo (Godot 4 candidato 2D oblicuo 3/4; Phaser/Defold comparadores)
+  └─ Cliente de mundo (Phaser 4 + TypeScript, 2D oblicuo 3/4)
               │ HTTPS / WebSocket
               ▼
         API Gateway / Backend
