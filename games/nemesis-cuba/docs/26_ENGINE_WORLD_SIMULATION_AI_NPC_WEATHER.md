@@ -4,11 +4,11 @@
 
 La evaluación comparativa completa está en `docs/27_GAME_ENGINE_EVALUATION_2026-12-02.md`.
 
-**Recomendación provisional actual:** Godot 4 como primer candidato por el equilibrio entre editor 2D, Android nativo, herramientas integradas y licencia MIT. Phaser 4 permanece como rival obligatorio por el requisito navegador/PWA; Defold queda como tercer candidato para medir builds y rendimiento ligero. La decisión no es definitiva y no hay benchmark real todavía.
+**Decisión vigente NC-068:** Phaser 4 + TypeScript es el motor del mundo 2D web; React + Vite mantiene portal, HUD DOM, teléfono y paneles. Se seleccionó por el objetivo navegador/PWA mobile-first, integración directa con la plataforma web y soporte TypeScript. Godot 4 y Defold quedan descartados para la primera implementación, no se mantienen como motores paralelos. El benchmark real en Android modesto y navegador sigue siendo una puerta de aceptación; solo se reabre el motor si mediciones reproducibles demuestran incumplimiento.
 
-La decisión anterior NC-029 (Phaser principal/Godot comparador) queda supersedida por NC-037. No construir un motor gráfico propio salvo que el benchmark demuestre una limitación bloqueante en los motores existentes.
+Las recomendaciones anteriores NC-029 y NC-037 quedan supersedidas por NC-068. No construir un motor gráfico propio.
 
-Punto crítico: Godot 4 web usa WebAssembly y WebGL 2 con renderer Compatibility, y puede rendir peor que el cliente Android nativo. Phaser se ejecuta directamente en navegador, pero requiere integrar o construir más herramientas de edición. Comparar ambos con la misma escena y dispositivos reales; Defold se incluye como tercer control.
+Punto crítico: Phaser no es un editor visual completo como Godot; la herramienta de mapas y el pipeline de assets se documentan aparte. Mantener el pipeline pequeño y versionado. El benchmark medirá exactamente la escena de aceptación en teléfonos reales; no se hará una comparación paralela de tres motores salvo que Phaser incumpla los criterios.
 
 ## 2. Separación
 
