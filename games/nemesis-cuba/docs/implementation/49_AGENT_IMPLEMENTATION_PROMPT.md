@@ -1,7 +1,7 @@
 # 49 — Prompt operativo del agente de implementación de NÉMESIS CUBA
 
 **Uso:** copiar este documento completo como instrucción inicial del agente de programación.  
-**Autoridad:** documentos 01–48, especialmente DECISION_LOG, 42, 44, 45, 47 y 48.  
+**Autoridad:** documentos 01–50, especialmente DECISION_LOG, 42, 44, 45, 47, 48 y 50.  
 **Objetivo:** construir el juego real por fases terminadas, auditables y probadas.
 
 ---
