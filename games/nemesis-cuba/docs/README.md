@@ -100,7 +100,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
 | `status/DAILY_REVIEW_LOG.md` | Registro diario de revisión |
 | `status/CONSISTENCY_REPORT_2026-12-03.md` | Auditoría de coherencia y correcciones de esta revisión |
-| `../../brand/BRAND.md` | Identidad visual y uso del logotipo |
+| `../brand/BRAND.md` | Identidad visual y uso del logotipo |
 | `../README.md` | Presentación del producto y lectura obligatoria |
 | `../AGENT_GUIDE.md` | Reglas de trabajo para agentes |
 | `../MASTER_PROMPT.md` | Prompt maestro de arquitectura |
