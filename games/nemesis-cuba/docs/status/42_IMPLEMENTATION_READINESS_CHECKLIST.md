@@ -83,3 +83,49 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 ## Regla de revisión
 
 Una tarea VERIFIED exige: código localizado, versión exacta, pruebas relevantes PASS, evidencia enlazada, regresiones comprobadas, privacidad/licencia validada y aceptación funcional. La revisión diaria actualiza el estado y registra por qué una tarea avanzó, retrocedió o sigue bloqueada.
+
+
+## Addendum NC-067 a NC-073 — nueva línea base de implementación
+
+Los ítems históricos de selección de motor que comparaban Godot/Phaser/Defold quedan supersedidos por NC-068: Phaser 4 + TypeScript es la selección de producción para el cliente web. El benchmark en Android/navegador es una puerta de aceptación. F0 diseño documental no significa que backend, seguridad o release estén completados.
+
+### Gate de entrada del repositorio de producción
+- [ ] Crear repositorio privado independiente Lean031110/NEMESIS_CUBA; verificar visibilidad y permisos.
+- [ ] Copiar documentos canónicos 01–49, fuentes, marca y licencias; comparar hashes/contenido.
+- [ ] Declarar propiedad reservada y registrar licencias de dependencias/assets; no publicar LICENSE abierta por defecto.
+- [ ] Proteger main, ramas feature, PR obligatoria y checks CI.
+- [ ] Mantener NEMESIS_MCA como archivo de diseño/prototipo; no escribir backend en el repo padre.
+
+### Fase A — plataforma difícil primero
+- [ ] CI GitHub Actions con format/lint, typecheck, unit, contract, migration/integration y build.
+- [ ] Monorepo inicial: apps/web, apps/admin, services/api, services/worker, packages/domain, packages/contracts, db/migrations, tests, docs y assets.
+- [ ] Node.js LTS + Fastify + TypeScript + PostgreSQL; transacciones, migraciones y backups.
+- [ ] Auth, sesiones, RBAC/MFA admin, auditoría, correlation IDs y telemetría saneada.
+- [ ] Ledger autoritativo CUP/NEM/CUP-R con idempotencia de retorno, restricciones, concurrencia, reversos y reconciliación.
+- [ ] Scheduler durable, outbox/inbox y recuperación después de reinicio.
+- [ ] API/WebSocket y sincronización snapshot/delta/reconexión con fallback HTTP.
+- [ ] Modelo de pruebas por requisito y evidencia enlazada.
+
+### Fase B — mundo cliente/servidor
+- [ ] React/Vite/PWA shell y carga diferida de Phaser 4.
+- [ ] Un distrito compacto, movimiento autoritativo, fachadas compartidas e interiores privados.
+- [ ] NPC cercanos y simulación agregada por eventos; perfiles de rendimiento.
+- [ ] Pruebas en navegador móvil y Android modesto; benchmark medido.
+- [ ] Screenshots/visual regression para las vistas del documento 47.
+
+### Preview y CI
+- [ ] GitHub Actions ejecuta checks PR y guarda resultados/evidencia.
+- [ ] Propietario autoriza Cloudflare GitHub App para el repositorio privado.
+- [ ] Cloudflare Pages preview genera URL por PR/branch; un segundo commit actualiza el preview.
+- [ ] Previews usan datos sintéticos; main no se vincula a producción hasta aprobación explícita.
+- [ ] Backend de staging aislado; sin NEM real ni pagos.
+
+### Calidad por funcionalidad
+- [ ] 100% de criterios de aceptación con prueba trazable (positivo, negativo y borde).
+- [ ] ≥85% statement coverage general objetivo.
+- [ ] ≥95% statement/branch coverage objetivo en economía, identidad/permisos, scheduler y propiedad.
+- [ ] Property/fuzz, integración PostgreSQL, E2E, seguridad, carga/soak, desconexión y restauración.
+- [ ] Prueba física Android y revisión accesibilidad/visual antes de aceptar cada etapa.
+- [ ] Nunca cambiar NOT TESTED/BLOCKED por PASS sin evidencia.
+
+Nota: la cobertura de código no puede probar ausencia de errores. Para detalles y prompt operativo, ver documentos 48–49.
