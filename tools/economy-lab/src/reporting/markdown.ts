@@ -5,6 +5,8 @@ import type { ScenarioSummary } from '../metrics/types.ts';
 import type { SimulationResult } from '../engine/simulation.ts';
 import type { ScenarioDefinition } from '../scenarios/catalog.ts';
 import { listParameters } from '../parameters/registry.ts';
+import { ENGINE_VERSION, SCENARIO_CATALOG_VERSION } from '../version.ts';
+import { configHash, resultHash } from './json.ts';
 
 function bp(value: number): string {
   return `${(value / 100).toFixed(2)} %`;
@@ -20,6 +22,7 @@ export function scenarioReport(result: SimulationResult, definition: ScenarioDef
   lines.push(`# Escenario: ${definition.name}`);
   lines.push('');
   lines.push(`**ID:** \`${definition.id}\` · **Semilla:** ${s.seed} · **Horizonte:** ${s.days} días · **Hogares:** ${s.households}`);
+  lines.push(`**Motor:** ${ENGINE_VERSION} · **Catálogo:** ${SCENARIO_CATALOG_VERSION} · **configHash:** \`${configHash(result)}\` · **resultHash:** \`${resultHash(result)}\``);
   lines.push('');
   lines.push(definition.description);
   lines.push('');
@@ -50,6 +53,7 @@ export function scenarioReport(result: SimulationResult, definition: ScenarioDef
   lines.push(`| Recaudación / nómina pública / compras | ${formatCup(s.taxRevenueTotal)} / ${formatCup(s.publicWagesTotal)} / ${formatCup(s.procurementTotal)} |`);
   lines.push(`| Remesas pagadas / presupuesto restante | ${formatCup(s.remittanceTotal)} / ${formatCup(s.remittanceBudgetLeft)} |`);
   lines.push(`| Depósitos / liquidez / mora del banco | ${formatCup(s.bankDepositsEnd)} / ${bp(s.bankLiquidityBp)} / ${bp(s.bankNplBp)} |`);
+  lines.push(`| Préstamos castigados (impago) | ${formatCup(s.bankWriteOffs)} |`);
   lines.push(`| CUP-R convertido / gastado | ${formatCupr(s.premiumCuprConverted)} / ${formatCupr(s.premiumCuprSpent)} |`);
   lines.push(`| Ventaja CUP de hogares premium | ${s.premiumCupAdvantageBp === null ? 'n/d' : bp(s.premiumCupAdvantageBp)} |`);
   lines.push('');
@@ -102,7 +106,7 @@ export function comparisonReport(rows: readonly { summary: ScenarioSummary; name
   const lines: string[] = [];
   lines.push('# Comparación de escenarios');
   lines.push('');
-  lines.push(`Semillas: ${seeds.join(', ')}. Cada fila es la media de las semillas ejecutadas.`);
+  lines.push(`Motor ${ENGINE_VERSION} · catálogo ${SCENARIO_CATALOG_VERSION}. Semillas: ${seeds.join(', ')}. Cada fila es la media de las semillas ejecutadas.`);
   lines.push('');
   lines.push('| Escenario | Inflación anual | Arranque | M1 final | Desempleo medio | Tesorería final | Quiebras | Gini medio | Conciliación | Hallazgos críticos |');
   lines.push('|---|---|---|---|---|---|---|---|---|');

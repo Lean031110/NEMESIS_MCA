@@ -16,11 +16,13 @@ import { BASE_CONFIG } from '../config.ts';
 import { runScenarioWithSeed, runSuite, aggregateRuns } from '../scenarios/suite.ts';
 import { SCENARIOS, getScenario } from '../scenarios/catalog.ts';
 import { assertConfigPath, runSensitivity } from '../scenarios/sensitivity.ts';
+import { formatCup } from '../core/money.ts';
 import { runBenchmark, benchmarkReport } from '../scenarios/benchmark.ts';
 import { comparisonReport, methodReport, scenarioReport } from '../reporting/markdown.ts';
 import { seriesToCsv } from '../reporting/csv.ts';
 import { toJson } from '../reporting/json.ts';
 import { listParameters, pendingParameters } from '../parameters/registry.ts';
+import { ENGINE_VERSION, SCENARIO_CATALOG_VERSION } from '../version.ts';
 
 function arg(name: string, fallback?: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);
@@ -137,7 +139,14 @@ function commandSuite(): void {
       seeds,
     ),
   );
-  write(join(dir, 'suite-summary.json'), `${JSON.stringify({ seeds, days: days ?? null, scenarios: aggregated }, null, 2)}\n`);
+  write(
+    join(dir, 'suite-summary.json'),
+    `${JSON.stringify(
+      { engineVersion: ENGINE_VERSION, scenarioCatalogVersion: SCENARIO_CATALOG_VERSION, seeds, days: days ?? null, scenarios: aggregated },
+      null,
+      2,
+    )}\n`,
+  );
   const failures = runs.filter((run) => !run.result.summary.reconciles);
   process.stdout.write(`\n${runs.length} ejecuciones; ${failures.length} con fallo de conciliación.\n`);
 }
@@ -169,7 +178,7 @@ function commandSensitivity(): void {
   for (const point of result.points) {
     const s = point.summary;
     lines.push(
-      `| ${point.value} | ${(s.annualInflationBp / 100).toFixed(2)} % | ${(s.warmupInflationBp / 100).toFixed(2)} % | ${s.m1End} | ${s.treasuryEnd} | ${(s.avgUnemploymentBp / 100).toFixed(2)} % | ${s.avgGini === null ? 'n/d' : s.avgGini.toFixed(3)} | ${s.reconciles ? 'sí' : 'NO'} |`,
+      `| ${point.value} | ${(s.annualInflationBp / 100).toFixed(2)} % | ${(s.warmupInflationBp / 100).toFixed(2)} % | ${formatCup(s.m1End)} | ${formatCup(s.treasuryEnd)} | ${(s.avgUnemploymentBp / 100).toFixed(2)} % | ${s.avgGini === null ? 'n/d' : s.avgGini.toFixed(3)} | ${s.reconciles ? 'sí' : 'NO'} |`,
     );
   }
   lines.push('');

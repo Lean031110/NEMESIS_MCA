@@ -260,15 +260,22 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
   {
     id: 'credit-default',
     name: 'Crédito y morosidad',
-    description: 'Préstamos experimentales a empresas con tasa alta y choque de ingresos.',
+    description:
+      'Préstamos experimentales con capital empresarial escaso, plazo corto, tasa alta y colapso de demanda: debe producir mora y castigos medibles.',
     category: 'banking',
     days: 365,
     overrides: {
       household: { households: 3_000 },
-      bank: { loansEnabled: true, loanRateBpYear: 3_000, loanTermDays: 120, maxLoanCup: 200_000 },
-      shocks: { startDay: 60, durationDays: 200, demandBp: 6_000 },
+      firm: { initialCapitalCup: 400_000 },
+      treasury: { initialCashCup: 20_000_000 },
+      bank: { loansEnabled: true, loanRateBpYear: 4_500, loanTermDays: 45, maxLoanCup: 1_500_000 },
+      shocks: { startDay: 60, durationDays: 250, demandBp: 3_000, layoffBp: 4_000 },
     },
-    expectations: ['Medir cartera en riesgo y liquidez, sin creación monetaria.'],
+    expectations: [
+      'La cartera en riesgo debe ser > 0 en algún día del horizonte.',
+      'Debe existir al menos un préstamo castigado por impago.',
+      'El crédito no puede crear CUP: la cartera se fondea con el fondo existente.',
+    ],
   },
   {
     id: 'excessive-issuance',

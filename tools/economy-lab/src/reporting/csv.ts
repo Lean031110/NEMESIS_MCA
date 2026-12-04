@@ -25,6 +25,7 @@ const COLUMNS: readonly (keyof DailySnapshot)[] = [
   'bankLiquidityBp',
   'bankLoans',
   'bankNplBp',
+  'bankWriteOffs',
   'treasuryRevenue',
   'treasurySpending',
   'taxRevenue',

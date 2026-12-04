@@ -40,6 +40,10 @@ export interface Firm {
   capital: number;
   inventory: number;
   inputStock: number;
+  /** Coste medio por unidad de insumo en existencia (media móvil ponderada). */
+  inputUnitCost: number;
+  /** Coste de insumos comprados hoy (para el coste unitario del día). */
+  inputCostToday: number;
   price: number;
   unitCost: number;
   revenueToday: number;
@@ -85,6 +89,8 @@ export function createFirms(config: LabConfig): FirmWorld {
           capital: config.firm.initialCapitalCup,
           inventory: config.firm.initialInventoryUnits,
           inputStock: sector === 'goods' || sector === 'transport' || sector === 'services' ? 500 : 0,
+          inputUnitCost: config.market.materialsPriceCup,
+          inputCostToday: 0,
           price: initialPrice(config, sector),
           unitCost: initialPrice(config, sector),
           revenueToday: 0,
@@ -184,7 +190,8 @@ export function produce(input: ProductionInput): ProductionResult {
   firm.productionToday = output;
 
   const wagesPerUnit = output > 0 ? (firm.workers * config.firm.privateWageCupDay) / output : 0;
-  const materialsCostPerUnit = output > 0 ? (materialsUsed * firm.price * 0) / output : 0;
+  const materialsCostPerUnit = output > 0 ? (materialsUsed * firm.inputUnitCost) / output : 0;
+  firm.inputCostToday += Math.round(materialsUsed * firm.inputUnitCost);
   void materialsCostPerUnit;
   const maintenancePerUnit = output > 0 ? (firm.capital * config.firm.maintenanceBpDay) / 10_000 / output : 0;
   const inputPrice = (config.market.materialsPriceCup * input.inputCostShockBp) / 10_000;

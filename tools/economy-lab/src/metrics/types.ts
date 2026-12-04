@@ -28,6 +28,8 @@ export interface DailySnapshot {
   readonly bankLiquidityBp: number;
   readonly bankLoans: number;
   readonly bankNplBp: number;
+  /** Préstamos impagados castigados acumulados, en centavos CUP. */
+  readonly bankWriteOffs: number;
   readonly treasuryRevenue: number;
   readonly treasurySpending: number;
   readonly treasuryArrears: number;
@@ -121,6 +123,7 @@ export interface ScenarioSummary {
   readonly bankLiquidityBp: number;
   readonly bankNplBp: number;
   readonly bankLoansEnd: number;
+  readonly bankWriteOffs: number;
   readonly premiumCuprConverted: number;
   readonly premiumCuprSpent: number;
   readonly premiumCupAdvantageBp: number | null;

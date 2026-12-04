@@ -24,12 +24,20 @@ export function runScenarioWithSeed(
   seed: number,
   options: { days?: number; baseOverrides?: ConfigOverride } = {},
 ): ScenarioRun {
+  const days = options.days ?? definition.days;
+  const shocks = options.baseOverrides?.shocks ?? definition.overrides.shocks;
+  // Un choque programado más allá del horizonte solicitado no llega a ocurrir.
+  // Se desactiva en lugar de rechazar la ejecución: es válido correr un escenario
+  // de 1.825 días a 90 días para compararlo con el resto de la suite.
+  const shockBeyondHorizon =
+    shocks !== undefined && (shocks.durationDays ?? 0) > 0 && (shocks.startDay ?? -1) >= days;
   const overrides: ConfigOverride = {
     ...definition.overrides,
     ...options.baseOverrides,
     scenarioId: definition.id,
     seed,
-    days: options.days ?? definition.days,
+    days,
+    ...(shockBeyondHorizon ? { shocks: { startDay: -1, durationDays: 0 } } : {}),
   };
   const simulation = createSimulation(overrides);
   const result = simulation.run();
@@ -132,6 +140,7 @@ export function aggregateRuns(runs: readonly ScenarioRun[]): AggregatedScenario[
       bankLiquidityBp: avg((summary) => summary.bankLiquidityBp),
       bankNplBp: avg((summary) => summary.bankNplBp),
       bankLoansEnd: avg((summary) => summary.bankLoansEnd),
+      bankWriteOffs: avg((summary) => summary.bankWriteOffs),
       premiumCuprConverted: avg((summary) => summary.premiumCuprConverted),
       premiumCuprSpent: avg((summary) => summary.premiumCuprSpent),
       premiumCupAdvantageBp: null,
