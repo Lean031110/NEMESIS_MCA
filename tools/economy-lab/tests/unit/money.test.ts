@@ -35,5 +35,11 @@ test('tasas y puntos básicos usan aritmética entera', () => {
 
 test('rechaza importes no enteros y desbordamientos', () => {
   assert.throws(() => formatCup(1.5));
-  assert.throws(() => mulBp(Number.MAX_SAFE_INTEGER, 10_000));
+  assert.throws(() => mulBp(Number.MAX_SAFE_INTEGER, 20_000));
+  // El producto intermedio desborda `number`, pero el resultado es representable:
+  // se calcula con BigInt en lugar de perder precisión.
+  assert.equal(mulBp(Number.MAX_SAFE_INTEGER, 10_000), Number.MAX_SAFE_INTEGER);
+  assert.equal(mulBp(Number.MAX_SAFE_INTEGER, 5_000), Math.floor(Number.MAX_SAFE_INTEGER / 2));
+  assert.equal(applyRate(Number.MAX_SAFE_INTEGER, 10_000), Number.MAX_SAFE_INTEGER);
+  assert.throws(() => allocate(Number.MAX_SAFE_INTEGER, [Number.MAX_SAFE_INTEGER, 1]));
 });

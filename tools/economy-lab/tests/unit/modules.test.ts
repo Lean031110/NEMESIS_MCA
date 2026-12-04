@@ -44,7 +44,22 @@ test('Némesis Bank evalúa crédito con datos internos y clasifica mora', () =>
   bank.deposits = 100_000;
   bank.reserves = 20_000;
   assert.equal(liquidityRatioBp(bank), 2_000);
-  bank.loans.set('f', { firmId: 'f', principal: 10_000, outstanding: 10_000, interestAccrued: 0, arrears: 2_000, rateBpYear: 1_000, termDays: 100, daysElapsed: 10, status: 'current' });
+  bank.loans.set('f', {
+    firmId: 'f',
+    principal: 10_000,
+    outstanding: 10_000,
+    interestAccrued: 0,
+    arrears: 2_000,
+    rateBpYear: 1_000,
+    termDays: 100,
+    daysElapsed: 10,
+    missedPayments: 1,
+    restructured: false,
+    writtenOff: 0,
+    status: 'current',
+    disbursedAtMinute: 0,
+    defaultedAtMinute: null,
+  });
   assert.equal(totalOutstanding(bank), 10_000);
   assert.ok(accrueLoanInterest(bank.loans.get('f')!) > 0);
   classifyLoan(bank.loans.get('f')!);
@@ -73,6 +88,8 @@ test('empresas: producción limitada por insumos, precio, nómina y reparto', ()
     capital: 1_000_000,
     inventory: 0,
     inputStock: 5,
+    inputUnitCost: 400,
+    inputCostToday: 0,
     price: 1_000,
     unitCost: 900,
     revenueToday: 0,

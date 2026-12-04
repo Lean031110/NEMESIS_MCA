@@ -9,6 +9,7 @@ import './unit/money.test.ts';
 import './unit/ledger.test.ts';
 import './unit/domain.test.ts';
 import './unit/modules.test.ts';
+import './unit/audit.test.ts';
 import './property/invariants.test.ts';
 import './property/fuzz.test.ts';
 import './integration/engine.test.ts';
