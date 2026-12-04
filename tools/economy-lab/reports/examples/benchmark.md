@@ -4,9 +4,9 @@ Los tamaños son objetivos de ensayo TEST_ONLY y no representan concurrencia rea
 
 | Agentes | Días | Tiempo | µs/agente-día | Agente-días/s | Entradas de libro | Heap Δ | Conciliación |
 |---|---|---|---|---|---|---|---|
-| 1000 | 5 | 0.32 s | 63.20 | 15822 | 2486 | 3.6 MB | sí |
-| 10000 | 5 | 0.47 s | 9.32 | 107289 | 2531 | 5.8 MB | sí |
-| 100000 | 5 | 2.26 s | 4.52 | 221140 | 2469 | 15.6 MB | sí |
+| 1000 | 5 | 0.33 s | 66.46 | 15047 | 2364 | 6.9 MB | sí |
+| 10000 | 5 | 0.43 s | 8.63 | 115871 | 2415 | 20.3 MB | sí |
+| 100000 | 5 | 2.94 s | 5.89 | 169790 | 2401 | 169.3 MB | sí |
 
 La memoria se mide como delta de heap antes/después y es una aproximación; no incluye memoria nativa del runtime.
 

@@ -1,57 +1,62 @@
 {
-  "schema": "nemesis-cuba/economy-lab/result@1",
+  "schema": "nemesis-cuba/economy-lab/result@2",
+  "engineVersion": "1.1.0",
+  "scenarioCatalogVersion": "1",
   "generatedAt": "1970-01-01T00:00:00.000Z",
+  "configHash": "d18eaeb5",
+  "resultHash": "3f224204",
   "summary": {
     "scenarioId": "combined-crisis",
     "seed": 20261203,
-    "days": 120,
-    "households": 1000,
-    "startCpi": 10152.866479925304,
-    "endCpi": 21598.33800186741,
-    "annualInflationBp": 65661,
-    "warmupInflationBp": 2988,
-    "maxMonthlyInflationBp": 121308618,
-    "m1Start": 197604610,
-    "m1End": 368597700,
-    "m1GrowthBpYear": 56611,
-    "issuedNet": 2337500000,
-    "sourcesCup": 2337500000,
+    "days": 365,
+    "households": 3000,
+    "startCpi": 10259.99066293184,
+    "endCpi": 14250.303454715218,
+    "annualInflationBp": 4283,
+    "warmupInflationBp": 23,
+    "maxMonthlyInflationBp": 63580,
+    "m1Start": 350658583,
+    "m1End": 148446586,
+    "m1GrowthBpYear": -5767,
+    "issuedNet": 2497500000,
+    "sourcesCup": 2497500000,
     "sinksCup": 0,
-    "avgGini": 0.23024607323651064,
-    "giniEnd": 0.43306788112804706,
-    "avgUnemploymentBp": 1493,
-    "maxUnemploymentBp": 2610,
-    "avgMedianIncome": 8820,
-    "foodMissedUnits": 97493,
-    "avgCoverageDays": 3.042601165811575,
+    "avgGini": 0.662621874354304,
+    "giniEnd": 0.774650987940364,
+    "avgUnemploymentBp": 6088,
+    "maxUnemploymentBp": 8151,
+    "avgMedianIncome": 1323,
+    "foodMissedUnits": 6414268,
+    "avgCoverageDays": 2.1255918839476764,
     "minCoverageDays": 0,
-    "minEnergyCoverageBp": 8451,
+    "minEnergyCoverageBp": 8961,
     "firmsStart": 80,
-    "firmsEnd": 79,
-    "bankruptcies": 1,
-    "firmProfitEnd": -501476,
+    "firmsEnd": 34,
+    "bankruptcies": 46,
+    "firmProfitEnd": -643603,
     "treasuryStart": 100000000,
-    "treasuryEnd": 761250,
-    "treasuryArrearsEnd": 22407600,
+    "treasuryEnd": 2158621,
+    "treasuryArrearsEnd": 36490320,
     "treasuryCoverageDays": 0,
     "taxRevenueTotal": 0,
-    "publicWagesTotal": 139472400,
-    "procurementTotal": 80837250,
-    "remittanceTotal": 86368200,
-    "remittanceBudgetLeft": 1913631800,
-    "bankDepositsEnd": 17009250,
-    "bankLiquidityBp": 28983,
+    "publicWagesTotal": 795709680,
+    "procurementTotal": 85741396,
+    "remittanceTotal": 788408400,
+    "remittanceBudgetLeft": 1211591600,
+    "bankDepositsEnd": 1097803193,
+    "bankLiquidityBp": 10227,
     "bankNplBp": 0,
     "bankLoansEnd": 0,
-    "premiumCuprConverted": 3211000,
-    "premiumCuprSpent": 1605500,
+    "bankWriteOffs": 0,
+    "premiumCuprConverted": 6422000,
+    "premiumCuprSpent": 3211000,
     "premiumCupAdvantageBp": null,
     "findings": [
       {
         "code": "INFLATION_BREAKER",
         "severity": "critical",
         "message": "La inflación anualizada supera el límite del BCN.",
-        "evidence": "65661 bp/año"
+        "evidence": "4283 bp/año"
       },
       {
         "code": "TREASURY_SHORTFALL",
@@ -63,7 +68,7 @@
         "code": "HIGH_UNEMPLOYMENT",
         "severity": "warning",
         "message": "El desempleo supera el 25 % de la fuerza laboral.",
-        "evidence": "2573 bp"
+        "evidence": "8148 bp"
       },
       {
         "code": "FOOD_SCARCITY",
@@ -72,23 +77,31 @@
         "evidence": "0.00 días"
       },
       {
-        "code": "FIRM_BANKRUPTCY",
+        "code": "WEALTH_CONCENTRATION",
         "severity": "warning",
+        "message": "La concentración de riqueza supera Gini 0,6.",
+        "evidence": "0.775"
+      },
+      {
+        "code": "FIRM_BANKRUPTCY",
+        "severity": "critical",
         "message": "Se produjeron quiebras de empresas.",
-        "evidence": "1 empresas"
+        "evidence": "46 empresas"
       },
       {
         "code": "WAGE_ARREARS",
         "severity": "warning",
         "message": "Hay salarios públicos impagos acumulados.",
-        "evidence": "22407600 centavos"
+        "evidence": "36490320 centavos"
       }
     ],
     "reconciles": true,
-    "runtimeMs": 3494.4784790000003
+    "runtimeMs": 8750.490281
   },
   "checks": {
-    "journalSize": 56182,
+    "conservation": true,
+    "reconciliation": true,
+    "journalSize": 100179,
     "invariantFailures": [],
     "reconciles": true
   },
@@ -96,10 +109,10 @@
     "scenarioId": "combined-crisis",
     "seed": 20261203,
     "startIso": "2026-12-03T00:00:00.000Z",
-    "days": 120,
+    "days": 365,
     "tickMinutes": 1440,
     "household": {
-      "households": 1000,
+      "households": 3000,
       "dependentsPerHousehold": 2,
       "laborForceShareBp": 5500,
       "initialCashCup": 80000,
@@ -151,7 +164,8 @@
       "maxDebtToIncomeBp": 3000,
       "loanTermDays": 180,
       "maxLoanCup": 50000,
-      "liquidityBreakerBp": 1500
+      "liquidityBreakerBp": 1500,
+      "writeOffGraceDays": 30
     },
     "treasury": {
       "initialCashCup": 100000000,

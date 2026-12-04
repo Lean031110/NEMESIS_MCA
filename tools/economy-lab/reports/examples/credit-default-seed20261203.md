@@ -1,8 +1,9 @@
 # Escenario: Crédito y morosidad
 
-**ID:** `credit-default` · **Semilla:** 20261203 · **Horizonte:** 120 días · **Hogares:** 1000
+**ID:** `credit-default` · **Semilla:** 20261203 · **Horizonte:** 365 días · **Hogares:** 3000
+**Motor:** 1.1.0 · **Catálogo:** 1 · **configHash:** `70409557` · **resultHash:** `7e7f7ba5`
 
-Préstamos experimentales a empresas con tasa alta y choque de ingresos.
+Préstamos experimentales con capital empresarial escaso, plazo corto, tasa alta y colapso de demanda: debe producir mora y castigos medibles.
 
 > Todos los valores monetarios son ficticios y los parámetros son TEST_ONLY. Este informe no afirma que la economía real de Cuba funcione así ni que el juego esté balanceado.
 
@@ -11,47 +12,65 @@ Préstamos experimentales a empresas con tasa alta y choque de ingresos.
 | Indicador | Valor |
 |---|---|
 | Conciliación contable | CUADRA |
-| Tiempo de ejecución | 2.75 s |
-| Índice de precios final | 1.745 (base 1,000) |
-| Inflación de arranque (primer 10 %) | 30.94 % |
-| Inflación anualizada tras arranque | 205.03 % |
-| M1 inicial → final | 4.933.185,30 CUP → 3.641.839,45 CUP |
-| Crecimiento anualizado de M1 | -60.27 % |
-| CUP emitido neto | 31.675.000,00 CUP |
-| Fuentes / sumideros | +31.675.000,00 CUP / −0,00 CUP |
-| Desempleo medio / máximo | 3.66 % / 4.00 % |
-| Ingreso mediano medio | 105,57 CUP |
-| Gini medio / final | 0.107 / 0.168 |
-| Unidades de comida no cubiertas | 33420 |
-| Cobertura mínima de alimentos | 3.29 días |
+| Tiempo de ejecución | 9.70 s |
+| Índice de precios final | 0.228 (base 1,000) |
+| Inflación de arranque (primer 10 %) | -0.81 % |
+| Inflación anualizada tras arranque | -80.55 % |
+| M1 inicial → final | 2.632.911,05 CUP → 2.098.028,94 CUP |
+| Crecimiento anualizado de M1 | -20.32 % |
+| CUP emitido neto | 22.995.000,00 CUP |
+| Fuentes / sumideros | +22.995.000,00 CUP / −0,00 CUP |
+| Desempleo medio / máximo | 65.90 % / 78.39 % |
+| Ingreso mediano medio | 11,73 CUP |
+| Gini medio / final | 0.615 / 0.746 |
+| Unidades de comida no cubiertas | 1881167 |
+| Cobertura mínima de alimentos | 0.00 días |
 | Cobertura eléctrica mínima | 100.00 % |
-| Empresas activas | 80 de 80 (0 quiebras) |
-| Tesorería inicial → final | 5.000.000,00 CUP → 3.692.881,54 CUP |
-| Cobertura de nómina pública | 273 días |
-| Recaudación / nómina pública / compras | 0,00 CUP / 1.618.800,00 CUP / 1.199.778,46 CUP |
-| Remesas pagadas / presupuesto restante | 863.682,00 CUP / 19.136.318,00 CUP |
-| Depósitos / liquidez / mora del banco | 3.377.872,21 CUP / 137.00 % / 0.00 % |
-| CUP-R convertido / gastado | 32.110,00 CUP-R / 16.055,00 CUP-R |
+| Empresas activas | 77 de 80 (3 quiebras) |
+| Tesorería inicial → final | 200.000,00 CUP → 19.597,02 CUP |
+| Cobertura de nómina pública | 0 días |
+| Recaudación / nómina pública / compras | 0,00 CUP / 6.895.855,20 CUP / 209.903,05 CUP |
+| Remesas pagadas / presupuesto restante | 7.884.084,00 CUP / 12.115.916,00 CUP |
+| Depósitos / liquidez / mora del banco | 8.686.442,17 CUP / 100.57 % / 0.00 % |
+| Préstamos castigados (impago) | 1.916,21 CUP |
+| CUP-R convertido / gastado | 64.220,00 CUP-R / 32.110,00 CUP-R |
 | Ventaja CUP de hogares premium | n/d |
 
 ## 2. Hallazgos
 
 | Severidad | Código | Mensaje | Evidencia |
 |---|---|---|---|
-| critical | INFLATION_BREAKER | La inflación anualizada supera el límite del BCN. | 20503 bp/año |
+| critical | TREASURY_SHORTFALL | La Tesorería no cubre cuatro meses de nómina pública. | 0 días de cobertura |
+| warning | HIGH_UNEMPLOYMENT | El desempleo supera el 25 % de la fuerza laboral. | 7837 bp |
+| critical | FOOD_SCARCITY | La cobertura de alimentos cae por debajo de un día en alguna región. | 0.00 días |
+| warning | WEALTH_CONCENTRATION | La concentración de riqueza supera Gini 0,6. | 0.746 |
+| warning | BANK_WRITE_OFF | Se castigaron préstamos impagados. | 191621 centavos |
+| warning | FIRM_BANKRUPTCY | Se produjeron quiebras de empresas. | 3 empresas |
+| warning | WAGE_ARREARS | Hay salarios públicos impagos acumulados. | 142614480 centavos |
 
 ## 3. Serie mensual
 
 | Día | Precio alimento | IPC | M1 | Tesorería | Desempleo | Gini | Cobertura |
 |---|---|---|---|---|---|---|---|
-| 0 | 2,88 CUP | 1.015 | 4.933.185,30 CUP | 4.991.001,20 CUP | 4.00 % | 0.011 | 5.56 d |
-| 30 | 3,82 CUP | 1.329 | 4.308.204,48 CUP | 4.692.588,21 CUP | 3.90 % | 0.076 | 7.03 d |
-| 60 | 3,85 CUP | 1.347 | 4.053.925,84 CUP | 4.365.887,93 CUP | 3.61 % | 0.113 | 9.89 d |
-| 90 | 5,56 CUP | 1.702 | 3.803.982,86 CUP | 4.023.925,34 CUP | 3.42 % | 0.138 | 15.42 d |
+| 0 | 2,88 CUP | 1.026 | 2.632.911,05 CUP | 195.851,20 CUP | 2.39 % | 0.031 | 0.00 d |
+| 30 | 2,30 CUP | 1.018 | 1.464.130,10 CUP | 13.397,83 CUP | 3.31 % | 0.457 | 13.77 d |
+| 60 | 1,92 CUP | 0.840 | 1.315.499,88 CUP | 19.211,92 CUP | 77.90 % | 0.518 | 88.00 d |
+| 90 | 1,15 CUP | 0.517 | 1.547.195,16 CUP | 16.164,18 CUP | 77.89 % | 0.540 | 73.30 d |
+| 120 | 0,84 CUP | 0.385 | 1.752.138,66 CUP | 17.492,57 CUP | 77.97 % | 0.581 | 58.48 d |
+| 150 | 0,59 CUP | 0.304 | 1.894.377,60 CUP | 19.659,23 CUP | 77.94 % | 0.616 | 43.55 d |
+| 180 | 0,47 CUP | 0.268 | 1.956.035,99 CUP | 20.307,00 CUP | 78.09 % | 0.647 | 28.55 d |
+| 210 | 0,47 CUP | 0.260 | 1.983.329,84 CUP | 20.602,53 CUP | 78.34 % | 0.672 | 13.56 d |
+| 240 | 0,47 CUP | 0.256 | 2.004.173,29 CUP | 20.500,98 CUP | 78.33 % | 0.692 | 0.00 d |
+| 270 | 0,47 CUP | 0.256 | 2.020.905,09 CUP | 20.368,18 CUP | 78.31 % | 0.709 | 0.00 d |
+| 300 | 0,47 CUP | 0.256 | 2.034.356,34 CUP | 20.603,18 CUP | 78.39 % | 0.723 | 0.00 d |
+| 330 | 0,38 CUP | 0.238 | 2.054.655,29 CUP | 19.534,45 CUP | 78.34 % | 0.735 | 0.00 d |
+| 360 | 0,33 CUP | 0.227 | 2.091.633,34 CUP | 19.603,53 CUP | 78.38 % | 0.745 | 0.00 d |
 
 ## 4. Qué intentaba romper y qué se observó
 
-- Medir cartera en riesgo y liquidez, sin creación monetaria.
+- La cartera en riesgo debe ser > 0 en algún día del horizonte.
+- Debe existir al menos un préstamo castigado por impago.
+- El crédito no puede crear CUP: la cartera se fondea con el fondo existente.
 
 ## 5. Límites del resultado
 
@@ -65,6 +84,6 @@ Préstamos experimentales a empresas con tasa alta y choque de ingresos.
 
 ```bash
 cd tools/economy-lab
-npm run sim -- --scenario credit-default --seed 20261203 --days 120
+npm run sim -- --scenario credit-default --seed 20261203 --days 365
 ```
 
