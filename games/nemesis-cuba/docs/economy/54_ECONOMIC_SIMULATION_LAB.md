@@ -1,6 +1,7 @@
 # 54 — Laboratorio de simulación económica, balance y estrés
 
-**Estado:** IMPLEMENTED (rama `feature/economy-simulation-lab`, sin fusionar).
+**Estado:** VERIFIED como herramienta experimental (66 pruebas PASS, typecheck limpio, campaña regenerada). No es una economía aprobada ni un modelo predictivo. Rama `feature/economy-simulation-lab`, sin fusionar.
+**Versión del motor:** 1.1.0 (auditoría de corrección; ver §12).
 **Fecha:** 2026-12-03.
 **Ámbito:** herramienta local de investigación; no es backend, no se despliega.
 **Autorización:** NC-067. **Resultados:** documento 55.
@@ -48,6 +49,15 @@ CLI
 
 Sin dependencias de ejecución. TypeScript sobre Node 24 con *type stripping*; solo `typescript` y `@types/node` como dependencias de desarrollo.
 
+### Convención temporal (explícita)
+
+- El día `d` ocupa el intervalo semiabierto de minutos `[d·1440, (d+1)·1440)`.
+- Un evento con minuto `M` se aplica al comenzar el día `⌊M/1440⌋`; ningún evento del día siguiente altera las fases de hoy.
+- `shock_start` en el día S y `shock_end` en S+D ⇒ el choque está activo exactamente los días S…S+D−1 (D días completos).
+- Las ventanas de remesa son semiabiertas: `[inicio, inicio + ventana)`.
+- Las políticas mensuales se aplican al comenzar los días 30, 60, …
+- El motor solo admite `tickMinutes = 1440`: las fórmulas diarias (nómina, precios, IPC, anualización) no están definidas para ticks sub-diarios y la configuración lo rechaza.
+
 ### Fases de un día simulado
 
 1. Reloj y ciclos (`America/Havana`).
@@ -71,7 +81,12 @@ Sin dependencias de ejecución. TypeScript sobre Node 24 con *type stripping*; s
 - **Préstamos fondeados** con reservas existentes: el crédito no crea CUP.
 - **Ahorro** con cuatro asientos: efectivo −, ahorro +, reservas del banco +, pasivo de depósitos −.
 - **Caja de Tesorería** derivada del libro, sin contador paralelo.
-- **Idempotencia**: remesas, recompensas y transferencias usan claves únicas; repetir no duplica.
+- **Atomicidad**: `post()` valida la transacción completa, calcula los saldos resultantes y comprueba la conservación por moneda **antes** de escribir. Un rechazo no altera saldos, secuencia ni historial.
+- **Inmutabilidad**: asientos, líneas y metadatos se congelan; los consumidores no pueden reescribir el historial. El reverso es un asiento compensatorio idempotente.
+- **Precisión**: `mulBp`, `applyRate`, `simpleInterest`, `allocate` y `midpoint` usan BigInt cuando el producto intermedio supera `Number.MAX_SAFE_INTEGER`, y validan el resultado antes de devolverlo.
+- **Idempotencia**: la identidad de una operación incluye moneda, motivo, minuto, asientos y metadatos. Las remesas usan clave (hogar, ciclo) y la bodega (hogar, semana); repetir no duplica.
+- **Liquidación premium exacta**: NEM destruido = suma de descuentos; CUP-R emitido = suma de créditos; el tope por ciclo se aplica y el gasto cosmético se reparte con resto mayor.
+- **Cartera de préstamos**: la fuente de verdad es el objeto `Loan` del banco; los espejos de la empresa se sincronizan y se concilian cada día.
 
 ## 5. Circuitos
 
@@ -105,7 +120,7 @@ La inflación anualizada se calcula **después del arranque** (primer 30 días e
 | Combinado (3) | crisis combinada, recuperación, fiscalidad equilibrada |
 | Horizonte (3) | 1, 3 y 5 años |
 
-Cada escenario define días, población, choques y expectativa. La suite permite `--scenarios all`, semillas múltiples y horizontes forzados.
+Cada escenario define días, población, choques y expectativa. La suite permite `--scenarios all`, semillas múltiples y horizontes forzados. Cuando se acorta el horizonte, un choque programado más allá del final se desactiva (no se rechaza la ejecución) y el informe lo refleja: esos escenarios no ejercitan su choque en la suite de 90 días y se ejecutan aparte con su horizonte completo.
 
 ## 8. Métricas
 
@@ -121,31 +136,43 @@ Cada escenario define días, población, choques y expectativa. La suite permite
 
 | Invariante | Prueba |
 |---|---|
-| Débitos = créditos por transacción y por moneda | unit + property + integración |
+| Débitos = créditos tras **cada** asiento y por moneda | unit + property + integración + auditoría |
+| Un asiento rechazado no altera saldos, secuencia ni historial | auditoría |
 | Ninguna transacción mezcla monedas | unit + fuzz |
 | No se permite sobregiro en carteras normales | unit |
+| Aritmética de tipos cerca del límite entero no pierde precisión | auditoría |
 | No se inventa inventario | unit + escenarios |
+| La cobertura de alimentos no suma producción ya inventariada | integración |
 | Una entrega de bodega por hogar y semana | unit + integración |
-| Remesa sin duplicación ni reinicio al reconectar | unit + integración |
+| Remesa sin duplicación, por ciclo y con RNG propio | unit + integración |
+| NEM destruido = CUP-R emitido en CADECA, con tope | auditoría |
+| La cartera del banco y los espejos de la empresa concilian | auditoría + escenario |
+| Mora, impago y castigo existen y son observables | escenario `credit-default` |
 | Intereses de ahorro desactivados | unit + configuración |
 | CUP-R no se convierte en CUP | unit + escenario |
 | NEM/CUP-R no alteran el CUP de hogares | integración |
 | Conciliación de efectivo, ahorro y agregados | integración + fuzz |
-| Misma configuración y semilla ⇒ misma serie | determinismo + regresión |
+| Misma configuración y semilla ⇒ misma serie | determinismo + regresión + `resultHash` |
 | El crédito no crea CUP | escenario |
+| Un choque de D días dura exactamente D días | auditoría |
 
-Tipos de prueba: unitarias, de propiedad (500 casos), fuzz (6 configuraciones extremas), integración (45 días y escenarios), determinismo, regresión dorada y rendimiento.
+Tipos de prueba: unitarias, de propiedad (500 casos), fuzz (6 configuraciones extremas), integración (45 días y escenarios), determinismo, regresión dorada y rendimiento. La suite completa son **66 pruebas**.
 
 ## 10. Rendimiento y cobertura
 
 | Medida | Resultado |
 |---|---|
-| 1 000 agentes × 5 días | 0,32 s |
-| 10 000 agentes × 5 días | 0,47 s |
-| 100 000 agentes × 5 días | 2,26 s, 2 469 entradas de libro, conciliación correcta |
-| Cobertura de líneas | 93,48 % global |
-| Motor | 90,33 % |
-| Libro | 90,15 % |
+| 1 000 agentes × 5 días | 0,33 s (66 µs/agente-día) |
+| 10 000 agentes × 5 días | 0,43 s (8,6 µs/agente-día) |
+| 100 000 agentes × 5 días | 2,94 s (5,9 µs/agente-día), 2 401 entradas de libro, conciliación correcta, +169 MB de heap |
+| Cobertura de líneas | 93,33 % global |
+| Cobertura de ramas | 74,20 % global |
+| Cobertura de funciones | 89,62 % global |
+| Motor (`simulation.ts`) | 91,02 % líneas / 70,06 % ramas |
+| Libro (`ledger.ts`) | 90,75 % líneas / 84,91 % ramas |
+| Banca (`bank.ts`) | 91,94 % líneas / 79,63 % ramas |
+| Dinero (`money.ts`) | 94,39 % líneas / 82,19 % ramas |
+| CADECA (`exchange.ts`) | 92,92 % líneas / 53,70 % ramas |
 
 La cobertura es un indicador, no un sustituto de las invariantes. El objetivo de 95 % en módulos críticos **no se alcanzó en el motor ni en el libro**; la brecha está documentada como límite y no se maquilla con pruebas triviales.
 
@@ -158,7 +185,44 @@ La cobertura es un indicador, no un sustituto de las invariantes. El objetivo de
 - Los resultados no validan jugabilidad, legalidad ni economía real.
 - El escenario de colusión muestra inflación anualizada extrema porque el choque dura 90 días y los precios suben cerca del límite diario; es una señal de estrés, no una predicción.
 
-## 12. Criterios de aceptación
+## 12. Auditoría de la versión 1.1.0
+
+La primera entrega compilaba y sus pruebas pasaban, pero varias de ellas validaban
+premisas incorrectas. La auditoría releyó cada módulo, reprodujo los defectos con
+pruebas nuevas y corrigió la causa. Ningún cambio se hizo para que una prueba
+pasara: cuando el comportamiento cambió, se actualizó la prueba dorada **después**
+de verificar conservación, conciliación y determinismo, y se explicó el motivo.
+
+| Defecto encontrado | Cómo se reprodujo | Corrección |
+|---|---|---|
+| El libro validaba cada asiento pero podía mutar antes de detectar un descuadre; la conservación se comprobaba después de escribir | `tests/unit/audit.test.ts`: rechazo con saldos, secuencia e historial intactos | Validación completa y conservación proyectada antes de mutar; asientos y metadatos congelados |
+| La idempotencia ignoraba minuto y metadatos | reutilizar el mismo `id` con otro minuto o `meta` | identidad completa; cualquier diferencia se rechaza |
+| `mulBp`/`applyRate`/`allocate` lanzaban o perdían precisión cerca del límite entero | casos con `Number.MAX_SAFE_INTEGER` | aritmética BigInt con validación del resultado |
+| Conversión NEM→CUP-R: se cotizaba un total, se descontaba otro y se acreditaba un tercero; `perCycleCapCupr` no se usaba | 1, 2, 3, 7 y 101 agentes con importes no divisibles | `settlePremiumConversion` reparte NEM y CUP-R con resto mayor; el tope recorta la conversión; totales del libro = sumas de agentes |
+| La banca no actualizaba `bank.loans`; la mora y el impago no existían; `bankNplBp` siempre era 0 | escenario `credit-default` sin ningún impago | ciclo solicitud→evaluación→desembolso→amortización→mora→impago→castigo; la cartera es la fuente de verdad y se concilia con las empresas |
+| Los atrasos de un préstamo se sumaban completos cada día: la obligación incluía los atrasos previos y el impago volvía a añadirlos, con crecimiento exponencial | `credit-default` reportó 132.614.391.385,68 CUP castigados frente a un M1 de 2,6 millones | solo entra en atrasos la parte impagada del periodo; el interés impagado se traslada a atrasos y se cierra el devengo del día; prueba que exige atrasos lineales en 20 días sin pago |
+| Los choques se drenaban hasta el final del día: un evento del día 30 afectaba al día 29 | choques de 1, 2 y 30 días comparando coberturas diarias exactas | convención `[d·1440, (d+1)·1440)`; los eventos se aplican al comenzar su día |
+| `unmetFoodUnits` contaba hogares que no compraron nada y la necesidad se medía antes de comprar | escenario de escasez con comida disponible | se compra solo lo que falta tras la despensa; se miden unidades no cubiertas y unidades sin existencias por separado |
+| La cobertura de alimentos sumaba la producción dos veces (ya estaba en el inventario) | inspección de `minCoverageDays` | cobertura = inventario / demanda |
+| La demanda no satisfecha se sumaba una vez por nivel (free/premium) y por empresa | dos perfiles con y sin premium divergían en CUP | se calcula una vez por región y sector y se reparte entre empresas |
+| Las remesas agregaban varios ciclos en un solo cobro y usaban una única marca por hogar | varias ventanas por día y multicuenta | clave (hogar, ciclo), ventana semiabierta, presupuesto reservado antes de publicar y RNG propio |
+| La nómina, las remesas y la bodega mutaban saldos antes de publicar el asiento | revisión de todas las llamadas a `#post()` | se publica primero y se acredita después; si el asiento falla no se mueve nada |
+| El coste de importación no coincidía con el precio cotizado y el coste unitario ignoraba los insumos | compra local/importada con choque de insumos | importe debitado = cantidad × precio cotizado; coste unitario incluye insumos consumidos (media móvil) |
+| La energía empresarial usaba la cobertura agregada, no la asignada a empresas | apagones con hogares prioritarios | la producción usa `firmCoverage` del despacho |
+| `laborForceShareBp` no se usaba; la inactividad se contaba como desempleo | recuento de fuerza laboral | participación determinista por hogar; inactivos excluidos del desempleo |
+| El desempleo podía ser negativo en horizontes largos: los ocupados contaban a menores y jubilados que ya no estaban en la fuerza laboral | `long-3y` con −0,37 % y `long-5y` con −1,00 % | `employedCount` filtra por fuerza laboral activa; prueba de 800 días que exige 0 ≤ desempleo ≤ 100 % |
+| La validación de configuración cubría seis campos | configuración con tick 720, tasas negativas o BANK-001 activo | validación completa de enteros, rangos, fechas, ciclos y parámetros DISABLED |
+| El catálogo `credit-default` no producía ni medía un impago | ejecución del escenario | perfil con capital escaso, plazo corto, tasa alta y colapso de demanda; produce mora, castigos y NPL observable |
+
+### Qué sigue siendo una aproximación
+
+- La red eléctrica es agregada por región: no hay flujo físico ni topología.
+- Los préstamos se fondean con un fondo existente; no hay creación bancaria ni mercado interbancario.
+- La reestructuración de préstamos existe como función pero no se activa en ningún escenario.
+- No hay checkpoint serializado todavía: la reproducibilidad es semilla + configuración + orden.
+- La medición de precios usa una cesta fija; no modela sustitución de consumo.
+
+## 13. Criterios de aceptación
 
 | Criterio | Estado |
 |---|---|
@@ -173,10 +237,10 @@ La cobertura es un indicador, no un sustituto de las invariantes. El objetivo de
 | Benchmarks 1k/10k/100k | cumple |
 | Invariantes con unit/property/integración/determinismo/regresión/rendimiento | cumple |
 | Cobertura ≥ 85 % general | cumple (93,48 %) |
-| Cobertura ≥ 95 % en módulos críticos | **parcial** (motor 90,33 %, libro 90,15 %) |
+| Cobertura ≥ 95 % en módulos críticos | **no alcanzado** (ver §10; brecha documentada, sin maquillar) |
 | Ningún parámetro marcado APPROVED | cumple |
 
-## 13. Reproducción
+## 14. Reproducción
 
 ```bash
 cd tools/economy-lab

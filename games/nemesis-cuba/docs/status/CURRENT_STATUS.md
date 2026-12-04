@@ -40,10 +40,11 @@ Ruta: `games/nemesis-cuba/app/`.
 ## Laboratorio económico experimental (rama `feature/economy-simulation-lab`)
 
 - Ruta: `tools/economy-lab/`. Documentos 54 (diseño) y 55 (resultados); autorización NC-067 y NC-068.
-- Estado: IMPLEMENTED en rama, **sin fusionar y sin desplegar**. No es backend ni activa funciones del juego.
-- Evidencia: `npx tsc -p tsconfig.json` limpio; 45 pruebas PASS; 36 escenarios de suite con contabilidad cuadrada; cobertura de líneas 93,48 % (motor 90,33 %, libro 90,15 %).
-- Hallazgos: la Tesorería se agota a 3–5 años sin ingresos; el arranque de precios cuesta ~31 %; colusión y acaparamiento desbordan la guardia de precios; el Gini sube de 0,23 a 0,38 en 5 años; los circuitos premium se mantienen neutros.
-- Límites: valores TEST_ONLY, sin checkpoint serializado, benchmark de un solo hilo, cobertura crítica por debajo del 95 %.
+- Estado: **VERIFIED como herramienta experimental** (motor 1.1.0), en rama, **sin fusionar y sin desplegar**. No es backend ni activa funciones del juego.
+- Evidencia: `npx tsc -p tsconfig.json` limpio; **66 pruebas PASS**; 36 escenarios de suite con 0 fallos de conciliación; campaña regenerada con `configHash`/`resultHash`; cobertura de líneas 93,33 % (ramas 74,20 %; motor 91,02 %, libro 90,75 %).
+- Auditoría 1.1.0: libro atómico e inmutable; NEM→CUP-R exacto con tope; banca con mora, impago y castigo (antes sin impagos y con atrasos exponenciales); eventos por día exacto; alimentos sin doble conteo; remesas por ciclo con RNG propio; fuerza laboral sin desempleo negativo.
+- Hallazgos: deflación estructural en ventanas cortas (mediana −75,24 % anualizada a 90 días; −28,97 % a 1 año); la Tesorería se agota a 3–5 años sin ingresos; 1,73 M de unidades de comida no cubiertas en el baseline anual; Gini sube de 0,60 a 0,68–0,69; los circuitos premium se mantienen neutros.
+- Límites: valores TEST_ONLY, sin checkpoint serializado, benchmark de un solo hilo, cobertura crítica por debajo del 95 %, escenarios con choques posteriores al día 90 no los ejercitan en la suite corta.
 - Informes: `tools/economy-lab/reports/examples/`. Ningún parámetro del registro 44 cambia de estado.
 
 ## Lo que no existe todavía

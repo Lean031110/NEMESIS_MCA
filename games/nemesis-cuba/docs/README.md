@@ -72,8 +72,8 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 31 | Mercados, cadenas, impuestos, bodega y remesas | Circuitos económicos | CANÓNICO |
 | 37 | Némesis Bank: cuentas, ahorro y préstamos | Banca comercial | CANÓNICO (economy/) |
 | 41 | Ingresos sin pay-to-win | Monetización | CANÓNICO (economy/) |
-| 54 | Laboratorio de simulación económica, balance y estrés | Herramienta experimental | IMPLEMENTED (rama, sin fusionar) |
-| 55 | Resultados de la campaña inicial del laboratorio | Evidencia experimental | AUDITORÍA / evidencia (no aprueba parámetros) |
+| 54 | Laboratorio de simulación económica, balance y estrés | Herramienta experimental | VERIFIED como herramienta (motor 1.1.0, rama, sin fusionar) |
+| 55 | Resultados de la campaña del laboratorio | Evidencia experimental | VERIFIED / evidencia (no aprueba parámetros) |
 
 ### Personas, seguridad y operación
 
