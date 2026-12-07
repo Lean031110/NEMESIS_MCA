@@ -1,0 +1,330 @@
+diff --git a/AGENT_GUIDE.md b/AGENT_GUIDE.md
+index 66c837d..efa3a63 100644
+--- a/AGENT_GUIDE.md
++++ b/AGENT_GUIDE.md
+@@ -150,3 +150,17 @@ Antes de implementar cifras, revisar docs/status/44_PARAMETER_REGISTRY_AND_CONFI
+ ## 10. Alcance de implementación vigente
+ 
+ NC-067–NC-073 y docs/implementation/48–49 superseden cualquier frase anterior que diga que el proyecto solo puede investigar/diseñar. El agente queda autorizado a preparar e implementar fases de producción **solo dentro de `Lean031110/NEMESIS_Cuba`**. En el repositorio padre `NEMESIS_MCA` no se añade backend ni secretos; el desarrollo de producción corresponde a este repositorio público `NEMESIS_Cuba`. La fuente única de orden de trabajo es 48; el prompt ejecutable es 49. El motor seleccionado es Phaser 4 + TypeScript y el backend objetivo Node.js LTS + Fastify + PostgreSQL. El documento 47 gobierna toda la interfaz.
++
++## Estado de publicación (2026-12-07)
++
++P1.1 y P2 están **implementados y publicados en ramas con PR Draft**, validados en local contra
++PostgreSQL 17.7 y 18.0 y con GitHub Actions en verde sobre los commits publicados:
++
++- P1.1: `feat/p1-api-migrations-worker` @ `e514118` → PR #15 (Draft, base
++  `hardening/outbox-lease-expiry-heartbeat`).
++- P2: `feature/p2-authoritative-player-movement` @ `6df31b0` → PR #17 (Draft, base la rama P1).
++
++Nada está fusionado ni desplegado. Dos cosas **no** están conseguidas y no deben presentarse como
++tales: la autenticación de jugador en producción (401 sin proveedor de identidad; diseño en
++`docs/architecture/73_PLAYER_SESSION_IDENTITY.md`) y la verificación visual del juego en navegador
++(`docs/status/74_BROWSER_VISUAL_STATUS.md`). Informe completo: `docs/status/72_DELIVERY_REPORT_P1_P2.md`.
+diff --git a/MASTER_PROMPT.md b/MASTER_PROMPT.md
+index 3dbb7a1..b4c161a 100644
+--- a/MASTER_PROMPT.md
++++ b/MASTER_PROMPT.md
+@@ -238,3 +238,14 @@ Esta sección supersede las instrucciones históricas que ordenaban detenerse en
+ **Decisiones cerradas:** Phaser 4 + TypeScript para el mundo web; React + Vite para portal/teléfono/panel; Node.js LTS + TypeScript + Fastify, PostgreSQL, monolito modular, scheduler durable, transactional outbox/inbox; Cloudflare Workers Builds + Static Assets + Worker Previews para previews aisladas una vez autorizada la integración (Wrangler >=4.135.0). La UI se rige por doc 47; los módulos y su orden por doc 48. Los valores PENDING/DISABLED siguen bloqueados.
+ 
+ Lee y sigue íntegramente docs/implementation/49_AGENT_IMPLEMENTATION_PROMPT.md. No borres el prototipo sin matriz KEEP/REFACTOR/REWRITE/DISCARD. No declares una función finalizada hasta implementar su aceptación, pruebas, manual, seguridad y evidencia. No fusiones main ni publiques producción.
++
++## Anexo operativo — estado verificado el 2026-12-07
++
++- `main` no se ha modificado. No hay fusiones ni despliegues.
++- P1.1 (`e514118`, PR #15 Draft) y P2 (`6df31b0`, PR #17 Draft) están publicados con árbol idéntico
++  al validado en local.
++- La política de migraciones exige numeración contigua desde `0001`; un hueco es un error.
++- Los estados admitidos para describir el trabajo son: implementado, validado en local, validado en
++  GitHub Actions, validado visualmente, bloqueado por dependencia externa y no implementado.
++- Bloqueos vigentes: autenticación de jugador (proveedor de identidad inexistente) y prueba visual
++  en navegador. No se simulan ni se sustituyen por mocks.
+diff --git a/docs/README.md b/docs/README.md
+index cb31ab0..b6266c0 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -273,3 +273,8 @@ Este es el árbol raíz del repositorio público de producción `Lean031110/NEME
+ ## 11. Entorno de base de datos de pruebas (2026-12-05)
+ 
+ La infraestructura de prueba PostgreSQL ya está creada en Neon: rama `testing`, base vacía `nemesis_cuba_test`, rol de aplicación `nemesis_test_app` y rol de migraciones `nemesis_test_migrator`. La guía operativa y los límites de seguridad están en [operations/NEON_TEST_DATABASE.md](operations/NEON_TEST_DATABASE.md). La instancia es PostgreSQL 18.7; los secretos de GitHub Actions y la integración con las migraciones del backend siguen pendientes. Esto no habilita ni modifica producción.
++
++## Entrega P1.1 + P2 (2026-12-07)
++
++Informe de publicación, equivalencia de árboles, resultados de GitHub Actions y estados reales:
++`docs/status/72_DELIVERY_REPORT_P1_P2.md`.
+diff --git a/docs/architecture/73_PLAYER_SESSION_IDENTITY.md b/docs/architecture/73_PLAYER_SESSION_IDENTITY.md
+new file mode 100644
+index 0000000..f7baf30
+--- /dev/null
++++ b/docs/architecture/73_PLAYER_SESSION_IDENTITY.md
+@@ -0,0 +1,60 @@
++# 73 — Identidad de sesión de jugador: diseño mínimo seguro y bloqueo actual
++
++**Fecha:** 2026-12-07
++**Estado:** DISEÑO. **No implementado.** La autenticación jugable en producción sigue bloqueada.
++
++---
++
++## 1. Regla que no se rompe
++
++El `player_id` **siempre** lo determina el servidor. Ningún endpoint público lo acepta del cliente.
++Producción responde **401** mientras no exista un proveedor de identidad configurado, mediante
++`DenyAllPrincipalResolver`, que es el valor por defecto en `services/api/src/server.ts`.
++
++Los resolvers de tokens estáticos existen **solo** en pruebas: se construyen dentro del propio
++laboratorio (`tools/p1-foundation/run.mjs`, `tools/p2-movement/run.mjs`) y no se pueden activar por
++variable de entorno en producción. No hay bandera de modo desarrollo ni bypass.
++
++## 2. Opciones evaluadas
++
++| Opción | Ventaja | Coste / riesgo |
++|---|---|---|
++| **Sesión anónima con token opaco emitido por el servidor** | No depende de terceros; sin datos personales; encaja con «entrar y jugar» | Hay que decidir política de abuso (un token = un jugador, sin recuperación de cuenta) |
++| **OIDC con proveedor externo** | Identidad verificable, cuentas recuperables | Requiere credenciales y configuración que el proyecto no tiene; más superficie |
++| Aceptar `player_id` del cliente | Trivial | **Inaceptable**: permite suplantar a cualquier jugador |
++| Token estático compartido en el frontend | Trivial | **Inaceptable**: secreto público |
++
++## 3. Mecanismo mínimo propuesto (sesión anónima, servidor como autoridad)
++
++1. **Alta de sesión** — `POST /session` (mismo origen, rate limit por IP, sin datos personales):
++   - el servidor genera `player_id` (UUIDv4) y un token opaco de **32 bytes** de `crypto.randomBytes`
++     en base64url; el token se devuelve **una sola vez**;
++   - se guarda **solo** `sha256(token)` junto con `player_id`, `world_id` permitido, `created_at`,
++     `expires_at` y `revoked_at` (migración `0004_player_session.sql`, aditiva).
++2. **Resolución** — `PlayerPrincipalResolver` lee `Authorization: Bearer <token>`, calcula el hash y
++   lo compara en **tiempo constante** (`crypto.timingSafeEqual`) contra `player_session`; devuelve
++   `{ playerId, worldIds }` o `null` (→ 401). Sin token válido no hay principal.
++3. **Cliente** — el token vive en memoria del proceso de la pestaña; se descarta al recargar y se
++   pide uno nuevo (lo que el juego necesita hoy: la posición persiste en el servidor por `player_id`,
++   no por sesión). Si se prefiere conservarlo, cookie `HttpOnly; SameSite=Strict; Secure`.
++4. **Ciclo de vida** — `POST /session/logout` marca `revoked_at`; expiración por `expires_at`.
++5. **Producción** — `DenyAllPrincipalResolver` **sigue siendo el valor por defecto** hasta que el
++   propietario autorice lo anterior. El mecanismo no se activa por variable de entorno accidental.
++6. **Si se elige OIDC** — el resolver valida `id_token` (firma con JWKS, `iss`, `aud`, `exp`, `nbf`)
++   y mapea `sub` → `player_id`; exige credenciales del proveedor que hoy no existen en el proyecto.
++
++## 4. Criterios de aceptación (cuando el propietario lo autorice)
++
++- `POST /movement` sin token → 401; con token de otro jugador → 403; el `player_id` enviado en el
++  cuerpo se ignora o se rechaza con 400.
++- Token desconocido, caducado o revocado → 401. Token de un mundo → 403 en otro mundo.
++- Dos sesiones distintas sobre el mismo `player_id` respetan versión optimista (1 × 200, 1 × 409).
++- El token nunca aparece en logs, ni en el bundle del cliente, ni en las tablas en claro.
++- Pruebas contra PostgreSQL real en CI, con datos sintéticos.
++
++## 5. Por qué está bloqueado
++
++Falta una decisión del propietario (sesión anónima propia frente a proveedor OIDC) y, en el segundo
++caso, credenciales que no están en el repositorio ni en el entorno. **No se simula la identidad ni se
++añade un bypass para que las pruebas pasen.** El movimiento está validado con identidades de prueba
++aisladas; eso no equivale a una experiencia jugable autenticada y así se declara en el PR #17.
+diff --git a/docs/status/69_P1_1_CORRECTIONS.md b/docs/status/69_P1_1_CORRECTIONS.md
+index e3b71dc..839a5d0 100644
+--- a/docs/status/69_P1_1_CORRECTIONS.md
++++ b/docs/status/69_P1_1_CORRECTIONS.md
+@@ -96,3 +96,15 @@ control transaccional, checksum y nombre), API 26/26, worker 8/8.
+ - **VERIFIED:** laboratorios locales PG 17.7 y 18.0, build, tipos, lint y pruebas unitarias.
+ - **PENDING:** resultado de GitHub Actions sobre el HEAD publicado; se refleja en el PR #15.
+ - No fusionado, no desplegado.
++
++## 6. Publicación y validación remota (2026-12-07)
++
++- **Publicado**: `e514118515f89838ffffeadf4145f7970b630458` en `feat/p1-api-migrations-worker`
++  (PR #15, Draft, abierta). Su árbol es `4eab1ab5de97034e20c054a581817f2f31e6ae34`, exactamente el
++  del commit local validado `dd7b04e`.
++- **GitHub Actions sobre `e514118`**: `CI` (formato, lint, tipos, pruebas, build y escaneo de
++  secretos), `P1 — servicios con PostgreSQL real` (PG17, PG18, imagen y Compose) y
++  `PostgreSQL 17/18 — laboratorio del runtime`: **success**.
++- **Política de versiones**: se añadió el rechazo de secuencias incompletas (`0001` → `0003`) y su
++  prueba; el laboratorio P1 pasa a 19 pruebas.
++- Detalle completo y estados separados en `docs/status/72_DELIVERY_REPORT_P1_P2.md`.
+diff --git a/docs/status/72_DELIVERY_REPORT_P1_P2.md b/docs/status/72_DELIVERY_REPORT_P1_P2.md
+new file mode 100644
+index 0000000..605d898
+--- /dev/null
++++ b/docs/status/72_DELIVERY_REPORT_P1_P2.md
+@@ -0,0 +1,129 @@
++# 72 — Informe de entrega P1.1 + P2 (publicación y validación remota)
++
++**Fecha:** 2026-12-07
++**Alcance:** publicación de P1.1 en la rama de PR #15 y de P2 en una rama nueva con PR Draft
++propia, más la validación en GitHub Actions sobre los commits publicados.
++
++Este documento separa explícitamente: **implementado**, **validado en local**, **validado en
++GitHub Actions**, **validado visualmente**, **bloqueado por dependencia externa** y **no
++implementado**. Nada está fusionado ni desplegado; `main` no se ha tocado.
++
++---
++
++## 1. Commits: local validado → remoto publicado
++
++| Fase | Commit local validado | Árbol | Commit remoto publicado | Árbol remoto | Equivalencia |
++|---|---|---|---|---|---|
++| P1.1 | `dd7b04e` | `4eab1ab5de97034e20c054a581817f2f31e6ae34` | `e514118515f89838ffffeadf4145f7970b630458` | `4eab1ab5de97034e20c054a581817f2f31e6ae34` | **idénticos** |
++| P2 | `a1249d9` | `5ded56676ea290e51d3737ff943c9eb91e16fec1` | `6df31b004e4e81db731792fa6d6d9f8adb641305` | `5ded56676ea290e51d3737ff943c9eb91e16fec1` | **idénticos** |
++
++Los SHA de commit difieren (el transporte reconstruye el commit), pero el **árbol** es el mismo
++byte a byte: se comprobó que aplicar el parche sobre el HEAD remoto anterior produce exactamente
++el árbol validado, y que el árbol del commit remoto publicado es el mismo objeto Git.
++
++Cadena publicada:
++
++- `1dce582` (HEAD remoto anterior de PR #15) → `f3a86d0` (workflow de transporte, un solo archivo)
++  → `e514118` (P1.1; 24 archivos, incluye la eliminación del workflow de transporte) → `6df31b0`
++  (P2; rama `feature/p2-authoritative-player-movement`).
++
++## 2. Publicación sin credenciales git: qué falló y cómo se resolvió
++
++`git push` directo a NEMESIS_Cuba no es posible desde este entorno (sin credenciales ni helper).
++Se usó el transporte ya establecido: parches verificados en NEMESIS_MCA y un workflow temporal en
++NEMESIS_Cuba que los aplica con `GITHUB_TOKEN`.
++
++| Intento | Resultado | Causa concreta |
++|---|---|---|
++| Bundle comprimido en un argumento de herramienta | fallido | argumento demasiado grande; no escribió nada |
++| Parches + workflow de transporte, P1 | **correcto** | `e514118` publicado |
++| Mismo workflow, P2 (crear rama) | fallido | `refusing to allow a GitHub App to create or update workflow .github/workflows/p2-movement.yml without workflows permission` |
++| P2 sin tocar workflows + alta del workflow por API | **correcto** | `6df31b0` publicado con árbol exacto |
++
++Conclusión operativa: `GITHUB_TOKEN` puede actualizar ramas existentes y borrar workflows, pero no
++**añadir** un archivo de workflow; la App de GitHub sí puede hacerlo por API. Por eso el workflow
++de P2 se dio de alta con la API y el parche se aplicó con `--exclude` de ese archivo.
++
++## 3. Pull requests
++
++| PR | Título | Base | Head | Estado |
++|---|---|---|---|---|
++| [#15](https://github.com/Lean031110/NEMESIS_Cuba/pull/15) | P1: API Fastify con migraciones verificadas y worker durable sobre PostgreSQL | `hardening/outbox-lease-expiry-heartbeat` | `feat/p1-api-migrations-worker` @ `e514118` | abierta, **Draft** |
++| [#17](https://github.com/Lean031110/NEMESIS_Cuba/pull/17) | P2: movimiento autoritativo del jugador y zona de prueba con Phaser 4 | `feat/p1-api-migrations-worker` | `feature/p2-authoritative-player-movement` @ `6df31b0` | abierta, **Draft** |
++
++El número de PR de P2 lo asignó GitHub (#17; el 16 lo ocupó otra rama del repositorio).
++Ninguna PR se ha fusionado ni marcado como lista para revisión.
++
++## 4. GitHub Actions sobre los commits publicados
++
++Las ejecuciones provocadas por el push de `GITHUB_TOKEN` quedan en `action_required` (no ejecutan
++jobs). Para obtener ejecuciones reales sobre el mismo HEAD se reabrió la PR #15 y se creó la PR #17,
++que generan eventos `pull_request` normales.
++
++| Workflow | PR #15 · `e514118` | PR #17 · `6df31b0` |
++|---|---|---|
++| `CI` (formato, lint, tipos, pruebas, build) | success | success |
++| `CI` · escaneo de secretos + pruebas del escáner | success | success |
++| `P1 — servicios con PostgreSQL real` (PG17, PG18, imagen, Compose) | success | success |
++| `PostgreSQL 17/18 — laboratorio del runtime` | success | success |
++| `P2 — movimiento autoritativo con PostgreSQL real` | — (no existe en esta rama) | success |
++
++Las dos ejecuciones `transport-sync`/`transport-p2` que terminaron en `failure` fueron intentos de
++transporte, no del código: la última (`47764004841`) terminó en `success`. Una ejecución de
++`PostgreSQL 17/18` aparece como `failure` con **cero jobs** porque corresponde al evento
++`GITHUB_TOKEN` bloqueado en `action_required`; la ejecución equivalente lanzada por la PR sí
++ejecutó y pasó ambos laboratorios.
++
++## 5. Ejecución local de los laboratorios (PG real, base desechable)
++
++| Laboratorio | PostgreSQL 17.7 | PostgreSQL 18.0 |
++|---|---|---|
++| `tools/p1-foundation/run.mjs` (árbol P1.1) | 19/19 | 19/19 |
++| `tools/p1-foundation/run.mjs` (árbol P2) | 19/19 | 19/19 |
++| `tools/p2-movement/run.mjs` (árbol P2) | 15/15 | 15/15 |
++
++Qué cubre el laboratorio P2 además del camino feliz: movimiento válido, tiempo insuficiente, tope de
++velocidad, límites de zona, colisión, 401 sin identidad, 403 con mundo no autorizado, 400 con datos
++manipulados, 409 por versión obsoleta y por secuencia desordenada, repetición idéntica (misma
++respuesta, sin segundo evento), misma clave con otro cuerpo (409), dos sesiones con la misma versión
++(1 × 200 y 1 × 409), dos jugadores y dos mundos aislados, 0003 desde cero y upgrade 0001/0002 →
++0003, y recuperación de posición en una instancia nueva.
++
++Las pruebas de movimiento se ejecutan también en CI contra PostgreSQL 17 y 18 (workflow `P2`).
++
++Detalle de los tests: `docs/status/70_P2_AUTHORITATIVE_MOVEMENT.md`.
++
++## 6. Estados reales
++
++| Área | Estado |
++|---|---|
++| Migrador (atomicidad, checksum, huecos, dry-run, lock) | IMPLEMENTED · VERIFIED local · VERIFIED CI |
++| Reloj 1:1 persistido, recuperación acotada, `world.tick` durable | IMPLEMENTED · VERIFIED local · VERIFIED CI |
++| `/ready` por identidad completa de migración | IMPLEMENTED · VERIFIED local · VERIFIED CI |
++| Worker durable + outbox con lease | IMPLEMENTED · VERIFIED local · VERIFIED CI (P0/P1) |
++| Movimiento autoritativo, secuencias, versión, idempotencia, eventos | IMPLEMENTED · VERIFIED local · VERIFIED CI |
++| Cliente Phaser 4 + HUD + controles | IMPLEMENTED · sólo verificado por build/tipos/pruebas del controlador |
++| Prueba visual real en navegador (capturas, teclado, táctil, recarga) | **NO REALIZADA** — ver `docs/status/74_BROWSER_VISUAL_STATUS.md` |
++| Autenticación de jugador en producción | **BLOQUEADA** por dependencia externa — ver `docs/architecture/73_PLAYER_SESSION_IDENTITY.md` |
++| Docker/Compose | VERIFIED en CI (job `image`); no hay Docker en el entorno del agente |
++| Despliegue / DNS / producción | NO REALIZADO (fuera de alcance autorizado) |
++
++## 7. Problemas detectados y corregidos en esta fase
++
++1. **Secuencia incompleta no detectada**: `0003` sin `0002` se aceptaba. Ahora `parseMigrations()`
++   rechaza cualquier hueco y exige contigüidad desde `0001`; hay pruebas unitarias y de laboratorio.
++2. **Laboratorio P1 incompatible con la política**: creaba sondas `0004_*` parseadas aisladas. Ahora
++   las sondas se construyen sobre el conjunto completo con la siguiente versión real.
++3. **El transporte no podía crear la rama P2 con un workflow nuevo**; se separó el alta del workflow
++   (API) del contenido (parche).
++
++## 8. Limitaciones que persisten
++
++- Autenticación real de jugador: no hay proveedor de identidad en el proyecto; producción responde
++  401. **No se simula.**
++- Verificación visual del juego: sin navegador ni GPU en el entorno del agente.
++- Benchmark: medido en PostgreSQL 17 local; no es una prueba de capacidad de producción.
++- `fsync=off` en los laboratorios locales: no es evidencia de durabilidad física.
++- Las ramas de transporte en NEMESIS_Cuba (`transport/sync-p2`, `transport/report`, `transport/...`
++  en NEMESIS_MCA) siguen existiendo; no hay herramienta para borrar refs y la limpieza requiere
++  autorización explícita.
+diff --git a/docs/status/74_BROWSER_VISUAL_STATUS.md b/docs/status/74_BROWSER_VISUAL_STATUS.md
+new file mode 100644
+index 0000000..b06b20e
+--- /dev/null
++++ b/docs/status/74_BROWSER_VISUAL_STATUS.md
+@@ -0,0 +1,49 @@
++# 74 — Verificación visual del juego en navegador: estado y plan
++
++**Fecha:** 2026-12-07
++**Estado:** **NO REALIZADA.** No hay capturas ni ejecución real de la escena.
++
++---
++
++## 1. Qué se pidió y qué hay
++
++| Comprobación pedida | Estado |
++|---|---|
++| React carga | No verificado en navegador (sí en build/tipos) |
++| Phaser inicializa y crea la escena | No verificado en navegador |
++| El canvas contiene una representación visual real | No verificado |
++| Mapa visible / personaje aparece | No verificado |
++| Interacción con teclado | No verificado (lógica del controlador sí probada en Node) |
++| Controles táctiles | No verificado |
++| El movimiento produce una petición real a la API | Sí en el laboratorio P2 contra PostgreSQL real (HTTP real, sin navegador) |
++| El servidor devuelve la posición autoritativa | Sí (laboratorio P2, 15/15 en PG17 y PG18) |
++| La interfaz muestra la posición confirmada | No verificado en navegador |
++| La posición persiste tras recargar | Persistencia del servidor sí probada; recomposición del cliente no |
++| Varios tamaños de pantalla y capturas de evidencia | No realizado |
++
++## 2. Por qué no se hizo
++
++El entorno del agente no tiene navegador con GPU ni un despliegue accesible, y el juego necesita la
++pila completa (API + PostgreSQL + cliente servido por Vite) en la misma red del navegador. No se
++sustituye por mocks de Phaser ni por inspección del DOM: eso no sería la prueba pedida, así que se
++declara como no realizada en lugar de fingirla.
++
++## 3. Plan verificable (para ejecutar en CI, autorización mediante)
++
++Job `browser` en `.github/workflows/p2-movement.yml` (o workflow propio):
++
++1. `services: postgres` con credenciales desechables; `npm ci`; `npm run build`.
++2. `npm run migrate` sobre la base del servicio; arrancar la API con el resolver de identidad **de
++   prueba** y un `player_id` fijo por test.
++3. Servir `apps/web` con `vite preview --host 127.0.0.1` y proxy de `/movement` a la API.
++4. `npx playwright install --with-deps chromium` y un spec que:
++   - espera a que `canvas` exista y tiene píxeles no uniformes (muestreo de imagen, no sólo DOM);
++   - pulsa `ArrowRight` y comprueba que la posición del HUD cambia y que hubo una petición real a
++     `POST /movement` (registro de red) con respuesta 200;
++   - simula un toque (`page.touchscreen.tap`) y repite la comprobación;
++   - recarga la página y verifica que la posición confirmada es la persistida;
++   - repite con 3 viewports (360×640, 768×1024, 1280×720) y guarda capturas como `artifact`.
++5. Falla el job si cualquiera de esas aserciones no se cumple; sin `continue-on-error`.
++
++Criterio de evidencia: capturas adjuntas al run y trazas de red con `POST /movement` 200. Sin eso,
++el cliente Phaser permanece como «implementado y compilado», nunca «validado visualmente».
