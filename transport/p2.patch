@@ -1,0 +1,3630 @@
+diff --git a/.github/workflows/p2-movement.yml b/.github/workflows/p2-movement.yml
+new file mode 100644
+index 0000000..b6b2191
+--- /dev/null
++++ b/.github/workflows/p2-movement.yml
+@@ -0,0 +1,52 @@
++name: P2 — movimiento autoritativo con PostgreSQL real
++
++on:
++  push:
++    branches:
++      - main
++      - feat/p1-api-migrations-worker
++      - feature/p2-authoritative-player-movement
++  pull_request:
++
++permissions:
++  contents: read
++
++concurrency:
++  group: p2-${{ github.ref }}
++  cancel-in-progress: true
++
++jobs:
++  movement:
++    name: Laboratorio P2 · PostgreSQL ${{ matrix.pg }}
++    runs-on: ubuntu-latest
++    strategy:
++      fail-fast: false
++      matrix:
++        pg: ['17', '18']
++    services:
++      postgres:
++        image: postgres:${{ matrix.pg }}-alpine
++        env:
++          POSTGRES_USER: postgres
++          # Credencial desechable del servicio de CI, no de ningún entorno real.
++          POSTGRES_PASSWORD: ci_local_only
++          POSTGRES_DB: postgres
++        ports:
++          - '5432:5432'
++        options: >-
++          --health-cmd "pg_isready -U postgres"
++          --health-interval 5s
++          --health-timeout 5s
++          --health-retries 10
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: '22'
++          cache: npm
++      - run: npm ci
++      - run: npm run build
++      - name: Movimiento autoritativo contra PostgreSQL ${{ matrix.pg }}
++        env:
++          NEMESIS_TEST_PG_URL: postgres://postgres:ci_local_only@127.0.0.1:5432/postgres
++        run: node tools/p2-movement/run.mjs
+diff --git a/apps/web/package.json b/apps/web/package.json
+index 5e5330c..b4d633c 100644
+--- a/apps/web/package.json
++++ b/apps/web/package.json
+@@ -14,7 +14,8 @@
+   "dependencies": {
+     "react": "^19.0.0",
+     "react-dom": "^19.0.0",
+-    "phaser": "^4.2.1"
++    "phaser": "^4.2.1",
++    "@nemesis/domain": "*"
+   },
+   "devDependencies": {
+     "@types/react": "^19.0.0",
+diff --git a/apps/web/src/App.tsx b/apps/web/src/App.tsx
+index 94ac659..e6a427e 100644
+--- a/apps/web/src/App.tsx
++++ b/apps/web/src/App.tsx
+@@ -1,18 +1,51 @@
+-import { APP_ID, PHASE } from './lib/version';
++import { useMemo } from 'react';
++import { TEST_ZONE } from '@nemesis/domain';
++import { GameView } from './game/GameView';
++import { HttpMovementApi } from './game/httpMovementApi';
+ 
+ /**
+- * Shell de Fase A. El mundo 2D (Phaser 4), el HUD y el teléfono se integran
+- * en fases posteriores conforme al documento 47; aquí solo se declara el
+- * estado honesto del producto (doc 47 §4.2: no prometer lo no implementado).
++ * Shell web de P2. React administra el HUD y los paneles; Phaser representa la
++ * zona de prueba. El servidor es la única autoridad de posición.
++ *
++ * No hay proveedor de identidad de jugador todavía: la API de producción
++ * rechaza el movimiento (401) hasta que exista. La interfaz lo muestra en vez
++ * de simular una sesión.
+  */
+ export default function App() {
++  const api = useMemo(
++    () =>
++      new HttpMovementApi({
++        baseUrl: import.meta.env['VITE_API_URL'] ?? '',
++        worldId: TEST_ZONE.id,
++      }),
++    [],
++  );
++
+   return (
+-    <main>
+-      <h1>NÉMESIS CUBA</h1>
+-      <p>
+-        Fase {PHASE} del cliente <code>{APP_ID}</code>: fundación de repositorio. El mundo 2D, el
+-        teléfono y el portal se integran tras completar la base servidor (Fases B–E).
+-      </p>
++    <main className="app">
++      <header>
++        <h1>NÉMESIS CUBA</h1>
++        <p className="subtitle">
++          P2 · movimiento autoritativo en zona TEST_ONLY (no es el mapa de Cuba ni un valor de
++          producción)
++        </p>
++      </header>
++
++      <GameView api={api} />
++
++      <aside className="notes">
++        <h2>Qué decide el servidor</h2>
++        <ul>
++          <li>Posición, velocidad y tiempo transcurrido: nunca el cliente.</li>
++          <li>Límites y colisiones de la zona de prueba.</li>
++          <li>Versión optimista (`If-Match`) y secuencia de entrada.</li>
++          <li>Idempotencia de la intención (`Idempotency-Key`).</li>
++        </ul>
++        <p>
++          Sin proveedor de identidad real, cada movimiento responde 401. No hay modo de desarrollo
++          que lo desactive: la ruta queda protegida hasta integrar la autenticación.
++        </p>
++      </aside>
+     </main>
+   );
+ }
+diff --git a/apps/web/src/game/GameView.tsx b/apps/web/src/game/GameView.tsx
+new file mode 100644
+index 0000000..6074f6a
+--- /dev/null
++++ b/apps/web/src/game/GameView.tsx
+@@ -0,0 +1,116 @@
++import { useEffect, useRef, useState, type JSX } from 'react';
++import Phaser from 'phaser';
++import {
++  AuthoritativeMovementClient,
++  type AuthoritativeState,
++  type MovementApi,
++  type MovementDirection,
++} from './movementClient';
++import { TestZoneScene } from './TestZoneScene';
++
++export interface GameViewProps {
++  readonly api: MovementApi;
++}
++
++const CONTROLS: readonly { direction: MovementDirection; label: string }[] = [
++  { direction: 'north', label: '▲' },
++  { direction: 'west', label: '◀' },
++  { direction: 'south', label: '▼' },
++  { direction: 'east', label: '▶' },
++];
++
++export function GameView({ api }: GameViewProps): JSX.Element {
++  const hostRef = useRef<HTMLDivElement | null>(null);
++  const clientRef = useRef<AuthoritativeMovementClient | null>(null);
++  const [state, setState] = useState<AuthoritativeState | null>(null);
++  const [status, setStatus] = useState('sincronizando…');
++
++  useEffect(() => {
++    // El cliente se crea dentro del efecto: en StrictMode el montaje se repite
++    // y un cliente ya destruido no debe reutilizarse.
++    const client = new AuthoritativeMovementClient({
++      api,
++      keyFactory: (sequence) => `web-${sequence}-${crypto.randomUUID()}`,
++      onState: (next) => {
++        setState(next);
++        setStatus('conectado · posición del servidor');
++      },
++      onConflict: (reason, next) => {
++        setState(next);
++        setStatus(
++          reason === 'version'
++            ? 'conflicto de versión: reconciliado con el servidor'
++            : 'secuencia desordenada: reconciliado con el servidor',
++        );
++      },
++      onRejected: (reason) => {
++        setStatus(
++          reason === 'unauthenticated'
++            ? 'sin identidad: la API rechaza el movimiento (falta proveedor de autenticación)'
++            : `movimiento rechazado: ${reason}`,
++        );
++      },
++      onTransportError: (message) => setStatus(`sin conexión con la API: ${message}`),
++    });
++    clientRef.current = client;
++    void client.sync().then((synced) => {
++      if (synced === null) {
++        setStatus((current) =>
++          current.startsWith('conectado') ? current : 'sin posición confirmada por el servidor',
++        );
++      }
++    });
++
++    const host = hostRef.current;
++    if (host === null) {
++      return undefined;
++    }
++    const game = new Phaser.Game({
++      type: Phaser.AUTO,
++      parent: host,
++      width: 960,
++      height: 640,
++      backgroundColor: '#0b0f16',
++      scale: {
++        mode: Phaser.Scale.FIT,
++        autoCenter: Phaser.Scale.CENTER_BOTH,
++      },
++      scene: [new TestZoneScene(client)],
++    });
++
++    return () => {
++      game.destroy(true);
++      client.dispose();
++      clientRef.current = null;
++    };
++  }, [api]);
++
++  return (
++    <section className="game-shell">
++      <div className="game-hud">
++        <span className="badge">HUD React</span>
++        <span data-testid="movement-status">{status}</span>
++        <span className="hud-metrics">
++          {state === null
++            ? 'v— · seq—'
++            : `v${state.version} · seq ${state.sequence} · (${state.x}, ${state.y}) · ${state.facing}`}
++        </span>
++      </div>
++      <div ref={hostRef} className="game-canvas" aria-label="Zona de prueba de movimiento" />
++      <div className="touch-controls" role="group" aria-label="Controles táctiles">
++        {CONTROLS.map(({ direction, label }) => (
++          <button
++            key={direction}
++            type="button"
++            aria-label={`mover al ${direction}`}
++            onClick={() => {
++              void clientRef.current?.intend(direction);
++            }}
++          >
++            {label}
++          </button>
++        ))}
++      </div>
++    </section>
++  );
++}
+diff --git a/apps/web/src/game/TestZoneScene.ts b/apps/web/src/game/TestZoneScene.ts
+new file mode 100644
+index 0000000..2bb3989
+--- /dev/null
++++ b/apps/web/src/game/TestZoneScene.ts
+@@ -0,0 +1,128 @@
++/**
++ * Escena Phaser 4 de la zona de prueba.
++ *
++ * Dibuja el mundo y el personaje; **no** calcula la posición autoritativa. La
++ * posición mostrada es la última confirmada por el servidor, suavizada
++ * visualmente. Si no hay estado confirmado, el personaje aparece en el punto de
++ * aparición de la zona TEST_ONLY pero la interfaz lo marca como no confirmado.
++ */
++import Phaser from 'phaser';
++import { TEST_ZONE } from '@nemesis/domain';
++import type { AuthoritativeMovementClient, MovementDirection } from './movementClient';
++
++/** Escala de presentación: 1 px = 25 miliunidades. */
++const SCALE = 0.04;
++const INTENT_INTERVAL_MS = 180;
++
++export class TestZoneScene extends Phaser.Scene {
++  readonly #client: AuthoritativeMovementClient;
++  #player?: Phaser.GameObjects.Arc;
++  #status?: Phaser.GameObjects.Text;
++  #keys?: Record<MovementDirection, Phaser.Input.Keyboard.Key[]>;
++  #lastIntent = 0;
++
++  constructor(client: AuthoritativeMovementClient) {
++    super('TestZone');
++    this.#client = client;
++  }
++
++  create(): void {
++    const width = TEST_ZONE.width * SCALE;
++    const height = TEST_ZONE.height * SCALE;
++
++    const grid = this.add.graphics();
++    grid.lineStyle(1, 0x1f2a3a, 1);
++    for (let x = 0; x <= width; x += 40) {
++      grid.lineBetween(x, 0, x, height);
++    }
++    for (let y = 0; y <= height; y += 40) {
++      grid.lineBetween(0, y, width, y);
++    }
++
++    const walls = this.add.graphics();
++    walls.fillStyle(0x39465c, 1);
++    for (const obstacle of TEST_ZONE.obstacles) {
++      walls.fillRect(
++        obstacle.x * SCALE,
++        obstacle.y * SCALE,
++        obstacle.width * SCALE,
++        obstacle.height * SCALE,
++      );
++    }
++
++    this.add
++      .text(8, 8, 'ZONA DE PRUEBA · TEST_ONLY', {
++        fontFamily: 'monospace',
++        fontSize: '12px',
++        color: '#7dd3fc',
++      })
++      .setDepth(10);
++
++    this.#status = this.add
++      .text(8, height - 22, 'sin posición confirmada', {
++        fontFamily: 'monospace',
++        fontSize: '12px',
++        color: '#fbbf24',
++      })
++      .setDepth(10);
++
++    this.#player = this.add.circle(
++      TEST_ZONE.spawn.x * SCALE,
++      TEST_ZONE.spawn.y * SCALE,
++      7,
++      0xf97316,
++    );
++    this.#player.setStrokeStyle(2, 0xffedd5);
++    this.#player.setDepth(5);
++
++    const keyboard = this.input.keyboard;
++    if (keyboard === null) {
++      return;
++    }
++    this.#keys = {
++      north: [
++        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
++        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP),
++      ],
++      south: [
++        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S),
++        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN),
++      ],
++      east: [
++        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
++        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT),
++      ],
++      west: [
++        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A),
++        keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
++      ],
++    };
++  }
++
++  override update(time: number): void {
++    const state = this.#client.state;
++    if (state !== null && this.#player !== undefined) {
++      this.#player.x = Phaser.Math.Linear(this.#player.x, state.x * SCALE, 0.2);
++      this.#player.y = Phaser.Math.Linear(this.#player.y, state.y * SCALE, 0.2);
++      this.#status?.setText(
++        `confirmado · v${state.version} · seq ${state.sequence} · (${state.x}, ${state.y})`,
++      );
++    }
++
++    if (
++      state === null ||
++      this.#keys === undefined ||
++      time - this.#lastIntent < INTENT_INTERVAL_MS
++    ) {
++      return;
++    }
++    for (const direction of ['north', 'south', 'east', 'west'] as const) {
++      const keys = this.#keys[direction];
++      if (keys.some((key) => key.isDown)) {
++        this.#lastIntent = time;
++        void this.#client.intend(direction);
++        return;
++      }
++    }
++  }
++}
+diff --git a/apps/web/src/game/httpMovementApi.ts b/apps/web/src/game/httpMovementApi.ts
+new file mode 100644
+index 0000000..b784e9e
+--- /dev/null
++++ b/apps/web/src/game/httpMovementApi.ts
+@@ -0,0 +1,133 @@
++/**
++ * Adaptador HTTP del contrato de movimiento.
++ *
++ * Nunca envía una posición: solo dirección, secuencia, versión esperada y
++ * clave de idempotencia. La base de la API se configura con `VITE_API_URL`
++ * (por defecto, mismo origen).
++ */
++import type {
++  AuthoritativeState,
++  MoveApiResult,
++  MovementApi,
++  MovementDirection,
++} from './movementClient';
++
++export interface HttpMovementApiOptions {
++  readonly baseUrl?: string;
++  readonly worldId: string;
++  readonly fetchImpl?: typeof fetch;
++  /** Cabecera Authorization ya emitida por el proveedor de identidad real. */
++  readonly authorization?: () => string | null;
++}
++
++async function parseState(response: Response): Promise<AuthoritativeState | MoveApiResult> {
++  let body: unknown;
++  try {
++    body = await response.json();
++  } catch {
++    return { kind: 'transport', message: `respuesta no JSON (${response.status})` };
++  }
++
++  if (response.ok) {
++    return body as AuthoritativeState;
++  }
++  if (response.status === 401) {
++    return { kind: 'unauthenticated' };
++  }
++  if (response.status === 403) {
++    return { kind: 'forbidden' };
++  }
++  if (response.status === 409) {
++    const record = body as { error?: string; current?: AuthoritativeState };
++    if (record.error === 'idempotency_conflict') {
++      return { kind: 'idempotency_conflict' };
++    }
++    const current = record.current;
++    if (current !== undefined) {
++      return {
++        kind: 'conflict',
++        reason: record.error === 'sequence_conflict' ? 'sequence' : 'version',
++        state: current,
++      };
++    }
++    return { kind: 'transport', message: 'conflicto sin estado confirmado' };
++  }
++  if (response.status === 422) {
++    const record = body as { reason?: string };
++    return { kind: 'invalid', reason: record.reason ?? 'invalid_move' };
++  }
++  return { kind: 'transport', message: `error HTTP ${response.status}` };
++}
++
++export class HttpMovementApi implements MovementApi {
++  readonly #baseUrl: string;
++  readonly #worldId: string;
++  readonly #fetch: typeof fetch;
++  readonly #authorization?: () => string | null;
++
++  constructor(options: HttpMovementApiOptions) {
++    this.#baseUrl = (options.baseUrl ?? '').replace(/\/$/, '');
++    this.#worldId = options.worldId;
++    this.#fetch = options.fetchImpl ?? fetch;
++    this.#authorization = options.authorization;
++  }
++
++  #url(path: string): string {
++    return `${this.#baseUrl}/worlds/${encodeURIComponent(this.#worldId)}${path}`;
++  }
++
++  #headers(): Record<string, string> {
++    const headers: Record<string, string> = { accept: 'application/json' };
++    const bearer = this.#authorization?.() ?? null;
++    if (bearer !== null && bearer.trim() !== '') {
++      headers.authorization = bearer.startsWith('Bearer ') ? bearer : `Bearer ${bearer}`;
++    }
++    return headers;
++  }
++
++  async getState(): Promise<AuthoritativeState | MoveApiResult> {
++    try {
++      const response = await this.#fetch(this.#url('/players/me/position'), {
++        headers: this.#headers(),
++        credentials: 'same-origin',
++      });
++      return await parseState(response);
++    } catch (error) {
++      return { kind: 'transport', message: String(error) };
++    }
++  }
++
++  async move(input: {
++    readonly direction: MovementDirection;
++    readonly sequence: number;
++    readonly expectedVersion: number;
++    readonly idempotencyKey: string;
++    readonly signal: AbortSignal;
++  }): Promise<MoveApiResult> {
++    try {
++      const response = await this.#fetch(this.#url('/players/me/movement'), {
++        method: 'POST',
++        headers: {
++          ...this.#headers(),
++          'content-type': 'application/json',
++          'if-match': `"${input.expectedVersion}"`,
++          'idempotency-key': input.idempotencyKey,
++        },
++        credentials: 'same-origin',
++        signal: input.signal,
++        body: JSON.stringify({ direction: input.direction, sequence: input.sequence }),
++      });
++      const parsed = await parseState(response);
++      if ('playerId' in parsed) {
++        return {
++          kind: 'ok',
++          state: parsed,
++          replayed: response.headers.get('idempotency-replayed') === 'true',
++        };
++      }
++      return parsed;
++    } catch (error) {
++      return { kind: 'transport', message: String(error) };
++    }
++  }
++}
+diff --git a/apps/web/src/game/movementClient.test.ts b/apps/web/src/game/movementClient.test.ts
+new file mode 100644
+index 0000000..bd177d3
+--- /dev/null
++++ b/apps/web/src/game/movementClient.test.ts
+@@ -0,0 +1,172 @@
++import { describe, expect, it } from 'vitest';
++import {
++  AuthoritativeMovementClient,
++  type AuthoritativeState,
++  type MoveApiResult,
++  type MovementApi,
++} from './movementClient';
++
++function state(overrides: Partial<AuthoritativeState> = {}): AuthoritativeState {
++  return {
++    worldId: 'test-zone-01',
++    playerId: 'player-1',
++    x: 2_000,
++    y: 2_000,
++    facing: 'south',
++    version: 1,
++    sequence: 0,
++    updatedAtMs: 1_000,
++    ...overrides,
++  };
++}
++
++class FakeApi implements MovementApi {
++  current: AuthoritativeState = state();
++  readonly calls: { direction: string; sequence: number; expectedVersion: number; key: string }[] =
++    [];
++  moveResult: MoveApiResult = {
++    kind: 'ok',
++    state: state({ version: 2, sequence: 1, x: 3_500 }),
++    replayed: false,
++  };
++  syncCalls = 0;
++
++  async getState(): Promise<AuthoritativeState> {
++    this.syncCalls += 1;
++    return this.current;
++  }
++
++  async move(input: {
++    direction: 'north' | 'south' | 'east' | 'west';
++    sequence: number;
++    expectedVersion: number;
++    idempotencyKey: string;
++  }): Promise<MoveApiResult> {
++    this.calls.push({
++      direction: input.direction,
++      sequence: input.sequence,
++      expectedVersion: input.expectedVersion,
++      key: input.idempotencyKey,
++    });
++    if (this.moveResult.kind === 'ok') {
++      this.current = this.moveResult.state;
++    }
++    return this.moveResult;
++  }
++}
++
++function client(api: FakeApi, events: string[] = []) {
++  let key = 0;
++  return new AuthoritativeMovementClient({
++    api,
++    keyFactory: (sequence) => `key-${sequence}-${++key}`,
++    onState: (next) => events.push(`state:v${next.version}`),
++    onConflict: (reason, next) => events.push(`conflict:${reason}:v${next.version}`),
++    onRejected: (reason) => events.push(`rejected:${reason}`),
++    onTransportError: (message) => events.push(`transport:${message}`),
++  });
++}
++
++describe('web — cliente de movimiento autoritativo', () => {
++  it('solo muestra el estado que confirma el servidor', async () => {
++    const api = new FakeApi();
++    const subject = client(api);
++
++    const synced = await subject.sync();
++
++    expect(synced?.x).toBe(2_000);
++    expect(subject.state?.version).toBe(1);
++  });
++
++  it('envía intención con versión, secuencia y clave, sin posición', async () => {
++    const api = new FakeApi();
++    const subject = client(api);
++    await subject.sync();
++
++    await subject.intend('east');
++
++    expect(api.calls).toEqual([
++      { direction: 'east', sequence: 1, expectedVersion: 1, key: 'key-1-1' },
++    ]);
++    expect(subject.state).toMatchObject({ x: 3_500, version: 2, sequence: 1 });
++  });
++
++  it('sin identidad no mueve la posición mostrada', async () => {
++    const api = new FakeApi();
++    const events: string[] = [];
++    const subject = client(api, events);
++    await subject.sync();
++    api.moveResult = { kind: 'unauthenticated' };
++
++    await subject.intend('east');
++
++    expect(subject.state?.x).toBe(2_000);
++    expect(subject.state?.version).toBe(1);
++    expect(events).toContain('rejected:unauthenticated');
++  });
++
++  it('una intención inválida no cambia la posición confirmada', async () => {
++    const api = new FakeApi();
++    const subject = client(api);
++    await subject.sync();
++    api.moveResult = { kind: 'invalid', reason: 'blocked' };
++
++    await subject.intend('east');
++
++    expect(subject.state).toMatchObject({ x: 2_000, version: 1 });
++  });
++
++  it('un conflicto reconciliación con el estado del servidor', async () => {
++    const api = new FakeApi();
++    const events: string[] = [];
++    const subject = client(api, events);
++    await subject.sync();
++    api.current = state({ version: 5, sequence: 4, x: 9_000 });
++    api.moveResult = {
++      kind: 'conflict',
++      reason: 'version',
++      state: state({ version: 5, sequence: 4, x: 9_000 }),
++    };
++
++    await subject.intend('east');
++
++    expect(events).toContain('conflict:version:v5');
++    expect(subject.state).toMatchObject({ version: 5, sequence: 4, x: 9_000 });
++    expect(api.syncCalls).toBeGreaterThanOrEqual(2);
++  });
++
++  it('un error de transporte no confirma ni inventa posición', async () => {
++    const api = new FakeApi();
++    const events: string[] = [];
++    const subject = client(api, events);
++    await subject.sync();
++    api.moveResult = { kind: 'transport', message: 'sin red' };
++
++    await subject.intend('south');
++
++    expect(events.some((event) => event.startsWith('transport:'))).toBe(true);
++    expect(subject.state?.y).toBe(2_000);
++  });
++
++  it('descarta la intención si aún no hay estado confirmado', async () => {
++    const api = new FakeApi();
++
++    const subject = client(api);
++    await subject.intend('east');
++
++    expect(api.calls).toHaveLength(0);
++  });
++
++  it('dispose cancela y deja de procesar la cola', async () => {
++    const api = new FakeApi();
++    const subject = client(api);
++    await subject.sync();
++    subject.dispose();
++
++    await subject.intend('east');
++    await subject.intend('south');
++
++    expect(api.calls).toHaveLength(0);
++    expect(subject.state?.version).toBe(1);
++  });
++});
+diff --git a/apps/web/src/game/movementClient.ts b/apps/web/src/game/movementClient.ts
+new file mode 100644
+index 0000000..3bf4178
+--- /dev/null
++++ b/apps/web/src/game/movementClient.ts
+@@ -0,0 +1,228 @@
++/**
++ * Cliente de movimiento: no es autoridad.
++ *
++ * El cliente solo acumula **intenciones** y muestra el estado que el servidor
++ * confirmó. No interpola la posición persistida, no decide colisiones ni
++ * velocidad y no adelanta la versión. Si una petición falla, la posición
++ * mostrada sigue siendo la última confirmada.
++ *
++ * La secuencia y la versión salen del estado confirmado; la clave de
++ * idempotencia se genera una vez por intención y se reutiliza al reintentar.
++ */
++
++export type MovementDirection = 'north' | 'south' | 'east' | 'west';
++
++export interface AuthoritativeState {
++  readonly worldId: string;
++  readonly playerId: string;
++  readonly x: number;
++  readonly y: number;
++  readonly facing: MovementDirection;
++  readonly version: number;
++  readonly sequence: number;
++  readonly updatedAtMs: number;
++}
++
++export type MoveApiResult =
++  | { readonly kind: 'ok'; readonly state: AuthoritativeState; readonly replayed: boolean }
++  | {
++      readonly kind: 'conflict';
++      readonly reason: 'version' | 'sequence';
++      readonly state: AuthoritativeState;
++    }
++  | { readonly kind: 'idempotency_conflict' }
++  | { readonly kind: 'invalid'; readonly reason: string }
++  | { readonly kind: 'unauthenticated' }
++  | { readonly kind: 'forbidden' }
++  | { readonly kind: 'transport'; readonly message: string };
++
++export interface MovementApi {
++  getState(): Promise<AuthoritativeState | MoveApiResult>;
++  move(input: {
++    readonly direction: MovementDirection;
++    readonly sequence: number;
++    readonly expectedVersion: number;
++    readonly idempotencyKey: string;
++    readonly signal: AbortSignal;
++  }): Promise<MoveApiResult>;
++}
++
++export interface Intent {
++  readonly direction: MovementDirection;
++  readonly sequence: number;
++  readonly idempotencyKey: string;
++}
++
++export interface MovementClientOptions {
++  readonly api: MovementApi;
++  /** Genera claves de idempotencia; inyectable para pruebas deterministas. */
++  readonly keyFactory?: (sequence: number) => string;
++  readonly onState?: (state: AuthoritativeState) => void;
++  readonly onConflict?: (reason: 'version' | 'sequence', state: AuthoritativeState) => void;
++  readonly onRejected?: (reason: string) => void;
++  readonly onTransportError?: (message: string) => void;
++  /** Máximo de intenciones pendientes; se descarta la más antigua. */
++  readonly maxQueue?: number;
++}
++
++export class AuthoritativeMovementClient {
++  readonly #api: MovementApi;
++  readonly #keyFactory: (sequence: number) => string;
++  readonly #onState?: (state: AuthoritativeState) => void;
++  readonly #onConflict?: (reason: 'version' | 'sequence', state: AuthoritativeState) => void;
++  readonly #onRejected?: (reason: string) => void;
++  readonly #onTransportError?: (message: string) => void;
++  readonly #maxQueue: number;
++
++  #state: AuthoritativeState | null = null;
++  #queue: Intent[] = [];
++  #running: Promise<void> | null = null;
++  #controller: AbortController | null = null;
++  #disposed = false;
++  #counter = 0;
++
++  constructor(options: MovementClientOptions) {
++    this.#api = options.api;
++    this.#keyFactory =
++      options.keyFactory ?? ((sequence) => `intent-${sequence}-${++this.#counter}`);
++    this.#onState = options.onState;
++    this.#onConflict = options.onConflict;
++    this.#onRejected = options.onRejected;
++    this.#onTransportError = options.onTransportError;
++    this.#maxQueue = options.maxQueue ?? 4;
++  }
++
++  get state(): AuthoritativeState | null {
++    return this.#state;
++  }
++
++  /** Descarga el estado confirmado (aparición o recuperación tras reconectar). */
++  async sync(): Promise<AuthoritativeState | null> {
++    if (this.#disposed) {
++      return null;
++    }
++    const result = await this.#api.getState();
++    if (this.#disposed) {
++      return null;
++    }
++    if (isState(result)) {
++      this.#accept(result);
++      return result;
++    }
++    if (result.kind === 'transport') {
++      this.#onTransportError?.(result.message);
++    }
++    return null;
++  }
++
++  /**
++   * Encola una intención. Devuelve una promesa que se resuelve cuando se ha
++   * procesado (o descartado) esa intención.
++   */
++  intend(direction: MovementDirection): Promise<void> {
++    if (this.#disposed || this.#state === null) {
++      return Promise.resolve();
++    }
++    const sequence = this.#state.sequence + 1;
++    this.#queue.push({
++      direction,
++      sequence,
++      idempotencyKey: this.#keyFactory(sequence),
++    });
++    if (this.#queue.length > this.#maxQueue) {
++      this.#queue.splice(0, this.#queue.length - this.#maxQueue);
++    }
++    return this.#pump();
++  }
++
++  /** Cancela peticiones, vacía la cola y deja de notificar. */
++  dispose(): void {
++    this.#disposed = true;
++    this.#queue = [];
++    this.#controller?.abort();
++    this.#controller = null;
++  }
++
++  #pump(): Promise<void> {
++    if (this.#running !== null) {
++      return this.#running;
++    }
++    const run = async (): Promise<void> => {
++      try {
++        while (!this.#disposed && this.#queue.length > 0) {
++          const intent = this.#queue.shift();
++          if (intent === undefined || this.#state === null) {
++            continue;
++          }
++          if (intent.sequence !== this.#state.sequence + 1) {
++            // Una intención obsoleta (p. ej. tras reconciliar) no se envía.
++            continue;
++          }
++          const controller = new AbortController();
++          this.#controller = controller;
++          const result = await this.#api.move({
++            direction: intent.direction,
++            sequence: intent.sequence,
++            expectedVersion: this.#state.version,
++            idempotencyKey: intent.idempotencyKey,
++            signal: controller.signal,
++          });
++          this.#controller = null;
++          if (this.#disposed) {
++            return;
++          }
++          await this.#handle(result);
++        }
++      } finally {
++        this.#running = null;
++      }
++    };
++    this.#running = run();
++    return this.#running;
++  }
++
++  async #handle(result: MoveApiResult): Promise<void> {
++    switch (result.kind) {
++      case 'ok':
++        this.#accept(result.state);
++        return;
++      case 'conflict':
++        this.#onConflict?.(result.reason, result.state);
++        this.#accept(result.state);
++        // Se descartan las intenciones que el servidor ya superó.
++        this.#queue = this.#queue.filter((intent) => intent.sequence > result.state.sequence);
++        await this.sync();
++        return;
++      case 'invalid':
++        this.#onRejected?.(result.reason);
++        return;
++      case 'unauthenticated':
++        this.#onRejected?.('unauthenticated');
++        return;
++      case 'forbidden':
++        this.#onRejected?.('forbidden');
++        return;
++      case 'idempotency_conflict':
++        this.#onRejected?.('idempotency_conflict');
++        return;
++      case 'transport':
++        this.#onTransportError?.(result.message);
++        return;
++    }
++  }
++
++  #accept(state: AuthoritativeState): void {
++    this.#state = state;
++    this.#onState?.(state);
++  }
++}
++
++function isState(value: AuthoritativeState | MoveApiResult): value is AuthoritativeState {
++  return (
++    typeof value === 'object' &&
++    value !== null &&
++    'playerId' in value &&
++    typeof (value as AuthoritativeState).playerId === 'string' &&
++    typeof (value as AuthoritativeState).version === 'number'
++  );
++}
+diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
+index ec386f7..4b167ca 100644
+--- a/apps/web/src/main.tsx
++++ b/apps/web/src/main.tsx
+@@ -1,6 +1,7 @@
+ import { StrictMode } from 'react';
+ import { createRoot } from 'react-dom/client';
+ import App from './App';
++import './styles.css';
+ 
+ const rootElement = document.getElementById('root');
+ 
+diff --git a/apps/web/src/styles.css b/apps/web/src/styles.css
+new file mode 100644
+index 0000000..8c024e3
+--- /dev/null
++++ b/apps/web/src/styles.css
+@@ -0,0 +1,127 @@
++:root {
++  color-scheme: dark;
++  font-family:
++    system-ui,
++    -apple-system,
++    'Segoe UI',
++    sans-serif;
++  background: #070a10;
++  color: #e2e8f0;
++}
++
++* {
++  box-sizing: border-box;
++}
++
++body {
++  margin: 0;
++  min-height: 100vh;
++}
++
++.app {
++  max-width: 1040px;
++  margin: 0 auto;
++  padding: 16px;
++  display: grid;
++  gap: 16px;
++}
++
++h1,
++h2 {
++  margin: 0;
++  letter-spacing: 0.04em;
++}
++
++.subtitle {
++  margin: 4px 0 0;
++  color: #94a3b8;
++  font-size: 0.9rem;
++}
++
++.game-shell {
++  display: grid;
++  gap: 8px;
++}
++
++.game-hud {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 10px 16px;
++  align-items: center;
++  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
++  font-size: 0.82rem;
++  color: #cbd5e1;
++}
++
++.badge {
++  background: #1d4ed8;
++  color: #eff6ff;
++  padding: 2px 8px;
++  border-radius: 999px;
++  font-size: 0.72rem;
++  letter-spacing: 0.06em;
++}
++
++.hud-metrics {
++  color: #7dd3fc;
++}
++
++.game-canvas {
++  width: 100%;
++  aspect-ratio: 3 / 2;
++  background: #0b0f16;
++  border: 1px solid #1e293b;
++  border-radius: 10px;
++  overflow: hidden;
++}
++
++.game-canvas canvas {
++  width: 100% !important;
++  height: 100% !important;
++}
++
++.touch-controls {
++  display: grid;
++  grid-template-columns: repeat(4, minmax(0, 1fr));
++  gap: 8px;
++}
++
++.touch-controls button {
++  min-height: 52px;
++  font-size: 1.25rem;
++  border-radius: 10px;
++  border: 1px solid #334155;
++  background: #111827;
++  color: #e2e8f0;
++  touch-action: manipulation;
++}
++
++.touch-controls button:active {
++  background: #1d4ed8;
++}
++
++.notes {
++  border-top: 1px solid #1e293b;
++  padding-top: 12px;
++  color: #94a3b8;
++  font-size: 0.9rem;
++}
++
++.notes ul {
++  margin: 8px 0;
++  padding-left: 20px;
++}
++
++@media (max-width: 640px) {
++  .app {
++    padding: 10px;
++  }
++
++  .game-canvas {
++    aspect-ratio: 4 / 3;
++  }
++
++  .touch-controls button {
++    min-height: 60px;
++  }
++}
+diff --git a/db/migrations/0003_player_state.sql b/db/migrations/0003_player_state.sql
+new file mode 100644
+index 0000000..d72aa8c
+--- /dev/null
++++ b/db/migrations/0003_player_state.sql
+@@ -0,0 +1,67 @@
++-- 0003_player_state.sql
++-- Estado de posición del jugador para el movimiento autoritativo (P2).
++--
++-- Aislamiento por mundo: la misma identidad de jugador en dos mundos son filas
++-- distintas. No hay foreign key a una tabla de usuarios: la identidad real
++-- todavía no existe (ver docs/status/69_P2_AUTHORITATIVE_MOVEMENT.md).
++--
++-- Unidades: miliunidades enteras (`*_milli`). Evita coma flotante en la
++-- posición, la velocidad y las comparaciones de colisión.
++--
++-- Concurrencia: `version` es la versión optimista que exige `If-Match`;
++-- `last_sequence` impide aplicar intenciones desordenadas o repetidas.
++--
++-- Idempotencia: `player_movement_command` guarda la clave del cliente con el
++-- hash de la intención y la respuesta confirmada, dentro de la misma
++-- transacción que el movimiento. Una repetición idéntica devuelve la misma
++-- respuesta sin mover otra vez; la misma clave con otro contenido es conflicto.
++--
++-- Sin BEGIN/COMMIT: la transacción y el registro del checksum los controla
++-- `runMigrations()`.
++
++CREATE TABLE IF NOT EXISTS world_player_state (
++  world_id         text        NOT NULL CHECK (length(world_id) BETWEEN 1 AND 64),
++  player_id        text        NOT NULL CHECK (length(player_id) BETWEEN 1 AND 128),
++  x_milli          bigint      NOT NULL CHECK (x_milli >= 0),
++  y_milli          bigint      NOT NULL CHECK (y_milli >= 0),
++  facing           text        NOT NULL CHECK (facing IN ('north', 'south', 'east', 'west')),
++  version          bigint      NOT NULL DEFAULT 1 CHECK (version >= 1),
++  last_sequence    bigint      NOT NULL DEFAULT 0 CHECK (last_sequence >= 0),
++  last_move_at_ms  bigint      NOT NULL CHECK (last_move_at_ms >= 0),
++  created_at       timestamptz NOT NULL DEFAULT now(),
++  updated_at       timestamptz NOT NULL DEFAULT now(),
++  PRIMARY KEY (world_id, player_id)
++);
++
++CREATE TABLE IF NOT EXISTS player_movement_command (
++  world_id        text        NOT NULL,
++  player_id       text        NOT NULL,
++  idempotency_key text        NOT NULL CHECK (length(idempotency_key) BETWEEN 1 AND 128),
++  request_hash    char(64)    NOT NULL,
++  result          jsonb       NOT NULL,
++  created_at      timestamptz NOT NULL DEFAULT now(),
++  PRIMARY KEY (world_id, player_id, idempotency_key),
++  FOREIGN KEY (world_id, player_id)
++    REFERENCES world_player_state (world_id, player_id) ON DELETE CASCADE
++);
++
++CREATE TABLE IF NOT EXISTS player_movement_event (
++  world_id        text        NOT NULL,
++  player_id       text        NOT NULL,
++  sequence        bigint      NOT NULL CHECK (sequence >= 1),
++  state_version   bigint      NOT NULL CHECK (state_version >= 1),
++  direction       text        NOT NULL CHECK (direction IN ('north', 'south', 'east', 'west')),
++  from_x_milli    bigint      NOT NULL,
++  from_y_milli    bigint      NOT NULL,
++  to_x_milli      bigint      NOT NULL,
++  to_y_milli      bigint      NOT NULL,
++  distance_milli  bigint      NOT NULL CHECK (distance_milli >= 0),
++  elapsed_ms      integer     NOT NULL CHECK (elapsed_ms >= 0),
++  recorded_at     timestamptz NOT NULL DEFAULT now(),
++  PRIMARY KEY (world_id, player_id, sequence),
++  FOREIGN KEY (world_id, player_id)
++    REFERENCES world_player_state (world_id, player_id) ON DELETE CASCADE
++);
++
++CREATE INDEX IF NOT EXISTS player_movement_event_recent_idx
++  ON player_movement_event (world_id, player_id, recorded_at DESC);
+diff --git a/docs/16_MOVEMENT_TRANSPORT_LOGISTICS.md b/docs/16_MOVEMENT_TRANSPORT_LOGISTICS.md
+index 4c31dad..8b69c17 100644
+--- a/docs/16_MOVEMENT_TRANSPORT_LOGISTICS.md
++++ b/docs/16_MOVEMENT_TRANSPORT_LOGISTICS.md
+@@ -6,6 +6,8 @@ El jugador aparece en una posición concreta del mapa 2D. Puede tocar un punto,
+ 
+ Tocar un punto no teletransporta al personaje. El servidor valida posición inicial, ruta, velocidad, obstáculos, zona permitida y tiempo transcurrido. El cliente puede predecir animación para fluidez, pero la posición confirmada viene del servidor.
+ 
++**Implementación P2 (2026-12-06):** el primer vertical slice implementa movimiento cardinal por intención sobre una zona **TEST_ONLY** (`packages/domain/src/movement.ts`), con validación de velocidad, límites, ruta y colisiones en el servidor, versión optimista, idempotencia y persistencia. No es el mapa de Cuba ni usa parámetros aprobados; ver docs/status/70 y docs/architecture/71.
++
+ Los edificios tienen entradas, zonas interiores y servicios. No todos necesitan un interior individual detallado en la primera versión: se pueden usar interiores funcionales reutilizables mientras la fachada y el punto de entrada permanezcan en el mapa.
+ 
+ ## 2. Medios de transporte
+diff --git a/docs/architecture/71_MOVEMENT_API_CONTRACT.md b/docs/architecture/71_MOVEMENT_API_CONTRACT.md
+new file mode 100644
+index 0000000..7c1d88b
+--- /dev/null
++++ b/docs/architecture/71_MOVEMENT_API_CONTRACT.md
+@@ -0,0 +1,108 @@
++# 71 — Contrato de API de movimiento autoritativo (P2)
++
++**Estado:** IMPLEMENTED en `feat/p2-authoritative-player-movement`.
++**Autoridad:** servidor. El cliente envía intención, nunca resultado.
++
++## 1. Identidad
++
++- Todas las rutas exigen un principal autenticado (`Authorization: Bearer …`).
++- `playerId` se obtiene del principal. **Nunca** de la URL, query o body.
++- `PlayerPrincipal.worldIds`, si existe, limita los mundos permitidos; si el mundo no está incluido → 403.
++- Sin `PlayerPrincipalResolver` real, el servidor usa `DenyAllPrincipalResolver` y responde 401. No hay modo de desarrollo ni bandera de entorno que lo desactive.
++
++## 2. `GET /worlds/:worldId/players/me/position`
++
++Crea la aparición si el jugador aún no tiene fila (punto de aparición de la zona TEST_ONLY).
++
++**200**
++
++```json
++{
++  "worldId": "test-zone-01",
++  "playerId": "player-a",
++  "x": 2000,
++  "y": 2000,
++  "facing": "south",
++  "version": 1,
++  "sequence": 0,
++  "updatedAtMs": 1000000
++}
++```
++
++Cabeceras: `ETag: "1"`, `Cache-Control: no-store`.
++
++| Código | Cuándo |
++|---|---|
++| 401 | sin principal |
++| 403 | mundo fuera de la autorización |
++| 404 | `worldId` no cumple `^[a-z0-9][a-z0-9-]{0,63}$` |
++
++## 3. `POST /worlds/:worldId/players/me/movement`
++
++**Cabeceras obligatorias**
++
++| Cabecera | Regla |
++|---|---|
++| `Authorization` | principal válido |
++| `If-Match` | `"<versión>"` o `W/"<versión>"`; ausente → 428 `precondition_required` |
++| `Idempotency-Key` | 8–128 caracteres `[A-Za-z0-9._:-]`; ausente/inválida → 400 |
++| `Content-Type` | `application/json` |
++
++**Body** (solo estas dos claves; cualquier otra → 400)
++
++```json
++{ "direction": "east", "sequence": 1 }
++```
++
++- `direction`: `north | south | east | west`.
++- `sequence`: entero seguro ≥ 1; debe ser exactamente `last_sequence + 1`.
++
++**200** — movimiento confirmado
++
++```json
++{
++  "worldId": "test-zone-01",
++  "playerId": "player-a",
++  "x": 3500,
++  "y": 2000,
++  "facing": "east",
++  "version": 2,
++  "sequence": 1,
++  "updatedAtMs": 1000500
++}
++```
++
++Cabeceras: `ETag: "2"`, `Cache-Control: no-store`, `Idempotency-Replayed: false|true`.
++
++**Errores**
++
++| Código | `error` | Significado |
++|---|---|---|
++| 400 | `invalid_request` | cabecera o body inválido |
++| 401 | `unauthenticated` | sin principal |
++| 403 | `forbidden` | mundo no autorizado |
++| 409 | `version_conflict` | `If-Match` no coincide; incluye `current` |
++| 409 | `sequence_conflict` | secuencia repetida o fuera de orden; incluye `current` |
++| 409 | `idempotency_conflict` | misma clave con intención distinta |
++| 422 | `invalid_move` | `out_of_bounds` o `blocked` |
++| 428 | `precondition_required` | falta `If-Match` |
++
++Un rechazo 422 **no** modifica estado, versión ni eventos.
++
++## 4. Idempotencia y concurrencia
++
++- El hash de idempotencia cubre `{direction, sequence}`. Una repetición idéntica devuelve la respuesta guardada y `Idempotency-Replayed: true`; no vuelve a mover ni a insertar evento.
++- La misma clave con otro cuerpo devuelve 409.
++- La fila del jugador se bloquea con `FOR UPDATE`; dos peticiones con la misma versión se serializan y solo una gana.
++- El estado, el evento y la clave de idempotencia se escriben en la misma transacción.
++- La versión del estado y la secuencia vienen del servidor; el cliente no puede elegirlas.
++
++## 5. Flujo
++
++1. Fastify resuelve el principal.
++2. Valida cabeceras y body.
++3. `PlayerStateStore` abre transacción y bloquea la fila (creándola en el spawn si falta).
++4. Comprueba idempotencia, versión y secuencia.
++5. `moveWithinZone` calcula el desplazamiento con el tiempo del servidor.
++6. Actualiza estado, inserta el evento versionado e inserta la respuesta idempotente.
++7. Confirma y responde con `ETag`.
+diff --git a/docs/implementation/52_REQUIREMENT_TRACEABILITY_MATRIX.md b/docs/implementation/52_REQUIREMENT_TRACEABILITY_MATRIX.md
+index 1525697..a618b88 100644
+--- a/docs/implementation/52_REQUIREMENT_TRACEABILITY_MATRIX.md
++++ b/docs/implementation/52_REQUIREMENT_TRACEABILITY_MATRIX.md
+@@ -124,6 +124,17 @@ Orden obligatorio del doc 48 §11 (pasos 7–19). Cada sistema abre su ficha 45
+ | REQ-SYS-010 | Dashboard de soporte y operación completa | 22 | doc 33 | RBAC/MFA (Fase B) |
+ | REQ-SYS-011 | Radio y monetización real (NEM, donaciones, publicidad) | 23/21 | docs 38, 41 | PAYMENT-001/AUDIO-001 DISABLED |
+ 
++## 9.1 P1.1 y P2 (2026-12-06)
++
++| ID | Requisito | Módulo | Prueba / evidencia | Estado |
++|---|---|---|---|---|
++| REQ-SYS-001 | Shell React/Phaser 4 con HUD y zona de prueba | apps/web | build + 8 pruebas del controlador; sin revisión visual | IMPLEMENTED (cliente verificado solo por build) |
++| REQ-SYS-002 | Colisiones y posición server-side con aislamiento por mundo | API + PostgreSQL | `tools/p2-movement/run.mjs` 15/15 en PG17 y PG18 | VERIFIED (laboratorio) |
++| REQ-SYS-007 | Movimiento como intención; el cliente nunca fija posición/velocidad/tiempo | API | pruebas de identidad, manipulación, límites, idempotencia y concurrencia | VERIFIED (laboratorio) |
++| REQ-A-010 | Migraciones transaccionales y verificables | runtime | 18/18 PG17 y PG18; fallo a mitad y checksum | VERIFIED (laboratorio) |
++
++La autenticación real del jugador sigue **BLOCKED**: sin proveedor, `/movement` responde 401.
++
+ ## 10. Gobernanza de esta matriz
+ 
+ 1. Toda PR declara los REQ IDs cubiertos y el estado resultante.
+diff --git a/docs/operations/MANUS_DAILY_LOG.md b/docs/operations/MANUS_DAILY_LOG.md
+new file mode 100644
+index 0000000..627691b
+--- /dev/null
++++ b/docs/operations/MANUS_DAILY_LOG.md
+@@ -0,0 +1,42 @@
++# Registro diario de operación
++
++## 2026-12-06 — P1.1 y P2
++
++**Rama P1:** `feat/p1-api-migrations-worker` (PR #15, Draft).
++**Rama P2:** `feature/p2-authoritative-player-movement` (PR Draft propia, pendiente de publicación).
++
++### Correcciones P1.1
++
++- El migrador es la única autoridad transaccional: `0001` y `0002` ya no contienen
++  `BEGIN/COMMIT`, y el parseo rechaza control de transacciones.
++- El reloj avanza 1:1 con el tiempo real desde el epoch persistido, con
++  recuperación acotada, concurrencia serializada y `world.tick` durable.
++- `/ready` compara versión, nombre y checksum contra los mismos archivos que
++  ejecuta el migrador; producción no arranca con una lista vacía.
++- Dockerfile restaura `COPY apps ./apps` (regresión de build no publicada).
++
++### P2
++
++- Movimiento autoritativo con intención, versión optimista, secuencia,
++  idempotencia y registro de eventos en una transacción PostgreSQL.
++- Identidad: `PlayerPrincipalResolver`; producción rechaza todo movimiento (401)
++  hasta integrar autenticación real. Sin puerta trasera de desarrollo.
++- Phaser 4 dibuja la zona TEST_ONLY; React mantiene el HUD y los controles.
++- Migración `0003_player_state.sql`.
++
++### Evidencia local
++
++- P1: 18/18 en PostgreSQL 17.7 y 18/18 en 18.0.
++- P2: 15/15 en PostgreSQL 17.7 y 15/15 en 18.0.
++- `npm run build`, `typecheck`, `lint`, `npm test`, escáner de secretos: verdes.
++- Benchmark: ≈494 operaciones/s secuenciales, p95 2,81 ms, 1 × 200 y 19 × 409
++  con 20 clientes y la misma versión. Base desechable con `fsync=off`.
++
++### Pendiente
++
++- Corrida de CI en GitHub sobre los HEAD publicados.
++- Revisión visual del cliente Phaser (sin navegador en el entorno del agente).
++- Proveedor de identidad real antes de habilitar movimiento en producción.
++- Aprobación de parámetros de mapa/velocidad (`GEO-001` sigue PENDING).
++
++No se fusionó ni desplegó nada.
+diff --git a/docs/status/70_P2_AUTHORITATIVE_MOVEMENT.md b/docs/status/70_P2_AUTHORITATIVE_MOVEMENT.md
+new file mode 100644
+index 0000000..99d2b22
+--- /dev/null
++++ b/docs/status/70_P2_AUTHORITATIVE_MOVEMENT.md
+@@ -0,0 +1,114 @@
++# 70 — P2: movimiento autoritativo y cliente Phaser 4
++
++**Fecha:** 2026-12-06
++**Rama:** `feature/p2-authoritative-player-movement` (desde el HEAD corregido de P1)
++**Estado:** IMPLEMENTED y VERIFIED en laboratorio PostgreSQL 17.7/18.0 para el servidor. El cliente Phaser compila y su controlador tiene pruebas; **no hubo inspección visual real** (el entorno no tiene navegador).
++
++---
++
++## 1. Arquitectura final
++
++```
++React (HUD, controles táctiles)
++  └─ AuthoritativeMovementClient  ← solo intenciones y estado confirmado
++       └─ HttpMovementApi  (POST intención + If-Match + Idempotency-Key)
++            └─ Fastify: identidad → validación → PlayerStateStore
++                 └─ PostgreSQL: world_player_state + evento + idempotencia (una transacción)
++Phaser 4: dibuja e interpola hacia la última posición confirmada
++```
++
++Una sola autoridad: la transacción de la API. El movimiento no depende del worker ni de un segundo estado en React. No se encola un comando durable porque una operación transaccional directa cumple el contrato sin latencia añadida.
++
++## 2. Modelo de movimiento
++
++- El cliente envía `{direction, sequence}`. **Nunca** posición, velocidad ni tiempo.
++- Direcciones cardinales (`north/south/east/west`); unidades enteras en miliunidades (1 unidad = 1000).
++- `elapsedMs = max(0, nowMs − last_move_at_ms)` con reloj del servidor, recortado a `maxStepMs = 1000`.
++- `distance = floor(speedPerSecond × elapsedMs / 1000)`.
++- Se valida límite del mapa y la **ruta completa** por muestreo; no solo el destino.
++- Versión optimista (`If-Match`) y secuencia exacta (`last_sequence + 1`).
++- Idempotencia por clave: hash de `{direction, sequence}` y respuesta almacenada en la misma transacción.
++
++### Zona TEST_ONLY
++
++`TEST_ZONE` (`packages/domain/src/movement.ts`): 24 × 16 unidades, velocidad 3 unidades/s, dos obstáculos rectangulares, aparición en (2, 2). **No es el mapa de Cuba**: `GEO-001` sigue PENDING_SOURCE_VALIDATION en el registro 44 y no existen velocidades ni geometría aprobadas. Estos valores son sintéticos y deben sustituirse por parámetros aprobados antes de producción.
++
++## 3. Migración
++
++`0003_player_state.sql` (aditiva, sin control de transacciones):
++
++| Tabla | Clave | Propósito |
++|---|---|---|
++| `world_player_state` | `(world_id, player_id)` | posición, orientación, versión, última secuencia y último instante del servidor |
++| `player_movement_event` | `(world_id, player_id, sequence)` | registro versionado de cada movimiento confirmado |
++| `player_movement_command` | `(world_id, player_id, idempotency_key)` | hash de intención y respuesta para repeticiones seguras |
++
++Sin foreign key a usuarios (la identidad real no existe todavía). Aislamiento por mundo en todas las claves.
++
++## 4. API
++
++| Método | Ruta | Respuesta |
++|---|---|---|
++| GET | `/worlds/:worldId/players/me/position` | Estado confirmado; crea la aparición si falta. `ETag: "vN"`, `Cache-Control: no-store` |
++| POST | `/worlds/:worldId/players/me/movement` | 200 con posición confirmada; 400, 401, 403, 409, 422, 428 según el caso |
++
++El jugador se deriva **siempre** del principal autenticado. Un `playerId` en el body es rechazado por validación estricta. Contrato detallado en `docs/architecture/71_MOVEMENT_API_CONTRACT.md`.
++
++## 5. Identidad (BLOCKED para producción)
++
++- `PlayerPrincipalResolver` es la frontera.
++- Producción usa `DenyAllPrincipalResolver`: toda petición de movimiento responde 401 y `/ready` sigue siendo independiente.
++- `StaticTokenPrincipalResolver` solo se construye en pruebas; no hay variable de entorno, bandera ni `NODE_ENV` que active un modo de desarrollo en el servidor.
++- **BLOCKED:** falta el proveedor de autenticación real. Mientras no exista, la ruta permanece protegida y el cliente muestra el rechazo; no se simula una sesión.
++
++## 6. Cliente Phaser + React
++
++- `TestZoneScene` (Phaser 4) dibuja rejilla, obstáculos y personaje; teclado WASD/flechas.
++- HUD React: estado, versión, secuencia y coordenadas; botones táctiles.
++- `AuthoritativeMovementClient` no predice posición: aplica la respuesta del servidor, reconcilia conflictos con `GET`, descarta secuencias obsoletas y no confirma una posición rechazada.
++- `dispose()` cancela peticiones en vuelo y vacía la cola; el `useEffect` destruye el juego de Phaser al desmontar (incluido StrictMode).
++- **No verificado visualmente:** no hay navegador ni GPU en este entorno. El build de Vite y el typecheck pasan; la comprobación visual queda pendiente del propietario.
++
++## 7. Pruebas
++
++`tools/p2-movement/run.mjs` — **15/15 en PostgreSQL 17.7 y 15/15 en 18.0**:
++
++- Aparición, movimiento válido, tiempo insuficiente, tope de velocidad, límites.
++- Colisión al entrar/atravesar un obstáculo.
++- Sin identidad (401), mundo no autorizado (403), datos manipulados (400).
++- Versión obsoleta y secuencia desordenada (409).
++- Repetición idéntica (misma respuesta, sin segundo evento), misma clave con otro cuerpo (409).
++- Dos sesiones con la misma versión: 1 × 200 y 1 × 409.
++- Dos jugadores y dos mundos independientes.
++- Recuperación de posición en una instancia nueva.
++- 0003 desde cero y upgrade 0001/0002 → 0003.
++- Movimiento inválido sin estado ni evento.
++
++Pruebas del cliente: 8/8 (`apps/web/src/game/movementClient.test.ts`) sobre identidad, rechazo, conflicto, transporte y `dispose`. Montaje/desmontaje de Phaser no se prueba en Node.
++
++## 8. Benchmark medido
++
++`node tools/p2-movement/bench.mjs` (200 operaciones, PostgreSQL 17.7 embebido, `fsync=off`, 2 CPU, Node 24.22.1, un proceso):
++
++| Métrica | Valor |
++|---|---|
++| Latencia p50 / p95 / p99 / máx | 1,89 / 2,81 / 4,33 / 5,75 ms |
++| Operaciones/s (secuencial) | ≈ 494 |
++| Sentencias por operación | 2 SELECT, 4 escrituras, 2 de control transaccional |
++| Payload de intención / respuesta | 33 B / 137 B |
++| 20 clientes con la misma versión | 1 × 200 y 19 × 409 en 54 ms |
++
++No es una promesa de capacidad: `SERVER-001` sigue PENDING_BENCHMARK y el laboratorio usa una base desechable con `fsync=off`.
++
++## 9. Limitaciones
++
++- Sin autenticación real, el flujo completo no puede usarse desde el navegador (401). Es una decisión de seguridad, no un defecto.
++- Sin mapa aprobado ni parámetros de velocidad: todo el vertical slice es TEST_ONLY.
++- El transporte del outbox sigue siendo JSON Lines de demostración; el movimiento no usa ese transporte.
++- No hay WebSocket ni predicción cliente; la posición se confirma por HTTP.
++- Sin revisión visual ni prueba en dispositivo móvil real.
++- No fusionado ni desplegado.
++
++## 10. Trazabilidad
++
++Implementa el primer vertical slice de REQ-SYS-001/REQ-SYS-002 (fundamento de colisiones server-side) y el requisito del doc 16 §1: el cliente envía intención, el servidor valida posición, velocidad, obstáculos, zona y tiempo.
+diff --git a/package-lock.json b/package-lock.json
+index 525bf09..849860f 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -44,6 +44,7 @@
+       "name": "@nemesis/web",
+       "version": "0.1.0",
+       "dependencies": {
++        "@nemesis/domain": "*",
+         "phaser": "^4.2.1",
+         "react": "^19.0.0",
+         "react-dom": "^19.0.0"
+@@ -5338,11 +5339,14 @@
+       "name": "@nemesis/api",
+       "version": "0.1.0",
+       "dependencies": {
++        "@nemesis/domain": "*",
+         "@nemesis/runtime": "*",
+-        "fastify": "^5.0.0"
++        "fastify": "^5.0.0",
++        "pg": "^8.13.0"
+       },
+       "devDependencies": {
+         "@types/node": "^22.0.0",
++        "@types/pg": "^8.11.0",
+         "typescript": "^5.5.0",
+         "vitest": "^3.0.0"
+       }
+diff --git a/package.json b/package.json
+index 59d85f4..acce38e 100644
+--- a/package.json
++++ b/package.json
+@@ -17,12 +17,14 @@
+     "format:check": "node tools/ci/format-check.mjs",
+     "format:check:all": "prettier --check .",
+     "lint": "eslint .",
+-    "typecheck": "npm run build -w @nemesis/runtime && npm run typecheck --if-present --workspaces",
++    "typecheck": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run typecheck --if-present --workspaces",
+     "test": "npm run test --if-present --workspaces",
+     "test:tools": "node --test tools/security/scan-secrets.test.mjs",
+-    "build": "npm run build -w @nemesis/runtime && npm run build --if-present --workspaces",
++    "build": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build --if-present --workspaces",
+     "migrate": "npm run build --workspace @nemesis/runtime && node packages/runtime/dist/migrate-cli.js",
+-    "test:pg-p1": "node tools/p1-foundation/run.mjs"
++    "test:pg-p1": "node tools/p1-foundation/run.mjs",
++    "test:pg-p2": "node tools/p2-movement/run.mjs",
++    "bench:p2": "node tools/p2-movement/bench.mjs"
+   },
+   "devDependencies": {
+     "@eslint/js": "^9.0.0",
+diff --git a/packages/domain/src/index.ts b/packages/domain/src/index.ts
+index d05c2e8..7ddc7d4 100644
+--- a/packages/domain/src/index.ts
++++ b/packages/domain/src/index.ts
+@@ -1,2 +1,3 @@
+ export * from './havanaClock.js';
+ export * from './money.js';
++export * from './movement.js';
+diff --git a/packages/domain/src/movement.test.ts b/packages/domain/src/movement.test.ts
+new file mode 100644
+index 0000000..4114670
+--- /dev/null
++++ b/packages/domain/src/movement.test.ts
+@@ -0,0 +1,81 @@
++import { describe, expect, it } from 'vitest';
++import { TEST_ZONE, moveWithinZone, pathIsClear } from './movement.js';
++
++const spawn = TEST_ZONE.spawn;
++
++describe('movement — zona de prueba', () => {
++  it('declara explícitamente que no es un mapa de producción', () => {
++    expect(TEST_ZONE.testOnly).toBe(true);
++    expect(TEST_ZONE.obstacles.length).toBeGreaterThan(0);
++  });
++
++  it('no se mueve sin tiempo transcurrido', () => {
++    const result = moveWithinZone(TEST_ZONE, spawn, 'east', 0);
++
++    expect(result).toEqual({
++      ok: true,
++      position: spawn,
++      distance: 0,
++      elapsedMs: 0,
++    });
++  });
++
++  it('calcula la distancia con la velocidad configurada', () => {
++    const result = moveWithinZone(TEST_ZONE, spawn, 'east', 500);
++
++    expect(result.ok).toBe(true);
++    if (result.ok) {
++      expect(result.distance).toBe(1_500);
++      expect(result.position).toEqual({ x: spawn.x + 1_500, y: spawn.y });
++    }
++  });
++
++  it('no concede más de una ventana de tiempo por intención', () => {
++    const long = moveWithinZone(TEST_ZONE, spawn, 'east', 60_000);
++    const capped = moveWithinZone(TEST_ZONE, spawn, 'east', TEST_ZONE.maxStepMs);
++
++    expect(long).toEqual(capped);
++  });
++
++  it('un tiempo negativo no retrocede al jugador', () => {
++    const result = moveWithinZone(TEST_ZONE, spawn, 'west', -500);
++
++    expect(result.ok).toBe(true);
++    if (result.ok) {
++      expect(result.position).toEqual(spawn);
++    }
++  });
++
++  it('rechaza salir de los límites del mapa', () => {
++    const result = moveWithinZone(TEST_ZONE, { x: 100, y: 2_000 }, 'west', 1_000);
++
++    expect(result).toEqual({ ok: false, reason: 'out_of_bounds' });
++  });
++
++  it('rechaza entrar en un obstáculo', () => {
++    const result = moveWithinZone(TEST_ZONE, { x: 7_500, y: 4_500 }, 'east', 1_000);
++
++    expect(result).toEqual({ ok: false, reason: 'blocked' });
++  });
++
++  it('rechaza atravesar una pared aunque el destino esté libre', () => {
++    const from = { x: 7_000, y: 4_500 };
++    const to = { x: 13_000, y: 4_500 };
++
++    expect(pathIsClear(TEST_ZONE, from, to)).toBe(false);
++    expect(pathIsClear(TEST_ZONE, { x: 2_000, y: 2_000 }, { x: 3_000, y: 2_000 })).toBe(true);
++  });
++
++  it('varios movimientos acumulan la posición persistida', () => {
++    let position = spawn;
++    for (let step = 0; step < 3; step += 1) {
++      const result = moveWithinZone(TEST_ZONE, position, 'south', 500);
++      expect(result.ok).toBe(true);
++      if (result.ok) {
++        position = result.position;
++      }
++    }
++
++    expect(position).toEqual({ x: spawn.x, y: spawn.y + 4_500 });
++  });
++});
+diff --git a/packages/domain/src/movement.ts b/packages/domain/src/movement.ts
+new file mode 100644
+index 0000000..43eb3fc
+--- /dev/null
++++ b/packages/domain/src/movement.ts
+@@ -0,0 +1,170 @@
++/**
++ * Reglas puras de movimiento de jugador (P2).
++ *
++ * El servidor es la única autoridad: recibe una **intención** (dirección y
++ * secuencia), no una posición. La distancia permitida se calcula con el tiempo
++ * del servidor, la velocidad configurada y el estado persistido.
++ *
++ * Sin dependencias de red, motor gráfico ni framework: se puede probar sin
++ * navegador ni base de datos.
++ *
++ * ## Configuración TEST_ONLY
++ *
++ * El registro de parámetros (doc 44) no tiene velocidades, geometría de mapa ni
++ * coordenadas aprobadas: `GEO-001` está PENDING_SOURCE_VALIDATION y no existe
++ * una zona productiva. `TEST_ZONE` es una zona sintética aislada para el
++ * vertical slice, **no** un mapa de Cuba ni un valor de producción. Cualquier
++ * valor numérico de este archivo debe sustituirse por el parámetro aprobado
++ * antes de habilitar movimiento en producción.
++ */
++
++export type MovementDirection = 'north' | 'south' | 'east' | 'west';
++
++export const MOVEMENT_DIRECTIONS: readonly MovementDirection[] = ['north', 'south', 'east', 'west'];
++
++export interface ZoneRect {
++  /** Esquina superior izquierda, en miliunidades. */
++  readonly x: number;
++  readonly y: number;
++  readonly width: number;
++  readonly height: number;
++}
++
++export interface MovementZone {
++  readonly id: string;
++  readonly testOnly: boolean;
++  /** Ancho y alto transitables, en miliunidades (1 unidad = 1000). */
++  readonly width: number;
++  readonly height: number;
++  readonly spawn: { readonly x: number; readonly y: number };
++  readonly obstacles: readonly ZoneRect[];
++  /** Velocidad máxima autorizada, en miliunidades por segundo. */
++  readonly speedPerSecond: number;
++  /**
++   * Ventana máxima de tiempo que una sola intención puede justificar. Evita
++   * que una petición con el reloj del cliente «acumule» minutos de movimiento.
++   */
++  readonly maxStepMs: number;
++}
++
++/** Zona sintética de prueba. No representa ninguna ciudad real. */
++export const TEST_ZONE: MovementZone = Object.freeze({
++  id: 'test-zone-01',
++  testOnly: true,
++  width: 24_000,
++  height: 16_000,
++  spawn: Object.freeze({ x: 2_000, y: 2_000 }),
++  obstacles: Object.freeze([
++    Object.freeze({ x: 8_000, y: 4_000, width: 4_000, height: 2_000 }),
++    Object.freeze({ x: 16_000, y: 9_000, width: 3_000, height: 4_000 }),
++  ]),
++  speedPerSecond: 3_000,
++  maxStepMs: 1_000,
++});
++
++export interface PlayerPosition {
++  readonly x: number;
++  readonly y: number;
++}
++
++export type MoveRejectionReason = 'out_of_bounds' | 'blocked' | 'invalid_elapsed';
++
++export type MoveResult =
++  | {
++      readonly ok: true;
++      readonly position: PlayerPosition;
++      readonly distance: number;
++      readonly elapsedMs: number;
++    }
++  | {
++      readonly ok: false;
++      readonly reason: MoveRejectionReason;
++    };
++
++const VECTORS: Readonly<Record<MovementDirection, PlayerPosition>> = Object.freeze({
++  north: Object.freeze({ x: 0, y: -1 }),
++  south: Object.freeze({ x: 0, y: 1 }),
++  east: Object.freeze({ x: 1, y: 0 }),
++  west: Object.freeze({ x: -1, y: 0 }),
++});
++
++function isSafeInt(value: number): boolean {
++  return Number.isSafeInteger(value);
++}
++
++export function isMovementDirection(value: unknown): value is MovementDirection {
++  return typeof value === 'string' && (MOVEMENT_DIRECTIONS as readonly string[]).includes(value);
++}
++
++function blocked(zone: MovementZone, point: PlayerPosition): boolean {
++  return zone.obstacles.some(
++    (rect) =>
++      point.x >= rect.x &&
++      point.x < rect.x + rect.width &&
++      point.y >= rect.y &&
++      point.y < rect.y + rect.height,
++  );
++}
++
++/**
++ * Comprueba la ruta completa, no solo el destino: un salto que atraviesa una
++ * pared debe rechazarse aunque el punto final esté libre.
++ */
++export function pathIsClear(
++  zone: MovementZone,
++  from: PlayerPosition,
++  to: PlayerPosition,
++  steps = 32,
++): boolean {
++  const samples = Math.max(1, Math.min(steps, 512));
++  for (let index = 1; index <= samples; index += 1) {
++    const t = index / samples;
++    const point = {
++      x: Math.round(from.x + (to.x - from.x) * t),
++      y: Math.round(from.y + (to.y - from.y) * t),
++    };
++    if (blocked(zone, point)) {
++      return false;
++    }
++  }
++  return true;
++}
++
++/**
++ * Calcula el movimiento autorizado.
++ *
++ * `elapsedMs` debe venir del reloj del servidor menos el instante persistido.
++ * Se recorta a `[0, maxStepMs]`: valores negativos no retroceden el mundo y un
++ * salto temporal grande no concede velocidad extra.
++ */
++export function moveWithinZone(
++  zone: MovementZone,
++  from: PlayerPosition,
++  direction: MovementDirection,
++  elapsedMs: number,
++): MoveResult {
++  if (!isSafeInt(from.x) || !isSafeInt(from.y)) {
++    return { ok: false, reason: 'invalid_elapsed' };
++  }
++  if (!Number.isFinite(elapsedMs)) {
++    return { ok: false, reason: 'invalid_elapsed' };
++  }
++
++  const boundedElapsed = Math.max(0, Math.min(zone.maxStepMs, Math.floor(elapsedMs)));
++  const distance = Math.floor((zone.speedPerSecond * boundedElapsed) / 1_000);
++  const vector = VECTORS[direction];
++  const target = {
++    x: from.x + vector.x * distance,
++    y: from.y + vector.y * distance,
++  };
++
++  if (target.x < 0 || target.y < 0 || target.x > zone.width || target.y > zone.height) {
++    return { ok: false, reason: 'out_of_bounds' };
++  }
++
++  if (distance > 0 && !pathIsClear(zone, from, target)) {
++    return { ok: false, reason: 'blocked' };
++  }
++
++  return { ok: true, position: target, distance, elapsedMs: boundedElapsed };
++}
+diff --git a/services/api/package.json b/services/api/package.json
+index bf92ac8..9a2efe9 100644
+--- a/services/api/package.json
++++ b/services/api/package.json
+@@ -13,10 +13,13 @@
+   },
+   "dependencies": {
+     "fastify": "^5.0.0",
++    "pg": "^8.13.0",
++    "@nemesis/domain": "*",
+     "@nemesis/runtime": "*"
+   },
+   "devDependencies": {
+     "@types/node": "^22.0.0",
++    "@types/pg": "^8.11.0",
+     "typescript": "^5.5.0",
+     "vitest": "^3.0.0"
+   }
+diff --git a/services/api/src/app.test.ts b/services/api/src/app.test.ts
+index f4999a4..201547c 100644
+--- a/services/api/src/app.test.ts
++++ b/services/api/src/app.test.ts
+@@ -2,6 +2,8 @@ import type { Pool } from 'pg';
+ import { describe, expect, it } from 'vitest';
+ import type { MigrationIdentity } from '@nemesis/runtime';
+ import { API_SERVICE_ID, buildApp } from './app.js';
++import { createStaticTokenPrincipalResolver } from './identity.js';
++import type { MovementService, PlayerStateView } from './movement.js';
+ 
+ interface PoolBehaviour {
+   connect?: () => Promise<void>;
+@@ -52,6 +54,33 @@ function applied(...migrations: readonly MigrationIdentity[]) {
+   }));
+ }
+ 
++const STATE: PlayerStateView = {
++  worldId: 'test-zone-01',
++  playerId: 'player-1',
++  x: 2_000,
++  y: 2_000,
++  facing: 'south',
++  version: 1,
++  sequence: 0,
++  updatedAtMs: 1_000,
++};
++
++function fakeService(overrides: Partial<MovementService> = {}): MovementService {
++  return {
++    async getState() {
++      return STATE;
++    },
++    async move() {
++      return { kind: 'moved', state: STATE, replayed: false };
++    },
++    ...overrides,
++  };
++}
++
++const PRINCIPALS = createStaticTokenPrincipalResolver({
++  'test-token': { playerId: 'player-1', worldIds: ['test-zone-01'] },
++});
++
+ describe('services/api — liveness y readiness', () => {
+   it('/health responde 200 sin tocar la base de datos', async () => {
+     const app = buildApp({
+@@ -223,3 +252,147 @@ describe('services/api — liveness y readiness', () => {
+     expect(response.json()).toEqual({ error: 'not_found' });
+   });
+ });
++
++describe('services/api — identidad y contrato de movimiento', () => {
++  function movementApp(overrides: Partial<MovementService> = {}) {
++    return buildApp({
++      pool: fakePool({}),
++      nodeEnv: 'test',
++      logger: false,
++      expectedMigrations: [MIGRATION_ONE],
++      movement: { service: fakeService(overrides), principals: PRINCIPALS, now: () => 2_000 },
++    });
++  }
++
++  const MOVE = {
++    method: 'POST' as const,
++    url: '/worlds/test-zone-01/players/me/movement',
++    headers: {
++      authorization: 'Bearer test-token',
++      'if-match': '"1"',
++      'idempotency-key': 'command-0001',
++    },
++    payload: { direction: 'east', sequence: 1 },
++  };
++
++  it('sin principal autenticado devuelve 401 y no mueve a nadie', async () => {
++    const app = movementApp();
++    const response = await app.inject({
++      ...MOVE,
++      headers: { ...MOVE.headers, authorization: 'Bearer desconocido' },
++    });
++
++    expect(response.statusCode).toBe(401);
++    expect(response.json()).toEqual({ error: 'unauthenticated' });
++  });
++
++  it('rechaza un mundo fuera de la autorización del principal', async () => {
++    const app = movementApp();
++    const response = await app.inject({
++      ...MOVE,
++      url: '/worlds/otro-mundo/players/me/movement',
++    });
++
++    expect(response.statusCode).toBe(403);
++  });
++
++  it('exige If-Match e Idempotency-Key', async () => {
++    const app = movementApp();
++    const noVersion = await app.inject({
++      ...MOVE,
++      headers: { authorization: 'Bearer test-token', 'idempotency-key': 'command-0001' },
++    });
++    expect(noVersion.statusCode).toBe(428);
++    expect(noVersion.json().error).toBe('precondition_required');
++
++    const noKey = await app.inject({
++      ...MOVE,
++      headers: { authorization: 'Bearer test-token', 'if-match': '"1"' },
++    });
++    expect(noKey.statusCode).toBe(400);
++    expect(noKey.json().error).toBe('invalid_request');
++  });
++
++  it('rechaza cuerpos con campos extra o tipos incorrectos', async () => {
++    const app = movementApp();
++    const withPlayerId = await app.inject({
++      ...MOVE,
++      payload: { direction: 'east', sequence: 1, playerId: 'otro' },
++    });
++    expect(withPlayerId.statusCode).toBe(400);
++
++    const badDirection = await app.inject({
++      ...MOVE,
++      payload: { direction: 'diagonal', sequence: 1 },
++    });
++    expect(badDirection.statusCode).toBe(400);
++
++    const badSequence = await app.inject({
++      ...MOVE,
++      payload: { direction: 'east', sequence: 0 },
++    });
++    expect(badSequence.statusCode).toBe(400);
++  });
++
++  it('devuelve la posición confirmada con ETag y sin caché', async () => {
++    const app = movementApp();
++    const response = await app.inject(MOVE);
++
++    expect(response.statusCode).toBe(200);
++    expect(response.headers['etag']).toBe('"1"');
++    expect(response.headers['cache-control']).toBe('no-store');
++    expect(response.json()).toMatchObject({ playerId: 'player-1', x: 2_000, version: 1 });
++  });
++
++  it('traduce conflictos de versión y de secuencia a 409', async () => {
++    const versionConflict = movementApp({
++      async move() {
++        return { kind: 'version_conflict', state: STATE };
++      },
++    });
++    const versionResponse = await versionConflict.inject(MOVE);
++    expect(versionResponse.statusCode).toBe(409);
++    expect(versionResponse.json().error).toBe('version_conflict');
++
++    const sequenceConflict = movementApp({
++      async move() {
++        return { kind: 'sequence_conflict', state: STATE };
++      },
++    });
++    const sequenceResponse = await sequenceConflict.inject(MOVE);
++    expect(sequenceResponse.statusCode).toBe(409);
++    expect(sequenceResponse.json().error).toBe('sequence_conflict');
++  });
++
++  it('traduce una intención inválida a 422 y una clave reutilizada a 409', async () => {
++    const invalid = movementApp({
++      async move() {
++        return { kind: 'invalid', reason: 'blocked' };
++      },
++    });
++    const invalidResponse = await invalid.inject(MOVE);
++    expect(invalidResponse.statusCode).toBe(422);
++    expect(invalidResponse.json()).toEqual({ error: 'invalid_move', reason: 'blocked' });
++
++    const reused = movementApp({
++      async move() {
++        return { kind: 'idempotency_conflict' };
++      },
++    });
++    const reusedResponse = await reused.inject(MOVE);
++    expect(reusedResponse.statusCode).toBe(409);
++    expect(reusedResponse.json().error).toBe('idempotency_conflict');
++  });
++
++  it('GET position deriva el jugador del principal', async () => {
++    const app = movementApp();
++    const response = await app.inject({
++      method: 'GET',
++      url: '/worlds/test-zone-01/players/me/position',
++      headers: { authorization: 'Bearer test-token' },
++    });
++
++    expect(response.statusCode).toBe(200);
++    expect(response.json()).toMatchObject({ playerId: 'player-1', version: 1 });
++  });
++});
+diff --git a/services/api/src/app.ts b/services/api/src/app.ts
+index e792b8c..5b9fbcf 100644
+--- a/services/api/src/app.ts
++++ b/services/api/src/app.ts
+@@ -1,6 +1,8 @@
+ import Fastify, { type FastifyInstance } from 'fastify';
+ import type { Pool } from 'pg';
+ import { MIGRATIONS_TABLE, type MigrationIdentity } from '@nemesis/runtime';
++import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
++import { registerMovementRoutes, type MovementService } from './movement.js';
+ 
+ export const API_SERVICE_ID = 'nemesis-cuba-api';
+ export const API_VERSION = '0.1.0';
+@@ -31,6 +33,13 @@ export interface NotReadyResponse {
+   reason: NotReadyReason;
+ }
+ 
++export interface MovementOptions {
++  readonly service: MovementService;
++  readonly principals: PlayerPrincipalResolver;
++  /** Reloj del servidor inyectable; nunca el del cliente. */
++  readonly now?: () => number;
++}
++
+ export interface BuildAppOptions {
+   readonly pool: Pool;
+   readonly nodeEnv: string;
+@@ -40,6 +49,8 @@ export interface BuildAppOptions {
+    * lista manual duplicada.
+    */
+   readonly expectedMigrations: readonly MigrationIdentity[];
++  /** Si se omite, la API no expone rutas de movimiento. */
++  readonly movement?: MovementOptions;
+   readonly version?: string;
+   readonly logger?: boolean;
+ }
+@@ -161,6 +172,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
+     });
+   });
+ 
++  if (options.movement !== undefined) {
++    registerMovementRoutes(app, options.movement);
++  }
++
+   app.setNotFoundHandler(async (_request, reply) => {
+     return reply.code(404).send({ error: 'not_found' });
+   });
+@@ -179,3 +194,5 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
+ 
+   return app;
+ }
++
++export type { PlayerPrincipal, PlayerPrincipalResolver };
+diff --git a/services/api/src/identity.ts b/services/api/src/identity.ts
+new file mode 100644
+index 0000000..03aeada
+--- /dev/null
++++ b/services/api/src/identity.ts
+@@ -0,0 +1,80 @@
++/**
++ * Frontera de identidad del jugador (P2).
++ *
++ * La ruta de movimiento **nunca** acepta un `player_id` del cliente: lo deriva
++ * del principal autenticado. Mientras no exista el proveedor de autenticación
++ * real, la implementación de producción es `DenyAllPrincipalResolver`, que
++ * rechaza toda petición.
++ *
++ * `StaticTokenPrincipalResolver` existe **solo para pruebas**: no se construye
++ * desde variables de entorno, no se activa por `NODE_ENV` y no debe usarse en
++ * staging ni producción. Así no hay una puerta trasera de desarrollo que
++ * pueda habilitarse por accidente en un despliegue.
++ */
++import type { FastifyRequest } from 'fastify';
++
++export interface PlayerPrincipal {
++  readonly playerId: string;
++  /**
++   * Mundos en los que el principal puede actuar. Si se omite, la política del
++   * proveedor es «solo el mundo solicitado»; el servidor no lo deduce del body.
++   */
++  readonly worldIds?: readonly string[];
++}
++
++export interface PlayerPrincipalResolver {
++  resolve(request: FastifyRequest): Promise<PlayerPrincipal | null>;
++}
++
++/** Producción: sin proveedor seguro, ninguna petición está autenticada. */
++export class DenyAllPrincipalResolver implements PlayerPrincipalResolver {
++  async resolve(): Promise<PlayerPrincipal | null> {
++    return null;
++  }
++}
++
++export function createDenyAllPrincipalResolver(): PlayerPrincipalResolver {
++  return new DenyAllPrincipalResolver();
++}
++
++/**
++ * Proveedor determinista para pruebas. El token se compara con las entradas
++ * dadas explícitamente al construirlo; no hay tokens por defecto ni lectura
++ * del entorno.
++ */
++export class StaticTokenPrincipalResolver implements PlayerPrincipalResolver {
++  readonly #tokens: ReadonlyMap<string, PlayerPrincipal>;
++
++  constructor(entries: Readonly<Record<string, PlayerPrincipal>>) {
++    const tokens = new Map<string, PlayerPrincipal>();
++    for (const [token, principal] of Object.entries(entries)) {
++      if (token.trim().length === 0) {
++        throw new Error('el token de prueba no puede estar vacío');
++      }
++      if (principal.playerId.trim().length === 0) {
++        throw new Error('el playerId del principal no puede estar vacío');
++      }
++      tokens.set(token, principal);
++    }
++    this.#tokens = tokens;
++  }
++
++  async resolve(request: FastifyRequest): Promise<PlayerPrincipal | null> {
++    const header = request.headers.authorization;
++    if (typeof header !== 'string') {
++      return null;
++    }
++    const match = /^Bearer ([^\s]+)$/.exec(header.trim());
++    if (match === null) {
++      return null;
++    }
++    const token = match[1];
++    return token === undefined ? null : (this.#tokens.get(token) ?? null);
++  }
++}
++
++export function createStaticTokenPrincipalResolver(
++  entries: Readonly<Record<string, PlayerPrincipal>>,
++): PlayerPrincipalResolver {
++  return new StaticTokenPrincipalResolver(entries);
++}
+diff --git a/services/api/src/movement.ts b/services/api/src/movement.ts
+new file mode 100644
+index 0000000..0b7538f
+--- /dev/null
++++ b/services/api/src/movement.ts
+@@ -0,0 +1,241 @@
++/**
++ * Contrato HTTP del movimiento autoritativo (P2).
++ *
++ * El cliente envía intención (`direction`, `sequence`), versión esperada
++ * (`If-Match`) y clave de idempotencia. La posición final, la velocidad, el
++ * tiempo transcurrido y la colisión los decide el servidor.
++ */
++import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
++import { isMovementDirection, type MovementDirection } from '@nemesis/domain';
++import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
++
++export interface PlayerStateView {
++  readonly worldId: string;
++  readonly playerId: string;
++  readonly x: number;
++  readonly y: number;
++  readonly facing: MovementDirection;
++  readonly version: number;
++  readonly sequence: number;
++  readonly updatedAtMs: number;
++}
++
++export interface MovementRequest {
++  readonly worldId: string;
++  readonly principal: PlayerPrincipal;
++  readonly direction: MovementDirection;
++  readonly sequence: number;
++  /** Versión exigida por `If-Match`; el cliente no puede elegir otra. */
++  readonly expectedVersion: number;
++  readonly idempotencyKey: string;
++  /** Reloj del servidor, inyectable en pruebas. */
++  readonly nowMs: number;
++}
++
++export type MoveOutcome =
++  | { readonly kind: 'moved'; readonly state: PlayerStateView; readonly replayed: boolean }
++  | { readonly kind: 'version_conflict'; readonly state: PlayerStateView }
++  | { readonly kind: 'sequence_conflict'; readonly state: PlayerStateView }
++  | { readonly kind: 'idempotency_conflict' }
++  | { readonly kind: 'invalid'; readonly reason: string };
++
++export interface MovementService {
++  /** Crea el estado inicial en el punto de aparición si aún no existe. */
++  getState(worldId: string, playerId: string, nowMs: number): Promise<PlayerStateView>;
++  move(request: MovementRequest): Promise<MoveOutcome>;
++}
++
++export interface MovementRouteOptions {
++  readonly service: MovementService;
++  readonly principals: PlayerPrincipalResolver;
++  readonly now?: () => number;
++  readonly clock?: () => number;
++}
++
++export const WORLD_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
++export const MAX_IDEMPOTENCY_KEY_LENGTH = 128;
++const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
++
++export function parseIfMatch(
++  value: string | string[] | undefined,
++): { readonly version: number } | null {
++  if (typeof value !== 'string') {
++    return null;
++  }
++  const match = /^(?:W\/)?"?(\d{1,15})"?$/.exec(value.trim());
++  if (match === null) {
++    return null;
++  }
++  const version = Number(match[1]);
++  return Number.isSafeInteger(version) && version >= 0 ? { version } : null;
++}
++
++export function parseIdempotencyKey(value: string | string[] | undefined): string | null {
++  if (typeof value !== 'string') {
++    return null;
++  }
++  const trimmed = value.trim();
++  return IDEMPOTENCY_KEY_PATTERN.test(trimmed) ? trimmed : null;
++}
++
++export function parseMoveBody(body: unknown): {
++  direction: MovementDirection;
++  sequence: number;
++} | null {
++  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
++    return null;
++  }
++  const record = body as Record<string, unknown>;
++  const keys = Object.keys(record).sort();
++  if (keys.length !== 2 || keys[0] !== 'direction' || keys[1] !== 'sequence') {
++    return null;
++  }
++  const direction = record['direction'];
++  const sequence = record['sequence'];
++  if (!isMovementDirection(direction)) {
++    return null;
++  }
++  if (typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1) {
++    return null;
++  }
++  return { direction, sequence };
++}
++
++function etag(version: number): string {
++  return `"${version}"`;
++}
++
++function sendState(reply: FastifyReply, state: PlayerStateView, replayed: boolean): FastifyReply {
++  return reply
++    .header('ETag', etag(state.version))
++    .header('Cache-Control', 'no-store')
++    .header('Idempotency-Replayed', replayed ? 'true' : 'false')
++    .send({
++      worldId: state.worldId,
++      playerId: state.playerId,
++      x: state.x,
++      y: state.y,
++      facing: state.facing,
++      version: state.version,
++      sequence: state.sequence,
++      updatedAtMs: state.updatedAtMs,
++    });
++}
++
++async function authorize(
++  request: FastifyRequest,
++  principals: PlayerPrincipalResolver,
++  worldId: string,
++): Promise<
++  | { readonly ok: true; readonly principal: PlayerPrincipal }
++  | { readonly ok: false; readonly status: 401 | 403 }
++> {
++  const principal = await principals.resolve(request);
++  if (principal === null) {
++    return { ok: false, status: 401 };
++  }
++  if (principal.worldIds !== undefined && !principal.worldIds.includes(worldId)) {
++    return { ok: false, status: 403 };
++  }
++  return { ok: true, principal };
++}
++
++export function registerMovementRoutes(app: FastifyInstance, options: MovementRouteOptions): void {
++  const now = options.now ?? options.clock ?? (() => Date.now());
++  const readNow = (): number => {
++    const value = now();
++    if (!Number.isSafeInteger(value) || value < 0) {
++      throw new Error(`reloj del servidor inválido: ${String(value)}`);
++    }
++    return value;
++  };
++
++  app.get<{ Params: { worldId: string } }>(
++    '/worlds/:worldId/players/me/position',
++    async (request, reply) => {
++      const worldId = request.params.worldId;
++      if (!WORLD_ID_PATTERN.test(worldId)) {
++        return reply.code(404).send({ error: 'world_not_found' });
++      }
++      const auth = await authorize(request, options.principals, worldId);
++      if (!auth.ok) {
++        return reply
++          .code(auth.status)
++          .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
++      }
++
++      const state = await options.service.getState(worldId, auth.principal.playerId, readNow());
++      return sendState(reply, state, false);
++    },
++  );
++
++  app.post<{ Params: { worldId: string }; Body: unknown }>(
++    '/worlds/:worldId/players/me/movement',
++    async (request, reply) => {
++      const worldId = request.params.worldId;
++      if (!WORLD_ID_PATTERN.test(worldId)) {
++        return reply.code(404).send({ error: 'world_not_found' });
++      }
++      const auth = await authorize(request, options.principals, worldId);
++      if (!auth.ok) {
++        return reply
++          .code(auth.status)
++          .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
++      }
++
++      const idempotencyKey = parseIdempotencyKey(request.headers['idempotency-key']);
++      if (idempotencyKey === null) {
++        return reply.code(400).send({
++          error: 'invalid_request',
++          reason: `Idempotency-Key obligatoria (8-${MAX_IDEMPOTENCY_KEY_LENGTH} caracteres seguros)`,
++        });
++      }
++
++      const ifMatch = parseIfMatch(request.headers['if-match']);
++      if (ifMatch === null) {
++        return reply.code(428).send({
++          error: 'precondition_required',
++          reason: 'If-Match con la versión confirmada es obligatorio',
++        });
++      }
++
++      const body = parseMoveBody(request.body);
++      if (body === null) {
++        return reply.code(400).send({
++          error: 'invalid_request',
++          reason:
++            'se esperaba {direction, sequence} con dirección cardinal y secuencia entera >= 1',
++        });
++      }
++
++      const outcome = await options.service.move({
++        worldId,
++        principal: auth.principal,
++        direction: body.direction,
++        sequence: body.sequence,
++        expectedVersion: ifMatch.version,
++        idempotencyKey,
++        nowMs: readNow(),
++      });
++
++      switch (outcome.kind) {
++        case 'moved':
++          return sendState(reply, outcome.state, outcome.replayed);
++        case 'version_conflict':
++          return reply
++            .code(409)
++            .header('ETag', etag(outcome.state.version))
++            .send({ error: 'version_conflict', current: outcome.state });
++        case 'sequence_conflict':
++          return reply
++            .code(409)
++            .header('ETag', etag(outcome.state.version))
++            .send({ error: 'sequence_conflict', current: outcome.state });
++        case 'idempotency_conflict':
++          return reply.code(409).send({ error: 'idempotency_conflict' });
++        case 'invalid':
++          return reply.code(422).send({ error: 'invalid_move', reason: outcome.reason });
++      }
++    },
++  );
++}
+diff --git a/services/api/src/player-store.ts b/services/api/src/player-store.ts
+new file mode 100644
+index 0000000..2587f59
+--- /dev/null
++++ b/services/api/src/player-store.ts
+@@ -0,0 +1,251 @@
++/**
++ * Persistencia del movimiento autoritativo (P2).
++ *
++ * Toda la operación (estado + evento + clave de idempotencia) ocurre en una
++ * sola transacción con la fila del jugador bloqueada (`FOR UPDATE`). El
++ * servidor calcula la posición con el reloj que se le pasa; no confía en
++ * coordenadas, velocidad ni tiempo del cliente.
++ */
++import { createHash } from 'node:crypto';
++import type { Pool, PoolClient } from 'pg';
++import {
++  TEST_ZONE,
++  moveWithinZone,
++  type MovementDirection,
++  type MovementZone,
++} from '@nemesis/domain';
++import type { MoveOutcome, MovementRequest, MovementService, PlayerStateView } from './movement.js';
++
++interface PlayerRow {
++  world_id: string;
++  player_id: string;
++  x_milli: string | number;
++  y_milli: string | number;
++  facing: MovementDirection;
++  version: string | number;
++  last_sequence: string | number;
++  last_move_at_ms: string | number;
++}
++
++function asSafeInt(value: string | number, label: string): number {
++  const parsed = typeof value === 'number' ? value : Number(value);
++  if (!Number.isSafeInteger(parsed)) {
++    throw new Error(`${label} no es un entero seguro: ${String(value)}`);
++  }
++  return parsed;
++}
++
++function viewOf(row: PlayerRow): PlayerStateView {
++  return {
++    worldId: row.world_id,
++    playerId: row.player_id,
++    x: asSafeInt(row.x_milli, 'x_milli'),
++    y: asSafeInt(row.y_milli, 'y_milli'),
++    facing: row.facing,
++    version: asSafeInt(row.version, 'version'),
++    sequence: asSafeInt(row.last_sequence, 'last_sequence'),
++    updatedAtMs: asSafeInt(row.last_move_at_ms, 'last_move_at_ms'),
++  };
++}
++
++function hashIntent(direction: MovementDirection, sequence: number): string {
++  return createHash('sha256').update(JSON.stringify({ direction, sequence }), 'utf8').digest('hex');
++}
++
++function asView(value: unknown): PlayerStateView {
++  const record = value as Partial<PlayerStateView>;
++  if (
++    typeof record.worldId !== 'string' ||
++    typeof record.playerId !== 'string' ||
++    typeof record.version !== 'number' ||
++    typeof record.sequence !== 'number'
++  ) {
++    throw new Error('la respuesta de idempotencia almacenada no es válida');
++  }
++  return record as PlayerStateView;
++}
++
++export interface PlayerStateStoreOptions {
++  readonly pool: Pool;
++  /** Zona de prueba; inyectable para pruebas de límites y colisiones. */
++  readonly zone?: MovementZone;
++}
++
++export class PlayerStateStore implements MovementService {
++  readonly #pool: Pool;
++  readonly #zone: MovementZone;
++
++  constructor(options: PlayerStateStoreOptions) {
++    this.#pool = options.pool;
++    this.#zone = options.zone ?? TEST_ZONE;
++  }
++
++  get zone(): MovementZone {
++    return this.#zone;
++  }
++
++  async getState(worldId: string, playerId: string, nowMs: number): Promise<PlayerStateView> {
++    const client = await this.#pool.connect();
++    try {
++      await client.query('BEGIN');
++      const row = await this.#ensureState(client, worldId, playerId, nowMs);
++      await client.query('COMMIT');
++      return viewOf(row);
++    } catch (error) {
++      await client.query('ROLLBACK').catch(() => undefined);
++      throw error;
++    } finally {
++      client.release();
++    }
++  }
++
++  async move(request: MovementRequest): Promise<MoveOutcome> {
++    const client = await this.#pool.connect();
++    try {
++      await client.query('BEGIN');
++      const row = await this.#ensureState(
++        client,
++        request.worldId,
++        request.principal.playerId,
++        request.nowMs,
++      );
++      const current = viewOf(row);
++
++      const hash = hashIntent(request.direction, request.sequence);
++      const previous = await client.query<{ request_hash: string; result: unknown }>(
++        `SELECT request_hash, result FROM player_movement_command
++          WHERE world_id = $1 AND player_id = $2 AND idempotency_key = $3
++          FOR UPDATE`,
++        [current.worldId, current.playerId, request.idempotencyKey],
++      );
++      const stored = previous.rows[0];
++      if (stored !== undefined) {
++        if (String(stored.request_hash).trim() === hash) {
++          await client.query('COMMIT');
++          return { kind: 'moved', state: asView(stored.result), replayed: true };
++        }
++        await client.query('ROLLBACK');
++        return { kind: 'idempotency_conflict' };
++      }
++
++      if (request.expectedVersion !== current.version) {
++        await client.query('ROLLBACK');
++        return { kind: 'version_conflict', state: current };
++      }
++
++      if (request.sequence !== current.sequence + 1) {
++        await client.query('ROLLBACK');
++        return { kind: 'sequence_conflict', state: current };
++      }
++
++      const elapsedMs = Math.max(0, request.nowMs - current.updatedAtMs);
++      const result = moveWithinZone(
++        this.#zone,
++        { x: current.x, y: current.y },
++        request.direction,
++        elapsedMs,
++      );
++      if (!result.ok) {
++        await client.query('ROLLBACK');
++        return { kind: 'invalid', reason: result.reason };
++      }
++
++      const nextVersion = current.version + 1;
++      const next: PlayerStateView = {
++        worldId: current.worldId,
++        playerId: current.playerId,
++        x: result.position.x,
++        y: result.position.y,
++        facing: request.direction,
++        version: nextVersion,
++        sequence: request.sequence,
++        updatedAtMs: request.nowMs,
++      };
++
++      await client.query(
++        `UPDATE world_player_state
++            SET x_milli = $3,
++                y_milli = $4,
++                facing = $5,
++                version = $6,
++                last_sequence = $7,
++                last_move_at_ms = $8,
++                updated_at = now()
++          WHERE world_id = $1 AND player_id = $2`,
++        [
++          next.worldId,
++          next.playerId,
++          next.x,
++          next.y,
++          next.facing,
++          next.version,
++          next.sequence,
++          next.updatedAtMs,
++        ],
++      );
++
++      await client.query(
++        `INSERT INTO player_movement_event
++           (world_id, player_id, sequence, state_version, direction,
++            from_x_milli, from_y_milli, to_x_milli, to_y_milli, distance_milli, elapsed_ms)
++         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
++        [
++          current.worldId,
++          current.playerId,
++          request.sequence,
++          nextVersion,
++          request.direction,
++          current.x,
++          current.y,
++          next.x,
++          next.y,
++          result.distance,
++          result.elapsedMs,
++        ],
++      );
++
++      await client.query(
++        `INSERT INTO player_movement_command
++           (world_id, player_id, idempotency_key, request_hash, result)
++         VALUES ($1, $2, $3, $4, $5::jsonb)`,
++        [current.worldId, current.playerId, request.idempotencyKey, hash, JSON.stringify(next)],
++      );
++
++      await client.query('COMMIT');
++      return { kind: 'moved', state: next, replayed: false };
++    } catch (error) {
++      await client.query('ROLLBACK').catch(() => undefined);
++      throw error;
++    } finally {
++      client.release();
++    }
++  }
++
++  async #ensureState(
++    client: PoolClient,
++    worldId: string,
++    playerId: string,
++    nowMs: number,
++  ): Promise<PlayerRow> {
++    await client.query(
++      `INSERT INTO world_player_state
++         (world_id, player_id, x_milli, y_milli, facing, version, last_sequence, last_move_at_ms)
++       VALUES ($1, $2, $3, $4, 'south', 1, 0, $5)
++       ON CONFLICT (world_id, player_id) DO NOTHING`,
++      [worldId, playerId, this.#zone.spawn.x, this.#zone.spawn.y, nowMs],
++    );
++    const result = await client.query<PlayerRow>(
++      `SELECT world_id, player_id, x_milli, y_milli, facing, version,
++              last_sequence, last_move_at_ms
++         FROM world_player_state
++        WHERE world_id = $1 AND player_id = $2
++        FOR UPDATE`,
++      [worldId, playerId],
++    );
++    const row = result.rows[0];
++    if (row === undefined) {
++      throw new Error('no se pudo crear ni leer el estado del jugador');
++    }
++    return row;
++  }
++}
+diff --git a/services/api/src/server.ts b/services/api/src/server.ts
+index e82fd67..c04c127 100644
+--- a/services/api/src/server.ts
++++ b/services/api/src/server.ts
+@@ -1,6 +1,8 @@
+ import path from 'node:path';
+ import { buildApp } from './app.js';
+ import { parseApiEnv } from './env.js';
++import { createDenyAllPrincipalResolver } from './identity.js';
++import { PlayerStateStore } from './player-store.js';
+ import {
+   createPgPool,
+   loadMigrations,
+@@ -36,6 +38,12 @@ const app = buildApp({
+   pool,
+   nodeEnv: env.nodeEnv,
+   expectedMigrations,
++  movement: {
++    service: new PlayerStateStore({ pool }),
++    // Sin proveedor de autenticación real, todas las peticiones de movimiento
++    // reciben 401. No hay interruptor de desarrollo que lo desactive.
++    principals: createDenyAllPrincipalResolver(),
++  },
+ });
+ 
+ let shuttingDown = false;
+diff --git a/tools/p1-foundation/run.mjs b/tools/p1-foundation/run.mjs
+index be0813e..9616b9b 100644
+--- a/tools/p1-foundation/run.mjs
++++ b/tools/p1-foundation/run.mjs
+@@ -705,67 +705,88 @@ async function main() {
+     });
+ 
+     await group('arranque real de la API', async (suite) => {
+-      await suite.test('server.ts arranca y /ready verifica las migraciones reales', async () => {
+-        const { name, url } = await freshDatabase(server, 'server');
+-        created.push(name);
+-        const setup = poolFor(url);
+-        const client = await setup.connect();
+-        await runMigrations(sqlClientFrom(client), files);
+-        client.release();
+-        await setup.end();
+-
+-        const probe = net.createServer();
+-        await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
+-        const port = probe.address().port;
+-        await new Promise((resolve) => probe.close(resolve));
+-
+-        const child = spawn(process.execPath, ['services/api/dist/server.js'], {
+-          cwd: REPO_ROOT,
+-          env: {
+-            ...process.env,
+-            NODE_ENV: 'test',
+-            PORT: String(port),
+-            DATABASE_URL: url,
+-            MIGRATIONS_DIR,
+-          },
+-          stdio: ['ignore', 'pipe', 'pipe'],
+-        });
+-        let logs = '';
+-        child.stdout.on('data', (chunk) => {
+-          logs += String(chunk);
+-        });
+-        child.stderr.on('data', (chunk) => {
+-          logs += String(chunk);
+-        });
++      await suite.test(
++        'server.ts arranca, /ready verifica y movimiento sin auth da 401',
++        async () => {
++          const { name, url } = await freshDatabase(server, 'server');
++          created.push(name);
++          const setup = poolFor(url);
++          const client = await setup.connect();
++          await runMigrations(sqlClientFrom(client), files);
++          client.release();
++          await setup.end();
++
++          const probe = net.createServer();
++          await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
++          const port = probe.address().port;
++          await new Promise((resolve) => probe.close(resolve));
++
++          const child = spawn(process.execPath, ['services/api/dist/server.js'], {
++            cwd: REPO_ROOT,
++            env: {
++              ...process.env,
++              NODE_ENV: 'test',
++              PORT: String(port),
++              DATABASE_URL: url,
++              MIGRATIONS_DIR,
++            },
++            stdio: ['ignore', 'pipe', 'pipe'],
++          });
++          let logs = '';
++          child.stdout.on('data', (chunk) => {
++            logs += String(chunk);
++          });
++          child.stderr.on('data', (chunk) => {
++            logs += String(chunk);
++          });
+ 
+-        try {
+-          let ready = null;
+-          for (let attempt = 0; attempt < 50; attempt += 1) {
+-            try {
+-              const response = await fetch(`http://127.0.0.1:${port}/ready`);
+-              if (response.status === 200) {
+-                ready = await response.json();
+-                break;
++          try {
++            let ready = null;
++            for (let attempt = 0; attempt < 50; attempt += 1) {
++              try {
++                const response = await fetch(`http://127.0.0.1:${port}/ready`);
++                if (response.status === 200) {
++                  ready = await response.json();
++                  break;
++                }
++              } catch {
++                // El proceso todavía no escucha.
+               }
+-            } catch {
+-              // El proceso todavía no escucha.
++              await new Promise((resolve) => setTimeout(resolve, 200));
+             }
+-            await new Promise((resolve) => setTimeout(resolve, 200));
+-          }
+-          assert.ok(ready !== null, `la API no quedó lista: ${logs.slice(-500)}`);
+-          assert.equal(ready.status, 'ready');
+-        } finally {
+-          child.kill('SIGTERM');
+-          const code = await new Promise((resolve) => {
+-            const timer = setTimeout(() => resolve('timeout'), 10_000);
+-            child.on('exit', (value) => {
+-              clearTimeout(timer);
+-              resolve(value);
++            assert.ok(ready !== null, `la API no quedó lista: ${logs.slice(-500)}`);
++            assert.equal(ready.status, 'ready');
++
++            const movement = await fetch(
++              `http://127.0.0.1:${port}/worlds/test-zone-01/players/me/movement`,
++              {
++                method: 'POST',
++                headers: {
++                  'content-type': 'application/json',
++                  'if-match': '"1"',
++                  'idempotency-key': 'server-probe-0001',
++                },
++                body: JSON.stringify({ direction: 'east', sequence: 1 }),
++              },
++            );
++            assert.equal(
++              movement.status,
++              401,
++              'sin proveedor de identidad real todo movimiento falla',
++            );
++          } finally {
++            child.kill('SIGTERM');
++            const code = await new Promise((resolve) => {
++              const timer = setTimeout(() => resolve('timeout'), 10_000);
++              child.on('exit', (value) => {
++                clearTimeout(timer);
++                resolve(value);
++              });
+             });
+-          });
+-          assert.equal(code, 0, 'apagado ordenado con SIGTERM');
+-        }
+-      });
++            assert.equal(code, 0, 'apagado ordenado con SIGTERM');
++          }
++        },
++      );
+     });
+   } finally {
+     for (const name of created) {
+diff --git a/tools/p2-movement/bench.mjs b/tools/p2-movement/bench.mjs
+new file mode 100644
+index 0000000..b722279
+--- /dev/null
++++ b/tools/p2-movement/bench.mjs
+@@ -0,0 +1,246 @@
++/**
++ * Benchmark reproducible del movimiento autoritativo (P2).
++ *
++ * Mide lo que el laboratorio puede medir de verdad: latencia de la petición
++ * HTTP completa (validación + transacción PostgreSQL), operaciones por segundo
++ * en secuencia y conflictos bajo concurrencia. No extrapola a «miles de
++ * jugadores»: la máquina, la versión de PostgreSQL y la configuración se
++ * registran con el resultado.
++ *
++ * Ejecutar (tras `npm run build`):
++ *   node tools/p2-movement/bench.mjs
++ */
++import { execFileSync } from 'node:child_process';
++import { cpus } from 'node:os';
++import path from 'node:path';
++import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
++import {
++  createPgPool,
++  loadMigrations,
++  migrationIdentities,
++  runMigrations,
++  sqlClientFrom,
++} from '../../packages/runtime/dist/index.js';
++import { TEST_ZONE } from '../../packages/domain/dist/index.js';
++import { buildApp } from '../../services/api/dist/app.js';
++import { createStaticTokenPrincipalResolver } from '../../services/api/dist/identity.js';
++import { PlayerStateStore } from '../../services/api/dist/player-store.js';
++
++const WORLD = TEST_ZONE.id;
++const RUN_ID = `${Date.now().toString(36)}`;
++const SEQUENTIAL = Number(process.env['BENCH_SEQUENTIAL'] ?? 300);
++const CONCURRENCY = Number(process.env['BENCH_CONCURRENCY'] ?? 20);
++
++function connectionString(server, database) {
++  const auth =
++    server.password === undefined
++      ? encodeURIComponent(server.user)
++      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
++  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
++}
++
++function percentile(values, p) {
++  const sorted = [...values].sort((a, b) => a - b);
++  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
++  return Number((sorted[index] ?? 0).toFixed(3));
++}
++
++async function main() {
++  const server = await startPostgres({ database: `p2_bench_admin_${RUN_ID}` });
++  const admin = createPgPool({
++    connectionString: connectionString(server, 'postgres'),
++    maxConnections: 1,
++    applicationName: 'nemesis-p2-bench',
++  });
++  const database = `p2_bench_${RUN_ID}`;
++  let pool;
++  try {
++    await admin.query(`CREATE DATABASE ${database}`);
++    pool = createPgPool({
++      connectionString: connectionString(server, database),
++      maxConnections: 16,
++      applicationName: 'nemesis-p2-bench',
++    });
++    const client = await pool.connect();
++    try {
++      await runMigrations(
++        sqlClientFrom(client),
++        loadMigrations(path.join(REPO_ROOT, 'db', 'migrations')),
++      );
++    } finally {
++      client.release();
++    }
++
++    let now = 1_000_000;
++    const principals = createStaticTokenPrincipalResolver({
++      token: { playerId: 'bench-player', worldIds: [WORLD] },
++    });
++    const app = buildApp({
++      pool,
++      nodeEnv: 'test',
++      logger: false,
++      expectedMigrations: migrationIdentities(
++        loadMigrations(path.join(REPO_ROOT, 'db', 'migrations')),
++      ),
++      movement: {
++        service: new PlayerStateStore({ pool }),
++        principals,
++        now: () => now,
++      },
++    });
++
++    // Instrumentación explícita: cuenta las sentencias reales que ejecuta el
++    // servicio por operación (el pool es el único acceso a PostgreSQL).
++    let selects = 0;
++    let writes = 0;
++    let transactions = 0;
++    const instrumented = new WeakSet();
++    const originalConnect = pool.connect.bind(pool);
++    pool.connect = async () => {
++      const client = await originalConnect();
++      // El pool reutiliza el objeto cliente: se envuelve una sola vez para no
++      // multiplicar el conteo en cada adquisición.
++      if (!instrumented.has(client)) {
++        instrumented.add(client);
++        const originalQuery = client.query.bind(client);
++        client.query = (...args) => {
++          const text = String(args[0] ?? '');
++          if (/^\s*(BEGIN|COMMIT|ROLLBACK)/i.test(text)) {
++            transactions += 1;
++          } else if (/^\s*(INSERT|UPDATE|DELETE)/i.test(text)) {
++            writes += 1;
++          } else if (/^\s*SELECT/i.test(text)) {
++            selects += 1;
++          }
++          return originalQuery(...args);
++        };
++      }
++      return client;
++    };
++
++    const spawn = await app.inject({
++      method: 'GET',
++      url: `/worlds/${WORLD}/players/me/position`,
++      headers: { authorization: 'Bearer token' },
++    });
++    if (spawn.statusCode !== 200) {
++      throw new Error(`no se pudo obtener la posición inicial: ${spawn.statusCode}`);
++    }
++
++    const latencies = [];
++    let version = spawn.json().version;
++    let sequence = 1;
++    const wallStart = process.hrtime.bigint();
++    for (let index = 0; index < SEQUENTIAL; index += 1) {
++      now += 1_000;
++      // Ida y vuelta dentro de la zona de prueba: la medición no sale de los
++      // límites ni mide un rechazo por mapa.
++      const direction = index % 2 === 0 ? 'east' : 'west';
++      const started = process.hrtime.bigint();
++      const response = await app.inject({
++        method: 'POST',
++        url: `/worlds/${WORLD}/players/me/movement`,
++        headers: {
++          authorization: 'Bearer token',
++          'if-match': `"${version}"`,
++          'idempotency-key': `bench-${String(index).padStart(8, '0')}`,
++        },
++        payload: { direction, sequence },
++      });
++      const elapsed = Number(process.hrtime.bigint() - started) / 1e6;
++      if (response.statusCode !== 200) {
++        throw new Error(`movimiento ${index} falló: ${response.statusCode} ${response.body}`);
++      }
++      latencies.push(elapsed);
++      version = response.json().version;
++      sequence += 1;
++    }
++    const wallMs = Number(process.hrtime.bigint() - wallStart) / 1e6;
++    const measured = { selects, writes, transactions };
++
++    const conflictVersion = version;
++    const concurrentStart = process.hrtime.bigint();
++    const results = await Promise.all(
++      Array.from({ length: CONCURRENCY }, (_, index) =>
++        app.inject({
++          method: 'POST',
++          url: `/worlds/${WORLD}/players/me/movement`,
++          headers: {
++            authorization: 'Bearer token',
++            'if-match': `"${conflictVersion}"`,
++            'idempotency-key': `bench-race-${String(index).padStart(6, '0')}`,
++          },
++          payload: { direction: 'east', sequence },
++        }),
++      ),
++    );
++    const concurrentMs = Number(process.hrtime.bigint() - concurrentStart) / 1e6;
++    const statuses = results.reduce((counts, response) => {
++      counts[response.statusCode] = (counts[response.statusCode] ?? 0) + 1;
++      return counts;
++    }, {});
++
++    const payloadBytes = Buffer.byteLength(JSON.stringify({ direction: 'east', sequence: 1 }));
++    const responseBytes = Buffer.byteLength(results[0]?.body ?? '');
++
++    console.log(
++      JSON.stringify(
++        {
++          environment: {
++            node: process.version,
++            postgres: server.version,
++            postgresSource: server.source,
++            platform: process.platform,
++            cpuCount: cpus().length,
++            fsync: 'off (laboratorio desechable)',
++            commit: execFileSync('git', ['rev-parse', 'HEAD'], {
++              cwd: REPO_ROOT,
++              encoding: 'utf8',
++            }).trim(),
++          },
++          sequential: {
++            operations: SEQUENTIAL,
++            wallMs: Number(wallMs.toFixed(2)),
++            opsPerSecond: Number(((SEQUENTIAL / wallMs) * 1000).toFixed(2)),
++            latencyMs: {
++              p50: percentile(latencies, 50),
++              p95: percentile(latencies, 95),
++              p99: percentile(latencies, 99),
++              max: Number(Math.max(...latencies).toFixed(3)),
++            },
++            statementsPerOperation: {
++              select: Number((measured.selects / SEQUENTIAL).toFixed(2)),
++              write: Number((measured.writes / SEQUENTIAL).toFixed(2)),
++              transactionControl: Number((measured.transactions / SEQUENTIAL).toFixed(2)),
++            },
++            payloadBytes,
++            responseBytes,
++          },
++          concurrency: {
++            clients: CONCURRENCY,
++            wallMs: Number(concurrentMs.toFixed(2)),
++            statuses,
++            expected: '1 × 200 y el resto 409 version_conflict',
++          },
++          caveat:
++            'Medición local de un proceso y una base desechable; no es una promesa de capacidad de producción (SERVER-001 sigue PENDING_BENCHMARK).',
++        },
++        null,
++        2,
++      ),
++    );
++    await app.close();
++  } finally {
++    if (pool !== undefined) {
++      await pool.end().catch(() => undefined);
++    }
++    await admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`).catch(() => undefined);
++    await admin.end().catch(() => undefined);
++    await server.stop().catch(() => undefined);
++  }
++}
++
++main().catch((error) => {
++  console.error('FATAL', error);
++  process.exitCode = 1;
++});
+diff --git a/tools/p2-movement/run.mjs b/tools/p2-movement/run.mjs
+new file mode 100644
+index 0000000..ea94be7
+--- /dev/null
++++ b/tools/p2-movement/run.mjs
+@@ -0,0 +1,539 @@
++/**
++ * Laboratorio P2: movimiento autoritativo contra PostgreSQL **real**.
++ *
++ * Cada prueba usa una base desechable. No hay datos reales ni credenciales de
++ * ningún entorno. Cubre dominio, identidad, idempotencia, concurrencia,
++ * persistencia y migraciones 0001→0003.
++ *
++ * Ejecutar (desde la raíz, tras `npm run build`):
++ *   node tools/p2-movement/run.mjs
++ */
++import assert from 'node:assert/strict';
++import path from 'node:path';
++import { readdirSync } from 'node:fs';
++import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
++import { createSuite } from '../runtime-hardening-pg17/lib/harness.mjs';
++import {
++  createPgPool,
++  loadMigrations,
++  migrationIdentities,
++  runMigrations,
++  sqlClientFrom,
++} from '../../packages/runtime/dist/index.js';
++import { TEST_ZONE } from '../../packages/domain/dist/index.js';
++import { buildApp } from '../../services/api/dist/app.js';
++import { createStaticTokenPrincipalResolver } from '../../services/api/dist/identity.js';
++import { PlayerStateStore } from '../../services/api/dist/player-store.js';
++
++const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
++const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
++const WORLD = TEST_ZONE.id;
++
++function connectionString(server, database) {
++  const auth =
++    server.password === undefined
++      ? encodeURIComponent(server.user)
++      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
++  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
++}
++
++function admin(server) {
++  return createPgPool({
++    connectionString: connectionString(server, 'postgres'),
++    maxConnections: 1,
++    applicationName: 'nemesis-p2-admin',
++  });
++}
++
++async function freshDatabase(server, suffix) {
++  const name = `p2_${suffix}_${RUN_ID}`;
++  const pool = admin(server);
++  try {
++    await pool.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
++    await pool.query(`CREATE DATABASE ${name}`);
++  } finally {
++    await pool.end();
++  }
++  return { name, url: connectionString(server, name) };
++}
++
++function poolFor(url) {
++  return createPgPool({
++    connectionString: url,
++    maxConnections: 8,
++    applicationName: 'nemesis-p2-test',
++  });
++}
++
++const PRINCIPALS = createStaticTokenPrincipalResolver({
++  'p2-token': { playerId: 'player-a', worldIds: [WORLD] },
++  'p2-token-b': { playerId: 'player-b', worldIds: [WORLD] },
++  'multi-token': { playerId: 'player-multi', worldIds: [WORLD, 'other-zone'] },
++  'blocked-token': { playerId: 'player-blocked', worldIds: ['blocked-zone'] },
++});
++
++const BLOCKED_ZONE = {
++  ...TEST_ZONE,
++  id: 'blocked-zone',
++  spawn: { x: 7_900, y: 4_500 },
++};
++
++let keyCounter = 0;
++function idempotencyKey(label) {
++  keyCounter += 1;
++  return `${label}-${String(keyCounter).padStart(8, '0')}`;
++}
++
++function moveRequest(options = {}) {
++  const {
++    token = 'p2-token',
++    world = WORLD,
++    version = 1,
++    direction = 'east',
++    sequence = 1,
++    key = idempotencyKey('move'),
++    payload,
++  } = options;
++  return {
++    method: 'POST',
++    url: `/worlds/${world}/players/me/movement`,
++    headers: {
++      authorization: `Bearer ${token}`,
++      'if-match': `"${version}"`,
++      'idempotency-key': key,
++    },
++    payload: payload ?? { direction, sequence },
++  };
++}
++
++async function main() {
++  assert.ok(
++    readdirSync(MIGRATIONS_DIR).some((name) => name.endsWith('_player_state.sql')),
++    'falta la migración de estado del jugador',
++  );
++
++  const server = await startPostgres({ database: `p2_admin_${RUN_ID}` });
++  const created = [];
++  console.log(`PostgreSQL: ${server.version} (${server.source})`);
++
++  const files = loadMigrations(MIGRATIONS_DIR);
++  console.log(`Migraciones: ${files.map((file) => file.version).join(', ')}`);
++
++  let passed = 0;
++  let failed = 0;
++  const only = (process.env['P2_LAB_ONLY'] ?? '').trim().toLowerCase();
++  async function group(name, fn) {
++    if (only !== '' && !name.toLowerCase().includes(only)) {
++      return;
++    }
++    const suite = createSuite(name);
++    console.log(`\n▶ ${name}`);
++    try {
++      await fn(suite);
++    } catch (error) {
++      console.log(`  ✗ el grupo lanzó fuera de una prueba: ${error.message}`);
++      suite.results.push({ title: 'grupo', status: 'fail', ms: 0, error: error.message });
++    }
++    passed += suite.results.filter((result) => result.status === 'pass').length;
++    failed += suite.results.filter((result) => result.status === 'fail').length;
++  }
++
++  async function withApp(fn) {
++    const { name, url } = await freshDatabase(server, `app_${created.length}`);
++    created.push(name);
++    const pool = poolFor(url);
++    const client = await pool.connect();
++    try {
++      await runMigrations(sqlClientFrom(client), files);
++    } finally {
++      client.release();
++    }
++    let now = 1_000_000;
++    const service = new PlayerStateStore({ pool });
++    const app = buildApp({
++      pool,
++      nodeEnv: 'test',
++      logger: false,
++      expectedMigrations: migrationIdentities(files),
++      movement: {
++        service,
++        principals: PRINCIPALS,
++        now: () => now,
++      },
++    });
++    try {
++      await fn({ app, pool, url, advance: (ms) => (now += ms) });
++    } finally {
++      await app.close();
++      await pool.end();
++    }
++  }
++
++  try {
++    await group('posición y movimiento', async (suite) => {
++      await suite.test('aparición confirmada y movimiento dentro de límites', async () => {
++        await withApp(async ({ app, advance }) => {
++          const spawn = await app.inject({
++            method: 'GET',
++            url: `/worlds/${WORLD}/players/me/position`,
++            headers: { authorization: 'Bearer p2-token' },
++          });
++          assert.equal(spawn.statusCode, 200);
++          assert.deepEqual(
++            { x: spawn.json().x, y: spawn.json().y, version: spawn.json().version },
++            { x: TEST_ZONE.spawn.x, y: TEST_ZONE.spawn.y, version: 1 },
++          );
++
++          advance(500);
++          const moved = await app.inject(moveRequest({ key: idempotencyKey('valid') }));
++          assert.equal(moved.statusCode, 200);
++          assert.equal(moved.json().x, TEST_ZONE.spawn.x + 1_500);
++          assert.equal(moved.json().version, 2);
++          assert.equal(moved.headers.etag, '"2"');
++        });
++      });
++
++      await suite.test('tiempo insuficiente no concede distancia', async () => {
++        await withApp(async ({ app, advance }) => {
++          await app.inject({
++            method: 'GET',
++            url: `/worlds/${WORLD}/players/me/position`,
++            headers: { authorization: 'Bearer p2-token' },
++          });
++          advance(10);
++          const moved = await app.inject(moveRequest({ key: idempotencyKey('short') }));
++          assert.equal(moved.statusCode, 200);
++          assert.equal(
++            moved.json().x,
++            TEST_ZONE.spawn.x + Math.floor(TEST_ZONE.speedPerSecond / 100),
++            '10 ms solo justifican una fracción proporcional',
++          );
++        });
++      });
++
++      await suite.test(
++        'no se supera la velocidad máxima aunque el reloj avance mucho',
++        async () => {
++          await withApp(async ({ app, advance }) => {
++            await app.inject({
++              method: 'GET',
++              url: `/worlds/${WORLD}/players/me/position`,
++              headers: { authorization: 'Bearer p2-token' },
++            });
++            advance(60_000);
++            const moved = await app.inject(moveRequest({ key: idempotencyKey('speed') }));
++            assert.equal(moved.statusCode, 200);
++            assert.equal(moved.json().x, TEST_ZONE.spawn.x + TEST_ZONE.speedPerSecond);
++          });
++        },
++      );
++
++      await suite.test('rechaza salir de los límites', async () => {
++        await withApp(async ({ app, advance }) => {
++          const position = await app.inject({
++            method: 'GET',
++            url: `/worlds/${WORLD}/players/me/position`,
++            headers: { authorization: 'Bearer p2-token' },
++          });
++          advance(1_000);
++          const moved = await app.inject(
++            moveRequest({ direction: 'west', version: position.json().version }),
++          );
++          assert.equal(moved.statusCode, 422);
++          assert.equal(moved.json().reason, 'out_of_bounds');
++        });
++      });
++    });
++
++    await group('colisiones', async (suite) => {
++      await suite.test('rechaza entrar o atravesar un obstáculo', async () => {
++        const { name, url } = await freshDatabase(server, 'blocked');
++        created.push(name);
++        const pool = poolFor(url);
++        const client = await pool.connect();
++        try {
++          await runMigrations(sqlClientFrom(client), files);
++        } finally {
++          client.release();
++        }
++        let now = 5_000;
++        const app = buildApp({
++          pool,
++          nodeEnv: 'test',
++          logger: false,
++          expectedMigrations: migrationIdentities(files),
++          movement: {
++            service: new PlayerStateStore({ pool, zone: BLOCKED_ZONE }),
++            principals: PRINCIPALS,
++            now: () => now,
++          },
++        });
++        try {
++          const position = await app.inject({
++            method: 'GET',
++            url: '/worlds/blocked-zone/players/me/position',
++            headers: { authorization: 'Bearer blocked-token' },
++          });
++          now += 1_000;
++          const moved = await app.inject(
++            moveRequest({
++              token: 'blocked-token',
++              world: 'blocked-zone',
++              version: position.json().version,
++              key: idempotencyKey('blocked'),
++            }),
++          );
++          assert.equal(moved.statusCode, 422);
++          assert.equal(moved.json().reason, 'blocked');
++        } finally {
++          await app.close();
++          await pool.end();
++        }
++      });
++    });
++
++    await group('identidad y validación', async (suite) => {
++      await suite.test('sin autenticación no se mueve a ningún jugador', async () => {
++        await withApp(async ({ app, advance }) => {
++          advance(1_000);
++          const response = await app.inject({
++            ...moveRequest({ key: idempotencyKey('anon') }),
++            headers: {
++              'if-match': '"1"',
++              'idempotency-key': idempotencyKey('anon'),
++            },
++          });
++          assert.equal(response.statusCode, 401);
++        });
++      });
++
++      await suite.test('rechaza un mundo no autorizado y datos manipulados', async () => {
++        await withApp(async ({ app, advance }) => {
++          advance(1_000);
++          const forbidden = await app.inject(
++            moveRequest({ world: 'other-zone', token: 'p2-token', key: idempotencyKey('foreign') }),
++          );
++          assert.equal(forbidden.statusCode, 403);
++
++          const injected = await app.inject(
++            moveRequest({
++              payload: { direction: 'east', sequence: 1, playerId: 'player-b', x: 1, y: 1 },
++              key: idempotencyKey('inject'),
++            }),
++          );
++          assert.equal(injected.statusCode, 400);
++        });
++      });
++
++      await suite.test('versión obsoleta y secuencia desordenada son conflictos', async () => {
++        await withApp(async ({ app, advance }) => {
++          advance(1_000);
++          const stale = await app.inject(
++            moveRequest({ version: 99, key: idempotencyKey('stale') }),
++          );
++          assert.equal(stale.statusCode, 409);
++          assert.equal(stale.json().error, 'version_conflict');
++
++          const disorder = await app.inject(
++            moveRequest({ sequence: 7, key: idempotencyKey('disorder') }),
++          );
++          assert.equal(disorder.statusCode, 409);
++          assert.equal(disorder.json().error, 'sequence_conflict');
++        });
++      });
++    });
++
++    await group('idempotencia y concurrencia', async (suite) => {
++      await suite.test('la misma clave con el mismo cuerpo no vuelve a mover', async () => {
++        await withApp(async ({ app, pool, advance }) => {
++          advance(500);
++          const key = idempotencyKey('idem');
++          const first = await app.inject(moveRequest({ key }));
++          assert.equal(first.statusCode, 200);
++          const observed = first.json();
++
++          advance(5_000);
++          const replay = await app.inject(moveRequest({ key, version: observed.version }));
++          assert.equal(replay.statusCode, 200);
++          assert.equal(replay.headers['idempotency-replayed'], 'true');
++          assert.equal(replay.json().x, observed.x);
++          assert.equal(replay.json().version, observed.version);
++
++          const events = await pool.query(
++            `SELECT count(*)::int AS n FROM player_movement_event
++              WHERE world_id = $1 AND player_id = $2`,
++            [WORLD, 'player-a'],
++          );
++          assert.equal(events.rows[0].n, 1, 'el evento no se duplica');
++        });
++      });
++
++      await suite.test('la misma clave con otro cuerpo es conflicto', async () => {
++        await withApp(async ({ app, advance }) => {
++          advance(500);
++          const key = idempotencyKey('samekey');
++          await app.inject(moveRequest({ key, direction: 'east' }));
++          const conflict = await app.inject(moveRequest({ key, direction: 'south', sequence: 2 }));
++          assert.equal(conflict.statusCode, 409);
++          assert.equal(conflict.json().error, 'idempotency_conflict');
++        });
++      });
++
++      await suite.test('dos sesiones con la misma versión: solo una gana', async () => {
++        await withApp(async ({ app, advance }) => {
++          advance(500);
++          const [a, b] = await Promise.all([
++            app.inject(moveRequest({ key: idempotencyKey('race-a') })),
++            app.inject(moveRequest({ key: idempotencyKey('race-b') })),
++          ]);
++          const codes = [a.statusCode, b.statusCode].sort();
++          assert.deepEqual(codes, [200, 409]);
++          const winner = a.statusCode === 200 ? a : b;
++          const loser = a.statusCode === 200 ? b : a;
++          assert.equal(loser.json().error, 'version_conflict');
++          assert.equal(loser.json().current.version, winner.json().version);
++        });
++      });
++
++      await suite.test('dos jugadores y dos mundos son independientes', async () => {
++        await withApp(async ({ app, advance }) => {
++          const spawnB = await app.inject({
++            method: 'GET',
++            url: `/worlds/${WORLD}/players/me/position`,
++            headers: { authorization: 'Bearer p2-token-b' },
++          });
++          assert.equal(spawnB.statusCode, 200);
++          advance(500);
++          const a = await app.inject(moveRequest({ key: idempotencyKey('pa') }));
++          const b = await app.inject(
++            moveRequest({ token: 'p2-token-b', key: idempotencyKey('pb') }),
++          );
++          assert.equal(a.statusCode, 200);
++          assert.equal(b.statusCode, 200);
++          assert.notEqual(a.json().playerId, b.json().playerId);
++          assert.equal(b.json().x, TEST_ZONE.spawn.x + 1_500, 'mismo spawn, estado distinto');
++
++          const other = await app.inject(
++            moveRequest({
++              token: 'multi-token',
++              world: 'other-zone',
++              key: idempotencyKey('other-world'),
++            }),
++          );
++          assert.equal(other.statusCode, 200);
++          assert.equal(other.json().worldId, 'other-zone');
++
++          const back = await app.inject({
++            method: 'GET',
++            url: `/worlds/${WORLD}/players/me/position`,
++            headers: { authorization: 'Bearer multi-token' },
++          });
++          assert.equal(back.json().x, TEST_ZONE.spawn.x, 'el otro mundo no comparte posición');
++        });
++      });
++    });
++
++    await group('persistencia y migraciones', async (suite) => {
++      await suite.test('la posición se recupera en un proceso nuevo', async () => {
++        await withApp(async ({ app, pool, advance }) => {
++          advance(500);
++          const moved = await app.inject(moveRequest({ key: idempotencyKey('persist') }));
++          assert.equal(moved.statusCode, 200);
++
++          const restarted = buildApp({
++            pool,
++            nodeEnv: 'test',
++            logger: false,
++            expectedMigrations: migrationIdentities(files),
++            movement: {
++              service: new PlayerStateStore({ pool }),
++              principals: PRINCIPALS,
++              now: () => 2_000_000,
++            },
++          });
++          const recovered = await restarted.inject({
++            method: 'GET',
++            url: `/worlds/${WORLD}/players/me/position`,
++            headers: { authorization: 'Bearer p2-token' },
++          });
++          assert.equal(recovered.statusCode, 200);
++          assert.equal(recovered.json().x, moved.json().x);
++          assert.equal(recovered.json().version, moved.json().version);
++          await restarted.close();
++        });
++      });
++
++      await suite.test('0003 se aplica desde cero y sobre 0001/0002', async () => {
++        const { name, url } = await freshDatabase(server, 'upgrade');
++        created.push(name);
++        const pool = poolFor(url);
++        const client = await pool.connect();
++        try {
++          const base = await runMigrations(sqlClientFrom(client), files.slice(0, 2));
++          assert.deepEqual(base.applied, [
++            '0001_runtime_core.sql',
++            '0002_outbox_durable_lease.sql',
++          ]);
++          const before = await client.query(
++            `SELECT to_regclass('public.world_player_state') IS NOT NULL AS exists`,
++          );
++          assert.equal(before.rows[0].exists, false);
++
++          const upgrade = await runMigrations(sqlClientFrom(client), files);
++          assert.deepEqual(upgrade.applied, ['0003_player_state.sql']);
++          const after = await client.query(
++            `SELECT to_regclass('public.world_player_state') IS NOT NULL AS exists`,
++          );
++          assert.equal(after.rows[0].exists, true);
++        } finally {
++          client.release();
++          await pool.end();
++        }
++      });
++
++      await suite.test('un movimiento inválido no deja estado ni evento', async () => {
++        await withApp(async ({ app, pool, advance }) => {
++          await app.inject({
++            method: 'GET',
++            url: `/worlds/${WORLD}/players/me/position`,
++            headers: { authorization: 'Bearer p2-token' },
++          });
++          advance(1_000);
++          const rejected = await app.inject(
++            moveRequest({ direction: 'west', key: idempotencyKey('reject') }),
++          );
++          assert.equal(rejected.statusCode, 422);
++          const state = await pool.query(
++            `SELECT version, last_sequence FROM world_player_state
++              WHERE world_id = $1 AND player_id = $2`,
++            [WORLD, 'player-a'],
++          );
++          assert.equal(state.rows[0].version, '1');
++          assert.equal(state.rows[0].last_sequence, '0');
++          const events = await pool.query('SELECT count(*)::int AS n FROM player_movement_event');
++          assert.equal(events.rows[0].n, 0);
++        });
++      });
++    });
++  } finally {
++    const cleanup = admin(server);
++    try {
++      for (const name of created) {
++        await cleanup.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`).catch(() => undefined);
++      }
++    } finally {
++      await cleanup.end().catch(() => undefined);
++    }
++    await server.stop();
++  }
++
++  console.log('\n════════════════════════════════════════════');
++  console.log(`RESULTADO: ${passed} passed, ${failed} failed, ${passed + failed} total`);
++  console.log('════════════════════════════════════════════');
++  process.exitCode = failed > 0 ? 1 : 0;
++}
++
++main().catch((error) => {
++  console.error('FATAL', error);
++  process.exitCode = 2;
++});

@@ -1,0 +1,2202 @@
+diff --git a/AGENT_GUIDE.md b/AGENT_GUIDE.md
+index de1c1a2..66c837d 100644
+--- a/AGENT_GUIDE.md
++++ b/AGENT_GUIDE.md
+@@ -35,7 +35,7 @@ Alcance exacto de NC-064:
+ - Permitido: código del prototipo en `games/nemesis-cuba/app/`, activos originales en `brand/`, documentación de implementación y pruebas locales.
+ - Prohibido en esta rama padre: servidor, cuentas reales, multijugador, pagos, NEM/CUP-R, casino, publicidad, despliegue, compra de infraestructura, datos personales, merge a `main` y force-push.
+ 
+-**Actualización de alcance del propietario (NC-067 a NC-073):** el propietario pide iniciar la implementación del juego completo. Esa autorización no convierte este repositorio público en el repositorio de producción. El desarrollo de producción debe realizarse en el repositorio privado independiente indicado en docs/implementation/48 y seguir el prompt 49. El destino de producción es este repositorio privado `Lean031110/NEMESIS_Cuba`. El repositorio público `Lean031110/NEMESIS_MCA` conserva el expediente histórico de origen y no debe recibir backend, secretos ni código de producción. Si el agente no tiene acceso de escritura a este repositorio privado, debe detener únicamente los cambios de producción e informar del bloqueo.
++**Actualización de alcance del propietario (NC-067 a NC-073):** el propietario pide iniciar la implementación del juego completo. El destino de producción es **`Lean031110/NEMESIS_Cuba`, que es público desde 2026-12-05**. El desarrollo se realiza aquí y sigue el prompt 49. El repositorio `Lean031110/NEMESIS_MCA` conserva el expediente histórico de origen y no recibe backend, secretos ni código de producción. Si el agente no tiene acceso de escritura a `NEMESIS_Cuba`, debe detener únicamente los cambios de producción e informar del bloqueo; no debe trasladar el desarrollo a `NEMESIS_MCA`.
+ - El prototipo declara su límite: el cliente es la autoridad porque no existe backend. Eso no cambia la arquitectura objetivo del documento 03.
+ 
+ Siguen abiertos los gates de diseño para producción:
+@@ -135,7 +135,7 @@ Usar `docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md`. Nunca marcar VERIFI
+ Las URI/contraseñas nunca se guardan en Git, logs, prompts ni documentación. Una instancia Neon PostgreSQL 18 no demuestra por sí sola compatibilidad con PostgreSQL 17: para eso está la matriz de CI.
+ 
+ 
+-No conectar producción desde PR/preview. Cloudflare Workers Builds + Workers Static Assets + Worker Previews es la decisión para previews del frontend en este repositorio privado; cada push a branch/PR autorizado puede generar y actualizar una preview aislada solo después de que el propietario autorice la integración. Usar Wrangler >=4.135.0. El backend, PostgreSQL, scheduler y WebSocket van aparte. Previews usan datos sintéticos y secretos separados. No configurar proveedores, crear cuentas, desplegar ni publicar sin autorización explícita.
++No conectar producción desde PR/preview. Cloudflare Workers Builds + Workers Static Assets + Worker Previews es la decisión para previews del frontend en este repositorio público; cada push a branch/PR autorizado puede generar y actualizar una preview aislada solo después de que el propietario autorice la integración. Usar Wrangler >=4.135.0. El backend, PostgreSQL, scheduler y WebSocket van aparte. Previews usan datos sintéticos y secretos separados. No configurar proveedores, crear cuentas, desplegar ni publicar sin autorización explícita.
+ 
+ ### Revisión diaria
+ 
+@@ -149,4 +149,4 @@ Antes de implementar cifras, revisar docs/status/44_PARAMETER_REGISTRY_AND_CONFI
+ 
+ ## 10. Alcance de implementación vigente
+ 
+-NC-067–NC-073 y docs/implementation/48–49 superseden cualquier frase anterior que diga que el proyecto solo puede investigar/diseñar. El agente queda autorizado a preparar e implementar fases de producción **solo dentro del repositorio privado independiente**. En el repositorio padre público `NEMESIS_MCA` no se añade backend ni secretos; el desarrollo de producción corresponde a este repositorio privado `NEMESIS_Cuba`. La fuente única de orden de trabajo es 48; el prompt ejecutable es 49. El motor seleccionado es Phaser 4 + TypeScript y el backend objetivo Node.js LTS + Fastify + PostgreSQL. El documento 47 gobierna toda la interfaz.
++NC-067–NC-073 y docs/implementation/48–49 superseden cualquier frase anterior que diga que el proyecto solo puede investigar/diseñar. El agente queda autorizado a preparar e implementar fases de producción **solo dentro de `Lean031110/NEMESIS_Cuba`**. En el repositorio padre `NEMESIS_MCA` no se añade backend ni secretos; el desarrollo de producción corresponde a este repositorio público `NEMESIS_Cuba`. La fuente única de orden de trabajo es 48; el prompt ejecutable es 49. El motor seleccionado es Phaser 4 + TypeScript y el backend objetivo Node.js LTS + Fastify + PostgreSQL. El documento 47 gobierna toda la interfaz.
+diff --git a/MASTER_PROMPT.md b/MASTER_PROMPT.md
+index e434a6c..3dbb7a1 100644
+--- a/MASTER_PROMPT.md
++++ b/MASTER_PROMPT.md
+@@ -71,7 +71,7 @@ No conviertas estas opciones en decisiones irrevocables sin comparar licencias,
+ 
+ ### Fase 1 — Plataforma base
+ Solo después de aprobación explícita y de resolver repositorio/licencia:
+-- Verificar la configuración de este repositorio privado del juego; definir licencia/avisos, CI y entornos antes de producción.
++- Verificar la configuración de este repositorio público del juego; definir licencia/avisos, CI y entornos antes de producción.
+ - Crear frontend público, autenticación, perfil y administración segura.
+ - Crear backend, base de datos, telemetría, pruebas e infraestructura local.
+ - Dejar observabilidad, copias y recuperación probadas desde el inicio.
+@@ -233,7 +233,7 @@ No completes cifras ausentes por intuición. Consulta docs/status/44_PARAMETER_R
+ 
+ Esta sección supersede las instrucciones históricas que ordenaban detenerse en investigación/documentación o esperar autorización para iniciar la base. El propietario ahora solicita iniciar la implementación del juego, auditar el prototipo, reutilizar solo código que pase revisión, construir módulos con pruebas de aceptación completas y subir los cambios al repositorio correcto.
+ 
+-**Límite de licencia/repo:** no implementar servidor, cuentas, multijugador ni backend de producción dentro del repositorio público NEMESIS_MCA. El repositorio privado independiente indicado en docs/implementation/48 ya existe como `Lean031110/NEMESIS_Cuba`. Si el agente no está trabajando en ese repositorio o no tiene acceso autorizado, no implemente producción en `NEMESIS_MCA`; solicite acceso al propietario. La visibilidad privada no sustituye una decisión de licencia para futuras distribuciones.
++**Límite de licencia/repo:** no implementar servidor, cuentas, multijugador ni backend de producción dentro del repositorio público NEMESIS_MCA. El repositorio público independiente indicado en docs/implementation/48 es `Lean031110/NEMESIS_Cuba`. Si el agente no está trabajando en ese repositorio o no tiene acceso autorizado, no implemente producción en `NEMESIS_MCA`; solicite acceso al propietario. La visibilidad del repositorio no sustituye una decisión de licencia para futuras distribuciones.
+ 
+ **Decisiones cerradas:** Phaser 4 + TypeScript para el mundo web; React + Vite para portal/teléfono/panel; Node.js LTS + TypeScript + Fastify, PostgreSQL, monolito modular, scheduler durable, transactional outbox/inbox; Cloudflare Workers Builds + Static Assets + Worker Previews para previews aisladas una vez autorizada la integración (Wrangler >=4.135.0). La UI se rige por doc 47; los módulos y su orden por doc 48. Los valores PENDING/DISABLED siguen bloqueados.
+ 
+diff --git a/db/migrations/0001_runtime_core.sql b/db/migrations/0001_runtime_core.sql
+index c82f722..08fa4af 100644
+--- a/db/migrations/0001_runtime_core.sql
++++ b/db/migrations/0001_runtime_core.sql
+@@ -5,11 +5,13 @@
+ -- clave de idempotencia o el mismo id de trabajo en dos mundos son operaciones
+ -- distintas y no pueden colisionar ni actualizarse entre sí.
+ --
+--- Esta migración aún NO se ha aplicado en ningún entorno: se corrige en sitio
+--- antes de la primera aplicación. A partir de ahí, expand-only.
++-- Esta migración aún NO se ha aplicado en ningún entorno persistente: se
++-- corrige en sitio antes de la primera aplicación. A partir de ahí, expand-only.
+ -- Creación idempotente (IF NOT EXISTS) para poder reaplicarse en local.
+-
+-BEGIN;
++--
++-- Sin BEGIN/COMMIT: la transacción (y el registro del checksum) la controla
++-- `runMigrations()`. Un COMMIT aquí cerraría la transacción externa antes de
++-- dejar constancia en `schema_migrations`.
+ 
+ CREATE TABLE IF NOT EXISTS runtime_world (
+   id            text        PRIMARY KEY,
+@@ -100,5 +102,3 @@ CREATE TABLE IF NOT EXISTS runtime_inbox (
+   consumed_at timestamptz NOT NULL DEFAULT now(),
+   PRIMARY KEY (world_id, message_id)
+ );
+-
+-COMMIT;
+diff --git a/db/migrations/0002_outbox_durable_lease.sql b/db/migrations/0002_outbox_durable_lease.sql
+index f9b7ea5..54806de 100644
+--- a/db/migrations/0002_outbox_durable_lease.sql
++++ b/db/migrations/0002_outbox_durable_lease.sql
+@@ -15,8 +15,9 @@
+ -- El token de fencing es único por reclamación: `lease_owner` por sí solo no
+ -- basta, porque un proceso antiguo que reutilice el mismo owner no debe poder
+ -- confirmar ni liberar una reclamación nueva.
+-
+-BEGIN;
++--
++-- Sin BEGIN/COMMIT: la transacción y el registro del checksum los controla
++-- `runMigrations()`.
+ 
+ ALTER TABLE runtime_outbox
+   ADD COLUMN IF NOT EXISTS lease_owner         text,
+@@ -52,5 +53,3 @@ CREATE INDEX IF NOT EXISTS runtime_outbox_claim_idx
+ CREATE INDEX IF NOT EXISTS runtime_outbox_dead_idx
+   ON runtime_outbox (world_id, dead_lettered_at_ms)
+   WHERE dead_lettered_at_ms IS NOT NULL;
+-
+-COMMIT;
+diff --git a/docs/DECISION_LOG.md b/docs/DECISION_LOG.md
+index 7c5ad0d..fb2a74a 100644
+--- a/docs/DECISION_LOG.md
++++ b/docs/DECISION_LOG.md
+@@ -92,6 +92,12 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
+ | NC-080 | 2026-12-03 | Mantener la PR #1 de Fase A en Draft hasta validar con Node 22/npm 10, generar lockfile real, activar CI verde, probar Compose y verificar protección de `main` | Decisión del titular aprobada | No fusionar por `mergeable=true`; no alterar main; gates y evidencia en doc 54 |
+ | NC-081 | 2026-12-03 | Cloudflare Workers Builds + Static Assets + Worker Previews será la vía de preview del monorepo privado; solo `apps/web` se previsualiza y `apps/admin` queda local/protegido hasta autenticación | Aprobada para preparación; no conectada | Repo raíz, workspace `@nemesis/web`, salida `apps/web/dist`; producción bajo rama release protegida, no deploy de main; GitHub Pages Free no encaja con repo privado; docs 40 y 54 |
+ 
++| NC-082 | 2026-12-06 | `runMigrations()` es la única autoridad transaccional: las migraciones no contienen `BEGIN/COMMIT` y el parseo las rechaza | Aprobada técnica P1.1 | Prueba de fallo a mitad y de fallo del historial con PostgreSQL real; `0001/0002` no estaban aplicadas en ningún entorno persistente |
++| NC-083 | 2026-12-06 | El reloj del mundo avanza 1:1 con el tiempo real desde el epoch persistido; el sondeo no avanza ticks | Aprobada técnica P1.1 (doc 07) | Avance atómico y serializado por fila; recuperación en bloques acotados sin deriva; `world.tick` durable e idempotente |
++| NC-084 | 2026-12-06 | `/ready` exige versión, nombre y checksum de las mismas migraciones que ejecuta el migrador; producción no arranca con lista vacía | Aprobada técnica P1.1 | Motivos enumerados; prueba con `server.ts` real y PostgreSQL real |
++| NC-085 | 2026-12-06 | P2 usa una sola autoridad de movimiento: transacción directa en la API (sin cola ni segundo estado en React) | Aprobada técnica P2 | Intención + `If-Match` + `Idempotency-Key` + secuencia; evento versionado en la misma transacción |
++| NC-086 | 2026-12-06 | Sin proveedor de identidad real, la ruta de movimiento permanece con `DenyAllPrincipalResolver` (401); prohibido un modo de desarrollo que la abra | Aprobada por seguridad | `StaticTokenPrincipalResolver` solo existe en pruebas; no hay variable de entorno que lo active |
++
+ ## Decisiones aún pendientes del propietario o de evidencia
+ 
+ 1. Simular fórmula de tasa y límites CUP-R, con el catálogo restrictivo de NC-055 y pruebas de sustitución económica.
+diff --git a/docs/README.md b/docs/README.md
+index f6ab0d2..cb31ab0 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -1,13 +1,13 @@
+ # Índice y organización documental — NÉMESIS CUBA
+ 
+ **Última revisión:** 2026-12-03 19:50 (America/Havana).
+-**Estado del producto:** El repositorio privado Lean031110/NEMESIS_Cuba tiene PR #1 (feature/phase-a-foundation → main) abierta como Draft y PR #2 de arte (art/visual-foundation-pack-2026-12-04 → feature/phase-a-foundation) abierta como Draft. Ninguna está fusionada. PR #1 HEAD ece9791b82327b32c3918d83f8c4cbc86a9cc54d; PR #2 HEAD 523f25fcd44deb4418d8fb876436beee8318a660; main permanece en 272cd91ccf95e8cad92ebba2a82280d9d3abf01a en este snapshot. No hay workflow CI, preview Cloudflare, juego multijugador ni pagos verificados. Ver DAILY_REVIEW_LOG.md y consultar GitHub antes de usar este snapshot.
++**Estado del producto (fotografía 2026-12-06; no es una verificación en vivo):** `Lean031110/NEMESIS_Cuba` es **público**. PR #12 (P0) HEAD `362d3c9` y PR #15 (P1) HEAD `1dce582`, ambas Draft y sin fusionar; `main` no se ha tocado. Los workflows `CI`, `PostgreSQL 17/18` y `P1` existen y han corrido con éxito sobre `362d3c9`/`1dce582`. P1.1 (atomicidad, reloj 1:1 y readiness exacta) y P2 (movimiento autoritativo + Phaser 4) se publican en sus ramas; ver docs 69 y 70. Sigue sin haber preview Cloudflare, multijugador desplegado, identidad real ni pagos verificados. Consultar GitHub y el PR antes de usar este snapshot.
+ 
+ Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
+ 
+ ## 1. Por dónde empezar
+ 
+-Repositorio privado de producción: [`Lean031110/NEMESIS_Cuba`](https://github.com/Lean031110/NEMESIS_Cuba). Este expediente se importó desde `Lean031110/NEMESIS_MCA`; la trazabilidad está en [`MIGRATION.md`](../MIGRATION.md).
++Repositorio de producción (público): [`Lean031110/NEMESIS_Cuba`](https://github.com/Lean031110/NEMESIS_Cuba). Este expediente se importó desde `Lean031110/NEMESIS_MCA`; la trazabilidad está en [`MIGRATION.md`](../MIGRATION.md).
+ 
+ | Si eres… | Lee en este orden |
+ |---|---|
+@@ -61,6 +61,9 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
+ | 52 | Matriz de trazabilidad de requisitos | IDs estables requisito→módulo→API/evento→permiso→parámetro→test | CANÓNICO (implementation/) |
+ | 53 | Fase A: fundación del repositorio y CI | Entrega, evidencia local y criterios de aceptación | CANÓNICO (implementation/) |
+ | 54 | Auditoría del titular de Fase A | Hallazgos, correcciones, gates y secuencia de continuación | AUDITORÍA (implementation/) |
++| 69 | P1.1: atomicidad, reloj y readiness | Correcciones de P1 y evidencia PG17/18 | VERIFIED en laboratorio (status/) |
++| 70 | P2: movimiento autoritativo | Servidor, identidad, Phaser 4 y límites | IMPLEMENTED / parcialmente VERIFIED (status/) |
++| 71 | Contrato de API de movimiento | Rutas, cabeceras, códigos y flujo | IMPLEMENTED (architecture/) |
+ 
+ ### Mundo, vida y servicios
+ 
+@@ -215,7 +218,7 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
+ 
+ ## 8. Novedades de la entrega de Fase A (2026-12-03, rama feature/phase-a-foundation)
+ 
+-- Verificación del repositorio privado y de la migración documental (corrección de dos filas duplicadas del índice; hallazgo DOC-02).
++- Verificación del repositorio y de la migración documental (corrección de dos filas duplicadas del índice; hallazgo DOC-02).
+ - Restauración de los 8 `README.md` de subcarpeta que faltaban en la migración, con corrección de precedencia en dos (NC-068 Phaser y NC-072 Workers Builds; ver 53 §6).
+ - Nuevo `docs/implementation/51` — auditoría de reutilización del prototipo con matriz KEEP/REFACTOR/REWRITE/DISCARD y evidencia directa.
+ - Nuevo `docs/implementation/52` — matriz de trazabilidad de requisitos con IDs estables (REQ-A-001…REQ-SYS-011).
+@@ -240,7 +243,7 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
+ ## 10. Árbol canónico de implementación (actualizado)
+ 
+ ~~~text
+-NEMESIS_Cuba/                 # raíz del repositorio privado de producción
++NEMESIS_Cuba/                 # raíz del repositorio público de producción
+ ├── README.md
+ ├── AGENT_GUIDE.md
+ ├── MASTER_PROMPT.md
+@@ -264,7 +267,7 @@ NEMESIS_Cuba/                 # raíz del repositorio privado de producción
+     └── research/                 # fuentes e investigación
+ ~~~
+ 
+-Este es el árbol raíz del repositorio privado de producción `Lean031110/NEMESIS_Cuba`. El prototipo `app/` permanece como referencia en el repositorio padre `Lean031110/NEMESIS_MCA`; no se confunde con las apps productivas del monorepo.
++Este es el árbol raíz del repositorio público de producción `Lean031110/NEMESIS_Cuba`. El prototipo `app/` permanece como referencia en el repositorio padre `Lean031110/NEMESIS_MCA`; no se confunde con las apps productivas del monorepo.
+ 
+ 
+ ## 11. Entorno de base de datos de pruebas (2026-12-05)
+diff --git a/docs/status/66_P0_LEASE_CI_AND_INTEGRATION.md b/docs/status/66_P0_LEASE_CI_AND_INTEGRATION.md
+index 9c9199d..3a8b286 100644
+--- a/docs/status/66_P0_LEASE_CI_AND_INTEGRATION.md
++++ b/docs/status/66_P0_LEASE_CI_AND_INTEGRATION.md
+@@ -3,7 +3,7 @@
+ **Fecha:** 2026-12-05
+ **Rama:** `hardening/outbox-lease-expiry-heartbeat` (desde `hardening/outbox-durable-lease-pg17`, HEAD `47039078`)
+ **Alcance:** respuesta al Issue #10 (P0) y a la revisión del PR #9.
+-**Estado:** implementado y probado localmente contra PostgreSQL 17 y 18. **No fusionado, no desplegado.** Los workflows se publicaron correctamente (la GitHub App sí escribe `.github/workflows/`, ver §5) y su resultado real se registra en §3.1 tras cada ejecución.
++**Estado:** implementado y probado localmente contra PostgreSQL 17 y 18. **No fusionado, no desplegado.** Los workflows se publicaron correctamente (la GitHub App sí escribe `.github/workflows/`, ver §5). El HEAD final de la rama es `362d3c9`; CI y la matriz PG17/18 terminaron en success sobre ese commit. P1 (#15) desciende de este HEAD; las correcciones P1.1 están en el doc 69.
+ 
+ ---
+ 
+diff --git a/docs/status/67_BRANCH_INTEGRATION_PLAN.md b/docs/status/67_BRANCH_INTEGRATION_PLAN.md
+index 711c2a2..149f306 100644
+--- a/docs/status/67_BRANCH_INTEGRATION_PLAN.md
++++ b/docs/status/67_BRANCH_INTEGRATION_PLAN.md
+@@ -188,3 +188,28 @@ Orden técnico, no una autorización. Cada paso es un PR del propietario.
+ - No se fusionó ni desplegó nada.
+ - Los SHA de `main` y de las ramas cambiarán; este documento debe regenerarse tras cada
+   fusión autorizada.
++
++---
++
++## 9. Actualización P1/P1.1/P2 (2026-12-06, verificación actual)
++
++La tabla 1.1 es la **fotografía** de la primera auditoría de P0. El grafo vigente
++es este:
++
++| PR | Rama | HEAD verificado | Base declarada | Estado |
++|---|---|---|---|---|
++| #12 | `hardening/outbox-lease-expiry-heartbeat` | `362d3c9` | `hardening/outbox-durable-lease-pg17` | Draft, CI y matriz PG17/18 verdes; sin fusionar |
++| #15 | `feat/p1-api-migrations-worker` | `1dce582` + correcciones P1.1 | rama de #12 | Draft, sin fusionar |
++| — | `feature/p2-authoritative-player-movement` | desde el HEAD corregido de P1 | rama P1 corregida | Draft propia, sin fusionar |
++
++- `362d3c9` **sí es ancestro** de `1dce582` (`git merge-base --is-ancestor`); P1 no está
++  construida sobre una base ajena.
++- El árbol local de P0 (`f9ff471`) es idéntico al remoto `362d3c9`; el commit remoto se
++  creó por el transporte y no añade contenido distinto.
++- La rama local conservaba un commit no publicado que rompía la imagen al quitar
++  `COPY apps ./apps`; P1.1 lo corrige.
++- Las correcciones P1.1 (doc 69) y P2 (doc 70) se publican como commits nuevos sobre
++  sus ramas; no se reescribe historia ni se fuerza ningún push.
++- Pendiente de limpieza: ramas temporales `transport/nemesis-p0` y
++  `transport/nemesis-p1` en `Lean031110/NEMESIS_MCA` (el flujo de transporte no
++expone una operación de borrado; ver el informe final).
+diff --git a/docs/status/68_P1_SERVICES_AND_WORKER.md b/docs/status/68_P1_SERVICES_AND_WORKER.md
+index a78d048..170c058 100644
+--- a/docs/status/68_P1_SERVICES_AND_WORKER.md
++++ b/docs/status/68_P1_SERVICES_AND_WORKER.md
+@@ -1,8 +1,8 @@
+ # 68 — P1: servicios reales (API Fastify, migraciones y worker durable)
+ 
+-Estado: implementado y verificado contra PostgreSQL **17.7 real** en el
+-laboratorio local; pendiente de la corrida de CI y de la revisión del PR.
+-Este documento no declara nada desplegado.
++Estado: implementado y verificado contra PostgreSQL **17.7 y 18.0 reales**.
++La corrección P1.1 (atomicidad del migrador, reloj 1:1 y readiness exacta) está
++en [69](69_P1_1_CORRECTIONS.md). Este documento no declara nada desplegado.
+ 
+ ## 1. Alcance de la fase
+ 
+@@ -59,10 +59,15 @@ Los archivos `db/migrations/0001_runtime_core.sql` y
+ 
+ Cada iteración del bucle:
+ 
+-1. `advanceTime(1)`: avanza y **persiste** el reloj del mundo.
+-2. `runOnce(now)`: reclama como mucho un trabajo y lo ejecuta dentro de su
+-   transacción (handler + eventos + outbox son atómicos).
+-3. `drainOutboxLeased`: reclama mensajes con lease, publica fuera de la
++1. `advanceWorldToNow(now)`: calcula el tick que corresponde al **tiempo real
++   transcurrido** desde el epoch persistido y lo avanza de forma atómica y
++   serializada por fila. El sondeo no avanza el mundo; el retraso se recupera
++   en bloques acotados sin deriva. (P1 usaba `advanceTime(1)` por iteración:
++   defecto corregido en 69.)
++2. Programa el trabajo durable `world.tick` del tick alcanzado (idempotente).
++3. `runOnce(now)`: reclama trabajos y los ejecuta dentro de su transacción
++   (handler + eventos + outbox son atómicos), con presupuesto por iteración.
++4. `drainOutboxLeased`: reclama mensajes con lease, publica fuera de la
+    transacción y confirma con el token. Si el lease se pierde durante el envío,
+    el transporte se cancela con `AbortSignal` en vez de completar un efecto que
+    ya no se puede confirmar.
+@@ -92,21 +97,13 @@ es una credencial desechable de desarrollo, documentada en `.env.example`.
+ `fsync=off`, bases desechables creadas y borradas por el laboratorio):
+ 
+ ```
+-▶ migraciones
+-  ✓ aplica el esquema desde cero y es idempotente
+-  ✓ dry-run no escribe nada
+-  ✓ detecta un checksum alterado sin filtrar credenciales
+-  ✓ dos migradores concurrentes no duplican el historial
+-▶ api
+-  ✓ /ready responde 503 migrations_missing en base sin esquema
+-  ✓ /ready distingue pendientes de listo
+-▶ worker
+-  ✓ ejecuta un trabajo, persiste el evento y publica el outbox
+-  ✓ un proceso nuevo continúa el estado persistido
+-
+-RESULTADO: 8 passed, 0 failed, 8 total
++RESULTADO: 18 passed, 0 failed, 18 total
+ ```
+ 
++El laboratorio incluye ahora atomicidad del migrador, reloj 1:1 con
++concurrencia, `world.tick` durable y el arranque real de `server.ts`. Detalle
++de cada prueba y evidencia PG 17.7/18.0 en [69](69_P1_1_CORRECTIONS.md).
++
+ Además: `npm run build`, `npm run typecheck`, `npm run lint`, `npm test`
+ (pruebas unitarias de API y worker incluidas), `format:check` y `scan-secrets`.
+ 
+@@ -121,6 +118,6 @@ tarde dejando `pool.end()` esperando (deadlock de la propia prueba).
+ - En este entorno no hay Docker: el `Dockerfile` y `docker-compose.yml` los
+   valida el job `image` del workflow `p1-foundation.yml` (construcción real y
+   ejecución del migrador), no una corrida local.
+-- La API todavía no expone rutas de dominio ni movimiento de jugadores: eso es
+-  P2 (Phaser 4 + autoridad del servidor sobre la posición).
++- El movimiento de jugadores es P2: ver [70](70_P2_AUTHORITATIVE_MOVEMENT.md).
++  Sin proveedor de identidad real, la ruta responde 401.
+ - Nada de esta fase se ha desplegado ni fusionado.
+diff --git a/docs/status/69_P1_1_CORRECTIONS.md b/docs/status/69_P1_1_CORRECTIONS.md
+new file mode 100644
+index 0000000..e3b71dc
+--- /dev/null
++++ b/docs/status/69_P1_1_CORRECTIONS.md
+@@ -0,0 +1,98 @@
++# 69 — P1.1: corrección de atomicidad, reloj y readiness
++
++**Fecha:** 2026-12-06
++**Rama:** `feat/p1-api-migrations-worker` (PR #15, Draft)
++**Base:** `hardening/outbox-lease-expiry-heartbeat` (P0, PR #12)
++**Estado:** IMPLEMENTED y VERIFIED en local contra PostgreSQL 17.7 y 18.0. La corrida de CI se registra en el PR #15; este documento no declara nada fusionado ni desplegado.
++
++---
++
++## 1. Defectos encontrados
++
++| # | Defecto | Consecuencia real |
++|---|---|---|
++| D1 | `runMigrations()` abría `BEGIN` y los archivos `0001`/`0002` también contenían `BEGIN; … COMMIT;` | El `COMMIT` del archivo cerraba la transacción externa **antes** de insertar la fila en `schema_migrations`. Un fallo entre el DDL y el historial podía dejar esquema aplicado sin registro, o registro sin garantía de atomicidad |
++| D2 | El bucle del worker llamaba a `advanceTime(1)` en **cada iteración** (sondeo de 1 s) | El mundo avanzaba 1 tick (60 s simulados) por segundo real: hasta 60× más rápido que la especificación 1:1 del doc 07 |
++| D3 | `server.ts` construía la API sin `expectedMigrations`; `buildApp` usaba `[]` por defecto | `/ready` podía responder 200 con el esquema incompleto |
++| D4 | `/ready` solo comparaba versiones | No detectaba nombre/checksum alterados ni migraciones aplicadas desconocidas |
++| D5 | El handler `world.tick` existía pero nada lo programaba | La capacidad se documentaba como si se ejecutara; en realidad nunca corría |
++| D6 | El Dockerfile local de la rama había perdido `COPY apps ./apps` | `npm run build --workspaces` dentro de la imagen fallaría: regresión introducida tras la última corrida verde |
++
++## 2. Correcciones
++
++### 2.1 Una sola autoridad transaccional
++
++- `0001_runtime_core.sql` y `0002_outbox_durable_lease.sql` ya **no** contienen `BEGIN`/`COMMIT`.
++- `parseMigrations()` rechaza cualquier archivo con control de transacciones de nivel superior. El escáner ignora comentarios, literales y bloques `DO $$ … $$`, de modo que no produce falsos positivos.
++- `runMigrations()` sigue siendo el único que abre, confirma o revierte. El `INSERT` del historial ocurre en la misma transacción que el SQL.
++- El dry-run no escribe nada (ni la tabla de historial).
++- Los checksums alterados se siguen detectando; ahora también el **nombre**.
++- **Política de versiones (huecos):** `parseMigrations()` exige una secuencia contigua desde `0001`.
++  Un salto como `0001` → `0003` se rechaza (`secuencia de migraciones incompleta`) en lugar de
++  aplicarse: un hueco casi siempre significa un archivo perdido y deja el historial ambiguo. La
++  política se prueba en `packages/runtime` y en el laboratorio P1.
++
++**Comprobación de aplicación previa:** ninguno de los entornos conocidos (CI y laboratorios locales) es persistente: cada corrida crea bases desechables y el despliegue no está autorizado. El cambio de checksum de `0001`/`0002` es seguro **solo** porque no existe una base compartida con historial. Si el propietario tuviera una base persistente con P1 aplicado, debe recrearla o aplicar un plan compatible antes de usar esta rama; no se conectó ninguna base real para comprobarlo.
++
++### 2.2 Reloj 1:1 con recuperación acotada
++
++- `PostgresRuntimeStore.advanceWorldClock(worldId, targetTick, maxAdvanceTicks)` bloquea la fila (`FOR UPDATE`), calcula el delta, actualiza `tick`, el estado JSONB, el hash y la versión en la misma transacción.
++- `DurableWorker.advanceWorldToNow(nowMs, {maxCatchUpTicks})` calcula `targetTick = floor((nowMs − epochMs) / tickMs)` con el epoch y `tick_ms` **persistidos**. No hay contador interno ni reloj del cliente.
++- El bucle ya no avanza por iteración: sondea, sincroniza con el tiempo real y, si queda avance pendiente, repite sin dormir hasta alcanzarlo. El límite por bloque evita transacciones enormes; no introduce deriva porque el objetivo se recalcula.
++- Un fallo de PostgreSQL revierte la transacción: no se confirma un avance que no se persistió.
++- Dos workers del mismo mundo se serializan por fila; el segundo ve el tick ya avanzado.
++- `world.tick` se programa de forma durable con id determinista `world-tick-<tick>` y clave `world.tick:<tick>`; `insertJobIfAbsent` nunca resucita un trabajo `done`/`dead`.
++
++### 2.3 `/ready` verifica el esquema real
++
++- `BuildAppOptions.expectedMigrations` es obligatorio y contiene `{version, name, checksum}`.
++- `server.ts` los obtiene de `loadMigrations()` (`MIGRATIONS_DIR` o `db/migrations`): la misma fuente que el migrador.
++- Motivos: `database_unavailable`, `migrations_missing`, `migrations_pending`, `migrations_unknown`, `migrations_incoherent`, `migrations_not_configured`.
++- En `production`, una lista vacía impide arrancar (`buildApp` lanza). Nunca se responde “listo” por accidente.
++- La respuesta no incluye SQL, cadenas de conexión ni detalles internos.
++
++## 3. Archivos modificados
++
++| Archivo | Cambio |
++|---|---|
++| `packages/runtime/src/migrations.ts` | Detección de control transaccional, nombre en el historial, `migrationIdentities()` |
++| `packages/runtime/src/postgres.ts` | `loadClock`, `advanceWorldClock`, `insertJobIfAbsent` |
++| `packages/runtime/src/worker.ts` | `advanceWorldToNow`, `scheduleWorldTick`, epoch por defecto |
++| `packages/runtime/src/index.ts` | Exportaciones nuevas |
++| `db/migrations/0001_runtime_core.sql`, `0002_outbox_durable_lease.sql` | Sin `BEGIN`/`COMMIT` |
++| `services/worker/src/{loop,env,main}.ts` | Reloj por tiempo real, presupuestos y programación de `world.tick` |
++| `services/api/src/{app,server}.ts` | Readiness exacta, lista obligatoria |
++| `services/api/src/{identity,movement,player-store}.ts` | P2 (ver doc 70) |
++| `tools/p1-foundation/run.mjs` | Regresiones nuevas |
++| `Dockerfile` | Restaurado `COPY apps ./apps` |
++
++## 4. Pruebas de regresión (PostgreSQL real)
++
++`tools/p1-foundation/run.mjs` — **19/19 en PostgreSQL 17.7 y 19/19 en PostgreSQL 18.0**:
++
++- Esquema desde cero e idempotencia.
++- Dry-run sin escrituras.
++- Checksum alterado.
++- Dos migradores concurrentes.
++- Un archivo con `BEGIN/COMMIT` se rechaza antes de tocar la base.
++- Una secuencia con hueco (`0001` sin `0002`) se rechaza, y las migraciones reales son contiguas.
++- Fallo a mitad: se revierte el DDL, no queda fila de historial, las migraciones anteriores siguen intactas y el reintento funciona.
++- Fallo al insertar el historial: el DDL se revierte.
++- Reloj: 1 s y 30 s no producen tick; 60 s produce uno; 120 s producen dos; 120,999 s no adelanta.
++- Reinicio sin duplicar; dos workers simultáneos avanzan exactamente lo que falta.
++- Retraso recuperado sin deriva, con bloques acotados.
++- Fallo de PostgreSQL no confirma avance.
++- `world.tick` se ejecuta una sola vez.
++- `/ready` en base vacía y con pendientes.
++- `server.ts` real arranca, `/ready` responde 200 y el movimiento sin identidad responde 401.
++- Apagado ordenado con `SIGTERM` (código 0).
++
++Pruebas unitarias: `packages/runtime` (incluye 14 de migraciones: duplicados, huecos, secuencia contigua,
++control transaccional, checksum y nombre), API 26/26, worker 8/8.
++
++## 5. Estado
++
++- **IMPLEMENTED:** correcciones anteriores.
++- **VERIFIED:** laboratorios locales PG 17.7 y 18.0, build, tipos, lint y pruebas unitarias.
++- **PENDING:** resultado de GitHub Actions sobre el HEAD publicado; se refleja en el PR #15.
++- No fusionado, no desplegado.
+diff --git a/packages/runtime/src/__tests__/migrations.test.ts b/packages/runtime/src/__tests__/migrations.test.ts
+new file mode 100644
+index 0000000..7fd4a21
+--- /dev/null
++++ b/packages/runtime/src/__tests__/migrations.test.ts
+@@ -0,0 +1,133 @@
++import { describe, expect, it } from 'vitest';
++import {
++  MigrationError,
++  migrationIdentities,
++  parseMigrations,
++  planMigrations,
++  type AppliedMigration,
++} from '../migrations.js';
++
++function file(name: string, sql = 'CREATE TABLE t (id integer);') {
++  return { name, sql };
++}
++
++function appliedFrom(files: ReturnType<typeof parseMigrations>): AppliedMigration[] {
++  return files.map((migration) => ({
++    version: migration.version,
++    name: migration.name,
++    checksum: migration.checksum,
++  }));
++}
++
++describe('migrations — parseo y autoridad transaccional', () => {
++  it('ordena por versión y calcula el checksum del SQL exacto', () => {
++    const files = parseMigrations([
++      file('0002_b.sql', 'SELECT 2;'),
++      file('0001_a.sql', 'SELECT 1;'),
++    ]);
++
++    expect(files.map((migration) => migration.version)).toEqual(['0001', '0002']);
++    expect(files[0]?.checksum).toHaveLength(64);
++  });
++
++  it('rechaza versiones duplicadas, nombres inválidos y archivos vacíos', () => {
++    expect(() => parseMigrations([file('0001_a.sql'), file('0001_b.sql')])).toThrow(MigrationError);
++    expect(() => parseMigrations([file('1_a.sql')])).toThrow(/nombre de migración inválido/);
++    expect(() => parseMigrations([file('0001_a.sql', '   ')])).toThrow(/está vacía/);
++  });
++
++  it.each([
++    ['BEGIN; CREATE TABLE t (id integer);', 'BEGIN'],
++    ['CREATE TABLE t (id integer); COMMIT;', 'COMMIT'],
++    ['CREATE TABLE t (id integer);\nROLLBACK;', 'ROLLBACK'],
++    ['CREATE TABLE t (id integer); END;', 'END'],
++  ])('rechaza control de transacciones en el archivo (%s)', (sql) => {
++    expect(() => parseMigrations([file('0001_bad.sql', sql)])).toThrow(/control de transacciones/);
++  });
++
++  it('no confunde comentarios, literales ni bloques DO con control de transacciones', () => {
++    const sql = `
++      -- BEGIN; COMMIT; en un comentario no cuenta
++      /* tampoco aquí: ROLLBACK; */
++      SELECT 'COMMIT; dentro de un literal';
++      DO $$
++      BEGIN
++        CREATE TABLE t (id integer);
++        COMMIT;
++      END $$;
++      SELECT CASE WHEN true THEN 1 ELSE 2 END;
++      INSERT INTO t VALUES (1);
++    `;
++
++    expect(() => parseMigrations([file('0001_ok.sql', sql)])).not.toThrow();
++  });
++});
++
++describe('migrations — coherencia del historial', () => {
++  const files = parseMigrations([file('0001_a.sql'), file('0002_b.sql')]);
++
++  it('detecta una migración aplicada que ya no existe', () => {
++    const applied = [
++      ...appliedFrom(files),
++      { version: '0003', name: '0003_c.sql', checksum: 'c'.repeat(64) },
++    ];
++
++    expect(() => planMigrations(files, applied)).toThrow(/no existe en el repositorio/);
++  });
++
++  it('detecta un nombre distinto', () => {
++    const applied = appliedFrom(files).map((row) =>
++      row.version === '0001' ? { ...row, name: '0001_otro.sql' } : row,
++    );
++
++    expect(() => planMigrations(files, applied)).toThrow(/nombre distinto/);
++  });
++
++  it('detecta un checksum distinto', () => {
++    const applied = appliedFrom(files).map((row) =>
++      row.version === '0002' ? { ...row, checksum: 'd'.repeat(64) } : row,
++    );
++
++    expect(() => planMigrations(files, applied)).toThrow(/checksum distinto/);
++  });
++
++  it('detecta una migración nueva anterior a la última aplicada', () => {
++    const pendingFiles = parseMigrations([
++      file('0001_a.sql'),
++      file('0002_b.sql'),
++      file('0003_c.sql'),
++    ]);
++    // Historial sintético: "0003" aplicada sin "0002" (nunca lo produce el
++    // runner, pero el planificador debe rechazar el orden igualmente).
++    const applied: AppliedMigration[] = [
++      { version: '0001', name: '0001_a.sql', checksum: pendingFiles[0]?.checksum ?? '' },
++      { version: '0003', name: '0003_c.sql', checksum: pendingFiles[2]?.checksum ?? '' },
++    ];
++
++    expect(() => planMigrations(pendingFiles, applied)).toThrow(/anterior a la última aplicada/);
++  });
++
++  it('rechaza una secuencia incompleta (0001 seguida de 0003)', () => {
++    expect(() => parseMigrations([file('0001_a.sql'), file('0003_c.sql')])).toThrow(
++      /secuencia de migraciones incompleta: se esperaba 0002/,
++    );
++    expect(() => parseMigrations([file('0002_b.sql')])).toThrow(
++      /secuencia de migraciones incompleta: se esperaba 0001/,
++    );
++  });
++
++  it('acepta la secuencia contigua desde 0001', () => {
++    expect(
++      parseMigrations([file('0001_a.sql'), file('0002_b.sql'), file('0003_c.sql')]).map(
++        (migration) => migration.version,
++      ),
++    ).toEqual(['0001', '0002', '0003']);
++  });
++
++  it('proyecta identidades estables para /ready', () => {
++    expect(migrationIdentities(files)).toEqual([
++      { version: '0001', name: '0001_a.sql', checksum: files[0]?.checksum },
++      { version: '0002', name: '0002_b.sql', checksum: files[1]?.checksum },
++    ]);
++  });
++});
+diff --git a/packages/runtime/src/index.ts b/packages/runtime/src/index.ts
+index a6b8abb..6050a02 100644
+--- a/packages/runtime/src/index.ts
++++ b/packages/runtime/src/index.ts
+@@ -52,11 +52,13 @@ export {
+   applySchema,
+ } from './postgres.js';
+ export type {
++  ClockAdvanceReport,
+   OutboxFailureOutcome,
+   OutboxLease,
+   OutboxLeaseState,
+   SqlClient,
+   SqlResult,
++  WorldClockRow,
+   WorldRow,
+ } from './postgres.js';
+ 
+@@ -72,8 +74,10 @@ export {
+   MIGRATION_LOCK_KEY,
+   MIGRATIONS_TABLE,
+   MigrationError,
++  assertNoTransactionControl,
+   checksumOf,
+   loadMigrations,
++  migrationIdentities,
+   parseMigrations,
+   planMigrations,
+   runMigrations,
+@@ -82,6 +86,7 @@ export type {
+   AppliedMigration,
+   MigrationClient,
+   MigrationFile,
++  MigrationIdentity,
+   MigrationReport,
+   RunMigrationsOptions,
+ } from './migrations.js';
+diff --git a/packages/runtime/src/migrations.ts b/packages/runtime/src/migrations.ts
+index 4991ae7..501165b 100644
+--- a/packages/runtime/src/migrations.ts
++++ b/packages/runtime/src/migrations.ts
+@@ -14,6 +14,10 @@
+  * - **Detección de duplicados y de huecos**: dos archivos con la misma versión,
+  *   una migración aplicada que ya no existe en disco, o una versión nueva
+  *   menor que la última aplicada son errores, no advertencias.
++ * - **Secuencia contigua**: la numeración debe empezar en `0001` y no dejar
++ *   huecos (`0001`, `0002`, `0003`…). Un salto como `0001` → `0003` casi siempre
++ *   significa un archivo perdido; se rechaza en lugar de aplicar un historial
++ *   que nadie puede reconstruir.
+  *
+  * Las migraciones son SQL expand-only: no se reescribe una ya publicada.
+  */
+@@ -34,6 +38,57 @@ export interface MigrationFile {
+   readonly checksum: string;
+ }
+ 
++/** Identidad mínima que un servicio necesita para verificar el esquema. */
++export interface MigrationIdentity {
++  readonly version: string;
++  readonly name: string;
++  readonly checksum: string;
++}
++
++/**
++ * Control de transacciones prohibido dentro de un archivo de migración.
++ *
++ * La única autoridad transaccional es `runMigrations()`. Si un archivo
++ * ejecutara su propio `BEGIN`/`COMMIT`, el `COMMIT` cerraría la transacción
++ * externa **antes** de registrar el checksum en `schema_migrations`: el
++ * historial podría quedar vacío con el DDL ya aplicado, o al revés. Por eso
++ * el parseo rechaza estos comandos en vez de confiar en la disciplina del
++ * autor de la migración.
++ */
++const TRANSACTION_CONTROL =
++  /(?:^|;)\s*(BEGIN|START\s+TRANSACTION|COMMIT|ROLLBACK|END|SAVEPOINT\s+[A-Za-z0-9_]+|RELEASE\s+SAVEPOINT\s+[A-Za-z0-9_]+)\s*(?:;|$)/i;
++
++/**
++ * Elimina comentarios y literales (incluidos bloques `$tag$…$tag$`) para que
++ * la detección no confunda texto documental ni código PL/pgSQL con comandos
++ * transaccionales de nivel superior.
++ */
++function stripCommentsAndLiterals(sql: string): string {
++  return sql
++    .replace(/\$([A-Za-z_][A-Za-z0-9_]*)?\$[\s\S]*?\$\1\$/g, ' ')
++    .replace(/\/\*[\s\S]*?\*\//g, ' ')
++    .replace(/--[^\n]*/g, ' ')
++    .replace(/'(?:[^']|'')*'/g, " '' ");
++}
++
++export function assertNoTransactionControl(name: string, sql: string): void {
++  if (TRANSACTION_CONTROL.test(stripCommentsAndLiterals(sql))) {
++    throw new MigrationError(
++      `la migración ${name} contiene control de transacciones (BEGIN/COMMIT/ROLLBACK/END); ` +
++        'solo runMigrations() puede abrir y cerrar la transacción',
++    );
++  }
++}
++
++/** Proyección pública del historial esperado, compartida con `/ready`. */
++export function migrationIdentities(files: readonly MigrationFile[]): MigrationIdentity[] {
++  return files.map((file) => ({
++    version: file.version,
++    name: file.name,
++    checksum: file.checksum,
++  }));
++}
++
+ export interface AppliedMigration {
+   readonly version: string;
+   readonly name: string;
+@@ -87,6 +142,7 @@ export function parseMigrations(files: readonly { name: string; sql: string }[])
+     if (file.sql.trim().length === 0) {
+       throw new MigrationError(`la migración ${file.name} está vacía`);
+     }
++    assertNoTransactionControl(file.name, file.sql);
+     seen.set(version, file.name);
+     migrations.push({
+       version,
+@@ -97,6 +153,20 @@ export function parseMigrations(files: readonly { name: string; sql: string }[])
+   }
+ 
+   migrations.sort((a, b) => (a.version < b.version ? -1 : a.version > b.version ? 1 : 0));
++
++  // Política de versiones: contigua desde 0001. Un hueco no se tolera porque
++  // el historial aplicado quedaría ambiguo (¿falta un archivo o se saltó una
++  // versión a propósito?) y `schema_migrations` no puede demostrarlo después.
++  for (const [index, migration] of migrations.entries()) {
++    const expected = String(index + 1).padStart(4, '0');
++    if (migration.version !== expected) {
++      throw new MigrationError(
++        `secuencia de migraciones incompleta: se esperaba ${expected} y aparece ` +
++          `${migration.version} (${migration.name})`,
++      );
++    }
++  }
++
+   return migrations;
+ }
+ 
+@@ -165,6 +235,11 @@ export function planMigrations(
+         `la migración ${row.version} (${row.name}) está aplicada pero no existe en el repositorio`,
+       );
+     }
++    if (file.name !== row.name) {
++      throw new MigrationError(
++        `nombre distinto para la migración ${row.version}: aplicada ${row.name}, en disco ${file.name}`,
++      );
++    }
+     if (file.checksum !== row.checksum) {
+       throw new MigrationError(
+         `checksum distinto para la migración ${row.name}: aplicada ${row.checksum.slice(0, 12)}…, ` +
+diff --git a/packages/runtime/src/postgres.ts b/packages/runtime/src/postgres.ts
+index f47faf9..4df56b5 100644
+--- a/packages/runtime/src/postgres.ts
++++ b/packages/runtime/src/postgres.ts
+@@ -15,7 +15,7 @@
+  * `query` (y `exec` para el esquema), incluido PGlite en pruebas.
+  */
+ import type { EventRecord, OutboxMessage } from './events.js';
+-import { canonicalJson, type JsonValue } from './hash.js';
++import { canonicalJson, hashJson, type JsonValue } from './hash.js';
+ import type { PersistedRuntimeState } from './engine.js';
+ import type { JobStatus, ScheduledJob } from './scheduler.js';
+ 
+@@ -66,6 +66,22 @@ export interface WorldRow {
+   readonly stateHash: string;
+ }
+ 
++export interface WorldClockRow {
++  readonly version: number;
++  readonly tick: number;
++  readonly epochMs: number;
++  readonly tickMs: number;
++}
++
++export interface ClockAdvanceReport {
++  readonly previousTick: number;
++  readonly tick: number;
++  /** Ticks aplicados en esta llamada (acotado por `maxAdvanceTicks`). */
++  readonly advanced: number;
++  /** Tick que corresponde al tiempo real según el llamador. */
++  readonly targetTick: number;
++}
++
+ export async function applySchema(client: SqlClient, schemaSql: string): Promise<void> {
+   if (client.exec === undefined) {
+     throw new PersistenceError('el cliente SQL no ofrece exec(); aplica el esquema con psql');
+@@ -240,6 +256,89 @@ export class PostgresRuntimeStore {
+     return asNumber(row.version, 'version');
+   }
+ 
++  /** Reloj persistido, sin cargar el estado completo (para decidir el avance). */
++  async loadClock(worldId: string): Promise<WorldClockRow | null> {
++    const result = await this.#client.query(
++      'SELECT version, tick, epoch_ms, tick_ms FROM runtime_world WHERE id = $1',
++      [worldId],
++    );
++    const row = result.rows[0] as Record<string, unknown> | undefined;
++    if (row === undefined) {
++      return null;
++    }
++    return {
++      version: asNumber(row['version'], 'version'),
++      tick: asNumber(row['tick'], 'tick'),
++      epochMs: asNumber(row['epoch_ms'], 'epoch_ms'),
++      tickMs: asNumber(row['tick_ms'], 'tick_ms'),
++    };
++  }
++
++  /**
++   * Avanza el reloj del mundo hasta `targetTick` como mucho `maxAdvanceTicks`,
++   * de forma atómica y serializada por fila.
++   *
++   * - `targetTick` se calcula fuera a partir del tiempo real transcurrido; el
++   *   store **no** lee el reloj del sistema, para que el cálculo sea inyectable.
++   * - `SELECT … FOR UPDATE` serializa dos workers del mismo mundo: el segundo
++   *   ve el tick ya avanzado y no vuelve a aplicarlo.
++   * - El estado JSONB y el hash se actualizan en la misma sentencia que el tick
++   *   y la versión: nunca queda un reloj avanzado sin checkpoint coherente.
++   * - `advanced` puede ser menor que `targetTick - anterior` (límite de
++   *   recuperación por llamada); el llamador repite sin dormir hasta alcanzar
++   *   el objetivo, de modo que el retraso no genera deriva.
++   */
++  async advanceWorldClock(
++    worldId: string,
++    targetTick: number,
++    maxAdvanceTicks: number,
++  ): Promise<ClockAdvanceReport> {
++    requireSafeInt(targetTick, 'targetTick', 0);
++    requireSafeInt(maxAdvanceTicks, 'maxAdvanceTicks', 0);
++
++    return this.transaction(async () => {
++      const result = await this.#client.query(
++        'SELECT version, state, state_hash FROM runtime_world WHERE id = $1 FOR UPDATE',
++        [worldId],
++      );
++      const row = result.rows[0] as WorldDbRow | undefined;
++      if (row === undefined) {
++        throw new PersistenceError(`el mundo ${worldId} no existe`);
++      }
++      const state = row.state as PersistedRuntimeState;
++      const previousTick = asNumber(state.clock.tick, 'tick');
++      if (targetTick <= previousTick) {
++        return {
++          previousTick,
++          tick: previousTick,
++          advanced: 0,
++          targetTick,
++        };
++      }
++
++      const advanced = Math.min(targetTick - previousTick, maxAdvanceTicks);
++      const tick = previousTick + advanced;
++      const nextState: PersistedRuntimeState = {
++        ...state,
++        clock: { ...state.clock, tick },
++      };
++      const stateHash = hashJson(nextState as unknown as JsonValue);
++
++      await this.#client.query(
++        `UPDATE runtime_world
++            SET version = version + 1,
++                tick = $2,
++                state = $3::jsonb,
++                state_hash = $4,
++                updated_at = now()
++          WHERE id = $1`,
++        [worldId, tick, JSON.stringify(nextState), stateHash],
++      );
++
++      return { previousTick, tick, advanced, targetTick };
++    });
++  }
++
+   /** Inserta eventos con la secuencia del mundo; las claves ya vistas se ignoran. */
+   async appendEvents(worldId: string, records: readonly EventRecord[]): Promise<number> {
+     let inserted = 0;
+@@ -391,6 +490,39 @@ export class PostgresRuntimeStore {
+     }
+   }
+ 
++  /**
++   * Inserta un trabajo solo si su id no existe todavía. A diferencia de
++   * `upsertJob`, nunca resucita un trabajo `done`/`dead`: es la operación
++   * correcta para programar trabajo idempotente (p. ej. `world.tick`).
++   */
++  async insertJobIfAbsent(worldId: string, job: ScheduledJob): Promise<boolean> {
++    const result = await this.#client.query(
++      `INSERT INTO runtime_jobs
++         (world_id, id, subsystem, handler, run_at_tick, priority, payload, dedupe_key,
++          status, attempts, max_attempts, lease_owner, lease_until_ms, last_error)
++       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12, $13, $14)
++       ON CONFLICT DO NOTHING
++       RETURNING id`,
++      [
++        worldId,
++        job.id,
++        job.subsystem,
++        job.handler,
++        job.runAtTick,
++        job.priority,
++        JSON.stringify(job.payload),
++        job.dedupeKey,
++        job.status,
++        job.attempts,
++        job.maxAttempts,
++        job.leaseOwner ?? null,
++        job.leaseUntilMs ?? null,
++        job.lastError ?? null,
++      ],
++    );
++    return result.rows.length > 0;
++  }
++
+   /**
+    * Reclama el siguiente trabajo ejecutable de **este mundo**.
+    *
+diff --git a/packages/runtime/src/worker.ts b/packages/runtime/src/worker.ts
+index 3cf4f61..de7dc48 100644
+--- a/packages/runtime/src/worker.ts
++++ b/packages/runtime/src/worker.ts
+@@ -15,6 +15,7 @@
+  * handler y no se puede compartir con otra ejecución concurrente.
+  */
+ import { randomUUID } from 'node:crypto';
++import { WORLD_EPOCH_MS } from './clock.js';
+ import {
+   RuntimeEngine,
+   type HandlerMap,
+@@ -23,7 +24,7 @@ import {
+ } from './engine.js';
+ import type { OutboxMessage } from './events.js';
+ import { OptimisticConcurrencyError, PersistenceError, PostgresRuntimeStore } from './postgres.js';
+-import type { ScheduledJob } from './scheduler.js';
++import { createJob, type ScheduledJob } from './scheduler.js';
+ 
+ export type RunOutcome = 'idle' | 'executed' | 'failed' | 'dead';
+ 
+@@ -89,6 +90,24 @@ export interface OutboxLeaseDrainReport {
+   readonly leasesLost: number;
+ }
+ 
++export interface ClockSyncOptions {
++  /**
++   * Ticks máximos aplicados en **una** llamada. Si el mundo quedó atrás, el
++   * llamador repite sin dormir: el límite evita transacciones enormes, no
++   * introduce deriva (el objetivo se recalcula con el reloj real).
++   */
++  readonly maxCatchUpTicks?: number;
++}
++
++export interface ClockSyncReport {
++  readonly previousTick: number;
++  readonly tick: number;
++  readonly advanced: number;
++  readonly targetTick: number;
++  /** `true` si todavía queda avance pendiente para alcanzar el reloj real. */
++  readonly catchUpPending: boolean;
++}
++
+ export interface DurableWorkerOptions {
+   readonly store: PostgresRuntimeStore;
+   readonly worldId: string;
+@@ -123,7 +142,7 @@ export class DurableWorker {
+   }
+ 
+   /** Crea el mundo si no existe (semilla explícita, nunca azar). */
+-  async ensureWorld(seed: string, epochMs = 0, tickMs = 60_000): Promise<void> {
++  async ensureWorld(seed: string, epochMs = WORLD_EPOCH_MS, tickMs = 60_000): Promise<void> {
+     const existing = await this.#store.loadWorld(this.#worldId);
+     if (existing !== null) {
+       return;
+@@ -154,8 +173,73 @@ export class DurableWorker {
+   }
+ 
+   /**
+-   * Avanza el reloj del mundo y lo persiste con versión optimista. Es una
+-   * operación propia, no un efecto secundario de ejecutar trabajos.
++   * Sincroniza el reloj del mundo con el **tiempo real transcurrido** desde el
++   * epoch persistido. No avanza un tick por iteración del bucle: un segundo
++   * real nunca produce más de un segundo simulado.
++   *
++   * El objetivo se calcula con `nowMs` inyectable (nunca con el reloj del
++   * navegador ni con un contador interno). El avance se persiste de forma
++   * atómica y serializado por fila, así que dos workers del mismo mundo no
++   * duplican el reloj y un reinicio continúa desde el tick guardado.
++   */
++  async advanceWorldToNow(nowMs: number, options: ClockSyncOptions = {}): Promise<ClockSyncReport> {
++    if (!Number.isSafeInteger(nowMs) || nowMs < 0) {
++      throw new PersistenceError(`reloj inválido: ${String(nowMs)} (se esperaba un entero >= 0)`);
++    }
++    const maxCatchUpTicks = options.maxCatchUpTicks ?? 1_440;
++    if (!Number.isSafeInteger(maxCatchUpTicks) || maxCatchUpTicks < 1) {
++      throw new PersistenceError(`maxCatchUpTicks inválido: ${String(maxCatchUpTicks)}`);
++    }
++
++    const clock = await this.#store.loadClock(this.#worldId);
++    if (clock === null) {
++      throw new PersistenceError(`el mundo ${this.#worldId} no existe`);
++    }
++    if (nowMs < clock.epochMs) {
++      return {
++        previousTick: clock.tick,
++        tick: clock.tick,
++        advanced: 0,
++        targetTick: clock.tick,
++        catchUpPending: false,
++      };
++    }
++
++    const elapsedMs = nowMs - clock.epochMs;
++    const targetTick = Math.floor(elapsedMs / clock.tickMs);
++    const report = await this.#store.advanceWorldClock(this.#worldId, targetTick, maxCatchUpTicks);
++    return { ...report, catchUpPending: report.tick < report.targetTick };
++  }
++
++  /**
++   * Programa el trabajo durable `world.tick` de un tick concreto.
++   *
++   * El id y la clave son deterministas, y la inserción es «solo si falta»:
++   * reintentos, reinicios o dos workers no crean dos veces el mismo tick ni
++   * resucitan un trabajo ya completado.
++   */
++  async scheduleWorldTick(tick: number): Promise<boolean> {
++    if (!Number.isSafeInteger(tick) || tick < 0) {
++      throw new PersistenceError(`tick inválido: ${String(tick)}`);
++    }
++    return this.#store.insertJobIfAbsent(
++      this.#worldId,
++      createJob({
++        id: `world-tick-${tick}`,
++        subsystem: 'world',
++        handler: 'world.tick',
++        runAtTick: tick,
++        payload: { tick },
++        dedupeKey: `world.tick:${tick}`,
++        maxAttempts: 1,
++      }),
++    );
++  }
++
++  /**
++   * Avanza el reloj manualmente `ticks` (operación explícita, no del bucle).
++   * Se conserva para herramientas y pruebas; el worker de producción usa
++   * `advanceWorldToNow`.
+    */
+   async advanceTime(ticks = 1): Promise<number> {
+     const { engine, version } = await this.loadEngine();
+diff --git a/services/api/src/app.test.ts b/services/api/src/app.test.ts
+index 28c82aa..f4999a4 100644
+--- a/services/api/src/app.test.ts
++++ b/services/api/src/app.test.ts
+@@ -1,13 +1,25 @@
+ import type { Pool } from 'pg';
+ import { describe, expect, it } from 'vitest';
++import type { MigrationIdentity } from '@nemesis/runtime';
+ import { API_SERVICE_ID, buildApp } from './app.js';
+ 
+ interface PoolBehaviour {
+   connect?: () => Promise<void>;
+   historyTable?: boolean;
+-  applied?: readonly string[];
++  applied?: readonly { version: string; name?: string; checksum?: string }[];
+ }
+ 
++const MIGRATION_ONE: MigrationIdentity = {
++  version: '0001',
++  name: '0001_a.sql',
++  checksum: 'a'.repeat(64),
++};
++const MIGRATION_TWO: MigrationIdentity = {
++  version: '0002',
++  name: '0002_b.sql',
++  checksum: 'b'.repeat(64),
++};
++
+ /** Pool falso: los tests no necesitan PostgreSQL para probar el contrato HTTP. */
+ function fakePool(behaviour: PoolBehaviour): Pool {
+   return {
+@@ -19,13 +31,27 @@ function fakePool(behaviour: PoolBehaviour): Pool {
+         return { rows: [{ exists: behaviour.historyTable ?? true }] };
+       }
+       if (text.includes('schema_migrations')) {
+-        return { rows: (behaviour.applied ?? []).map((version) => ({ version })) };
++        return {
++          rows: (behaviour.applied ?? []).map((row) => ({
++            version: row.version,
++            name: row.name ?? `0001_a.sql`,
++            checksum: row.checksum ?? 'a'.repeat(64),
++          })),
++        };
+       }
+       return { rows: [{ ok: 1 }] };
+     },
+   } as unknown as Pool;
+ }
+ 
++function applied(...migrations: readonly MigrationIdentity[]) {
++  return migrations.map((migration) => ({
++    version: migration.version,
++    name: migration.name,
++    checksum: migration.checksum,
++  }));
++}
++
+ describe('services/api — liveness y readiness', () => {
+   it('/health responde 200 sin tocar la base de datos', async () => {
+     const app = buildApp({
+@@ -36,6 +62,7 @@ describe('services/api — liveness y readiness', () => {
+       }),
+       nodeEnv: 'test',
+       logger: false,
++      expectedMigrations: [MIGRATION_ONE],
+     });
+ 
+     const response = await app.inject({ method: 'GET', url: '/health' });
+@@ -54,6 +81,7 @@ describe('services/api — liveness y readiness', () => {
+       }),
+       nodeEnv: 'test',
+       logger: false,
++      expectedMigrations: [MIGRATION_ONE],
+     });
+ 
+     const response = await app.inject({ method: 'GET', url: '/ready' });
+@@ -67,6 +95,7 @@ describe('services/api — liveness y readiness', () => {
+       pool: fakePool({ historyTable: false }),
+       nodeEnv: 'test',
+       logger: false,
++      expectedMigrations: [MIGRATION_ONE],
+     });
+ 
+     const response = await app.inject({ method: 'GET', url: '/ready' });
+@@ -77,8 +106,12 @@ describe('services/api — liveness y readiness', () => {
+ 
+   it('/ready devuelve 503 migrations_pending si falta una versión esperada', async () => {
+     const app = buildApp({
+-      pool: fakePool({ applied: ['0001', '0002'] }),
+-      expectedMigrations: ['0001', '0002', '0003'],
++      pool: fakePool({ applied: applied(MIGRATION_ONE, MIGRATION_TWO) }),
++      expectedMigrations: [
++        MIGRATION_ONE,
++        MIGRATION_TWO,
++        { version: '0003', name: '0003_c.sql', checksum: 'c'.repeat(64) },
++      ],
+       nodeEnv: 'test',
+       logger: false,
+     });
+@@ -89,10 +122,48 @@ describe('services/api — liveness y readiness', () => {
+     expect(response.json().reason).toBe('migrations_pending');
+   });
+ 
+-  it('/ready devuelve 200 cuando la base responde y el esquema está al día', async () => {
++  it('/ready distingue una migración desconocida aplicada', async () => {
+     const app = buildApp({
+-      pool: fakePool({ applied: ['0001', '0002'] }),
+-      expectedMigrations: ['0001', '0002'],
++      pool: fakePool({
++        applied: [...applied(MIGRATION_ONE), { version: '9999' }],
++      }),
++      expectedMigrations: [MIGRATION_ONE],
++      nodeEnv: 'test',
++      logger: false,
++    });
++
++    const response = await app.inject({ method: 'GET', url: '/ready' });
++
++    expect(response.statusCode).toBe(503);
++    expect(response.json().reason).toBe('migrations_unknown');
++  });
++
++  it('/ready distingue checksum y nombre incoherentes', async () => {
++    const badChecksum = buildApp({
++      pool: fakePool({ applied: [{ ...MIGRATION_ONE, checksum: 'f'.repeat(64) }] }),
++      expectedMigrations: [MIGRATION_ONE],
++      nodeEnv: 'test',
++      logger: false,
++    });
++    const checksumResponse = await badChecksum.inject({ method: 'GET', url: '/ready' });
++    expect(checksumResponse.statusCode).toBe(503);
++    expect(checksumResponse.json().reason).toBe('migrations_incoherent');
++
++    const badName = buildApp({
++      pool: fakePool({ applied: [{ ...MIGRATION_ONE, name: '0001_otro.sql' }] }),
++      expectedMigrations: [MIGRATION_ONE],
++      nodeEnv: 'test',
++      logger: false,
++    });
++    const nameResponse = await badName.inject({ method: 'GET', url: '/ready' });
++    expect(nameResponse.statusCode).toBe(503);
++    expect(nameResponse.json().reason).toBe('migrations_incoherent');
++  });
++
++  it('/ready devuelve 200 cuando la base responde y el esquema coincide exactamente', async () => {
++    const app = buildApp({
++      pool: fakePool({ applied: applied(MIGRATION_ONE, MIGRATION_TWO) }),
++      expectedMigrations: [MIGRATION_ONE, MIGRATION_TWO],
+       nodeEnv: 'test',
+       logger: false,
+     });
+@@ -107,8 +178,24 @@ describe('services/api — liveness y readiness', () => {
+     });
+   });
+ 
++  it('producción no arranca con una lista de migraciones vacía', () => {
++    expect(() =>
++      buildApp({
++        pool: fakePool({}),
++        nodeEnv: 'production',
++        logger: false,
++        expectedMigrations: [],
++      }),
++    ).toThrow(/producción exige/i);
++  });
++
+   it('no filtra detalles internos en un error 500', async () => {
+-    const app = buildApp({ pool: fakePool({}), nodeEnv: 'test', logger: false });
++    const app = buildApp({
++      pool: fakePool({}),
++      nodeEnv: 'test',
++      logger: false,
++      expectedMigrations: [MIGRATION_ONE],
++    });
+     app.get('/boom', async () => {
+       throw new Error('SELECT * FROM secretos: fallo con contraseña sup3r');
+     });
+@@ -123,7 +210,12 @@ describe('services/api — liveness y readiness', () => {
+   });
+ 
+   it('devuelve 404 en rutas desconocidas (deny-by-default de ruta)', async () => {
+-    const app = buildApp({ pool: fakePool({}), nodeEnv: 'test', logger: false });
++    const app = buildApp({
++      pool: fakePool({}),
++      nodeEnv: 'test',
++      logger: false,
++      expectedMigrations: [MIGRATION_ONE],
++    });
+ 
+     const response = await app.inject({ method: 'GET', url: '/no-existe' });
+ 
+diff --git a/services/api/src/app.ts b/services/api/src/app.ts
+index b9da074..e792b8c 100644
+--- a/services/api/src/app.ts
++++ b/services/api/src/app.ts
+@@ -1,6 +1,6 @@
+ import Fastify, { type FastifyInstance } from 'fastify';
+ import type { Pool } from 'pg';
+-import { MIGRATIONS_TABLE } from '@nemesis/runtime';
++import { MIGRATIONS_TABLE, type MigrationIdentity } from '@nemesis/runtime';
+ 
+ export const API_SERVICE_ID = 'nemesis-cuba-api';
+ export const API_VERSION = '0.1.0';
+@@ -18,42 +18,68 @@ export interface ReadyResponse {
+   migrations: { applied: number; expected: number };
+ }
+ 
++export type NotReadyReason =
++  | 'database_unavailable'
++  | 'migrations_missing'
++  | 'migrations_pending'
++  | 'migrations_unknown'
++  | 'migrations_incoherent'
++  | 'migrations_not_configured';
++
+ export interface NotReadyResponse {
+   status: 'not_ready';
+-  reason: 'database_unavailable' | 'migrations_missing' | 'migrations_pending';
++  reason: NotReadyReason;
+ }
+ 
+ export interface BuildAppOptions {
+   readonly pool: Pool;
+   readonly nodeEnv: string;
+-  /** Versiones que el despliegue espera encontrar aplicadas. */
+-  readonly expectedMigrations?: readonly string[];
++  /**
++   * Migraciones que este despliegue exige, con nombre y checksum. Se obtienen
++   * de **la misma** fuente que usa el migrador (`loadMigrations`), no de una
++   * lista manual duplicada.
++   */
++  readonly expectedMigrations: readonly MigrationIdentity[];
+   readonly version?: string;
+   readonly logger?: boolean;
+ }
+ 
+ const startedAt = Date.now();
+ 
++interface AppliedMigrationRow {
++  version: string;
++  name: string;
++  checksum: string;
++}
++
+ /**
+  * Construye la instancia HTTP.
+  *
+  * - `/health` es **liveness**: solo dice que el proceso responde. No toca la
+  *   base, para que un reinicio de PostgreSQL no reinicie la API en cascada.
+- * - `/ready` es **readiness**: comprueba la conexión y que las migraciones
+- *   esperadas estén aplicadas. Devuelve 503 con un motivo enumerado, nunca el
+- *   error interno ni la cadena de conexión.
++ * - `/ready` es **readiness**: comprueba la conexión y que el historial
++ *   coincida exactamente con las migraciones esperadas (versión, nombre y
++ *   checksum). Devuelve 503 con un motivo enumerado, nunca el error interno ni
++ *   la cadena de conexión.
++ * - Una configuración de producción sin migraciones esperadas es un error de
++ *   arranque: no puede quedarse «lista» por una lista vacía accidental.
+  * - El manejador de errores responde `internal_error` con el id de petición y
+  *   registra el detalle solo en el log del servidor.
+  */
+ export function buildApp(options: BuildAppOptions): FastifyInstance {
++  const expected = options.expectedMigrations;
++  if (options.nodeEnv === 'production' && expected.length === 0) {
++    throw new Error(
++      'configuración inválida: producción exige al menos una migración esperada verificable',
++    );
++  }
++
+   const app = Fastify({
+     logger:
+       options.logger === false ? false : { level: options.nodeEnv === 'test' ? 'silent' : 'info' },
+     bodyLimit: 64 * 1024,
+   });
+ 
+-  const expected = options.expectedMigrations ?? [];
+-
+   app.get<{ Reply: HealthResponse }>('/health', async () => ({
+     status: 'ok',
+     service: API_SERVICE_ID,
+@@ -62,13 +88,17 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
+   }));
+ 
+   app.get('/ready', async (request, reply) => {
++    if (options.nodeEnv === 'production' && expected.length === 0) {
++      return reply.code(503).send({ status: 'not_ready', reason: 'migrations_not_configured' });
++    }
++
+     try {
+       await options.pool.query('SELECT 1');
+     } catch {
+       return reply.code(503).send({ status: 'not_ready', reason: 'database_unavailable' });
+     }
+ 
+-    let applied: string[];
++    let applied: AppliedMigrationRow[];
+     try {
+       const table = await options.pool.query<{ exists: boolean }>(
+         `SELECT to_regclass($1) IS NOT NULL AS exists`,
+@@ -77,21 +107,53 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
+       if (table.rows[0]?.exists !== true) {
+         return reply.code(503).send({ status: 'not_ready', reason: 'migrations_missing' });
+       }
+-      const rows = await options.pool.query<{ version: string }>(
+-        `SELECT version FROM ${MIGRATIONS_TABLE} ORDER BY version`,
++      const rows = await options.pool.query<AppliedMigrationRow>(
++        `SELECT version, name, checksum FROM ${MIGRATIONS_TABLE} ORDER BY version`,
+       );
+-      applied = rows.rows.map((row) => row.version);
++      applied = rows.rows.map((row) => ({
++        version: String(row.version),
++        name: String(row.name),
++        checksum: String(row.checksum),
++      }));
+     } catch (error) {
+       request.log.error({ event: 'ready.query_failed', error: String(error) });
+       return reply.code(503).send({ status: 'not_ready', reason: 'database_unavailable' });
+     }
+ 
+-    const pending = expected.filter((version) => !applied.includes(version));
++    const expectedByVersion = new Map(expected.map((migration) => [migration.version, migration]));
++    const unknown = applied.filter((row) => !expectedByVersion.has(row.version));
++    if (unknown.length > 0) {
++      request.log.warn({
++        event: 'ready.migrations_unknown',
++        versions: unknown.map((row) => row.version),
++      });
++      return reply.code(503).send({ status: 'not_ready', reason: 'migrations_unknown' });
++    }
++
++    const appliedByVersion = new Map(applied.map((row) => [row.version, row]));
++    const pending = expected.filter((migration) => !appliedByVersion.has(migration.version));
+     if (pending.length > 0) {
+-      request.log.warn({ event: 'ready.migrations_pending', pending });
++      request.log.warn({
++        event: 'ready.migrations_pending',
++        versions: pending.map((migration) => migration.version),
++      });
+       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_pending' });
+     }
+ 
++    const incoherent = expected.filter((migration) => {
++      const row = appliedByVersion.get(migration.version);
++      return (
++        row === undefined || row.name !== migration.name || row.checksum !== migration.checksum
++      );
++    });
++    if (incoherent.length > 0) {
++      request.log.error({
++        event: 'ready.migrations_incoherent',
++        versions: incoherent.map((migration) => migration.version),
++      });
++      return reply.code(503).send({ status: 'not_ready', reason: 'migrations_incoherent' });
++    }
++
+     return reply.send({
+       status: 'ready',
+       database: 'ok',
+diff --git a/services/api/src/server.ts b/services/api/src/server.ts
+index c52efc3..e82fd67 100644
+--- a/services/api/src/server.ts
++++ b/services/api/src/server.ts
+@@ -1,6 +1,13 @@
++import path from 'node:path';
+ import { buildApp } from './app.js';
+ import { parseApiEnv } from './env.js';
+-import { createPgPool, redactConnectionString, waitForDatabase } from '@nemesis/runtime';
++import {
++  createPgPool,
++  loadMigrations,
++  migrationIdentities,
++  redactConnectionString,
++  waitForDatabase,
++} from '@nemesis/runtime';
+ 
+ const { env, issues } = parseApiEnv(process.env);
+ 
+@@ -11,6 +18,12 @@ if (!env) {
+   process.exit(1);
+ }
+ 
++// La lista esperada sale de los **mismos archivos** que ejecuta el migrador:
++// no hay una segunda lista manual que pueda quedar desincronizada.
++const migrationsDir =
++  process.env['MIGRATIONS_DIR'] ?? path.resolve(process.cwd(), 'db', 'migrations');
++const expectedMigrations = migrationIdentities(loadMigrations(migrationsDir));
++
+ const pool = createPgPool({
+   connectionString: env.databaseUrl,
+   maxConnections: env.dbPoolMax,
+@@ -19,7 +32,11 @@ const pool = createPgPool({
+   applicationName: 'nemesis-api',
+ });
+ 
+-const app = buildApp({ pool, nodeEnv: env.nodeEnv });
++const app = buildApp({
++  pool,
++  nodeEnv: env.nodeEnv,
++  expectedMigrations,
++});
+ 
+ let shuttingDown = false;
+ 
+@@ -80,7 +97,12 @@ try {
+   }
+ 
+   const address = await app.listen({ port: env.port, host: '0.0.0.0' });
+-  app.log.info({ event: 'api.listening', address, nodeEnv: env.nodeEnv });
++  app.log.info({
++    event: 'api.listening',
++    address,
++    nodeEnv: env.nodeEnv,
++    expectedMigrations: expectedMigrations.length,
++  });
+ } catch (error) {
+   app.log.error({ event: 'api.start_failed', error: String(error) });
+   await pool.end().catch(() => undefined);
+diff --git a/services/worker/src/env.ts b/services/worker/src/env.ts
+index ce7c47d..94b7b2e 100644
+--- a/services/worker/src/env.ts
++++ b/services/worker/src/env.ts
+@@ -10,6 +10,10 @@ export interface WorkerEnv {
+   maxMessages: number;
+   shutdownTimeoutMs: number;
+   heartbeatEveryMs: number;
++  /** Ticks máximos de recuperación por iteración (bloques acotados). */
++  maxCatchUpTicks: number;
++  /** Trabajos ejecutados como máximo por iteración. */
++  maxJobsPerIteration: number;
+ }
+ 
+ export interface WorkerEnvIssue {
+@@ -93,6 +97,8 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
+     maxMessages: integer(source, 'WORKER_MAX_MESSAGES', 20, 1, 1_000, issues),
+     shutdownTimeoutMs: integer(source, 'SHUTDOWN_TIMEOUT_MS', 10_000, 100, 120_000, issues),
+     heartbeatEveryMs: integer(source, 'WORKER_HEARTBEAT_MS', 30_000, 1_000, 3_600_000, issues),
++    maxCatchUpTicks: integer(source, 'WORKER_MAX_CATCHUP_TICKS', 1_440, 1, 1_000_000, issues),
++    maxJobsPerIteration: integer(source, 'WORKER_MAX_JOBS_PER_ITERATION', 20, 1, 1_000, issues),
+   };
+ 
+   return { env: issues.length === 0 ? env : null, issues };
+diff --git a/services/worker/src/loop.ts b/services/worker/src/loop.ts
+index 2cbb341..b7b4316 100644
+--- a/services/worker/src/loop.ts
++++ b/services/worker/src/loop.ts
+@@ -1,10 +1,20 @@
+ /**
+  * Bucle del worker persistente.
+  *
+- * Por cada iteración: avanza el reloj del mundo (persistido), ejecuta como
+- * mucho un trabajo reclamado y drena el outbox con lease. El bucle no decide
+- * la simulación: el estado vive en PostgreSQL y el reloj es el del runtime, de
+- * modo que un reinicio continúa donde quedó.
++ * Por cada iteración:
++ *
++ * 1. **Sincroniza el reloj** con el tiempo real transcurrido desde el epoch
++ *    persistido (`advanceWorldToNow`). La frecuencia de sondeo no avanza el
++ *    mundo: `WORKER_POLL_MS` puede ser 1 s y `TICK_MS` 60 s sin acelerar nada.
++ * 2. Programa el trabajo durable `world.tick` del tick alcanzado (idempotente).
++ * 3. Ejecuta los trabajos vencidos, con un presupuesto por iteración.
++ * 4. Drena el outbox con lease.
++ *
++ * Si el proceso estuvo caído, el reloj recupera el tiempo real en bloques
++ * acotados (`maxCatchUpTicks`). Mientras quede avance pendiente no se duerme:
++ * el objetivo se recalcula en la siguiente iteración, así que el retraso no
++ * genera deriva acumulativa. El estado vive en PostgreSQL; un reinicio
++ * continúa exactamente desde el tick persistido.
+  *
+  * El apagado es cooperativo: `AbortSignal` corta entre iteraciones, nunca a
+  * mitad de una transacción.
+@@ -24,6 +34,10 @@ export interface WorkerLoopOptions {
+   readonly pollMs: number;
+   readonly heartbeatEveryMs?: number;
+   readonly maxMessages?: number;
++  /** Ticks máximos de recuperación por iteración (bloques acotados). */
++  readonly maxCatchUpTicks?: number;
++  /** Trabajos ejecutados como máximo en una iteración. */
++  readonly maxJobsPerIteration?: number;
+   readonly log?: WorkerLoopLogger;
+   /** Reloj de pared inyectable. */
+   readonly now?: () => number;
+@@ -33,6 +47,7 @@ export interface WorkerLoopOptions {
+ 
+ export interface WorkerLoopReport {
+   readonly iterations: number;
++  readonly clockAdvanced: number;
+   readonly executed: number;
+   readonly failed: number;
+   readonly dead: number;
+@@ -57,14 +72,30 @@ function delay(ms: number, signal: AbortSignal): Promise<void> {
+   });
+ }
+ 
+-export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerLoopReport> {
+-  if (!Number.isSafeInteger(options.pollMs) || options.pollMs < 1) {
+-    throw new Error(`pollMs inválido: ${options.pollMs}`);
++function requirePositiveInt(value: number, label: string, min: number): number {
++  if (!Number.isSafeInteger(value) || value < min) {
++    throw new Error(`${label} inválido: ${value} (se esperaba un entero >= ${min})`);
+   }
++  return value;
++}
++
++export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerLoopReport> {
++  requirePositiveInt(options.pollMs, 'pollMs', 1);
++  const maxCatchUpTicks = requirePositiveInt(
++    options.maxCatchUpTicks ?? 1_440,
++    'maxCatchUpTicks',
++    1,
++  );
++  const maxJobsPerIteration = requirePositiveInt(
++    options.maxJobsPerIteration ?? 20,
++    'maxJobsPerIteration',
++    1,
++  );
+   const now = options.now ?? (() => Date.now());
+   const log = options.log;
+   const report = {
+     iterations: 0,
++    clockAdvanced: 0,
+     executed: 0,
+     failed: 0,
+     dead: 0,
+@@ -81,17 +112,27 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
+       break;
+     }
+     report.iterations += 1;
++    let catchUpPending = false;
+ 
+     try {
+-      await options.worker.advanceTime(1);
++      const sync = await options.worker.advanceWorldToNow(now(), { maxCatchUpTicks });
++      report.clockAdvanced += sync.advanced;
++      catchUpPending = sync.catchUpPending;
++      if (sync.advanced > 0) {
++        await options.worker.scheduleWorldTick(sync.tick);
++      }
+ 
+-      const outcome: RunOutcome = await options.worker.runOnce(now());
+-      if (outcome === 'executed') {
+-        report.executed += 1;
+-      } else if (outcome === 'failed') {
+-        report.failed += 1;
+-      } else if (outcome === 'dead') {
+-        report.dead += 1;
++      for (let slot = 0; slot < maxJobsPerIteration; slot += 1) {
++        const outcome: RunOutcome = await options.worker.runOnce(now());
++        if (outcome === 'executed') {
++          report.executed += 1;
++        } else if (outcome === 'failed') {
++          report.failed += 1;
++        } else if (outcome === 'dead') {
++          report.dead += 1;
++        } else {
++          break;
++        }
+       }
+ 
+       const drained = await options.worker.drainOutboxLeased({
+@@ -103,7 +144,8 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
+       report.leasesLost += drained.leasesLost;
+     } catch (error) {
+       // Un fallo de base de datos o de una transacción no mata al worker: se
+-      // registra, se espera y se reintenta en la siguiente iteración.
++      // registra, se espera y se reintenta. El reloj no se confirma si la
++      // transacción falló, así que no hay avance fantasma.
+       report.errors += 1;
+       log?.error({ event: 'worker.iteration_failed', error: String(error) });
+       await delay(Math.min(options.pollMs * 2, 10_000), options.signal);
+@@ -115,7 +157,11 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
+       log?.info({ event: 'worker.heartbeat', iterations: report.iterations, atMs: now() });
+     }
+ 
+-    await delay(options.pollMs, options.signal);
++    // Sin retraso mientras se recupera tiempo: el siguiente bloque se calcula
++    // con el reloj real. Con el mundo al día, se respeta el sondeo.
++    if (!catchUpPending) {
++      await delay(options.pollMs, options.signal);
++    }
+   }
+ 
+   log?.info({ event: 'worker.loop_stopped', ...report });
+diff --git a/services/worker/src/main.ts b/services/worker/src/main.ts
+index 45a3cf9..465422b 100644
+--- a/services/worker/src/main.ts
++++ b/services/worker/src/main.ts
+@@ -1,4 +1,10 @@
+-import { DurableWorker, PostgresRuntimeStore, createPgPool, sqlClientFrom } from '@nemesis/runtime';
++import {
++  DurableWorker,
++  PostgresRuntimeStore,
++  WORLD_EPOCH_MS,
++  createPgPool,
++  sqlClientFrom,
++} from '@nemesis/runtime';
+ import { parseWorkerEnv } from './env.js';
+ import { createHandlers, createJsonlPublisher } from './handlers.js';
+ import { runWorkerLoop } from './loop.js';
+@@ -60,7 +66,7 @@ const forceExit = setTimeout(() => {
+ forceExit.unref();
+ 
+ try {
+-  await worker.ensureWorld(env.seed, Date.UTC(2026, 0, 1), env.tickMs);
++  await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
+   const state = await worker.persistedState();
+   log.info({
+     event: 'worker.started',
+@@ -76,6 +82,8 @@ try {
+     pollMs: env.pollMs,
+     heartbeatEveryMs: env.heartbeatEveryMs,
+     maxMessages: env.maxMessages,
++    maxCatchUpTicks: env.maxCatchUpTicks,
++    maxJobsPerIteration: env.maxJobsPerIteration,
+     log,
+   });
+ 
+diff --git a/services/worker/src/worker.test.ts b/services/worker/src/worker.test.ts
+index f5b9594..6251542 100644
+--- a/services/worker/src/worker.test.ts
++++ b/services/worker/src/worker.test.ts
+@@ -18,16 +18,24 @@ describe('services/worker — configuración', () => {
+       pollMs: 1_000,
+       leaseMs: 30_000,
+       maxMessages: 20,
++      maxCatchUpTicks: 1_440,
++      maxJobsPerIteration: 20,
+     });
+   });
+ 
+   it('rechaza valores fuera de rango', () => {
+-    const result = parseWorkerEnv({ ...VALID, WORKER_POLL_MS: '0', WORKER_LEASE_MS: 'x' });
++    const result = parseWorkerEnv({
++      ...VALID,
++      WORKER_POLL_MS: '0',
++      WORKER_LEASE_MS: 'x',
++      WORKER_MAX_CATCHUP_TICKS: '0',
++    });
+ 
+     expect(result.env).toBeNull();
+     expect(result.issues.map((issue) => issue.field)).toEqual([
+       'WORKER_POLL_MS',
+       'WORKER_LEASE_MS',
++      'WORKER_MAX_CATCHUP_TICKS',
+     ]);
+   });
+ 
+@@ -70,16 +78,27 @@ describe('services/worker — transporte', () => {
+ });
+ 
+ describe('services/worker — bucle', () => {
+-  it('cuenta ejecuciones, publicaciones y se detiene al abortar', async () => {
++  it('sincroniza el reloj una vez por iteración y drena el outbox', async () => {
+     const controller = new AbortController();
+-    let runs = 0;
++    let clock = 0;
++    let scheduled = 0;
+     const fake = {
+-      async advanceTime() {
+-        return 1;
++      async advanceWorldToNow() {
++        clock += 1;
++        return {
++          previousTick: clock - 1,
++          tick: clock,
++          advanced: 1,
++          targetTick: clock,
++          catchUpPending: false,
++        };
++      },
++      async scheduleWorldTick() {
++        scheduled += 1;
++        return true;
+       },
+       async runOnce() {
+-        runs += 1;
+-        return runs === 2 ? 'dead' : 'executed';
++        return 'idle';
+       },
+       async drainOutboxLeased() {
+         return { published: 3, failed: 1, dead: 0, leasesLost: 1 };
+@@ -96,23 +115,34 @@ describe('services/worker — bucle', () => {
+ 
+     expect(report).toMatchObject({
+       iterations: 4,
+-      executed: 3,
+-      dead: 1,
++      clockAdvanced: 4,
++      executed: 0,
+       published: 12,
+       publishFailed: 4,
+       leasesLost: 4,
+       errors: 0,
+     });
++    expect(scheduled).toBe(4);
+   });
+ 
+-  it('un error de base de datos no aborta el bucle', async () => {
++  it('un error de base de datos no aborta el bucle ni confirma tiempo', async () => {
+     let calls = 0;
+     const fake = {
+-      async advanceTime() {
++      async advanceWorldToNow() {
+         calls += 1;
+         if (calls === 1) {
+           throw new Error('conexión perdida');
+         }
++        return {
++          previousTick: 0,
++          tick: 0,
++          advanced: 0,
++          targetTick: 0,
++          catchUpPending: false,
++        };
++      },
++      async scheduleWorldTick() {
++        return true;
+       },
+       async runOnce() {
+         return 'idle';
+@@ -132,6 +162,7 @@ describe('services/worker — bucle', () => {
+ 
+     expect(report.errors).toBe(1);
+     expect(report.iterations).toBe(2);
++    expect(report.clockAdvanced).toBe(0);
+   });
+ });
+ 
+diff --git a/tools/p1-foundation/run.mjs b/tools/p1-foundation/run.mjs
+index 8f298b3..be0813e 100644
+--- a/tools/p1-foundation/run.mjs
++++ b/tools/p1-foundation/run.mjs
+@@ -11,7 +11,9 @@
+  */
+ import assert from 'node:assert/strict';
+ import path from 'node:path';
++import { spawn } from 'node:child_process';
+ import { readdirSync } from 'node:fs';
++import net from 'node:net';
+ import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+ import { createSuite } from '../runtime-hardening-pg17/lib/harness.mjs';
+ import {
+@@ -22,6 +24,8 @@ import {
+   createJob,
+   createPgPool,
+   loadMigrations,
++  migrationIdentities,
++  parseMigrations,
+   runMigrations,
+   sqlClientFrom,
+ } from '../../packages/runtime/dist/index.js';
+@@ -95,7 +99,12 @@ async function main() {
+ 
+   let passed = 0;
+   let failed = 0;
++  // Filtro opcional para depurar un grupo sin repetir todo el laboratorio.
++  const only = (process.env['P1_LAB_ONLY'] ?? '').trim().toLowerCase();
+   async function group(name, fn) {
++    if (only !== '' && !name.toLowerCase().includes(only)) {
++      return;
++    }
+     const suite = createSuite(name);
+     console.log(`\n▶ ${name}`);
+     try {
+@@ -206,7 +215,7 @@ async function main() {
+           pool,
+           nodeEnv: 'test',
+           logger: false,
+-          expectedMigrations: files.map((f) => f.version),
++          expectedMigrations: migrationIdentities(files),
+         });
+         try {
+           const response = await app.inject({ method: 'GET', url: '/ready' });
+@@ -229,18 +238,18 @@ async function main() {
+           await runMigrations(sqlClientFrom(client), files);
+           client.release();
+ 
+-          const versions = files.map((file) => file.version);
++          const identities = migrationIdentities(files);
+           const ready = buildApp({
+             pool,
+             nodeEnv: 'test',
+             logger: false,
+-            expectedMigrations: versions,
++            expectedMigrations: identities,
+           });
+           const ok = await ready.inject({ method: 'GET', url: '/ready' });
+           assert.equal(ok.statusCode, 200);
+           assert.deepEqual(ok.json().migrations, {
+-            applied: versions.length,
+-            expected: versions.length,
++            applied: identities.length,
++            expected: identities.length,
+           });
+           await ready.close();
+ 
+@@ -248,7 +257,10 @@ async function main() {
+             pool,
+             nodeEnv: 'test',
+             logger: false,
+-            expectedMigrations: [...versions, '9999_futura'],
++            expectedMigrations: [
++              ...identities,
++              { version: '9999', name: '9999_futura.sql', checksum: 'f'.repeat(64) },
++            ],
+           });
+           const notReady = await pending.inject({ method: 'GET', url: '/ready' });
+           assert.equal(notReady.statusCode, 503);
+@@ -350,6 +362,411 @@ async function main() {
+         }
+       });
+     });
++    await group('migraciones — atomicidad y autoridad transaccional', async (suite) => {
++      await suite.test(
++        'un archivo con BEGIN/COMMIT se rechaza antes de tocar la base',
++        async () => {
++          assert.throws(
++            () =>
++              parseMigrations([
++                { name: '0004_bad.sql', sql: 'BEGIN; CREATE TABLE bad (id int); COMMIT;' },
++              ]),
++            /control de transacciones/,
++          );
++          for (const file of files) {
++            assert.doesNotMatch(file.sql, /(^|;)\s*(BEGIN|COMMIT)\s*;/i, file.name);
++          }
++        },
++      );
++
++      await suite.test(
++        'una secuencia con hueco (0001 → 0003) se rechaza antes de tocar la base',
++        async () => {
++          assert.throws(
++            () =>
++              parseMigrations([
++                { name: '0001_a.sql', sql: 'CREATE TABLE a (id int);' },
++                { name: '0003_c.sql', sql: 'CREATE TABLE c (id int);' },
++              ]),
++            /secuencia de migraciones incompleta/,
++          );
++          // Las migraciones reales del repositorio son contiguas desde 0001.
++          assert.deepEqual(
++            files.map((file) => file.version),
++            files.map((_, index) => String(index + 1).padStart(4, '0')),
++          );
++        },
++      );
++
++      await suite.test(
++        'un fallo a mitad revierte el DDL y el historial, conserva lo anterior y reintenta',
++        async () => {
++          const { name, url } = await freshDatabase(server, 'atomic');
++          created.push(name);
++          const pool = poolFor(url);
++          try {
++            const client = await pool.connect();
++            try {
++              const base = sqlClientFrom(client);
++              await runMigrations(base, files);
++              const nextVersion = String(files.length + 1).padStart(4, '0');
++              const probeName = `${nextVersion}_atomic_probe.sql`;
++              const all = parseMigrations([
++                ...files,
++                { name: probeName, sql: 'CREATE TABLE atomic_probe (id integer);' },
++              ]);
++              const failing = {
++                query: (text, params) => base.query(text, params),
++                exec: async (text) => {
++                  await client.query(text);
++                  throw new Error('fallo simulado entre el SQL y el historial');
++                },
++              };
++
++              await assert.rejects(
++                () => runMigrations(failing, all),
++                (error) => error instanceof MigrationError,
++              );
++
++              const probe = await client.query(
++                `SELECT to_regclass('public.atomic_probe') IS NOT NULL AS exists`,
++              );
++              assert.equal(
++                probe.rows[0].exists,
++                false,
++                'el DDL de la migración fallida se revierte',
++              );
++              const history = await client.query(
++                'SELECT version FROM schema_migrations ORDER BY version',
++              );
++              assert.deepEqual(
++                history.rows.map((row) => row.version),
++                files.map((file) => file.version),
++                'no queda fila para la migración fallida',
++              );
++              const world = await client.query(
++                `SELECT to_regclass('public.runtime_world') IS NOT NULL AS exists`,
++              );
++              assert.equal(
++                world.rows[0].exists,
++                true,
++                'las migraciones anteriores siguen intactas',
++              );
++
++              const retry = await runMigrations(base, all);
++              assert.deepEqual(retry.applied, [probeName]);
++              const after = await client.query(
++                `SELECT to_regclass('public.atomic_probe') IS NOT NULL AS exists`,
++              );
++              assert.equal(after.rows[0].exists, true, 'el reintento aplica la migración');
++            } finally {
++              client.release();
++            }
++          } finally {
++            await pool.end();
++          }
++        },
++      );
++
++      await suite.test('un fallo al registrar el historial revierte el SQL aplicado', async () => {
++        const { name, url } = await freshDatabase(server, 'history_fail');
++        created.push(name);
++        const pool = poolFor(url);
++        try {
++          const client = await pool.connect();
++          try {
++            const base = sqlClientFrom(client);
++            await runMigrations(base, files);
++            const nextVersion = String(files.length + 1).padStart(4, '0');
++            const probeName = `${nextVersion}_history_probe.sql`;
++            const all = parseMigrations([
++              ...files,
++              { name: probeName, sql: 'CREATE TABLE history_probe (id integer);' },
++            ]);
++            const failing = {
++              query: async (text, params) => {
++                if (text.includes('INSERT INTO schema_migrations') && params?.[0] === nextVersion) {
++                  throw new Error('fallo simulado al registrar el historial');
++                }
++                return base.query(text, params);
++              },
++              exec: (text) => base.exec(text),
++            };
++
++            await assert.rejects(() => runMigrations(failing, all));
++            const probe = await client.query(
++              `SELECT to_regclass('public.history_probe') IS NOT NULL AS exists`,
++            );
++            assert.equal(probe.rows[0].exists, false, 'sin historial no queda DDL confirmado');
++            const count = await client.query('SELECT count(*)::int AS n FROM schema_migrations');
++            assert.equal(count.rows[0].n, files.length);
++          } finally {
++            client.release();
++          }
++        } finally {
++          await pool.end();
++        }
++      });
++    });
++
++    await group('reloj — escala 1:1 y concurrencia', async (suite) => {
++      const clockDatabase = await freshDatabase(server, 'clock');
++      created.push(clockDatabase.name);
++      const pool = poolFor(clockDatabase.url, { maxConnections: 4 });
++      try {
++        const setup = await pool.connect();
++        await runMigrations(sqlClientFrom(setup), files);
++        setup.release();
++
++        await suite.test('un segundo real no produce un tick de 60 s', async () => {
++          const client = await pool.connect();
++          try {
++            const worker = new DurableWorker({
++              store: new PostgresRuntimeStore(sqlClientFrom(client)),
++              worldId: 'p11-clock',
++              owner: 'clock-a',
++              handlers: createHandlers(),
++            });
++            await worker.ensureWorld('semilla-reloj', 0, 60_000);
++
++            for (const [nowMs, expected] of [
++              [1_000, 0],
++              [30_000, 0],
++              [59_999, 0],
++              [60_000, 1],
++              [120_000, 2],
++              [120_999, 2],
++            ]) {
++              const report = await worker.advanceWorldToNow(nowMs);
++              assert.equal(report.tick, expected, `tick tras ${nowMs} ms`);
++            }
++
++            const state = await worker.persistedState();
++            assert.equal(state?.clock.tick, 2, 'el reloj persistido coincide');
++          } finally {
++            client.release();
++          }
++        });
++
++        await suite.test('un reinicio recupera el tiempo real sin duplicarlo', async () => {
++          const first = await pool.connect();
++          const before = await new DurableWorker({
++            store: new PostgresRuntimeStore(sqlClientFrom(first)),
++            worldId: 'p11-clock',
++            owner: 'clock-b',
++            handlers: createHandlers(),
++          }).advanceWorldToNow(180_000);
++          assert.equal(before.tick, 3);
++          first.release();
++
++          const second = await pool.connect();
++          try {
++            const worker = new DurableWorker({
++              store: new PostgresRuntimeStore(sqlClientFrom(second)),
++              worldId: 'p11-clock',
++              owner: 'clock-c',
++              handlers: createHandlers(),
++            });
++            const after = await worker.advanceWorldToNow(180_500);
++            assert.equal(after.tick, 3, 'no avanza dos veces el mismo intervalo');
++            assert.equal(after.advanced, 0);
++          } finally {
++            second.release();
++          }
++        });
++
++        await suite.test('dos workers simultáneos no duplican el reloj', async () => {
++          const a = await pool.connect();
++          const b = await pool.connect();
++          try {
++            const workerA = new DurableWorker({
++              store: new PostgresRuntimeStore(sqlClientFrom(a)),
++              worldId: 'p11-clock',
++              owner: 'worker-a',
++              handlers: createHandlers(),
++            });
++            const workerB = new DurableWorker({
++              store: new PostgresRuntimeStore(sqlClientFrom(b)),
++              worldId: 'p11-clock',
++              owner: 'worker-b',
++              handlers: createHandlers(),
++            });
++            const [ra, rb] = await Promise.all([
++              workerA.advanceWorldToNow(600_000),
++              workerB.advanceWorldToNow(600_000),
++            ]);
++            assert.equal(
++              ra.advanced + rb.advanced,
++              7,
++              'se aplican exactamente los ticks que faltan',
++            );
++            const persisted = await workerA.persistedState();
++            assert.equal(persisted?.clock.tick, 10);
++          } finally {
++            a.release();
++            b.release();
++          }
++        });
++
++        await suite.test(
++          'el retraso no genera deriva y el avance se acota por bloque',
++          async () => {
++            const client = await pool.connect();
++            try {
++              const worker = new DurableWorker({
++                store: new PostgresRuntimeStore(sqlClientFrom(client)),
++                worldId: 'p11-clock',
++                owner: 'clock-late',
++                handlers: createHandlers(),
++              });
++              const first = await worker.advanceWorldToNow(1_800_000, { maxCatchUpTicks: 5 });
++              assert.equal(first.advanced, 5);
++              assert.equal(first.catchUpPending, true);
++
++              let pending = true;
++              let guard = 0;
++              while (pending && guard < 20) {
++                const report = await worker.advanceWorldToNow(1_800_000, { maxCatchUpTicks: 5 });
++                pending = report.catchUpPending;
++                guard += 1;
++              }
++              const state = await worker.persistedState();
++              assert.equal(state?.clock.tick, 30, 'recupera el tiempo real total, sin deriva');
++              assert.equal(pending, false);
++            } finally {
++              client.release();
++            }
++          },
++        );
++
++        await suite.test('un fallo de PostgreSQL no confirma avance', async () => {
++          const client = await pool.connect();
++          try {
++            const base = sqlClientFrom(client);
++            const before = await base.query('SELECT tick FROM runtime_world WHERE id = $1', [
++              'p11-clock',
++            ]);
++            const failing = {
++              query: async (text, params) => {
++                if (text.includes('UPDATE runtime_world')) {
++                  throw new Error('fallo de persistencia simulado');
++                }
++                return base.query(text, params);
++              },
++              exec: (text) => base.exec(text),
++            };
++            const worker = new DurableWorker({
++              store: new PostgresRuntimeStore(failing),
++              worldId: 'p11-clock',
++              owner: 'clock-fail',
++              handlers: createHandlers(),
++            });
++            await assert.rejects(
++              () => worker.advanceWorldToNow(2_400_000),
++              /fallo de persistencia/,
++            );
++            const after = await base.query('SELECT tick FROM runtime_world WHERE id = $1', [
++              'p11-clock',
++            ]);
++            assert.equal(String(after.rows[0].tick), String(before.rows[0].tick));
++          } finally {
++            client.release();
++          }
++        });
++
++        await suite.test('world.tick se ejecuta una sola vez por tick programado', async () => {
++          const client = await pool.connect();
++          try {
++            const store = new PostgresRuntimeStore(sqlClientFrom(client));
++            const worker = new DurableWorker({
++              store,
++              worldId: 'p11-clock',
++              owner: 'clock-tick',
++              handlers: createHandlers(),
++            });
++            const sync = await worker.advanceWorldToNow(1_860_000);
++            assert.ok(sync.advanced > 0);
++            assert.equal(await worker.scheduleWorldTick(sync.tick), true);
++            assert.equal(await worker.scheduleWorldTick(sync.tick), false, 'no duplica el trabajo');
++            assert.equal(await worker.runOnce(1_860_000), 'executed');
++            assert.equal(await worker.runOnce(1_860_000), 'idle');
++
++            const events = (await store.loadEvents('p11-clock')).filter(
++              (event) => event.type === 'world.ticked',
++            );
++            assert.equal(events.length, 1);
++          } finally {
++            client.release();
++          }
++        });
++      } finally {
++        await pool.end();
++      }
++    });
++
++    await group('arranque real de la API', async (suite) => {
++      await suite.test('server.ts arranca y /ready verifica las migraciones reales', async () => {
++        const { name, url } = await freshDatabase(server, 'server');
++        created.push(name);
++        const setup = poolFor(url);
++        const client = await setup.connect();
++        await runMigrations(sqlClientFrom(client), files);
++        client.release();
++        await setup.end();
++
++        const probe = net.createServer();
++        await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
++        const port = probe.address().port;
++        await new Promise((resolve) => probe.close(resolve));
++
++        const child = spawn(process.execPath, ['services/api/dist/server.js'], {
++          cwd: REPO_ROOT,
++          env: {
++            ...process.env,
++            NODE_ENV: 'test',
++            PORT: String(port),
++            DATABASE_URL: url,
++            MIGRATIONS_DIR,
++          },
++          stdio: ['ignore', 'pipe', 'pipe'],
++        });
++        let logs = '';
++        child.stdout.on('data', (chunk) => {
++          logs += String(chunk);
++        });
++        child.stderr.on('data', (chunk) => {
++          logs += String(chunk);
++        });
++
++        try {
++          let ready = null;
++          for (let attempt = 0; attempt < 50; attempt += 1) {
++            try {
++              const response = await fetch(`http://127.0.0.1:${port}/ready`);
++              if (response.status === 200) {
++                ready = await response.json();
++                break;
++              }
++            } catch {
++              // El proceso todavía no escucha.
++            }
++            await new Promise((resolve) => setTimeout(resolve, 200));
++          }
++          assert.ok(ready !== null, `la API no quedó lista: ${logs.slice(-500)}`);
++          assert.equal(ready.status, 'ready');
++        } finally {
++          child.kill('SIGTERM');
++          const code = await new Promise((resolve) => {
++            const timer = setTimeout(() => resolve('timeout'), 10_000);
++            child.on('exit', (value) => {
++              clearTimeout(timer);
++              resolve(value);
++            });
++          });
++          assert.equal(code, 0, 'apagado ordenado con SIGTERM');
++        }
++      });
++    });
+   } finally {
+     for (const name of created) {
+       await dropDatabase(server, name).catch((error) => {
